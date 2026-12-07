@@ -521,6 +521,8 @@ const DECO_HINT = {
   glissando: 'a glissando is a line from one note to the next: !-(! before the first and !-)! before the second (or !~(! and !~)!)',
   slide: 'a glissando is a line from one note to the next: !-(! before the first and !-)! before the second (or !~(! and !~)!)',
 };
+// a mark's name this reader plays, accepts or has a hint for: what a mark left open (!mf C2) was meant to be
+const isDeco = (d) => KNOWN_DECO.test(d) || /^(crescendo|diminuendo|<|>)[()]$/.test(d) || /^[-~][()]$/.test(d) || Object.hasOwn(DECO_HINT, d);
 
 function readVoice(v, ctx, harmony) {
   let unit = ctx.unit, [mb, mu] = ctx.meter;
@@ -705,11 +707,24 @@ function readVoice(v, ctx, harmony) {
         i += m[0].length;
         continue;
       }
-      // decorations: !name! +name+ and the one-letter ones
-      if ((m = /^[!+]([^!+]*)[!+]/.exec(rest))) {
-        pendDeco.push(m[1]);
+      // decorations: !name! +name+ and the one-letter ones. A name has no spaces, so a mark left open (!mf C2 D2 !p!)
+      // cannot run on to the next mark's ! and take the notes between them for its name
+      if ((m = /^(?:!([^!\s]*)!|\+([^+\s]*)\+)/.exec(rest))) {
+        pendDeco.push(m[1] ?? m[2]);
         i += m[0].length;
         continue;
+      }
+      // a mark left open: read letter by letter, its name would play as notes (the f of !mf an F). A name this reader
+      // knows, ending at a space or a bar line, is read as the mark it was meant to be; any other is read as before,
+      // and the warning says why its bar went wrong
+      if ((m = /^([!+])([^\s|!+]+)/.exec(rest))) {
+        if (/^[\s|]|^$/.test(rest.slice(m[0].length)) && isDeco(m[2].toLowerCase())) {
+          warn(`${place()}: ${m[0]} has no closing ${m[1]}, so it is read as ${m[0]}${m[1]}`);
+          pendDeco.push(m[2]);
+          i += m[0].length;
+          continue;
+        }
+        warn(`${place()}: ${m[0].slice(0, 12)} has no closing ${m[1]}, so it is no mark and its letters are read as notes; a mark is written ${m[1]}name${m[1]}`);
       }
       if ((m = /^[.~HTLMPSuv]/.exec(rest)) && /^[.~HTLMPSuv](?=[\^_=A-Ga-gz\[{(!.~HTLMPSuv]|$)/.test(rest)) {
         pendDeco.push({ '.': 'staccato', '~': 'roll', H: 'fermata', T: 'trill', L: 'accent', M: 'mordent', P: 'pralltriller', S: 'segno', u: 'upbow', v: 'downbow' }[m[0]]);

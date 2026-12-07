@@ -6,7 +6,7 @@ page first; [AI_GUIDE.md](AI_GUIDE.md) teaches the music in depth, and [API.md](
 
 ## 1. Include the engine
 
-The whole engine is one file, `dist/my-game-audio.js` (about 107 KB gzipped, no dependencies). It is a classic script
+The whole engine is one file, `dist/my-game-audio.js` (about 108 KB gzipped, no dependencies). It is a classic script
 that sets `window.MyGameAudio` and carries its own render worker. `dist/my-game-audio.mjs` is the same engine as an ES
 module (`import MyGameAudio from './my-game-audio.mjs'`).
 

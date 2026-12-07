@@ -4,6 +4,26 @@ All notable changes to my-game-audio. Versions follow [semantic versioning](http
 alters the rendered samples of existing songs bumps the version, says so here, and rewrites `test/golden.json`
 (`npm run golden -- --write`).
 
+## 0.27.2 (2026-12-07)
+
+An ABC mark left open is read as the mark it was meant to be. Committed songs render as before (no golden hash
+changed), and the 51 pieces of ABC in the repository (the takes, the guides' songbooks, `lantern_road`, the tests)
+import exactly as they did.
+
+### Fixed
+
+- **A mark with no closing `!` (`!mf c2 d2`) no longer turns into notes or eats a bar.** Its name was read letter
+  by letter, so the f of `!mf` played an F; and when another mark followed on the line, the open one ran on to that
+  mark's `!` and took everything between for its name: `!mf c2 d2 e2 f2 | !p g8` lost its whole first bar and both
+  dynamics. A mark's name now has no spaces and closes with the character that opened it, and a name the reader
+  knows that ends at a space or a bar line is read as that mark, with a warning: `bar 1: !mf has no closing !, so
+  it is read as !mf!`. A name that runs into its notes (`!mfc2`) is read as before, with a warning that names the
+  `!` that broke the bar. `!+!` (left-hand pizzicato) no longer warns as an unknown `!!`.
+- **`npm run page:test` serves only the repository, and only to this machine.** Its file server checked a path
+  before resolving `..`, so a request with enough encoded `..%2f` in it reached any file outside the repository; it
+  now resolves first, answers a folder with a 404 instead of crashing, and listens on 127.0.0.1 instead of every
+  interface.
+
 ## 0.27.1 (2026-11-25)
 
 What the 13 games that came into 52in1 since showed. Committed songs render as before (no golden hash changed); a

@@ -175,6 +175,21 @@ test('hairpins end on the note their closing mark is written before, and the rea
   assert.equal(Object.values(marks.song.sections)[0].parts.pno, '| [C4 E4 G4 C5]:8& C5:3 . D5:4 |', 'a rolled chord; a breath after the note before');
 });
 
+test('a mark left open (!mf c2) is read as the mark it was meant to be, not as notes, and the reader says so', () => {
+  const tune = (body) => importABC(`X:1\nT:t\nM:4/4\nL:1/8\nK:C\nV:1 name="Flute"\n${body}\n`, quiet);
+  const sec = (r) => Object.values(r.song.sections)[0];
+  const shut = tune('!mf! c2 d2 e2 f2 | !p! g8 |]');
+  const open = tune('!mf c2 d2 e2 f2 | !p g8 |]');
+  assert.equal(sec(open).parts.fl, sec(shut).parts.fl, 'no stray notes: the f of mf is not an F');
+  assert.equal(sec(open).dyn.fl, sec(shut).dyn.fl, 'its dynamics are read');
+  assert.deepEqual(open.report.warnings, ['Flute, bar 1: !mf has no closing !, so it is read as !mf!', 'Flute, bar 2: !p has no closing !, so it is read as !p!']);
+  // a later mark on the line does not close it, so the notes between them are kept
+  assert.equal(sec(tune('!mf c2 d2 !p! e2 f2 |]')).parts.fl, sec(tune('!mf! c2 d2 !p! e2 f2 |]')).parts.fl);
+  // a name that runs into its notes cannot be read: the warning names the ! that broke the bar
+  assert.match(tune('!mfc2 d2 e2 f2 |]').report.warnings[0], /^Flute, bar 1: !mfc2 has no closing !, so it is no mark/);
+  assert.deepEqual(tune('!+!c8 |]').report.warnings, [], '!+! is a mark');
+});
+
 test('drum chords are hits at once; Percussion in an orchestral score is the orchestra\'s; a single tune\'s Intro plays once', () => {
   const band = `X:1\nT:t\n%%cue a\n%%layer drums Drums\nM:4/4\nL:1/8\nK:A\nV:1 name="Electric Guitar"\nV:2 name="Drums"\n[V:1] A8 |]\n[V:2] [C,,^F,,]2 ^F,,2 [D,,^F,,]2 [C,,^C,]2 |]\n`;
   const one = importABC(band, quiet);

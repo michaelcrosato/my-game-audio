@@ -22,7 +22,7 @@ it, and keep their own adapters.
 
 ## What exists
 
-### Engine (`engine/`, 9,852 lines of JavaScript in 25 modules at 0.27.1, no dependencies; the seed's core files, at their size then:)
+### Engine (`engine/`, 9,867 lines of JavaScript in 25 modules at 0.27.2, no dependencies; the seed's core files, at their size then:)
 
 | File | Lines | What it does |
 | --- | --- | --- |
@@ -1254,7 +1254,14 @@ in the lists of what is left (M9 to M12) is now done, settled, or deferred with 
 
 - [x] **Version tags**: `.github/workflows/tag.yml` runs on every push to `main` and tags the first commit of each
       version in `package.json` (`v0.17.0` on, annotated, made by GitHub Actions: this session's proxy refuses a tag
-      push). GAMES.md and llms.txt pin a tag (`v0.21.0`), with a commit for anything newer.
+      push). GAMES.md and llms.txt tell a game to pin the newest tag (GAMES.md shows how to find it with
+      `git ls-remote`), or a commit for anything newer.
+- [x] **Found on the way** (0.27.2): an ABC mark left open (`!mf c2 d2`) played its name as notes (the f of mf an
+      F), and with another mark later on its line took every note between them, a whole bar in
+      `!mf c2 d2 e2 f2 | !p g8`. A name the reader knows is now read as the mark, with a warning; the 51 pieces of
+      ABC in the repository import as before. `npm run page:test`'s file server resolved `..` after its check, so a
+      request could climb out of the repository, and it listened on every interface; it now resolves first and
+      listens on 127.0.0.1.
 
 ## Commands that work today
 

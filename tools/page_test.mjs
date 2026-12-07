@@ -9,8 +9,9 @@
 //   4. no console errors or warnings, no page errors.
 // usage: node tools/page_test.mjs [--keep] (CHROME=/path/to/chrome to use another browser)
 import { createServer } from 'node:http';
-import { readFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
@@ -19,19 +20,25 @@ execFileSync('node', ['tools/build.mjs'], { cwd: root, stdio: 'inherit' });
 execFileSync('node', ['web/build.mjs'], { cwd: root, stdio: 'inherit' });
 
 const TYPES = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', json: 'application/json', musicxml: 'application/xml', mxl: 'application/octet-stream' };
+// the repository's files, to this machine only. join() resolves '..' before the check, so a path that climbs out
+// (plain, or encoded as %2e%2e%2f) is refused; a folder or an unreadable path is a 404, not a crash
 const srv = createServer((q, r) => {
-  const p = root + decodeURIComponent(q.url.split('?')[0]).replace(/^\/+/, '');
-  if (!p.startsWith(root) || !existsSync(p)) {
+  let p = '';
+  try {
+    p = join(root, decodeURIComponent(q.url.split('?')[0]));
+  } catch {}
+  if (!p.startsWith(root) || !existsSync(p) || !statSync(p).isFile()) {
     r.writeHead(404);
     return r.end();
   }
   r.writeHead(200, { 'content-type': TYPES[p.split('.').pop()] ?? 'application/octet-stream' });
   r.end(readFileSync(p));
-}).listen(0);
-const url = `http://localhost:${srv.address().port}/web/index.html`;
+});
+await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+const url = `http://127.0.0.1:${srv.address().port}/web/index.html`;
 
 const browser = await chromium.launch({
-  executablePath: process.env.CHROME || (existsSync('/opt/pw-browsers/chromium') ? undefined : undefined),
+  executablePath: process.env.CHROME || undefined,
   args: ['--autoplay-policy=no-user-gesture-required'],
 });
 const page = await browser.newPage({ viewport: { width: 1100, height: 1400 } });
