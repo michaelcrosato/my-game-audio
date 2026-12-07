@@ -1263,6 +1263,85 @@ in the lists of what is left (M9 to M12) is now done, settled, or deferred with 
       request could climb out of the repository, and it listened on every interface; it now resolves first and
       listens on 127.0.0.1.
 
+### M15. The player's own soundtrack (proposed 2026-12-07)
+
+The owner's request (2026-12-07): a system like the Xbox 360's custom soundtracks. A player sets their own music for
+a game's scenarios, in a Basic and an Advanced setting, and every game built on the player supports it with no work
+of its own. It would be a crutch while agents learn to write good music, and possibly a defining system.
+`docs/SOUNDTRACK.md` holds the research, the comparison with what exists, the design and its sources. Nothing is
+built yet.
+
+- [x] **The research and the decision it asks for** (`docs/SOUNDTRACK.md`). The research ran as six strands and a
+      skeptic, with a prototype measured in headless Chromium and not committed. The verdict:
+      - As a replacement for the game's music, the player's files are no better: they are opt-in, so most players
+        keep hearing the game's music. A file has no layers, no loop point and no bar lines (199 of 248 games use
+        layers, and 224 play stingers in their song's key).
+      - The demand found is for music while playing (56% of web gamers), not for music matched to the scene.
+      - The files bring risks: a Microsoft patent on music replacement, in force until about 2028-04-17; Safari's
+        7-day storage limit; iPhones that cannot reach the Music library; and streamers' DMCA claims.
+      - Worth building is the system: scenarios, and a choice of source for each. Build it in three steps:
+        scenarios first; then soundtracks rendered from sheet music, with "my music app"; and the player's own
+        files last, behind three gates.
+- [ ] **Phase 1: scenarios** (0.28.0; core; no rendered sample changes):
+      - `SCENARIOS` and `scenarioOf`, eleven scenarios: title, menu, exploration, town, dungeon, ambience, credits,
+        battle, boss, victory and defeat;
+      - `%%scenario <name>|none` in songbooks, and `scenarios` in data songs, both kept out of the cue key;
+      - `player.onScene`;
+      - each cue's scenario printed by `npm run ears`;
+      - AI_GUIDE and the GAMES.md template and brief ask for tags;
+      - the songbooks and sets in `songs/` tagged.
+
+      Done when:
+      - every `%%cue` in `songs/` has a scenario (a test);
+      - a tagged song's cue keys equal the untagged song's;
+      - the golden hashes and the 110 KB budget hold (the table and a seam measured +1,236 B, leaving 777 B);
+      - the page test sees one `onScene` per music change, with the right scenario.
+
+      *Waits for the owner's decision on `docs/SOUNDTRACK.md`.*
+- [ ] **Phase 2: sources without files** (0.29.0; a seam in the core, the runtime in an add-on with its own
+      budget):
+      - the sources `game`, `off` ("my music app": the game's music muted, its clock, stingers, effects and voices
+        kept) and soundtracks from packs (the three sets, and eight library pieces mapped to scenarios and checked
+        in place with the ears and Audiobox);
+      - Basic and Advanced without files;
+      - a Soundtrack control on the demo page.
+
+      Done when:
+      - a battle cue set to a set's soundtrack plays that set's battle loop from the next bar line;
+      - `off` silences the song instances while stingers and effects play and `onBar` keeps time;
+      - a source that fails plays the game's cue;
+      - a change saved in the panel applies without a reload;
+      - there are no console warnings, and both budgets hold;
+      - on an iPhone, `off` leaves the Music app playing.
+
+      *Waits for the owner's decision.*
+- [ ] **Phase 3: the player's own files** (the add-on). Gated on three things:
+      - checks on iOS Safari 18.4, 26 and 27 and on Android Chrome;
+      - a freedom-to-operate opinion on US 7,663,045 B2, or its expiry;
+      - signs that players use phase 2.
+
+      It builds Basic's Calm and Intense lists, then Advanced's lists per scenario. Files stream through media
+      elements; changes are equal-power crossfades; loudness is matched when a file is added; lists resume and
+      linger. It adds Media Session handlers, an error for each file that will not play, a streamer switch and a
+      now-playing line.
+
+      Done when the prototype's checks pass:
+      - a calm cue plays the calm file within 2 s, with master RMS within 1 dB of the game music's level;
+      - `onBeat` stays within 60 ms of the game's tempo;
+      - a battle cue crossfades away from the calm file and releases it;
+      - a victory cue plays the game's own jingle;
+      - the calm file resumes where it stopped;
+      - stingers duck to 0.15 and voices to 0.60.
+
+      *Waits for its gates.*
+- [ ] **Phase 4: adoption**, in other repositories, by their own sessions:
+      - 52in1: settings kept on the hub's page and sent to each game; its companion leaves the engine's media
+        elements out of its master volume; games re-embedded one by one (238 of its 320 engine files are on
+        0.14.0);
+      - my-3d2dge: a menu entry.
+
+      *Not this repository's to do.*
+
 ## Commands that work today
 
 ```sh

@@ -76,6 +76,7 @@ through an adapter kept in that repository.
 | `test/*.test.mjs` | `npm test`: parser, arrangement, critic, golden render hashes (`test/golden.json`), streaming, loops, presets, dist, API docs |
 | `docs/AI_GUIDE.md` | How an agent composes music as sheet music and checks it, and how a game plays it: start here |
 | `docs/HANDOFF.md` | Status, measurements, known gaps and the roadmap |
+| `docs/SOUNDTRACK.md` | The player's own soundtrack, music chosen per scenario: the research, the decision it asks for and the plan (proposed, not built) |
 | `docs/API.md`, `CHANGELOG.md` | The public functions; what changed in each version |
 | `web/page.html`, `web/build.mjs` | The demo page, built on `dist/` by `npm run page` into `web/index.html` |
 
