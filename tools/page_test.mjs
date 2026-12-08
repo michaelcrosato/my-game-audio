@@ -10,9 +10,11 @@
 //   4. sound effects and voices through their buses; the sound board and the dialog box;
 //   5. sheet music: a dropped MusicXML symphony and ABC tune play, and so does every example in Write, one for each
 //      format (ABC, an ABC songbook, Humdrum, MusicXML, MIDI and the song text format); a library score is fetched
-//      from beside the page and played, and in the page built to publish, from its score read ahead of time;
+//      from beside the page and played, and in the page built to publish, from its score read ahead of time; the
+//      page built for another site, in a frame on another origin as 52in1 runs its games, plays the library read
+//      ahead, follows the host's volumes (AIHubSettings), has no Compare view and fetches nothing from elsewhere;
 //   6. Tune: tempo, key, an instrument, a mute and a solo change the song, a change while it plays takes it up again,
-//      and the tuned song saves as a MIDI file;
+//      and the tuned song saves as a MIDI file, from the page and from the site page's frame;
 //   7. Compare: the blind knockout, round by round, to a pick, then the names and marks it would save;
 //   8. render speed, here and at a phone-class CPU; no console errors or warnings, no page errors.
 // usage: node tools/page_test.mjs (CHROME=/path/to/chrome to use another browser)
@@ -337,6 +339,54 @@ const from2 = await page2.evaluate(() => window.demo.libFrom['schumann-traumerei
 check(from2 === 'read ahead', `as published, with no score files beside the page, it plays from its score read ahead of time (${from2})`);
 await page2.close();
 pub.close();
+// the page built for another site (--site), in a frame on another origin's page as 52in1 runs its games, with the
+// player's volumes in window.AIHubSettings as 52in1 hands them over: nothing from other sites, no Compare view, the
+// library read ahead of time, music and effects scaled by the host's volumes, and a MIDI file saved from the frame
+const site = serve(0, await build({ out: null, site: true }), { songs });
+await new Promise((r) => (site.listening ? r() : site.once('listening', r)));
+const page3 = await browser.newPage({ viewport: { width: 1100, height: 1400 } });
+const away = [];
+page3.on('request', (q) => {
+  const u = new URL(q.url());
+  if (!['data:', 'blob:', 'about:'].includes(u.protocol) && u.port !== String(site.address().port)) away.push(q.url());
+});
+page3.on('pageerror', (e) => problems.push(`page error (for a site): ${e.message}`));
+page3.on('console', (m) => {
+  if (m.type() === 'error' || m.type() === 'warning') problems.push(`console ${m.type()} (for a site): ${m.text()}`);
+});
+await page3.addInitScript(() => {
+  if (window.top === window.self) return;
+  window.AIHubSettings = Object.assign(new EventTarget(), { music: 0.5, effects: 0.25 });
+});
+await page3.setContent(`<iframe src="http://127.0.0.1:${site.address().port}/" allow="autoplay" style="width:1060px;height:1360px;border:0"></iframe>`);
+const frame = await (await page3.waitForSelector('iframe')).contentFrame();
+await frame.waitForFunction(() => window.demo && window.MyGameAudio);
+const volsIn = () => frame.evaluate(() => ['music', 'sfx', 'voice'].map((b) => window.demo.player.volume(b)).join('/'));
+const s3 = await frame.evaluate(() => ({
+  framed: window.top !== window.self, tabs: [...document.querySelectorAll('nav.tabs a')].map((a) => a.dataset.view).join(', '),
+  saves: ['#w-midi', '#t-midi'].every((id) => !document.querySelector(id).hidden),
+}));
+s3.vols = await volsIn();
+await frame.evaluate(() => {
+  window.AIHubSettings.music = 0.2;
+  window.AIHubSettings.dispatchEvent(new Event('change'));
+});
+const vols2 = await volsIn();
+check(s3.framed && s3.tabs === 'listen, sounds, write, tune' && s3.saves, `for another site, in a frame: the views ${s3.tabs}, no Compare; Save as MIDI offered`);
+check(s3.vols === '0.5/0.25/0.25' && vols2 === '0.2/0.25/0.25', `the host's volumes scale music and effects (music/effects/voices ${s3.vols}), and again when they change (${vols2})`);
+await frame.fill('#lib-q', 'traumerei');
+await frame.click('#lib-schumann-traumerei');
+await frame.waitForFunction(() => window.demo.playing === 'lib:schumann-traumerei' && window.demo.player.pos.playing, null, { timeout: 30000 });
+const from3 = await frame.evaluate(() => window.demo.libFrom['schumann-traumerei']);
+await frame.click('#tune-chiptune');
+const [framedSave] = await Promise.all([page3.waitForEvent('download', { timeout: 10000 }), frame.click('#t-midi')]);
+const mid3 = readFileSync(await framedSave.path());
+check(from3 === 'read ahead' && mid3.subarray(0, 4).toString('latin1') === 'MThd',
+  `for another site, the library plays read ahead of time (${from3}), and the frame saves a MIDI file (${framedSave.suggestedFilename()}, ${mid3.length} bytes)`);
+await frame.click('#stop-all');
+check(away.length === 0, `for another site, nothing is fetched from another origin${away.length ? `: ${away.slice(0, 3).join(', ')}` : ''}`);
+await page3.close();
+site.close();
 
 // 6. Tune: the orchestral song, changed as it plays
 await page.click('#tune-orchestral');

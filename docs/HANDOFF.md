@@ -1348,7 +1348,9 @@ thumbs up or down. The studio replaces the demo page: `web/page.html`, `web/stud
 comparison's 37 clips beside it. The claude.ai viewer serves no `.mxl` or `.mid`, so the page built to publish
 carries each library score read ahead of time by the same importer: `npm run page -- --publish` writes
 `out/studio/index.html` and `out/studio/library/songs/` (97 files, 6.0 MB; 18 s) and lists every file to publish with
-the path it is served at. `npm run page:test` walks every view, and plays a library piece both ways.
+the path it is served at. `npm run page -- --site` builds it for another site, in a folder of its own (`out/site/`:
+`index.html` and the library read ahead, 98 files, 7.2 MB; 16 s): no Compare view, since its clips are rendered audio,
+and nothing loaded from other sites. `npm run page:test` walks every view, and plays a library piece all three ways.
 
 - [x] **Listen and Sounds.** The 17 songs in `songs/`: eight for games, with their cues, layers and stingers, and
       nine concert pieces imported from their scores, the roll call among them; the library's 100 pieces, searched
@@ -1375,6 +1377,14 @@ the path it is served at. `npm run page:test` walks every view, and plays a libr
       the downs drop out, the ups come back shuffled under new letters until one is left or the listener is done.
       How far each clip got becomes the marks a paper round gives (Better, ranked by how far; Good; neither), so
       `npm run compare -- audits` reads both alike. The page test runs one to a pick: 19 clips, then 4, then 2.
+- [x] **For another site.** `npm run page -- --site` leaves out what a site of its own cannot carry or should not
+      load: the comparison (its clips are rendered audio, other renderers' among them), the fonts from Google (the
+      system's stand in) and the claude.ai viewer's search line. It saves MIDI inside a frame, as a site's frame for
+      its games is not sandboxed, and music and effects follow the host's volumes where it hands them over (52in1's
+      `window.AIHubSettings`, as 52in1's catalogue asks of its games). The page test runs it in a frame on another
+      origin with those volumes: no Compare tab, music, effects and voices at the host's 0.5, 0.25 and 0.25, then
+      music at 0.2 when the host changes it; a library piece plays read ahead, a MIDI file saves from the frame, and
+      nothing is fetched from another origin.
 - [ ] **Notes in Tune.** Tune changes parts, tempo, key and mix, not single notes; the text below it does. A roll that
       edits notes would let a person change a melody without learning the format.
 - [ ] **The knockout with people.** It has run in the page test only; the first rounds from listeners will show
@@ -1390,6 +1400,7 @@ npm run library -- check|render|score|page      # the public-domain library: imp
 npm run sfx -- list|render|match [--try F.mjs]  # the 232 sound effects; does each sound like its description (CLAP)
 npm run compare [-- setup|inputs|render|measure|page|audits]  # my-game-audio against MuseScore, LilyPond, Tone.js...
 npm run page -- --serve                         # the studio at localhost:8080: listen, write, tune, compare (M16)
+npm run page -- --site                          # the studio for another site, in out/site/ (M16)
 node my-game-audio/tools/ears.mjs music.abc     # from a game's folder: check its songbook, no install (docs/GAMES.md)
 node tools/render.mjs quest.abc [--stems]       # sheet music to out/quest.wav, start to end
 npm run ears -- out/stems/quest                 # who carries which band, each part's level by section
