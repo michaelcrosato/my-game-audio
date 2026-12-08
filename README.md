@@ -97,6 +97,7 @@ node tools/render.mjs quest.abc                         # sheet music to out/que
 npm run build                                           # dist/my-game-audio.js and .mjs
 npm run page                                            # build, then web/index.html: the studio
 npm run page -- --serve                                 # the same, served at http://localhost:8080 with the library and clips
+npm run page -- --publish                               # the page to publish: out/studio/, the library read ahead, a file list
 npm run page:test                                       # the studio in headless Chromium
 node tools/render.mjs chiptune electronic orchestral rock
 node tools/render.mjs rollcall beethoven5 ode           # the orchestra: about 2, 3 and 4 minutes on one core

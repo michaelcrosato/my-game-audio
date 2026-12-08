@@ -10,7 +10,7 @@
 //   4. sound effects and voices through their buses; the sound board and the dialog box;
 //   5. sheet music: a dropped MusicXML symphony and ABC tune play, and so does every example in Write, one for each
 //      format (ABC, an ABC songbook, Humdrum, MusicXML, MIDI and the song text format); a library score is fetched
-//      from beside the page and played;
+//      from beside the page and played, and in the page built to publish, from its score read ahead of time;
 //   6. Tune: tempo, key, an instrument, a mute and a solo change the song, a change while it plays takes it up again,
 //      and the tuned song saves as a MIDI file;
 //   7. Compare: the blind knockout, round by round, to a pick, then the names and marks it would save;
@@ -18,12 +18,13 @@
 // usage: node tools/page_test.mjs (CHROME=/path/to/chrome to use another browser)
 import { readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 execFileSync('node', ['tools/build.mjs'], { cwd: root, stdio: 'inherit' });
-const { build, serve } = await import('../web/build.mjs');
+const { build, serve, librarySongs } = await import('../web/build.mjs');
 const srv = serve(0, await build());
 await new Promise((r) => (srv.listening ? r() : srv.once('listening', r)));
 const url = `http://localhost:${srv.address().port}/`;
@@ -315,8 +316,27 @@ await page.click('nav a[data-view=listen]');
 await page.fill('#lib-q', 'traumerei');
 await page.click('#lib-schumann-traumerei');
 await page.waitForFunction(() => window.demo.playing === 'lib:schumann-traumerei' && window.demo.player.pos.playing, null, { timeout: 30000 });
-const lib = await page.evaluate(() => ({ shown: [...document.querySelectorAll('#library .it')].filter((r) => !r.hidden).length, title: document.getElementById('now-title').textContent }));
-check(lib.shown === 1 && lib.title.includes('Träumerei'), `a library score was fetched beside the page and plays (${lib.title}); the search left ${lib.shown} row`);
+const lib = await page.evaluate(() => ({ shown: [...document.querySelectorAll('#library .it')].filter((r) => !r.hidden).length, title: document.getElementById('now-title').textContent, from: window.demo.libFrom['schumann-traumerei'] }));
+check(lib.shown === 1 && lib.title.includes('Träumerei') && lib.from === 'score', `a library score was fetched beside the page, read and played (${lib.title}); the search left ${lib.shown} row`);
+// the page built to publish: the claude.ai viewer serves no score files, so there the piece comes read ahead of time
+const songs = join(root, 'out', 'page-test', 'songs');
+await librarySongs(songs, { only: ['schumann-traumerei'] });
+const pub = serve(0, await build({ out: null, published: true }), { songs });
+await new Promise((r) => (pub.listening ? r() : pub.once('listening', r)));
+const page2 = await browser.newPage({ viewport: { width: 1100, height: 1400 } });
+page2.on('pageerror', (e) => problems.push(`page error (as published): ${e.message}`));
+page2.on('console', (m) => {
+  if (m.type() === 'error' || m.type() === 'warning') problems.push(`console ${m.type()} (as published): ${m.text()}`);
+});
+await page2.goto(`http://localhost:${pub.address().port}/`);
+await page2.waitForFunction(() => window.demo && window.MyGameAudio);
+await page2.fill('#lib-q', 'traumerei');
+await page2.click('#lib-schumann-traumerei');
+await page2.waitForFunction(() => window.demo.playing === 'lib:schumann-traumerei' && window.demo.player.pos.playing, null, { timeout: 30000 });
+const from2 = await page2.evaluate(() => window.demo.libFrom['schumann-traumerei']);
+check(from2 === 'read ahead', `as published, with no score files beside the page, it plays from its score read ahead of time (${from2})`);
+await page2.close();
+pub.close();
 
 // 6. Tune: the orchestral song, changed as it plays
 await page.click('#tune-orchestral');

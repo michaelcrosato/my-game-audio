@@ -17,7 +17,9 @@ The studio. No engine change: renders are the same as 0.27.1.
   an example of each, and shows each part, the instrument it became, the import's warnings and the critic's notes.
   Tune changes a song while it plays (tempo, key, reverb, dynamics, seat, take, and each part's instrument, level,
   mute and solo), lists the changes, shows the result as a song file to read, edit and copy, and saves it as MIDI
-  where the browser allows downloads. Compare is the comparison with the other renderers.
+  where the browser allows downloads. Compare is the comparison with the other renderers. The claude.ai viewer serves
+  no `.mxl` or `.mid`, so `npm run page -- --publish` builds the page to publish with each library score read ahead of
+  time by the same importer, and lists the files to publish.
 - **The comparison, version by version.** `compare/history.json` keeps each engine version measured: its date, and
   each route's enjoyment and place. `npm run compare -- page` names my-game-audio's clips by engine version, and the
   last two older versions' clips stay in the blind test, so it sets my-game-audio against its earlier self.

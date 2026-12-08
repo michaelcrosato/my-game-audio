@@ -381,7 +381,7 @@ refresh();
 const LIB = DATA.library ?? [];
 const GROUPS = { orchestra: 'Orchestra', piano: 'Piano and organ', voices: 'Voices', chamber: 'Chamber', folk: 'Folk and carols' };
 const libSongs = new Map(); // id -> { song, report }
-$('#library-note').textContent = `${LIB.length} famous public-domain pieces, kept as their sheet music (MusicXML or MIDI, ${(DATA.libraryBytes / 1e6).toFixed(1)} MB in all). Play one and its score is fetched, read and played while it renders: a symphony takes a few seconds to start. Enjoyment is the Audiobox score of its first minute, 1 to 10.`;
+$('#library-note').textContent = `${LIB.length} famous public-domain pieces, kept as their sheet music (MusicXML or MIDI, ${(DATA.libraryBytes / 1e6).toFixed(1)} MB in all). ${DATA.libraryAhead ? 'This viewer serves no score files, so each was read ahead of time by the same importer. Play one and it is fetched and played' : 'Play one and its score is fetched, read and played'} while it renders: a symphony takes a few seconds to start. Enjoyment is the Audiobox score of its first minute, 1 to 10.`;
 let libGroup = 'all';
 const libFilters = $('#lib-filters');
 for (const [k, w] of [['all', 'All'], ...Object.entries(GROUPS)]) libFilters.append(h('button', { type: 'button', class: 'chip', 'data-group': k, 'aria-pressed': String(k === 'all'), onclick: () => { libGroup = k; $$('[data-group]', libFilters).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.group === k))); filterLib(); } }, w));
@@ -402,15 +402,27 @@ function filterLib() {
   for (const r of libRows) r.row.hidden = !((libGroup === 'all' || r.it.group === libGroup) && (!q || q.split(/\s+/).every((w) => r.text.includes(w))));
 }
 $('#lib-q').addEventListener('input', filterLib);
+demo.libFrom = {};
 async function libSong(it, say) {
   if (it.song) return { song: SONGS[it.song], report: null };
   if (libSongs.has(it.id)) return libSongs.get(it.id);
   say('Fetching the score…');
-  const res = await fetch(`library/${it.file}`);
-  if (!res.ok) throw new Error(`the score is not beside this page (${res.status})`);
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  say(`Reading the score (${(bytes.length / 1024).toFixed(0)} KB)…`);
-  const r = await player.importScore(bytes, { fileName: it.file.split('/').pop(), ...(it.import ?? {}) });
+  let r;
+  if (DATA.libraryAhead) {
+    // the claude.ai viewer serves no .mxl or .mid: the page built to publish it carries each score read ahead of
+    // time by the same importer (npm run page -- --publish)
+    const res = await fetch(`library/songs/${it.id}.json`);
+    if (!res.ok) throw new Error(`the score is not beside this page (${res.status})`);
+    r = await res.json();
+    demo.libFrom[it.id] = 'read ahead';
+  } else {
+    const res = await fetch(`library/${it.file}`);
+    if (!res.ok) throw new Error(`the score is not beside this page (${res.status})`);
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    say(`Reading the score (${(bytes.length / 1024).toFixed(0)} KB)…`);
+    r = await player.importScore(bytes, { fileName: it.file.split('/').pop(), ...(it.import ?? {}) });
+    demo.libFrom[it.id] = 'score';
+  }
   const got = { song: { ...r.song, ...(it.adjust ?? {}) }, report: r.report };
   libSongs.set(it.id, got);
   return got;

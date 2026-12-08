@@ -1343,9 +1343,12 @@ everything else that turns sheet music into sound. `npm run compare` (`tools/com
 The owner's ask (2026-12-08): one front end to hear what exists, to feed it sheet music in every format it reads, to
 tune a score once it is in and see how it works, and to keep the comparison, dated by engine version, with a blind
 thumbs up or down. The studio replaces the demo page: `web/page.html`, `web/studio.js` and `web/compare.js`, which
-`web/build.mjs` puts into one file, `web/index.html` (1,217 KB: the engine 293 KB, the songs 726 KB, the comparison
-20 KB, the page's scripts 95 KB). `npm run page -- --serve` serves it with the library's 97 score files and the
-comparison's 37 clips beside it, as the published page has them. `npm run page:test` walks every view.
+`web/build.mjs` puts into one file, `web/index.html` (1,218 KB: the engine 293 KB, the songs 726 KB, the comparison
+20 KB, the page's scripts 96 KB). `npm run page -- --serve` serves it with the library's 97 score files and the
+comparison's 37 clips beside it. The claude.ai viewer serves no `.mxl` or `.mid`, so the page built to publish
+carries each library score read ahead of time by the same importer: `npm run page -- --publish` writes
+`out/studio/index.html` and `out/studio/library/songs/` (97 files, 6.0 MB; 18 s) and lists every file to publish with
+the path it is served at. `npm run page:test` walks every view, and plays a library piece both ways.
 
 - [x] **Listen and Sounds.** The 17 songs in `songs/`: eight for games, with their cues, layers and stingers, and
       nine concert pieces imported from their scores, the roll call among them; the library's 100 pieces, searched
