@@ -110,7 +110,13 @@ const DATA = /*DATA*/null;
   const play = '<svg viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg>', pause = '<svg viewBox="0 0 16 16"><path d="M3 1.5h3.5v13H3zM9.5 1.5H13v13H9.5z"/></svg>';
   const audio = new Audio();
   audio.preload = 'none';
-  let current = null;
+  const FADE = 3; // every excerpt fades out over its last 3 s (tools/compare.mjs, excerpt)
+  let current = null, seekTo = 0;
+  // a new excerpt starts at the moment the last one had reached, once its length is known
+  audio.addEventListener('loadedmetadata', () => {
+    if (seekTo) audio.currentTime = Math.min(seekTo, audio.duration - FADE);
+    seekTo = 0;
+  });
   const pieces = DATA.pieces;
   const ranked = (p) => p.items.filter((i) => i.audiobox).sort((a, b) => b.audiobox.CE - a.audiobox.CE);
   // the finding, from the numbers: my-game-audio from the MusicXML against the other renderers (not its own other routes)
@@ -167,13 +173,15 @@ const DATA = /*DATA*/null;
         setIcon(b, false);
         return;
       }
-      const at = current && current !== b && sync && current.closest('section') === sec ? audio.currentTime : 0;
+      // another row of the same piece goes on from the same moment (the one still to be reached, if the last excerpt
+      // has not loaded yet); once the last excerpt has ended, or is fading out, the next starts from the beginning
+      const now = audio.readyState ? audio.currentTime : seekTo;
+      const keep = current && current !== b && sync && current.closest('section') === sec && !audio.ended && !(audio.duration - now < FADE);
       if (current) setIcon(current, false);
       if (current !== b) {
+        seekTo = keep ? now : 0;
         audio.src = b.dataset.file;
-        audio.currentTime = 0;
-        if (at) audio.addEventListener('loadedmetadata', () => (audio.currentTime = Math.min(at, audio.duration - 0.5)), { once: true });
-      }
+      } else if (audio.ended) audio.currentTime = 0;
       current = b;
       setIcon(b, true);
       audio.play().catch(() => setIcon(b, false));
