@@ -1,0 +1,519 @@
+// tools/compare.mjs: my-game-audio next to the other ways an agent can turn sheet music into sound. The same score
+// goes to every renderer, as the format each one reads (the MusicXML, a MIDI file MuseScore makes from it, or ABC
+// written from it); every render is cut to the same excerpt, matched in loudness and measured the same way.
+// compare/README.md has the results and what each renderer needs; compare/pieces.json the scores.
+//
+//   npm run compare                          everything below, in order
+//   npm run compare -- setup                 what is installed and what is missing; installs the browser libraries
+//   npm run compare -- inputs                each piece's MIDI (MuseScore 3, one channel per instrument) and ABC
+//   npm run compare -- render [PIECE...] [--only ID,ID]   each renderer, to out/compare/raw/PIECE.ID.wav
+//   npm run compare -- measure [--no-score]  the excerpts, loudness-matched, to out/compare/clips/; the ears and
+//                                            Audiobox Aesthetics on each; the numbers to compare/results.json and
+//                                            the table in compare/README.md
+//   npm run compare -- page                  out/compare/index.html with MP3s in out/compare/web/: listen side by side,
+//                                            or blind
+//
+// Nothing here is committed but the numbers: renders, samples, soundfonts and recordings stay in out/ and ref/
+// (CLAUDE.md, rule 1). The other renderers' sounds are downloaded on first use: the browser libraries from npm,
+// their samples from where each library fetches them; the soundfonts come from Ubuntu's packages.
+import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, readdirSync } from 'node:fs';
+import { basename, dirname, join, resolve, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { availableParallelism } from 'node:os';
+import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { importScore } from '../engine/importers.mjs';
+import { renderSongParallel } from '../engine/parallel.mjs';
+import { wav } from '../engine/render.mjs';
+import { ears, checkAudio } from '../engine/ears.mjs';
+import { lufs, limit } from '../engine/fx.mjs';
+import { SR } from '../engine/dsp.mjs';
+import { VERSION } from '../engine/version.mjs';
+import { createPool } from './workers.mjs';
+import { readWav } from './ears.mjs';
+import { audiobox } from './takes.mjs';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+export const DIR = resolve(process.env.MGA_COMPARE_DIR ?? join(ROOT, 'compare'));
+export const OUT = resolve(process.env.MGA_COMPARE_OUT ?? join(ROOT, 'out', 'compare'));
+const CACHE = join(OUT, 'cache');
+const REF = join(ROOT, 'ref', 'compare');
+const LIBS = { tone: '15.1.22', '@tonejs/midi': '2.0.28', abcjs: '6.7.3' };
+const FLUIDR3 = '/usr/share/sounds/sf2/FluidR3_GM.sf2';
+const FREEPATS = '/etc/timidity/freepats.cfg';
+const SALAMANDER_URL = 'https://freepats.zenvoid.org/Piano/SalamanderGrandPiano/SalamanderGrandPiano-SF2-V3+20200602.tar.xz';
+const SALAMANDER = join(CACHE, 'sf2', 'SalamanderGrandPiano-SF2-V3+20200602', 'SalamanderGrandPiano-V3+20200602.sf2');
+const TONEJS_INSTRUMENTS = 'https://nbrosowsky.github.io/tonejs-instruments/Tonejs-Instruments.js';
+const MARK = ['<!-- compare:results -->', '<!-- /compare:results -->'];
+const FINDING = ['<!-- compare:finding -->', '<!-- /compare:finding -->'];
+
+/** The renderers, in the order the results list them. `input` is the format each reads; `only` limits it to pieces for that scoring. */
+export const RENDERERS = [
+  { id: 'mga', name: 'my-game-audio', input: 'mxl', sound: 'synthesis, no samples', how: 'node tools/render.mjs score.mxl' },
+  { id: 'mga-abc', name: 'my-game-audio, from the ABC', input: 'abc', sound: 'synthesis, no samples', how: 'node tools/render.mjs score.abc' },
+  { id: 'mga-midi', name: 'my-game-audio, from the MIDI', input: 'mid', sound: 'synthesis, no samples', how: 'node tools/render.mjs score.mid' },
+  { id: 'musescore', name: 'MuseScore 3', input: 'mxl', sound: 'MuseScore_General SoundFont (86 MB) and its reverb', how: 'mscore3 -o out.wav score.mxl' },
+  { id: 'fluidsynth', name: 'FluidSynth + FluidR3_GM', input: 'mid', sound: 'FluidR3_GM SoundFont (148 MB), default reverb and chorus', how: 'fluidsynth -ni -F out.wav FluidR3_GM.sf2 score.mid' },
+  { id: 'salamander', name: 'FluidSynth + Salamander Grand Piano', input: 'mid', only: 'piano', sound: 'Salamander Grand Piano V3 SoundFont (1.27 GB, 16 velocity layers)', how: 'fluidsynth -ni -F out.wav SalamanderGrandPiano-V3.sf2 score.mid' },
+  { id: 'timidity', name: 'TiMidity++ + FreePats', input: 'mid', sound: "FreePats patches; Ubuntu's config takes the viola and double bass, which FreePats lacks, from FluidR3_GM", how: 'timidity -c freepats.cfg -Ow -o out.wav score.mid' },
+  { id: 'tone-sampler', name: 'Tone.js Sampler', input: 'mid', web: true, sound: 'recorded samples fetched by URL: Salamander piano (Tone.js), tonejs-instruments', how: 'new Tone.Sampler({ urls, baseUrl }) per track, @tonejs/midi' },
+  { id: 'tone-synth', name: 'Tone.js PolySynth', input: 'mid', web: true, sound: 'synthesis: Tone.Synth voices (triangle)', how: "new Tone.PolySynth(Tone.Synth) per track, as @tonejs/midi's README" },
+  { id: 'webaudio', name: 'Web Audio API by hand', input: 'mid', web: true, sound: 'synthesis: oscillators, filters, envelopes', how: 'OscillatorNode, GainNode, BiquadFilterNode, ConvolverNode' },
+  { id: 'abcjs', name: 'abcjs', input: 'abc', web: true, sound: 'abcjs soundfont: recorded samples fetched per note', how: 'ABCJS.synth.CreateSynth: init, prime' },
+];
+export const RECORDING = { id: 'recording', name: 'a recording (people playing it)', input: '-', sound: 'a performance, for reference' };
+
+export const readPieces = () => JSON.parse(readFileSync(join(DIR, 'pieces.json'), 'utf8'));
+const inputPath = (piece, ext) => join(OUT, 'inputs', `${piece.id}.${ext}`);
+const rawPath = (piece, r) => join(OUT, 'raw', `${piece.id}.${r}.wav`);
+const clipPath = (piece, r) => join(OUT, 'clips', `${piece.id}.${r}.wav`);
+const forPiece = (piece) => RENDERERS.filter((r) => !r.only || piece.scoring.startsWith(r.only));
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+const has = (cmd) => spawnSync('sh', ['-c', `command -v ${cmd}`]).status === 0;
+const run = (cmd, args, opt = {}) => {
+  const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 1 << 26, ...opt });
+  if (r.error || r.status !== 0) throw new Error(`${cmd} ${args.join(' ')}: ${r.error?.message ?? r.stderr?.trim().split('\n').slice(-3).join(' | ') ?? `exit ${r.status}`}`);
+  return r;
+};
+
+// --- setup -----------------------------------------------------------------------------------------------------
+function setup() {
+  const missing = [];
+  for (const [cmd, pkg] of [['mscore3', 'musescore3'], ['fluidsynth', 'fluidsynth'], ['timidity', 'timidity freepats'], ['ffmpeg', 'ffmpeg']]) {
+    if (!has(cmd)) missing.push(pkg);
+  }
+  if (!existsSync(FLUIDR3)) missing.push('fluid-soundfont-gm');
+  if (!existsSync(FREEPATS)) missing.push('freepats');
+  if (!existsSync('/usr/share/sounds/sf3/MuseScore_General.sf3')) missing.push('musescore-general-soundfont');
+  if (missing.length) console.log(`missing: sudo apt-get install ${[...new Set(missing)].join(' ')}`);
+  const py = spawnSync('python3', ['-I', '-c', 'import music21'], { encoding: 'utf8' });
+  if (py.status !== 0) console.log('missing: pip install music21 (tools/mxl2abc.py writes the ABC)');
+  const web = join(CACHE, 'web');
+  if (!Object.keys(LIBS).every((p) => existsSync(join(web, 'node_modules', p, 'package.json')))) {
+    mkdirSync(web, { recursive: true });
+    if (!existsSync(join(web, 'package.json'))) writeFileSync(join(web, 'package.json'), '{ "private": true }\n');
+    console.log(`installing ${Object.entries(LIBS).map(([p, v]) => `${p}@${v}`).join(' ')} into ${relative(ROOT, web)}`);
+    run('npm', ['install', '--no-audit', '--no-fund', ...Object.entries(LIBS).map(([p, v]) => `${p}@${v}`)], { cwd: web });
+  }
+  if (!existsSync(SALAMANDER)) {
+    console.log(`the Salamander piano SoundFont (310 MB download, 1.27 GB unpacked) is missing; the salamander renderer is skipped until:\n  mkdir -p ${relative(ROOT, dirname(dirname(SALAMANDER)))} && curl -L ${SALAMANDER_URL} | tar -xJ -C ${relative(ROOT, dirname(dirname(SALAMANDER)))}`);
+  }
+  console.log(missing.length || py.status !== 0 ? 'setup: see above' : 'setup: every renderer is installed');
+}
+
+// --- inputs: the MIDI file and the ABC each renderer that cannot read MusicXML gets --------------------------------
+/**
+ * MuseScore writes more than 16 parts over two MIDI ports, numbering channels per port, and renderers that read
+ * one port play two instruments on one channel (the Fifth's second oboe would play the viola's program). Give each
+ * General MIDI program its own channel instead (parts with the same program share one) and drop the port marks.
+ */
+export function oneChannelPerProgram(bytes) {
+  const b = bytes;
+  let p = 0;
+  const u32 = () => ((b[p++] << 24) | (b[p++] << 16) | (b[p++] << 8) | b[p++]) >>> 0;
+  const u16 = () => (b[p++] << 8) | b[p++];
+  const vlq = () => {
+    let v = 0, c;
+    do {
+      c = b[p++];
+      v = (v << 7) | (c & 0x7f);
+    } while (c & 0x80);
+    return v;
+  };
+  if (String.fromCharCode(...b.subarray(0, 4)) !== 'MThd') throw new Error('not a MIDI file');
+  p = 4;
+  const hlen = u32(), format = u16(), ntr = u16(), div = u16();
+  p = 8 + hlen;
+  const tracks = [];
+  for (let t = 0; t < ntr; t++) {
+    const id = String.fromCharCode(...b.subarray(p, p + 4));
+    p += 4;
+    const len = u32(), end = p + len;
+    if (id !== 'MTrk') {
+      p = end;
+      continue;
+    }
+    const evs = [];
+    let status = 0, port = 0, pending = 0;
+    while (p < end) {
+      const delta = vlq() + pending;
+      pending = 0;
+      let s = b[p];
+      if (s & 0x80) p++;
+      else s = status;
+      if (s === 0xff) {
+        const type = b[p++], l = vlq(), data = b.slice(p, p + l);
+        p += l;
+        if (type === 0x21) {
+          port = data[0];
+          pending = delta;
+          continue;
+        }
+        evs.push({ delta, raw: [0xff, type, ...vlqBytes(l), ...data] });
+        if (type === 0x2f) break;
+      } else if (s === 0xf0 || s === 0xf7) {
+        const l = vlq();
+        evs.push({ delta, raw: [s, ...vlqBytes(l), ...b.slice(p, p + l)] });
+        p += l;
+      } else {
+        status = s;
+        const hi = s & 0xf0, n = hi === 0xc0 || hi === 0xd0 ? 1 : 2;
+        evs.push({ delta, ch: s & 0x0f, hi, port, data: [...b.slice(p, p + n)] });
+        p += n;
+      }
+    }
+    p = end;
+    // a port mark names the port of its whole track: MuseScore writes it after the track's program change
+    for (const e of evs) if (e.hi) e.port = port;
+    tracks.push(evs);
+  }
+  const program = new Map();
+  for (const evs of tracks) for (const e of evs) if (e.hi === 0xc0 && !program.has(e.port * 16 + e.ch)) program.set(e.port * 16 + e.ch, e.data[0]);
+  const chanOf = new Map();
+  const free = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15];
+  let next = 0;
+  const channel = (e) => {
+    if (e.ch === 9) return 9;
+    const prog = program.get(e.port * 16 + e.ch) ?? 0;
+    if (!chanOf.has(prog)) chanOf.set(prog, free[next++ % free.length]);
+    return chanOf.get(prog);
+  };
+  const out = [77, 84, 104, 100, 0, 0, 0, 6, 0, format, ntr >> 8, ntr & 255, div >> 8, div & 255];
+  for (const evs of tracks) {
+    const body = [];
+    for (const e of evs) {
+      body.push(...vlqBytes(e.delta));
+      if (e.raw) body.push(...e.raw);
+      else body.push(e.hi | channel(e), ...e.data);
+    }
+    out.push(77, 84, 114, 107, (body.length >>> 24) & 255, (body.length >>> 16) & 255, (body.length >>> 8) & 255, body.length & 255, ...body);
+  }
+  return { bytes: Uint8Array.from(out), channels: Object.fromEntries([...chanOf].map(([prog, ch]) => [prog, ch])) };
+}
+function vlqBytes(v) {
+  const out = [v & 0x7f];
+  while ((v >>= 7)) out.unshift((v & 0x7f) | 0x80);
+  return out;
+}
+
+function inputs() {
+  mkdirSync(join(OUT, 'inputs'), { recursive: true });
+  for (const piece of readPieces().pieces) {
+    const score = join(ROOT, piece.score), bytes = readFileSync(score);
+    if (sha256(bytes) !== piece.sha256) throw new Error(`${piece.score}: not the file pieces.json names (sha256 differs)`);
+    const ms = inputPath(piece, 'musescore.mid');
+    run('mscore3', ['-o', ms, score], { env: { ...process.env, QT_QPA_PLATFORM: 'offscreen' } });
+    const { bytes: mid, channels } = oneChannelPerProgram(readFileSync(ms));
+    writeFileSync(inputPath(piece, 'mid'), mid);
+    run('python3', ['-I', join(ROOT, 'tools', 'mxl2abc.py'), score, inputPath(piece, 'abc'), '--bars', String(piece.abcBars)]);
+    console.log(`${piece.id}: ${relative(ROOT, inputPath(piece, 'mid'))} (programs on channels ${JSON.stringify(channels)}), ${relative(ROOT, inputPath(piece, 'abc'))} (first ${piece.abcBars} bars)`);
+  }
+}
+
+// --- render ------------------------------------------------------------------------------------------------------
+async function renderMga(piece, r, out, pool) {
+  const file = r.input === 'mxl' ? join(ROOT, piece.score) : inputPath(piece, r.input);
+  const imported = await importScore(readFileSync(file), { fileName: basename(file) });
+  const res = await renderSongParallel(imported.song, { run: pool.run });
+  writeFileSync(out, wav(res.L, res.R));
+  return { voices: [...new Set(imported.report.parts.map((p) => `${p.name} -> ${p.preset}`))], importWarnings: imported.report.warnings?.length ?? 0 };
+}
+
+function renderNative(piece, r, out) {
+  const mid = inputPath(piece, 'mid');
+  if (r.id === 'musescore') run('mscore3', ['-o', out, join(ROOT, piece.score)], { env: { ...process.env, QT_QPA_PLATFORM: 'offscreen' } });
+  else if (r.id === 'fluidsynth' || r.id === 'salamander') {
+    const sf = r.id === 'fluidsynth' ? FLUIDR3 : SALAMANDER;
+    if (!existsSync(sf)) throw new Error(`${sf} is missing (npm run compare -- setup)`);
+    run('fluidsynth', ['-ni', '-q', '-F', out, '-T', 'wav', '-O', 'float', '-r', String(SR), sf, mid]);
+  } else if (r.id === 'timidity') run('timidity', ['-c', FREEPATS, '-Ow', '-s', String(SR), '-A', '60', '-o', out, mid]);
+  else throw new Error(`no native renderer ${r.id}`);
+}
+
+function contentType(f) {
+  return { '.js': 'text/javascript', '.mjs': 'text/javascript', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.json': 'application/json', '.abc': 'text/plain', '.mid': 'audio/midi', '.html': 'text/html' }[f.match(/\.[a-z0-9]+$/i)?.[0].toLowerCase()] ?? 'application/octet-stream';
+}
+const inside = (base, f) => {
+  const full = resolve(base, f);
+  return full.startsWith(resolve(base) + '/') ? full : null;
+};
+
+/** tonejs-instruments' sample list per instrument ({ violin: { A3: 'A3.[mp3|ogg]', ... } }), read from its loader as text. */
+function tonejsInstruments() {
+  const file = join(CACHE, 'samples', 'tonejs-instruments.json');
+  if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
+  const js = join(CACHE, 'samples', 'Tonejs-Instruments.js');
+  mkdirSync(dirname(js), { recursive: true });
+  if (!existsSync(js)) run('curl', ['-sS', '-f', '-L', '-o', js, TONEJS_INSTRUMENTS]);
+  const src = readFileSync(js, 'utf8'), lists = {};
+  for (const m of src.matchAll(/'([a-z-]+)':\s*\{([^{}]*)\}/g)) {
+    const notes = [...m[2].matchAll(/'([A-G]#?\d)'\s*:\s*'([^']+)'/g)];
+    if (notes.length) lists[m[1]] = Object.fromEntries(notes.map((n) => [n[1], n[2]]));
+  }
+  writeFileSync(file, JSON.stringify(lists, null, 1));
+  return lists;
+}
+
+async function webSession() {
+  // the repository's dev dependency, or a Playwright installed globally (require looks where import does not)
+  const { chromium } = await import('playwright').catch(() => createRequire(import.meta.url)('playwright'));
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const page = await browser.newPage();
+  const libs = join(CACHE, 'web', 'node_modules');
+  const page0 = `<!doctype html><meta charset="utf-8"><title>compare</title>
+<script src="/lib/tone/build/Tone.js"></script><script src="/lib/@tonejs/midi/build/Midi.js"></script>
+<script src="/lib/abcjs/dist/abcjs-basic-min.js"></script><script type="module" src="/tools/compare-web.mjs"></script>`;
+  let fetched = 0;
+  await page.route('**/*', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.hostname === 'compare.local') {
+      const path = decodeURIComponent(url.pathname);
+      if (path === '/') return route.fulfill({ contentType: 'text/html', body: page0 });
+      const file = path.startsWith('/lib/') ? inside(libs, path.slice(5)) : path.startsWith('/tools/') ? inside(join(ROOT, 'tools'), path.slice(7)) : path.startsWith('/inputs/') ? inside(join(OUT, 'inputs'), path.slice(8)) : null;
+      if (file && existsSync(file)) return route.fulfill({ body: readFileSync(file), contentType: contentType(file) });
+      return route.fulfill({ status: 404, body: 'not found' });
+    }
+    // a library's samples: fetched once, then served from the cache
+    const file = inside(join(CACHE, 'samples'), `${url.hostname}${decodeURIComponent(url.pathname)}`);
+    if (!file) return route.fulfill({ status: 404, body: '' });
+    if (!existsSync(file)) {
+      mkdirSync(dirname(file), { recursive: true });
+      const r = spawnSync('curl', ['-sS', '-f', '-L', '--retry', '3', '-o', file, url.href]);
+      if (r.status !== 0) return route.fulfill({ status: 404, body: '', headers: { 'access-control-allow-origin': '*' } });
+      fetched++;
+    }
+    return route.fulfill({ body: readFileSync(file), contentType: contentType(file), headers: { 'access-control-allow-origin': '*' } });
+  });
+  page.on('console', (m) => {
+    if (m.type() === 'error' || m.type() === 'warning') console.log(`    browser ${m.type()}: ${m.text().slice(0, 200)}`);
+  });
+  await page.goto('http://compare.local/');
+  await page.waitForFunction(() => window.compareReady === true);
+  return {
+    async render(piece, r, out, seconds) {
+      fetched = 0; // the samples this render downloaded (the rest came from the cache)
+      const job = { midi: `/inputs/${piece.id}.mid`, abc: `/inputs/${piece.id}.abc`, seconds, samples: r.id === 'tone-sampler' ? tonejsInstruments() : null };
+      const res = await page.evaluate(([id, j]) => window.renderPiece(id, j), [r.id, job]);
+      writeFileSync(out, Buffer.from(res.wav, 'base64'));
+      return { browserMs: res.ms, samplesFetched: fetched };
+    },
+    close: () => browser.close(),
+  };
+}
+
+async function render(ids, only) {
+  const { pieces, excerpt } = readPieces();
+  mkdirSync(join(OUT, 'raw'), { recursive: true });
+  const pool = createPool(availableParallelism());
+  let web = null;
+  try {
+    for (const piece of pieces.filter((p) => !ids.length || ids.includes(p.id))) {
+      for (const r of forPiece(piece).filter((x) => !only || only.includes(x.id))) {
+        const out = rawPath(piece, r.id), t0 = Date.now();
+        process.stdout.write(`${piece.id} / ${r.name}: `);
+        try {
+          let info = {};
+          if (r.id.startsWith('mga')) info = await renderMga(piece, r, out, pool);
+          else if (r.web) {
+            web ??= await webSession();
+            info = await web.render(piece, r, out, excerpt + 8);
+          } else renderNative(piece, r, out);
+          const secs = (Date.now() - t0) / 1000;
+          writeFileSync(out.replace(/\.wav$/, '.json'), JSON.stringify({ renderer: r.id, renderSeconds: secs, ...info }, null, 1));
+          console.log(`${secs.toFixed(1)} s`);
+        } catch (e) {
+          console.log(`FAILED: ${e.message.slice(0, 400)}`);
+        }
+      }
+    }
+  } finally {
+    await pool.close();
+    await web?.close();
+  }
+}
+
+// --- measure: the same excerpt of every render, at the same loudness --------------------------------------------
+/** The first `seconds` of a render from its first sound, faded out over 3 s, at -16 LUFS under a -1 dBTP ceiling. */
+export function excerpt(L, R, seconds, { fade = 3 } = {}) {
+  let peak = 0;
+  for (let i = 0; i < L.length; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
+  const floor = peak * 0.01;
+  let start = 0;
+  while (start < L.length && Math.abs(L[start]) < floor && Math.abs(R[start]) < floor) start++;
+  start = Math.max(0, start - Math.round(0.01 * SR));
+  const n = Math.min(L.length - start, Math.round(seconds * SR));
+  const a = L.slice(start, start + n), b = R.slice(start, start + n);
+  const nf = Math.min(n, Math.round(fade * SR));
+  for (let i = 0; i < nf; i++) {
+    const g = 0.5 + 0.5 * Math.cos((Math.PI * (i + 1)) / nf);
+    a[n - nf + i] *= g;
+    b[n - nf + i] *= g;
+  }
+  // the limiter takes a little loudness from peaky renders: gain again until the excerpt sits at -16 LUFS
+  let gainDb = 0;
+  for (let k = 0; k < 4; k++) {
+    const g = -16 - lufs(a, b);
+    if (k > 0 && Math.abs(g) < 0.05) break;
+    const gain = 10 ** (g / 20);
+    for (let i = 0; i < n; i++) {
+      a[i] *= gain;
+      b[i] *= gain;
+    }
+    gainDb += g;
+    limit(a, b, { ceiling: -1 });
+  }
+  return { L: a, R: b, lead: start / SR, gainDb };
+}
+
+/** A WAV file at 44.1 kHz: read directly, or decoded by ffmpeg (other rates, Ogg, MP3). */
+function readAudio(file) {
+  const bytes = readFileSync(file);
+  if (file.endsWith('.wav')) {
+    const w = readWav(bytes);
+    if (w.sr === SR) return w;
+  }
+  const tmp = join(OUT, 'clips', `.decode-${process.pid}.wav`);
+  run('ffmpeg', ['-v', 'error', '-y', '-i', file, '-ar', String(SR), '-ac', '2', '-c:a', 'pcm_f32le', tmp]);
+  return readWav(readFileSync(tmp));
+}
+
+function measure({ score = true } = {}) {
+  const { pieces, excerpt: seconds } = readPieces();
+  mkdirSync(join(OUT, 'clips'), { recursive: true });
+  const results = { date: new Date().toISOString().slice(0, 10), engine: VERSION, excerpt: seconds, pieces: {} };
+  const wavs = [];
+  for (const piece of pieces) {
+    const rows = {};
+    const list = [...forPiece(piece), RECORDING];
+    for (const r of list) {
+      const raw = r === RECORDING ? [join(REF, `${piece.id}.ogg`), join(REF, `${piece.id}.wav`)].find(existsSync) : rawPath(piece, r.id);
+      if (!raw || !existsSync(raw)) continue;
+      const a = readAudio(raw);
+      const c = excerpt(a.L, a.R, seconds);
+      const out = clipPath(piece, r.id);
+      writeFileSync(out, wav(c.L, c.R));
+      const m = ears(c.L, c.R), v = checkAudio(m);
+      const info = existsSync(raw.replace(/\.wav$/, '.json')) && raw.endsWith('.wav') ? JSON.parse(readFileSync(raw.replace(/\.wav$/, '.json'), 'utf8')) : {};
+      rows[r.id] = {
+        length: +(a.L.length / SR).toFixed(1), renderSeconds: info.renderSeconds != null ? +info.renderSeconds.toFixed(1) : null,
+        lead: +c.lead.toFixed(2), gainDb: +c.gainDb.toFixed(1), lufs: m.integrated_lufs, truePeak: m.true_peak_dbtp, clicks: m.clicks,
+        key: m.key_est, balance: m.balance_pct, warnings: v.warnings.map((w) => w.split(';')[0]),
+      };
+      wavs.push([piece.id, r.id, out]);
+      console.log(`${piece.id} / ${r.name}: ${rows[r.id].length} s rendered; excerpt at ${m.integrated_lufs} LUFS (gain ${rows[r.id].gainDb} dB), ${m.clicks} clicks, key ~ ${m.key_est}`);
+    }
+    results.pieces[piece.id] = rows;
+  }
+  // six excerpts at a time: the model takes its whole batch at once, and 21 excerpts asked for 13.6 GB
+  for (let i = 0; score && i < wavs.length; i += 6) {
+    const batch = wavs.slice(i, i + 6), box = audiobox(batch.map((w) => w[2]));
+    if (box.error) {
+      console.log(`Audiobox Aesthetics: not scored (${box.error})`);
+      break;
+    }
+    batch.forEach(([p, r], k) => (results.pieces[p][r].audiobox = box.scores[k]));
+    console.log(`Audiobox Aesthetics: ${batch.map(([p, r], k) => `${p}.${r} ${box.scores[k].CE}`).join(', ')}`);
+  }
+  writeFileSync(join(DIR, 'results.json'), `${JSON.stringify(results, null, 1)}\n`);
+  writeTable(results);
+}
+
+const fmt = (x) => (x == null ? '-' : x.toFixed(2));
+/** How many seconds of music a renderer makes per second, on this machine (my-game-audio on all its cores). */
+export const speed = (x) => (x.renderSeconds ? x.length / x.renderSeconds : null);
+const fmtSpeed = (v) => (v == null ? '-' : `${v.toFixed(v < 10 ? 1 : 0)}x`);
+export function table(results, pieces = readPieces().pieces) {
+  const out = [];
+  for (const piece of pieces) {
+    const rows = results.pieces[piece.id] ?? {};
+    out.push(`**${piece.title}** (${piece.composer}, ${piece.scoring.split(':')[0]}): the first ${results.excerpt} s of each render,\nmatched in loudness.`, '');
+    out.push('| Renderer | Reads | Sound | Enjoyment | Quality | Complexity | Usefulness | Speed | Clicks | Key heard |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+    const order = [...RENDERERS, RECORDING].filter((r) => rows[r.id]);
+    for (const r of order) {
+      const x = rows[r.id], b = x.audiobox ?? {};
+      const name = r.id === 'mga' ? `**${r.name}**` : r.name;
+      out.push(`| ${name} | ${r.input === 'mxl' ? 'MusicXML' : r.input === 'mid' ? 'MIDI' : r.input === 'abc' ? 'ABC' : '-'} | ${r.sound} | ${fmt(b.CE)} | ${fmt(b.PQ)} | ${fmt(b.PC)} | ${fmt(b.CU)} | ${fmtSpeed(speed(x))} | ${x.clicks} | ${x.key} |`);
+    }
+    out.push('');
+  }
+  return out.join('\n');
+}
+function writeTable(results) {
+  const file = join(DIR, 'README.md');
+  if (!existsSync(file)) return;
+  const text = readFileSync(file, 'utf8');
+  const a = text.indexOf(MARK[0]), b = text.indexOf(MARK[1]);
+  if (a < 0 || b < 0) return;
+  writeFileSync(file, `${text.slice(0, a + MARK[0].length)}\n${table(results)}${text.slice(b)}`);
+}
+
+// --- page: listen side by side, or blind ----------------------------------------------------------------------
+/** Bytes of recorded sound each sampled renderer loads: its SoundFont or patches, or the samples its library fetched. */
+function soundBytes() {
+  const size = (f) => {
+    try {
+      const st = statSync(f);
+      return st.isDirectory() ? readdirSync(f).reduce((n, x) => n + size(join(f, x)), 0) : st.size;
+    } catch {
+      return 0;
+    }
+  };
+  const fetched = (...hosts) => hosts.reduce((n, h) => n + size(join(CACHE, 'samples', h)), 0);
+  return {
+    musescore: size('/usr/share/sounds/sf3/MuseScore_General.sf3'), fluidsynth: size(FLUIDR3), salamander: size(SALAMANDER),
+    timidity: size('/usr/share/midi/freepats'), 'tone-sampler': fetched('tonejs.github.io', 'nbrosowsky.github.io'),
+    abcjs: fetched('paulrosen.github.io'),
+  };
+}
+/** compare/README.md's finding, as HTML paragraphs: its text escaped, then **bold** and `code`. */
+function findingHtml() {
+  const file = join(DIR, 'README.md'), text = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  const a = text.indexOf(FINDING[0]), b = text.indexOf(FINDING[1]);
+  if (a < 0 || b < a) return [];
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  return text.slice(a + FINDING[0].length, b).trim().split(/\n\s*\n/).filter(Boolean)
+    .map((p) => esc(p.replace(/\s*\n\s*/g, ' ')).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`(.+?)`/g, '<code>$1</code>'));
+}
+const megabytes = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(2)} GB` : b >= 1e7 ? `${Math.round(b / 1e6)} MB` : `${(b / 1e6).toFixed(1)} MB`);
+
+function page() {
+  const { pieces } = readPieces();
+  const results = JSON.parse(readFileSync(join(DIR, 'results.json'), 'utf8'));
+  mkdirSync(join(OUT, 'web'), { recursive: true });
+  const data = [];
+  for (const piece of pieces) {
+    const rows = results.pieces[piece.id] ?? {};
+    const items = [];
+    for (const r of RENDERERS) {
+      if (!rows[r.id] || !existsSync(clipPath(piece, r.id))) continue;
+      const mp3 = join(OUT, 'web', `${piece.id}.${r.id}.mp3`);
+      run('ffmpeg', ['-v', 'error', '-y', '-i', clipPath(piece, r.id), '-c:a', 'libmp3lame', '-b:a', '160k', mp3]);
+      items.push({ id: r.id, name: r.name, input: r.input, sound: r.sound, how: r.how, file: `web/${basename(mp3)}`, ...rows[r.id] });
+    }
+    const rec = rows.recording ? { ...rows.recording, ...piece.recording } : null;
+    data.push({ id: piece.id, title: piece.title, short: piece.short, composer: piece.composer, year: piece.year, scoring: piece.scoring, source: piece.source, items, recording: rec });
+  }
+  const sampled = Object.entries(soundBytes()).filter(([, b]) => b > 0).sort((a, b) => a[1] - b[1]);
+  const named = ([id, b]) => `${megabytes(b)} (${RENDERERS.find((r) => r.id === id).name})`;
+  const sampleRange = sampled.length ? `${named(sampled[0])} to ${named(sampled[sampled.length - 1])}` : '';
+  const tpl = readFileSync(join(ROOT, 'tools', 'compare-page.html'), 'utf8');
+  const json = JSON.stringify({ excerpt: results.excerpt, engine: results.engine, date: results.date, sampleRange, finding: findingHtml(), pieces: data });
+  const html = tpl.replace('/*DATA*/null', () => json.replace(/</g, '\\u003c'));
+  writeFileSync(join(OUT, 'index.html'), html);
+  console.log(`${relative(ROOT, join(OUT, 'index.html'))}: ${data.reduce((s, p) => s + p.items.length, 0)} excerpts`);
+}
+
+// --- main ----------------------------------------------------------------------------------------------------------
+const args = process.argv.slice(2);
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const cmd = ['setup', 'inputs', 'render', 'measure', 'page'].includes(args[0]) ? args.shift() : 'all';
+  const oi = args.indexOf('--only');
+  const only = oi >= 0 ? args.splice(oi, 2)[1].split(',') : null;
+  const ids = args.filter((a) => !a.startsWith('--'));
+  if (cmd === 'setup' || cmd === 'all') setup();
+  if (cmd === 'inputs' || cmd === 'all') inputs();
+  if (cmd === 'render' || cmd === 'all') await render(ids, only);
+  if (cmd === 'measure' || cmd === 'all') measure({ score: !args.includes('--no-score') });
+  if (cmd === 'page' || cmd === 'all') page();
+}

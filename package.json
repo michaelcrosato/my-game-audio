@@ -23,7 +23,8 @@
     "take": "node tools/takes.mjs save",
     "takes": "node tools/takes.mjs",
     "library": "node tools/library.mjs",
-    "sfx": "node tools/sfx.mjs"
+    "sfx": "node tools/sfx.mjs",
+    "compare": "node tools/compare.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

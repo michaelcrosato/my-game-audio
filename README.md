@@ -88,6 +88,7 @@ npm run check                                           # about 2 minutes: parse
 npm run ears -- quest.abc                               # sheet music (or a song): import, score and every cue, PASS or FAIL
 npm run take -- quest.abc                               # keep this version in takes/: checked, scored; five takes at most
 npm run library                                         # the library of public-domain pieces; render, score, page
+npm run compare                                         # the same scores on MuseScore, FluidSynth, Tone.js, abcjs...: compare/
 node tools/render.mjs quest.abc                         # sheet music to out/quest.wav, start to end
 npm run build                                           # dist/my-game-audio.js and .mjs
 npm run page                                            # build, then web/index.html, the demo page (open it in a browser)

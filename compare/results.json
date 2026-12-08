@@ -1,0 +1,566 @@
+{
+ "date": "2026-12-08",
+ "engine": "0.27.1",
+ "excerpt": 90,
+ "pieces": {
+  "moonlight": {
+   "mga": {
+    "length": 377.3,
+    "renderSeconds": 23.2,
+    "lead": 0,
+    "gainDb": -2.5,
+    "lufs": -16,
+    "truePeak": -4.52,
+    "clicks": 0,
+    "key": "E major",
+    "balance": {
+     "sub": 0,
+     "bass": 24.6,
+     "low-mid": 37.4,
+     "mid": 37.4,
+     "high-mid": 0.6,
+     "air": 0
+    },
+    "warnings": [
+     "low-mids carry 37.4% of the energy: may sound muddy"
+    ],
+    "audiobox": {
+     "CE": 7.13,
+     "CU": 7.61,
+     "PC": 2.62,
+     "PQ": 7.9
+    }
+   },
+   "mga-abc": {
+    "length": 132,
+    "renderSeconds": 8.4,
+    "lead": 0,
+    "gainDb": 0.1,
+    "lufs": -16,
+    "truePeak": -1.9,
+    "clicks": 0,
+    "key": "E major",
+    "balance": {
+     "sub": 0,
+     "bass": 20.3,
+     "low-mid": 32.5,
+     "mid": 46.6,
+     "high-mid": 0.6,
+     "air": 0
+    },
+    "warnings": [
+     "low-mids carry 32.5% of the energy: may sound muddy"
+    ],
+    "audiobox": {
+     "CE": 7.22,
+     "CU": 7.59,
+     "PC": 2.54,
+     "PQ": 7.87
+    }
+   },
+   "mga-midi": {
+    "length": 372,
+    "renderSeconds": 22.8,
+    "lead": 0,
+    "gainDb": -2.9,
+    "lufs": -16,
+    "truePeak": -4.91,
+    "clicks": 0,
+    "key": "E major",
+    "balance": {
+     "sub": 0,
+     "bass": 17.5,
+     "low-mid": 43.4,
+     "mid": 38.5,
+     "high-mid": 0.6,
+     "air": 0
+    },
+    "warnings": [
+     "low-mids carry 43.4% of the energy: may sound muddy"
+    ],
+    "audiobox": {
+     "CE": 7.15,
+     "CU": 7.58,
+     "PC": 2.58,
+     "PQ": 7.85
+    }
+   },
+   "musescore": {
+    "length": 369.4,
+    "renderSeconds": 22.4,
+    "lead": 0,
+    "gainDb": 0.9,
+    "lufs": -16,
+    "truePeak": -1,
+    "clicks": 0,
+    "key": "B major",
+    "balance": {
+     "sub": 0,
+     "bass": 22.4,
+     "low-mid": 47,
+     "mid": 30.2,
+     "high-mid": 0.4,
+     "air": 0
+    },
+    "warnings": [
+     "low-mids carry 47% of the energy: may sound muddy"
+    ],
+    "audiobox": {
+     "CE": 7.55,
+     "CU": 7.82,
+     "PC": 2.81,
+     "PQ": 7.79
+    }
+   },
+   "fluidsynth": {
+    "length": 370.4,
+    "renderSeconds": 4,
+    "lead": 0,
+    "gainDb": 21.5,
+    "lufs": -16,
+    "truePeak": -1,
+    "clicks": 0,
+    "key": "E major",
+    "balance": {
+     "sub": 0.9,
+     "bass": 50.5,
+     "low-mid": 34.4,
+     "mid": 9.6,
+     "high-mid": 4.6,
+     "air": 0
+    },
+    "warnings": [
+     "low-mids carry 34.4% of the energy: may sound muddy"
+    ],
+    "audiobox": {
+     "CE": 7.21,
+     "CU": 7.59,
+     "PC": 3.25,
+     "PQ": 8.06
+    }
+   },
+   "salamander": {
+    "length": 371,
+    "renderSeconds": 6,
+    "lead": 0,
+    "gainDb": 24,
+    "lufs": -16,
+    "truePeak": -1.23,
+    "clicks": 0,
+    "key": "E major",
+    "balance": {
+     "sub": 0.3,
+     "bass": 29,
+     "low-mid": 45.9,
+     "mid": 24.3,
+     "high-mid": 0.6,
+     "air": 0
+    },
+    "warnings": [
+     "low-mids carry 45.9% of the energy: may sound muddy"
+    ],
+    "audiobox": {
+     "CE": 7.55,
+     "CU": 7.79,
+     "PC": 2.88,
+     "PQ": 7.92
+    }
+   },
+   "timidity": {
+    "length": 370,
+    "renderSeconds": 3,
+    "lead": 0,
+    "gainDb": 11.9,
+    "lufs": -16,
+    "truePeak": -1,
+    "clicks": 0,
+    "key": "E major",
+    "balance": {
+     "sub": 0,
+     "bass": 29.2,
+     "low-mid": 50.3,
+     "mid": 19.7,
+     "high-mid": 0.7,
+     "air": 0
+    },
+    "warnings": [
+     "low-mids carry 50.3% of the energy: may sound muddy"
+    ],
+    "audiobox": {
+     "CE": 7.44,
+     "CU": 7.73,
+     "PC": 2.82,
+     "PQ": 7.89
+    }
+   },
+   "tone-sampler": {
+    "length": 98,
+    "renderSeconds": 22.1,
+    "lead": 0,
+    "gainDb": 5.2,
+    "lufs": -16.04,
+    "truePeak": -1,
+    "clicks": 0,
+    "key": "B minor",
+    "balance": {
+     "sub": 0.1,
+     "bass": 42.6,
+     "low-mid": 37.8,
+     "mid": 19.1,
+     "high-mid": 0.3,
+     "air": 0
+    },
+    "warnings": [
+     "low-mids carry 37.8% of the energy: may sound muddy"
+    ],
+    "audiobox": {
+     "CE": 7.57,
+     "CU": 7.79,
+     "PC": 3.01,
+     "PQ": 7.92
+    }
+   },
+   "tone-synth": {
+    "length": 98,
+    "renderSeconds": 41.7,
+    "lead": 0,
+    "gainDb": 0.4,
+    "lufs": -16,
+    "truePeak": -1,
+    "clicks": 0,
+    "key": "E major",
+    "balance": {
+     "sub": 7.1,
+     "bass": 51.1,
+     "low-mid": 40.1,
+     "mid": 1.7,
+     "high-mid": 0,
+     "air": 0
+    },
+    "warnings": [
+     "low-mids carry 40.1% of the energy: may sound muddy"
+    ],
+    "audiobox": {
+     "CE": 4.83,
+     "CU": 6.42,
+     "PC": 2.82,
+     "PQ": 6.81
+    }
+   },
+   "webaudio": {
+    "length": 98,
+    "renderSeconds": 28.4,
+    "lead": 0,
+    "gainDb": -3.6,
+    "lufs": -16,
+    "truePeak": -4.59,
+    "clicks": 0,
+    "key": "E major",
+    "balance": {
+     "sub": 5,
+     "bass": 53.3,
+     "low-mid": 37.4,
+     "mid": 4.3,
+     "high-mid": 0,
+     "air": 0
+    },
+    "warnings": [
+     "low-mids carry 37.4% of the energy: may sound muddy"
+    ],
+    "audiobox": {
+     "CE": 6.57,
+     "CU": 7.23,
+     "PC": 3.14,
+     "PQ": 7.29
+    }
+   },
+   "abcjs": {
+    "length": 128.2,
+    "renderSeconds": 2.5,
+    "lead": 0,
+    "gainDb": 2.1,
+    "lufs": -16,
+    "truePeak": -1,
+    "clicks": 0,
+    "key": "E major",
+    "balance": {
+     "sub": 1.4,
+     "bass": 52.6,
+     "low-mid": 31.3,
+     "mid": 9.8,
+     "high-mid": 4.9,
+     "air": 0
+    },
+    "warnings": [
+     "low-mids carry 31.3% of the energy: may sound muddy"
+    ],
+    "audiobox": {
+     "CE": 7.1,
+     "CU": 7.63,
+     "PC": 3.12,
+     "PQ": 8.02
+    }
+   }
+  },
+  "beethoven5": {
+   "mga": {
+    "length": 370.3,
+    "renderSeconds": 88.2,
+    "lead": 0.14,
+    "gainDb": 0.2,
+    "lufs": -16,
+    "truePeak": -1.8,
+    "clicks": 0,
+    "key": "Eb major",
+    "balance": {
+     "sub": 1.7,
+     "bass": 27.3,
+     "low-mid": 29.3,
+     "mid": 35.8,
+     "high-mid": 5.9,
+     "air": 0.1
+    },
+    "warnings": [],
+    "audiobox": {
+     "CE": 7,
+     "CU": 7.83,
+     "PC": 4.63,
+     "PQ": 7.92
+    }
+   },
+   "mga-abc": {
+    "length": 128.4,
+    "renderSeconds": 28,
+    "lead": 0.14,
+    "gainDb": -0.3,
+    "lufs": -15.99,
+    "truePeak": -2.34,
+    "clicks": 0,
+    "key": "Eb major",
+    "balance": {
+     "sub": 1.5,
+     "bass": 27.2,
+     "low-mid": 28.4,
+     "mid": 36.7,
+     "high-mid": 6.1,
+     "air": 0.1
+    },
+    "warnings": [],
+    "audiobox": {
+     "CE": 7.09,
+     "CU": 7.85,
+     "PC": 4.87,
+     "PQ": 7.89
+    }
+   },
+   "mga-midi": {
+    "length": 359.7,
+    "renderSeconds": 84.7,
+    "lead": 0.14,
+    "gainDb": 0.1,
+    "lufs": -16.01,
+    "truePeak": -1.87,
+    "clicks": 0,
+    "key": "Eb major",
+    "balance": {
+     "sub": 1.4,
+     "bass": 23.9,
+     "low-mid": 29.1,
+     "mid": 39.4,
+     "high-mid": 6.1,
+     "air": 0.1
+    },
+    "warnings": [],
+    "audiobox": {
+     "CE": 7.12,
+     "CU": 7.88,
+     "PC": 4.89,
+     "PQ": 7.86
+    }
+   },
+   "musescore": {
+    "length": 358.4,
+    "renderSeconds": 17.3,
+    "lead": 0.13,
+    "gainDb": -1.8,
+    "lufs": -16.01,
+    "truePeak": -2.12,
+    "clicks": 0,
+    "key": "Bb major",
+    "balance": {
+     "sub": 0.1,
+     "bass": 7.5,
+     "low-mid": 37.6,
+     "mid": 49.3,
+     "high-mid": 5.3,
+     "air": 0.1
+    },
+    "warnings": [
+     "low-mids carry 37.6% of the energy: may sound muddy"
+    ],
+    "audiobox": {
+     "CE": 7.17,
+     "CU": 7.7,
+     "PC": 5.06,
+     "PQ": 7.76
+    }
+   },
+   "fluidsynth": {
+    "length": 360.1,
+    "renderSeconds": 7,
+    "lead": 0.13,
+    "gainDb": 7.2,
+    "lufs": -16,
+    "truePeak": -1.5,
+    "clicks": 0,
+    "key": "Bb major",
+    "balance": {
+     "sub": 0.2,
+     "bass": 8.5,
+     "low-mid": 26.7,
+     "mid": 55.9,
+     "high-mid": 8.5,
+     "air": 0
+    },
+    "warnings": [],
+    "audiobox": {
+     "CE": 6.9,
+     "CU": 7.57,
+     "PC": 5.03,
+     "PQ": 7.7
+    }
+   },
+   "timidity": {
+    "length": 357.3,
+    "renderSeconds": 6,
+    "lead": 0,
+    "gainDb": -1.2,
+    "lufs": -15.99,
+    "truePeak": -2.25,
+    "clicks": 0,
+    "key": "Eb major",
+    "balance": {
+     "sub": 0.4,
+     "bass": 16.3,
+     "low-mid": 27.7,
+     "mid": 49.7,
+     "high-mid": 5.7,
+     "air": 0.2
+    },
+    "warnings": [],
+    "audiobox": {
+     "CE": 6.42,
+     "CU": 7.53,
+     "PC": 4.55,
+     "PQ": 7.62
+    }
+   },
+   "tone-sampler": {
+    "length": 98,
+    "renderSeconds": 138.6,
+    "lead": 0.16,
+    "gainDb": 5,
+    "lufs": -16,
+    "truePeak": -1,
+    "clicks": 0,
+    "key": "Eb major",
+    "balance": {
+     "sub": 0.1,
+     "bass": 11.8,
+     "low-mid": 37.3,
+     "mid": 45.9,
+     "high-mid": 4.8,
+     "air": 0.1
+    },
+    "warnings": [
+     "low-mids carry 37.3% of the energy: may sound muddy"
+    ],
+    "audiobox": {
+     "CE": 7.49,
+     "CU": 7.73,
+     "PC": 5.41,
+     "PQ": 7.69
+    }
+   },
+   "tone-synth": {
+    "length": 98,
+    "renderSeconds": 303.5,
+    "lead": 0.13,
+    "gainDb": 4.7,
+    "lufs": -16.02,
+    "truePeak": -1,
+    "clicks": 0,
+    "key": "Eb major",
+    "balance": {
+     "sub": 0.8,
+     "bass": 30.6,
+     "low-mid": 33.7,
+     "mid": 34.6,
+     "high-mid": 0.3,
+     "air": 0
+    },
+    "warnings": [
+     "low-mids carry 33.7% of the energy: may sound muddy"
+    ],
+    "audiobox": {
+     "CE": 6.6,
+     "CU": 7.84,
+     "PC": 3.76,
+     "PQ": 7.84
+    }
+   },
+   "webaudio": {
+    "length": 98,
+    "renderSeconds": 336.9,
+    "lead": 0.14,
+    "gainDb": -0.5,
+    "lufs": -16.01,
+    "truePeak": -1.45,
+    "clicks": 0,
+    "key": "Eb major",
+    "balance": {
+     "sub": 0.9,
+     "bass": 22.5,
+     "low-mid": 27.2,
+     "mid": 45,
+     "high-mid": 4.4,
+     "air": 0
+    },
+    "warnings": [],
+    "audiobox": {
+     "CE": 6.61,
+     "CU": 7.59,
+     "PC": 4.14,
+     "PQ": 7.73
+    }
+   },
+   "abcjs": {
+    "length": 122.4,
+    "renderSeconds": 27.1,
+    "lead": 0.13,
+    "gainDb": -0.8,
+    "lufs": -16.01,
+    "truePeak": -1.8,
+    "clicks": 0,
+    "key": "Bb major",
+    "balance": {
+     "sub": 0.1,
+     "bass": 5.9,
+     "low-mid": 31.3,
+     "mid": 53.7,
+     "high-mid": 9,
+     "air": 0
+    },
+    "warnings": [
+     "low-mids carry 31.3% of the energy: may sound muddy"
+    ],
+    "audiobox": {
+     "CE": 6.83,
+     "CU": 7.52,
+     "PC": 4.77,
+     "PQ": 7.64
+    }
+   }
+  }
+ }
+}

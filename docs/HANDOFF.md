@@ -102,7 +102,10 @@ critic's notes and every cue, in one report. Since 0.12.2 `tools/render.mjs` tak
 (`node tools/render.mjs quartet.abc`): the piece once, start to end, to `out/quartet.wav`. Since 0.15.0 the ears
 give each part of a piece (`P:`) its own loudness, `npm run ears -- out/stems/<name>` shows who carries which band
 and each part's level by section with no Python, and `npm run take` keeps every version of a piece in `takes/`,
-scored, with a limit on how many (M9).
+scored, with a limit on how many (M9). `npm run compare` (M15) feeds the same public-domain scores to my-game-audio
+and to the other renderers an agent could use (MuseScore 3, FluidSynth, TiMidity++, Tone.js, the Web Audio API,
+abcjs), matches the excerpts in loudness, scores them alike and builds a page to hear them side by side or blind
+(`compare/README.md`).
 
 ### Songs and what they measure
 
@@ -181,7 +184,9 @@ Imported song files are large because they spell every bar out: `beethoven5.mjs`
   the work on the string and brass sources it would guide, are not done; the voices' consonants come from a spelling
   table, not a pronunciation dictionary. Since 0.10.0 `ode` and `beethoven5` are default-mode imports: the choir
   sings Schiller's words. Since 0.22.0 the choirs and soloists are clearer (M14); the sung voices and the solo
-  strings remain the weakest sounds.
+  strings remain the weakest sounds. Next to the other renderers (M15), the piano is sixth of nine on the Moonlight
+  (7.13 against 7.44 to 7.57 for the sampled grands) and the orchestra third of eight on the Fifth (7.00 against
+  Tone.js's sampled 7.49 and MuseScore 3's 7.17).
 - **Engineering.** Fixed in M0 (0.1.0): `npm test`, CI, `CHANGELOG.md`, `docs/API.md`, an MIT licence and the
   public entry point `engine/index.mjs`.
 
@@ -1256,6 +1261,36 @@ in the lists of what is left (M9 to M12) is now done, settled, or deferred with 
       version in `package.json` (`v0.17.0` on, annotated, made by GitHub Actions: this session's proxy refuses a tag
       push). GAMES.md and llms.txt pin a tag (`v0.21.0`), with a commit for anything newer.
 
+### M15. Next to the other renderers (no engine change)
+
+The owner's goal (2026-12-07): where my-game-audio stands when an agent feeds it public-domain sheet music, next to
+everything else that turns sheet music into sound. `npm run compare` (`tools/compare.mjs`, `compare/README.md`).
+
+- [x] **The comparison.** Beethoven's Moonlight Sonata I (piano; PDMX, CC0) and Fifth Symphony I (18 parts;
+      OpenScore, CC0) go to my-game-audio and to MuseScore 3, FluidSynth (FluidR3_GM; on the piano also the 1.27 GB
+      Salamander grand), TiMidity++ (FreePats), Tone.js (its Sampler on recorded samples, and a PolySynth), the Web
+      Audio API by hand and abcjs, each as the format it reads: the MusicXML, MuseScore 3's MIDI file (one channel per
+      program, so 18 parts fit), or ABC from `tools/mxl2abc.py` (music21; dynamics, the pedal, articulations). The
+      first 90 s of each render, from its first sound, at -16 LUFS under -1 dBTP; the ears and Audiobox (first
+      minute) on each; a page to hear them side by side or blind. Every render sounds the same pitch classes as
+      my-game-audio's (cosine 0.96 to 1.00). Enjoyment on 0.27.1 (2026-12-08):
+
+      | Piece | my-game-audio (quality) | Place | Ahead of it | Its MIDI / ABC routes |
+      | --- | ---: | ---: | --- | ---: |
+      | Moonlight | 7.13 (7.90) | 6th of 9 | Tone.js Sampler 7.57, MuseScore 3 7.55, Salamander 7.55, TiMidity++ 7.44, FluidR3_GM 7.21 | 7.15 / 7.22 |
+      | Fifth | 7.00 (7.92, the highest) | 3rd of 8 | Tone.js Sampler 7.49, MuseScore 3 7.17 | 7.12 / 7.09 |
+
+      my-game-audio carries no samples (the others load 5.5 MB to 1.27 GB) and renders at 16 times real time on the
+      piano and 4.2 on the orchestra (four cores); FluidSynth and TiMidity++ at 51 to 123 (one core), Tone.js and the
+      Web Audio API by hand below real time on the orchestra.
+- [ ] **The piano next to sampled grands.** The four leading sampled pianos score 0.31 to 0.44 above ours on the
+      Moonlight, more than Audiobox's noise (0.1). The page's blind mode is where to hear what differs.
+- [ ] **The MusicXML route under the MIDI and ABC routes.** On both pieces my-game-audio scores 0.02 to 0.12 higher
+      from MuseScore's MIDI or from the ABC than from the MusicXML it reads directly; find which marks cost it.
+- [ ] **Not compared yet.** MuseScore 4 with Muse Sounds (an AppImage with its own sound library; this machine runs
+      no downloaded program) and a recording of people playing (Wikimedia Commons refused this machine with HTTP
+      429; put one at `ref/compare/PIECE.ogg` and `measure` scores it).
+
 ## Commands that work today
 
 ```sh
@@ -1264,6 +1299,7 @@ npm run take -- quest.abc [--once]              # keep this version in takes/: c
 npm run takes                                   # every piece's takes, its best; listen --blind, heard, rescore
 npm run library -- check|render|score|page      # the public-domain library: import, render and check, Audiobox, a page
 npm run sfx -- list|render|match [--try F.mjs]  # the 232 sound effects; does each sound like its description (CLAP)
+npm run compare [-- setup|inputs|render|measure|page]  # my-game-audio against MuseScore, FluidSynth, Tone.js, abcjs...
 node my-game-audio/tools/ears.mjs music.abc     # from a game's folder: check its songbook, no install (docs/GAMES.md)
 node tools/render.mjs quest.abc [--stems]       # sheet music to out/quest.wav, start to end
 npm run ears -- out/stems/quest                 # who carries which band, each part's level by section

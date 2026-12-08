@@ -1,0 +1,57 @@
+{
+ "about": "The pieces `npm run compare` plays on every renderer (compare/README.md). Each score is fed to every renderer as the format it reads: the MusicXML itself, a MIDI file MuseScore makes from it, or ABC that tools/mxl2abc.py writes from it. `excerpt` is how many seconds of each render are kept, loudness-matched and scored.",
+ "excerpt": 90,
+ "pieces": [
+  {
+   "id": "moonlight",
+   "short": "the Moonlight Sonata",
+   "title": "Moonlight Sonata, I. Adagio sostenuto",
+   "composer": "Ludwig van Beethoven",
+   "year": "1801",
+   "scoring": "piano",
+   "score": "compare/scores/beethoven-moonlight-i.mxl",
+   "sha256": "1879989cc8ecb3d4cbeb1fc3585b3b96902f1e3024dc242b29c6a1648f25583f",
+   "abcBars": 24,
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/4/46/QmeuK3Unr7ybzDCvVVbU4Eu878nUjDhRJpZMyzzMY5EQyr.mxl",
+    "title": "Moonlight Sonata 1st movement",
+    "musescore": "https://musescore.com/user/7408361/scores/5300478",
+    "transcriber": "Timbo101",
+    "licence": "CC0-1.0",
+    "note": "The same transcription whose MIDI file songs/beethoven_moonlight.mjs was imported from. Exported by MuseScore 3.6.2; its first tempo mark sounds at 450 before the printed quarter = 45."
+   },
+   "recording": {
+    "performer": "Paul Pitman, for Musopen",
+    "licence": "Public domain",
+    "url": "https://commons.wikimedia.org/wiki/File:Ludwig_van_Beethoven_-_sonata_no._14_in_c_sharp_minor_%27moonlight%27,_op._27_no._2_-_i._adagio_sostenuto.ogg",
+    "file": "https://upload.wikimedia.org/wikipedia/commons/4/48/Ludwig_van_Beethoven_-_sonata_no._14_in_c_sharp_minor_%27moonlight%27%2C_op._27_no._2_-_i._adagio_sostenuto.ogg"
+   }
+  },
+  {
+   "id": "beethoven5",
+   "short": "the Fifth Symphony",
+   "title": "Symphony No. 5 in C minor, I. Allegro con brio",
+   "composer": "Ludwig van Beethoven",
+   "year": "1808",
+   "scoring": "orchestra: 18 parts (2 flutes, 2 oboes, 2 clarinets, 2 bassoons, 2 horns, 2 trumpets, timpani, strings)",
+   "score": "library/scores/beethoven-symphony-5-i.mxl",
+   "sha256": "62b72bb1ab6ea50f6ed6ba4be990164722f720b85b7148e033f754a8b34906e2",
+   "abcBars": 220,
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Beethoven,_Ludwig_van/Symphony_No.5,_Op.67/1/Beethoven_Op.67_1.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0"
+   },
+   "recording": {
+    "performer": "Czech National Symphony Orchestra, for Musopen",
+    "licence": "Public domain",
+    "url": "https://commons.wikimedia.org/wiki/File:Ludwig_van_Beethoven_-_symphony_no._5_in_c_minor,_op._67_-_i._allegro_con_brio.ogg",
+    "file": "https://upload.wikimedia.org/wikipedia/commons/e/e6/Ludwig_van_Beethoven_-_symphony_no._5_in_c_minor%2C_op._67_-_i._allegro_con_brio.ogg"
+   }
+  }
+ ]
+}
