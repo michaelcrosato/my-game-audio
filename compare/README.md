@@ -81,7 +81,7 @@ level on points follow the listener's own ranking, then the model's. The model i
 is one plus the rows above it.
 
 **Moonlight Sonata, I. Adagio sostenuto**: 1 round by 1 listener. Listeners' points against the model's enjoyment:
-Spearman's rho 0.24 over 17 rows.
+Spearman's rho 0.13 over 19 rows.
 
 | Renderer | Points | Marks | Words | Place, listeners | Place, model (CE) |
 | --- | --- | --- | --- | --- | --- |
@@ -90,29 +90,32 @@ Spearman's rho 0.24 over 17 rows.
 | LilyPond + FluidSynth | 1.00 | 1 good | - | 2 | 8 (7.19) |
 | my-game-audio, from the MIDI | 1.00 | 1 good | - | 2 | 9 (7.15) |
 | **my-game-audio** | 1.00 | 1 good | - | 2 | 10 (7.13) |
+| my-game-audio, from the Humdrum | 1.00 | 1 good | - | 2 | 15 (6.74) |
 | alphaTab | 1.00 | 1 good | - | 2 | 17 (6.32) |
-| Tone.js Sampler | 0.00 | 1 not good | - | 7 | 1 (7.57) |
-| FluidSynth + Salamander Grand Piano | 0.00 | 1 not good | - | 7 | 2 (7.55) |
-| FluidSynth + FluidR3_GM | 0.00 | 1 not good | - | 7 | 6 (7.21) |
-| sakuramml + FluidSynth | 0.00 | 1 not good | - | 7 | 6 (7.21) |
-| abcjs | 0.00 | 1 not good | - | 7 | 11 (7.10) |
-| abc2midi + FluidSynth | 0.00 | 1 not good | - | 7 | 12 (7.08) |
-| music21 + FluidSynth | 0.00 | 1 not good | - | 7 | 13 (7.03) |
-| Verovio + FluidSynth | 0.00 | 1 not good | - | 7 | 14 (7.02) |
-| Web Audio API by hand | 0.00 | 1 not good | - | 7 | 16 (6.57) |
-| sakuramml + PicoAudio.js | 0.00 | 1 not good | - | 7 | 18 (4.95) |
-| Tone.js PolySynth | 0.00 | 1 not good | - | 7 | 19 (4.83) |
+| Tone.js Sampler | 0.00 | 1 not good | - | 8 | 1 (7.57) |
+| FluidSynth + Salamander Grand Piano | 0.00 | 1 not good | - | 8 | 2 (7.55) |
+| my-game-audio, from the ABC | 0.00 | 1 not good | - | 8 | 5 (7.22) |
+| FluidSynth + FluidR3_GM | 0.00 | 1 not good | - | 8 | 6 (7.21) |
+| sakuramml + FluidSynth | 0.00 | 1 not good | - | 8 | 6 (7.21) |
+| abcjs | 0.00 | 1 not good | - | 8 | 11 (7.10) |
+| abc2midi + FluidSynth | 0.00 | 1 not good | - | 8 | 12 (7.08) |
+| music21 + FluidSynth | 0.00 | 1 not good | - | 8 | 13 (7.03) |
+| Verovio + FluidSynth | 0.00 | 1 not good | - | 8 | 14 (7.02) |
+| Web Audio API by hand | 0.00 | 1 not good | - | 8 | 16 (6.57) |
+| sakuramml + PicoAudio.js | 0.00 | 1 not good | - | 8 | 18 (4.95) |
+| Tone.js PolySynth | 0.00 | 1 not good | - | 8 | 19 (4.83) |
 
-- Not in any round: my-game-audio, from the ABC; my-game-audio, from the Humdrum.
 - Listeners' top three: TiMidity++ + FreePats; MuseScore 3; LilyPond + FluidSynth. The model's: Tone.js Sampler;
   MuseScore 3; FluidSynth + Salamander Grand Piano. In both: MuseScore 3.
-- Listeners and the model agree on 11 of 17 rows: liked (a point or more) and in the model's top half, or not liked
+- Listeners and the model agree on 11 of 19 rows: liked (a point or more) and in the model's top half, or not liked
   and in its bottom half.
-- Listeners liked, the model places in its bottom half: alphaTab (17); my-game-audio (10).
+- Listeners liked, the model places in its bottom half: alphaTab (17); my-game-audio, from the Humdrum (15);
+  my-game-audio (10).
 - The model places in its top half, listeners did not like: Tone.js Sampler (1); FluidSynth + Salamander Grand Piano
-  (2); FluidSynth + FluidR3_GM (6); sakuramml + FluidSynth (6).
+  (2); my-game-audio, from the ABC (5); FluidSynth + FluidR3_GM (6); sakuramml + FluidSynth (6).
 - my-game-audio: from the MIDI 1.00 points, place 2 for listeners and 9 for the model; from the MusicXML 1.00 points,
-  place 2 for listeners and 10 for the model.
+  place 2 for listeners and 10 for the model; from the Humdrum 1.00 points, place 2 for listeners and 15 for the
+  model; from the ABC 0.00 points, place 8 for listeners and 5 for the model.
 
 **Symphony No. 5 in C minor, I. Allegro con brio**: 1 round by 1 listener. Listeners' points against the model's
 enjoyment: Spearman's rho 0.07 over 18 rows.

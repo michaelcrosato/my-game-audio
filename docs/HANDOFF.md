@@ -1312,10 +1312,11 @@ everything else that turns sheet music into sound. `npm run compare` (`tools/com
       and saves the round with the page (the artifact's db, collection `audits`); a round in progress survives a
       reload. `npm run compare -- audits --from FILE` writes the rounds to `compare/audits.json` (listeners as
       numbers; no names, notes or times) and the section "What listeners picked" in `compare/README.md`. The first
-      listener's round, entered from paper (2026-12-08), hardly follows the model: Spearman's rho 0.24 on the
+      listener's round, entered from paper (2026-12-08), hardly follows the model: Spearman's rho 0.13 on the
       Moonlight and 0.07 on the Fifth. Both put the Tone.js Sampler first on the Fifth; the listener liked alphaTab
       (the model's 17th of 19) and the PolySynth (15th of 18, for sounding game-like), and left the model's two
-      leading pianos unmarked. my-game-audio was Good on both pieces, from the MusicXML and from the MIDI, never Better.
+      leading pianos unmarked. my-game-audio was Good on both pieces, from the MusicXML and from the MIDI (and on the
+      Moonlight from the Humdrum, the model's 15th), never Better; from the ABC it was left unmarked.
 - [ ] **More rounds, with words.** Three rounds a piece or more, from more than one listener, before the agreement is
       read as a measure; then what the listeners' Better rows share that my-game-audio's lack, in their words.
 - [ ] **The piano next to sampled grands.** The four leading sampled pianos score 0.31 to 0.44 above ours on the
