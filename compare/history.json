@@ -1,0 +1,6 @@
+{
+  "about": "my-game-audio at each engine version npm run compare measured: for each piece, its routes' Audiobox enjoyment (CE) and quality (PQ), the place each takes among the other renderers (of: how many, counting it), the best of the others, and each clip's file beside the studio page. Written by tools/compare.mjs measure.",
+  "versions": [
+    {"engine":"0.27.1","date":"2026-12-08","pieces":{"moonlight":{"of":16,"best":{"id":"tone-sampler","CE":7.57},"rows":{"mga":{"CE":7.13,"PQ":7.9,"place":8,"file":"web/moonlight.mga.mp3"},"mga-abc":{"CE":7.22,"PQ":7.87,"place":5,"file":"web/moonlight.mga-abc.mp3"},"mga-midi":{"CE":7.15,"PQ":7.85,"place":8,"file":"web/moonlight.mga-midi.mp3"},"mga-kern":{"CE":6.74,"PQ":7.82,"place":12,"file":"web/moonlight.mga-kern.mp3"}}},"beethoven5":{"of":15,"best":{"id":"tone-sampler","CE":7.49},"rows":{"mga":{"CE":7,"PQ":7.92,"place":4,"file":"web/beethoven5.mga.mp3"},"mga-abc":{"CE":7.09,"PQ":7.89,"place":4,"file":"web/beethoven5.mga-abc.mp3"},"mga-midi":{"CE":7.12,"PQ":7.86,"place":4,"file":"web/beethoven5.mga-midi.mp3"},"mga-kern":{"CE":7.02,"PQ":7.82,"place":4,"file":"web/beethoven5.mga-kern.mp3"}}}}}
+  ]
+}

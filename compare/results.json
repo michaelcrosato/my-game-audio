@@ -1019,5 +1019,19 @@
     }
    }
   }
+ },
+ "sounds": {
+  "musescore": 85967114,
+  "fluidsynth": 148398306,
+  "salamander": 1266462334,
+  "lilypond": 148398306,
+  "verovio": 148398306,
+  "sakuramml": 148398306,
+  "music21": 148398306,
+  "abc2midi": 148398306,
+  "alphatab": 1351896,
+  "timidity": 33313221,
+  "tone-sampler": 22483989,
+  "abcjs": 5514348
  }
 }

@@ -105,8 +105,9 @@ and each part's level by section with no Python, and `npm run take` keeps every 
 scored, with a limit on how many (M9). `npm run compare` (M15) feeds the same public-domain scores to my-game-audio
 and to the other renderers an agent could use (MuseScore 3, FluidSynth, TiMidity++, music21, LilyPond, Verovio for
 Humdrum, abc2midi, sakuramml for MML, PicoAudio.js, alphaTab, Tone.js, the Web Audio API, abcjs), matches the
-excerpts in loudness, scores them alike and builds a page to hear them side by side or blind (`compare/README.md`);
-its blind test is a listening test, and `npm run compare -- audits` sets the listeners' picks against the model's.
+excerpts in loudness and scores them alike (`compare/README.md`); the studio's Compare view plays them side by side
+or blind, version by version (M16). Its blind test is a listening test, and `npm run compare -- audits` sets the
+listeners' picks against the model's.
 
 ### Songs and what they measure
 
@@ -1337,6 +1338,45 @@ everything else that turns sheet music into sound. `npm run compare` (`tools/com
       `compare/README.md`) and a recording of people playing (Wikimedia Commons refused this machine with HTTP
       429; put one at `ref/compare/PIECE.ogg` and `measure` scores it).
 
+### M16. The studio (no engine change)
+
+The owner's ask (2026-12-08): one front end to hear what exists, to feed it sheet music in every format it reads, to
+tune a score once it is in and see how it works, and to keep the comparison, dated by engine version, with a blind
+thumbs up or down. The studio replaces the demo page: `web/page.html`, `web/studio.js` and `web/compare.js`, which
+`web/build.mjs` puts into one file, `web/index.html` (1,217 KB: the engine 293 KB, the songs 726 KB, the comparison
+20 KB, the page's scripts 95 KB). `npm run page -- --serve` serves it with the library's 97 score files and the
+comparison's 37 clips beside it, as the published page has them. `npm run page:test` walks every view.
+
+- [x] **Listen and Sounds.** The 17 songs in `songs/`: eight for games, with their cues, layers and stingers, and
+      nine concert pieces imported from their scores, the roll call among them; the library's 100 pieces, searched
+      without accents, each score fetched when played, read and streamed; the 232 sound effects by category; the 12
+      voices in a dialog box. A piano roll shows the notes as they sound, and a bar at the foot keeps Stop in reach.
+- [x] **Write.** ABC (a tune, or a songbook of cues), MusicXML (`.mxl`, `.musicxml`), MIDI, Humdrum `**kern` and the
+      song text format, dropped anywhere on the page, opened or typed, with an example of each. It reads the score
+      in a worker, shows each part and the instrument it became, the import's warnings and the critic's notes, and
+      plays it: a songbook as a game would, its first cue looping. The page test plays every example, sounding after
+      Play in 2.1 s (the ABC tune), 2.2 s (the songbook), 5.8 s (the Humdrum), 3.4 s (the MusicXML), 3.0 s (the MIDI)
+      and 4.2 s (the song file); the Fifth's first movement dropped as `.mxl` is read in 0.48 s and sounds 3.36 s
+      after the drop (headless Chromium, four cores).
+- [x] **Tune.** Any song, once it is in: tempo, key, reverb, the range of dynamics, the seat in the hall, another
+      take, and each part's instrument (any preset), level, mute and solo. Each change is listed; a change while it
+      plays is taken up again from the section it is in. The tuned song shows as a song file to read, edit, use and
+      copy, and saves as MIDI where the browser allows downloads (not inside the claude.ai viewer: it refuses
+      downloads, and its downloads capability takes no `.mid`). The page test sets the orchestral song to 120% tempo
+      (72 to 86.4 BPM), up a tone (D minor to E minor), a part on the horn and one muted (4 changes listed), changes
+      the dynamics while it plays (sounding again 4.7 s after the change) and saves it as a 3,806-byte MIDI file.
+- [x] **Compare, version by version, with a knockout.** `compare/history.json` keeps each engine version measured:
+      its date and each my-game-audio route's enjoyment and place. The view lists them newest first, and the clips of
+      the last two versions before the current one stay in the comparison as `my-game-audio VERSION`, so the blind
+      test sets the engine against its earlier self. The blind test is a knockout: a thumb up or down on every clip,
+      the downs drop out, the ups come back shuffled under new letters until one is left or the listener is done.
+      How far each clip got becomes the marks a paper round gives (Better, ranked by how far; Good; neither), so
+      `npm run compare -- audits` reads both alike. The page test runs one to a pick: 19 clips, then 4, then 2.
+- [ ] **Notes in Tune.** Tune changes parts, tempo, key and mix, not single notes; the text below it does. A roll that
+      edits notes would let a person change a melody without learning the format.
+- [ ] **The knockout with people.** It has run in the page test only; the first rounds from listeners will show
+      whether it asks the right question (`compare/LISTENING.md`), and how its marks sit next to paper rounds.
+
 ## Commands that work today
 
 ```sh
@@ -1346,11 +1386,12 @@ npm run takes                                   # every piece's takes, its best;
 npm run library -- check|render|score|page      # the public-domain library: import, render and check, Audiobox, a page
 npm run sfx -- list|render|match [--try F.mjs]  # the 232 sound effects; does each sound like its description (CLAP)
 npm run compare [-- setup|inputs|render|measure|page|audits]  # my-game-audio against MuseScore, LilyPond, Tone.js...
+npm run page -- --serve                         # the studio at localhost:8080: listen, write, tune, compare (M16)
 node my-game-audio/tools/ears.mjs music.abc     # from a game's folder: check its songbook, no install (docs/GAMES.md)
 node tools/render.mjs quest.abc [--stems]       # sheet music to out/quest.wav, start to end
 npm run ears -- out/stems/quest                 # who carries which band, each part's level by section
 node tools/import.mjs SCORE.mxl songs/name.mjs [--bars 1-40]   # MusicXML to a song, no Python
-npm test                                        # 567 tests, about 4.6 minutes on four cores
+npm test                                        # 570 tests, about 4.6 minutes on four cores
 npm run golden                                  # which songs render differently from test/golden.json
 npm run check                                   # about 2 minutes
 node tools/render.mjs rollcall                  # every instrument: 38 s on four worker threads (--workers 1: 95 s)

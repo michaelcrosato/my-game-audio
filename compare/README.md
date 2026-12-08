@@ -5,7 +5,9 @@ a toolchain that ends in a MIDI file (music21's MIDI writer, or the score writte
 and compiled by LilyPond, Verovio, abc2midi or sakuramml), a SoundFont player (FluidSynth, TiMidity++), a browser
 library (Tone.js, abcjs, alphaTab, PicoAudio.js) or the Web Audio API by hand. This folder feeds the same
 public-domain scores to all of them and to my-game-audio, cuts the same excerpt from each render, matches the
-excerpts in loudness and measures them the same way. A page plays them side by side, or blind.
+excerpts in loudness and measures them the same way. The studio page's Compare view (`web/`, `npm run page`) plays
+them side by side, or blind, and shows my-game-audio version by version: each engine version measured stays in
+`compare/history.json` with its numbers and its clips' names.
 
 ```sh
 npm run compare                                   # setup, inputs, render, measure, page: about 40 minutes on 4 cores
@@ -13,7 +15,7 @@ npm run compare -- setup                          # what is installed and what i
 npm run compare -- inputs                         # each piece as MIDI, ABC, LilyPond, Humdrum and MML: about 2 minutes
 npm run compare -- render [PIECE...] [--only ID,ID]   # out/compare/raw/PIECE.ID.wav
 npm run compare -- measure [--no-score]           # the excerpts, the ears, Audiobox; results.json and the table below
-npm run compare -- page                           # out/compare/index.html: listen side by side, or blind
+npm run compare -- page                           # the clips as MP3s, then the studio page: its Compare view
 npm run compare -- audits [--from FILE]           # listening rounds from the page: compare/audits.json, the section below
 ```
 
@@ -68,17 +70,20 @@ sampled pianos score 0.31 to 0.44 above my-game-audio's synthesized one, and on 
 
 ## What listeners picked
 
-The page's blind test is a listening test: a listener marks every row Good, Better (ranked) or neither, with words for
-why, as `compare/LISTENING.md` asks, and the round is saved with the page. The rounds come out with the artifact tools'
-`db_list` (collection `audits`, as a file) and go in with `npm run compare -- audits --from FILE`, which writes
-`compare/audits.json` and this section.
+The page's blind test is a listening test: a listener gives every clip a thumb up or down, the downs drop out and
+the ups come back shuffled under new letters until one is left, with words for why, as `compare/LISTENING.md` asks;
+the test is saved with the page. How far each clip got makes the same marks as a round on paper (Good, Better ranked,
+or neither). The rounds come out with the artifact tools' `db_list` (collection `audits`, as a file) and go in with
+`npm run compare -- audits --from FILE`, which writes `compare/audits.json` and this section.
 
 <!-- compare:audits -->
 2 rounds by 1 listener (2 entered from paper), 2026-12-08.
-A round is one listener marking every row of one piece blind, as compare/LISTENING.md asks: Better (ranked), Good, or
-no mark for not good. A row's points are Better 2, Good 1 and not good 0, the mean over the rounds that heard it; rows
-level on points follow the listener's own ranking, then the model's. The model is Audiobox's enjoyment (CE). A place
-is one plus the rows above it.
+A round is one listener judging every row of one piece blind, as compare/LISTENING.md asks: Better (ranked), Good, or
+no mark for not good; or, on the page, thumbs up or down in a knockout, where the last row standing and any row kept
+two rounds or more count as Better, ranked by how far each got, a row kept one round as Good, and one out in the first
+as not good. A row's points are Better 2, Good 1 and not good 0, the mean over the rounds that heard it; rows level on
+points follow the listener's own ranking, then the model's. The model is Audiobox's enjoyment (CE). A place is one
+plus the rows above it.
 
 **Moonlight Sonata, I. Adagio sostenuto**: 1 round by 1 listener. Listeners' points against the model's enjoyment:
 Spearman's rho 0.13 over 19 rows.

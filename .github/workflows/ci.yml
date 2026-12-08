@@ -21,7 +21,7 @@ jobs:
       - run: npm test
       - run: npm run check
   page:
-    # the demo page in headless Chromium, on the player in dist/ (tools/page_test.mjs)
+    # the studio (web/) in headless Chromium, on the player in dist/ (tools/page_test.mjs)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

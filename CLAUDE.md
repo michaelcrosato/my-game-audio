@@ -53,8 +53,9 @@ npm test                                       # the test suite (node:test), abo
 npm run golden                                 # which songs render differently from test/golden.json
 npm run check                                  # quick health check of every song
 npm run build                                  # dist/my-game-audio.js and .mjs (commit them)
-npm run page                                   # build, then web/index.html: the demo page on the player
-npm run page:test                              # the demo page in headless Chromium
+npm run page                                   # build, then web/index.html: the studio (listen, write, tune, compare)
+npm run page -- --serve                        # the same, served at localhost:8080 with the library scores and clips
+npm run page:test                              # the studio in headless Chromium
 npm run ears -- quest.abc                      # sheet music: the import, the score and every cue, PASS or FAIL
 npm run take -- quest.abc                      # keep this version in takes/: checked, scored; five takes at most
 npm run takes                                  # every piece's takes and its best; listen, heard, rescore

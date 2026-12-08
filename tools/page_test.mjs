@@ -1,4 +1,5 @@
-// npm run page:test: the demo page in headless Chromium, on the player in dist/. Builds the page first.
+// npm run page:test: the studio page (web/page.html) in headless Chromium, on the player in dist/. Builds dist and the
+// page first, and serves it as it is published: library scores and the comparison's clips beside it.
 // It checks, and prints the numbers for:
 //   1. music starts within 2 seconds of pressing Play, on a cold cache (it streams while the exact loop renders);
 //   2. the exact loop takes over, and the loop seams are clean: an OfflineAudioContext player renders the head and
@@ -6,9 +7,15 @@
 //      seams (no gap, no click), with no sample-to-sample jump at the seams beyond the music's own;
 //   3. layers fade, a second song crossfades in on a bar line, a section change lands on the next bar, a stinger
 //      lands on a beat, and bar and beat callbacks keep time;
-//   4. no console errors or warnings, no page errors.
-// usage: node tools/page_test.mjs [--keep] (CHROME=/path/to/chrome to use another browser)
-import { createServer } from 'node:http';
+//   4. sound effects and voices through their buses; the sound board and the dialog box;
+//   5. sheet music: a dropped MusicXML symphony and ABC tune play, and so does every example in Write, one for each
+//      format (ABC, an ABC songbook, Humdrum, MusicXML, MIDI and the song text format); a library score is fetched
+//      from beside the page and played;
+//   6. Tune: tempo, key, an instrument, a mute and a solo change the song, a change while it plays takes it up again,
+//      and the tuned song saves as a MIDI file;
+//   7. Compare: the blind knockout, round by round, to a pick, then the names and marks it would save;
+//   8. render speed, here and at a phone-class CPU; no console errors or warnings, no page errors.
+// usage: node tools/page_test.mjs (CHROME=/path/to/chrome to use another browser)
 import { readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -16,19 +23,10 @@ import { chromium } from 'playwright';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 execFileSync('node', ['tools/build.mjs'], { cwd: root, stdio: 'inherit' });
-execFileSync('node', ['web/build.mjs'], { cwd: root, stdio: 'inherit' });
-
-const TYPES = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', json: 'application/json', musicxml: 'application/xml', mxl: 'application/octet-stream' };
-const srv = createServer((q, r) => {
-  const p = root + decodeURIComponent(q.url.split('?')[0]).replace(/^\/+/, '');
-  if (!p.startsWith(root) || !existsSync(p)) {
-    r.writeHead(404);
-    return r.end();
-  }
-  r.writeHead(200, { 'content-type': TYPES[p.split('.').pop()] ?? 'application/octet-stream' });
-  r.end(readFileSync(p));
-}).listen(0);
-const url = `http://localhost:${srv.address().port}/web/index.html`;
+const { build, serve } = await import('../web/build.mjs');
+const srv = serve(0, await build());
+await new Promise((r) => (srv.listening ? r() : srv.once('listening', r)));
+const url = `http://localhost:${srv.address().port}/`;
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || (existsSync('/opt/pw-browsers/chromium') ? undefined : undefined),
@@ -115,7 +113,7 @@ const seam = await within(90000, 'offline seam render', async () => {
   return { seams: res, headDur, body: d.body, loops: Math.floor((len - i0 - H) / Lb), p2: p2.stats, dbs };
 });
 check(seam.p2.renders === 0 && seam.p2.cacheHits === 1, `a second player found the cue in IndexedDB (renders ${seam.p2.renders}, cache hits ${seam.p2.cacheHits})`);
-check(seam.dbs.includes('my-game-audio:/web/index.html') && !seam.dbs.includes('my-game-audio'), `the cache is the page's own database (${seam.dbs.join(', ')}), so games on one site keep apart`);
+check(seam.dbs.includes(`my-game-audio:${new URL(url).pathname}`) && !seam.dbs.includes('my-game-audio'), `the cache is the page's own database (${seam.dbs.join(', ')}), so games on one site keep apart`);
 check(seam.seams.length >= 2, `rendered offline: head ${seam.headDur.toFixed(2)} s, then the ${seam.body.toFixed(1)} s loop; ${seam.seams.length} seams`);
 for (const s of seam.seams) {
   check(s.maxDiff < 1e-4 && s.rms > 0.01 && s.jumpRatio <= 1.5,
@@ -175,7 +173,7 @@ const beats = await page.evaluate(() => window.demo.log.slice(-5));
 const gaps = beats.slice(1).map((b, i) => b.t - beats[i].t);
 check(beats.length === 5 && gaps.every((g) => Math.abs(g - 500) < 80), `beat callbacks every ${gaps.map((g) => Math.round(g)).join(', ')} ms (120 BPM: 500)`);
 
-// 5. sound effects and voices through their buses: offline players render exactly what the engine renders, at
+// 4. sound effects and voices through their buses: offline players render exactly what the engine renders, at
 // the bus's volume; muting the bus silences it
 const buses = await within(60000, 'sfx and voice buses', async () => {
   const A = window.MyGameAudio, sr = 44100;
@@ -216,6 +214,7 @@ check(buses.musicStart === 0.1, `music starts at 10% until a game sets it (volum
 check(buses.voice.d < 1e-5 && buses.voice.e > 0.05, `a voice plays through the voice bus (largest difference ${buses.voice.d.toExponential(1)})`);
 
 // the sound board and the dialog box: the music ducks while a character talks, the text follows the syllables
+await page.click('nav a[data-view=sounds]');
 for (const n of ['coin', 'step_gravel', 'explosion', 'door_open', 'ui_confirm']) await page.click(`#sfx-${n}`);
 await page.click('#sfx-amb_rain');
 await page.waitForTimeout(300);
@@ -231,7 +230,8 @@ const talk = await within(30000, 'dialog', async () => {
   await new Promise((r) => setTimeout(r, 1500));
   return { during, after: p.bus('music').gain.value, partial, full: document.getElementById('dialog-text').textContent, text, syllables: v.syllables.length };
 });
-check(Math.abs(talk.during - 0.6) < 0.05 && talk.after > 0.95, `the music ducks to ${talk.during.toFixed(2)} while the merchant talks and returns to ${talk.after.toFixed(2)}`);
+const vol = await page.evaluate(() => window.demo.player.volume('music'));
+check(Math.abs(talk.during - 0.6 * vol) < 0.05 && talk.after > 0.95 * vol, `the music ducks to ${talk.during.toFixed(2)} while the merchant talks and returns to ${talk.after.toFixed(2)} (its volume ${vol})`);
 check(talk.partial.length > 0 && talk.partial.length < talk.text.length && talk.text.startsWith(talk.partial) && talk.full === talk.text,
   `the dialog box shows the line syllable by syllable (${talk.partial.length} of ${talk.text.length} characters after 0.7 s, then all; ${talk.syllables} syllables)`);
 check(buses.sounds >= 40, `the sound board has ${buses.sounds} sounds`);
@@ -263,7 +263,7 @@ const first = await within(30000, 'first play', async () => {
 check(first.call < 20 && first.block < 100 && first.start < 20000,
   `a sound's first play leaves the page's thread free: sfx() returned in ${first.call.toFixed(1)} ms, the thread was never busy for more than ${first.block.toFixed(0)} ms, and the thunder started ${first.start.toFixed(0)} ms later`);
 
-// 6. a MusicXML score dropped on the page plays, streamed, within seconds: read in the browser, no Python
+// 5. a MusicXML score dropped on the page plays, streamed, within seconds: read in the browser, no Python
 const mxl = readFileSync(root + 'test/scores/Beethoven_Op.67_1.mxl');
 const dt = await page.evaluateHandle(({ b64, name }) => {
   const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
@@ -281,7 +281,7 @@ await page.waitForTimeout(3000);
 const still = await page.evaluate(() => ({ playing: window.demo.player.pos.playing, bar: window.demo.player.pos.bar, time: window.demo.player.pos.time }));
 check(still.playing && still.time > 2, `three seconds later it is still playing: ${still.time.toFixed(1)} s in, bar ${still.bar + 1}`);
 
-// 7. ABC and MIDI too: an ABC tune dropped on the page plays; a song saves as a MIDI file
+// an ABC tune dropped on the page plays
 const abc = `X:1\nT:Lantern Reel\nM:4/4\nL:1/8\nQ:1/4=110\nK:D\n|:"D"A2 FA dAFA|"G"B2 GB "D"AFDF|"Em"E2 EF GFEF|"A7"(3ABc ec dcBA:|\n`;
 const dt2 = await page.evaluateHandle((text) => {
   const d = new DataTransfer();
@@ -293,15 +293,99 @@ await page.dispatchEvent('#drop', 'drop', { dataTransfer: dt2 });
 await page.waitForFunction(() => window.demo.score && (window.demo.score.startMs != null || window.demo.score.error), null, { timeout: 30000 });
 const tune = await page.evaluate(() => window.demo.score);
 check(!tune.error && tune.format === 'abc' && tune.report.bars === 8, `a dropped ABC tune plays: ${tune.title}, ${tune.report?.bars} bars with its repeat, ${tune.report?.chordSymbols} chord symbols, sounding ${(tune.startMs / 1000).toFixed(2)} s after the drop${tune.error ? ' ERROR ' + tune.error : ''}`);
-const midiBytes = await page.evaluate(async () => {
-  const a = document.getElementById('midi-chiptune');
-  a.click();
-  const b = new Uint8Array(await (await fetch(a.href)).arrayBuffer());
-  return [b.length, String.fromCharCode(...b.subarray(0, 4))];
-});
-check(midiBytes[1] === 'MThd' && midiBytes[0] > 1000, `"Save as MIDI" makes a Standard MIDI File (${midiBytes[0]} bytes)`);
 
-// 4. render speed. A cue on one worker, then its parts across four (the same samples); then on a phone-class CPU:
+// every example in Write plays: one for each format the page reads
+await page.click('nav a[data-view=write]');
+const examples = await page.evaluate(() => [...document.querySelectorAll('#example option')].map((o) => o.value).filter(Boolean));
+const formats = [];
+for (const id of examples) {
+  await page.selectOption('#example', id);
+  await page.evaluate(() => { window.demo.score = null; });
+  await page.click('#w-play');
+  await page.waitForFunction(() => window.demo.score && (window.demo.score.startMs != null || window.demo.score.error), null, { timeout: 60000 });
+  const r = await page.evaluate(() => window.demo.score);
+  formats.push(`${r.format ?? id} ${r.error ? `ERROR ${r.error}` : `${(r.startMs / 1000).toFixed(1)} s`}`);
+  if (r.error) problems.push(`example ${id}: ${r.error}`);
+}
+const fmts = new Set(formats.map((f) => f.split(' ')[0]));
+check(formats.every((f) => !f.includes('ERROR')) && ['abc', 'kern', 'musicxml', 'midi', 'song'].every((f) => fmts.has(f)), `every example in Write plays, one for each format (${formats.join(', ')})`);
+
+// a library score, fetched from beside the page, read in a worker and played
+await page.click('nav a[data-view=listen]');
+await page.fill('#lib-q', 'traumerei');
+await page.click('#lib-schumann-traumerei');
+await page.waitForFunction(() => window.demo.playing === 'lib:schumann-traumerei' && window.demo.player.pos.playing, null, { timeout: 30000 });
+const lib = await page.evaluate(() => ({ shown: [...document.querySelectorAll('#library .it')].filter((r) => !r.hidden).length, title: document.getElementById('now-title').textContent }));
+check(lib.shown === 1 && lib.title.includes('Träumerei'), `a library score was fetched beside the page and plays (${lib.title}); the search left ${lib.shown} row`);
+
+// 6. Tune: the orchestral song, changed as it plays
+await page.click('#tune-orchestral');
+const tuned = await page.evaluate(() => {
+  const set = (id, v) => {
+    const el = document.getElementById(id);
+    el.value = v;
+    el.dispatchEvent(new Event('input'));
+  };
+  set('t-tempo', 120);
+  set('t-tr', 2);
+  const rows = [...document.querySelectorAll('#t-parts .grp')];
+  const sel = rows.map((r) => r.querySelector('select')).find((x) => !x.disabled);
+  sel.value = 'horn';
+  sel.dispatchEvent(new Event('change'));
+  document.querySelector('#t-parts .grp:last-child .ms button').click(); // mute the last part
+  const s = window.demo.tunedSong(), base = window.demo.songs.orchestral;
+  return { bpm: s.bpm, base: base.bpm, key: s.key, baseKey: base.key, parts: Object.keys(s.parts).length, baseParts: Object.keys(base.parts).length, horn: Object.values(s.instruments).includes('horn'), changes: document.querySelectorAll('#t-changes li').length };
+});
+check(Math.abs(tuned.bpm - tuned.base * 1.2) < 0.01 && tuned.key !== tuned.baseKey && tuned.horn && tuned.parts === tuned.baseParts - 1 && tuned.changes === 4,
+  `Tune changes the song: ${tuned.base} to ${tuned.bpm} BPM, ${tuned.baseKey} to ${tuned.key}, a part on the horn, one part muted (${tuned.changes} changes listed)`);
+await page.click('#t-play');
+await page.waitForFunction(() => /^Playing from bar/.test(document.getElementById('t-status').textContent), null, { timeout: 30000 });
+await page.waitForTimeout(1500);
+await page.evaluate(() => {
+  const el = document.getElementById('t-dyn');
+  el.value = 1.3;
+  el.dispatchEvent(new Event('input'));
+});
+await page.waitForFunction(() => /^Changing/.test(document.getElementById('t-status').textContent), null, { timeout: 5000 });
+await page.waitForFunction(() => /^Playing from bar/.test(document.getElementById('t-status').textContent), null, { timeout: 30000 });
+check(await page.evaluate(() => window.demo.player.pos.playing && window.demo.playing === 'tune'), `a change while it plays takes it up again: ${await page.$eval('#t-status', (e) => e.textContent)}`);
+const [saved] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), page.click('#t-midi')]);
+const mid = readFileSync(await saved.path());
+check(mid.subarray(0, 4).toString('latin1') === 'MThd' && mid.length > 1000 && saved.suggestedFilename().endsWith('.mid'),
+  `"Save as MIDI" saves the tuned song as a Standard MIDI File (${saved.suggestedFilename()}, ${mid.length} bytes)`);
+await page.click('#stop-all');
+
+// 7. Compare: the blind knockout to a pick. With no store behind this page, finishing offers the picks to copy.
+await page.click('nav a[data-view=compare]');
+const ko = await within(30000, 'knockout', async () => {
+  const c = window.demo.compare, id = 'moonlight';
+  c.start(id);
+  const sec = document.getElementById(`cmp-${id}`), shown = () => [...sec.querySelectorAll('.crow[data-id]')].filter((r) => getComputedStyle(r).display !== 'none');
+  const r1 = c.ko[id].rounds[0].order;
+  const blind = shown().length === r1.length && shown().every((r) => getComputedStyle(r.querySelector('.name')).display === 'none');
+  r1.forEach((x, k) => c.thumb(id, x, k < 4 ? 'up' : 'down'));
+  c.next(id);
+  const r2 = c.ko[id].rounds[1].order;
+  r2.forEach((x, k) => c.thumb(id, x, k < 2 ? 'up' : 'down'));
+  c.next(id);
+  const r3 = c.ko[id].rounds[2].order;
+  c.thumb(id, r3[0], 'up');
+  c.thumb(id, r3[1], 'down');
+  const o = c.outcome(c.ko[id]);
+  c.next(id); // one left: it finishes
+  await new Promise((r) => setTimeout(r, 300));
+  const pick = sec.querySelector(`.crow[data-id="${CSS.escape(o.pick)}"]`);
+  return {
+    blind, sizes: [r1.length, r2.length, r3.length], left: shown().length, pick: o.pick, depth: o.depth[o.pick],
+    better: o.marks.filter((m) => m.mark === 'better').length, good: o.marks.filter((m) => m.mark === 'good').length, none: o.marks.filter((m) => !m.mark).length,
+    verdict: pick.querySelector('.verdict').textContent, first: sec.querySelector('.crow[data-id]') === pick, msg: sec.querySelector('.after .msg').textContent,
+  };
+});
+check(ko.blind && ko.sizes.join() === '19,4,2' && ko.pick && ko.depth === 3 && ko.better === 2 && ko.good === 2 && ko.none === 15,
+  `the blind knockout: ${ko.sizes.join(' then ')} clips, names hidden; the pick, kept three rounds, and the runner-up count Better, the two out in round 2 Good, the rest not good`);
+check(ko.first && ko.left === 19 && /your pick/.test(ko.verdict) && /copy your picks/i.test(ko.msg), `finishing shows every name, the pick first (${ko.verdict}), and with no store offers the picks to copy`);
+
+// 8. render speed. A cue on one worker, then its parts across four (the same samples); then on a phone-class CPU:
 // Chromium's 4x CPU slowdown (what Lighthouse uses for a mid-range phone), which slows the page's own thread, so that
 // render runs there (workers: 0).
 await page.evaluate(() => window.demo.player.stop({ fade: 0.05 }));
@@ -332,7 +416,7 @@ const desk = await cueOf({ workers: 0 }, 'chiptune');
 console.log(`     chiptune cue (${phone.secs.toFixed(1)} s of music) on this thread: ${desk.ms} ms here, ${phone.ms} ms at a 4x CPU slowdown (phone-class)`);
 check(phone.ms > 2 * desk.ms, 'the CPU slowdown took effect');
 
-// 5. no console errors
+// no console errors
 await page.evaluate(() => window.demo.player.stop({ fade: 0.2 }));
 await page.waitForTimeout(400);
 mkdirSync(root + 'out', { recursive: true });

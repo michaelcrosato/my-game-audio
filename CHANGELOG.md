@@ -4,6 +4,32 @@ All notable changes to my-game-audio. Versions follow [semantic versioning](http
 alters the rendered samples of existing songs bumps the version, says so here, and rewrites `test/golden.json`
 (`npm run golden -- --write`).
 
+## Unreleased
+
+The studio. No engine change: renders are the same as 0.27.1.
+
+### Added
+
+- **The studio replaces the demo page.** `npm run page` builds it into `web/index.html`; `npm run page -- --serve`
+  serves it at localhost:8080 with the library's scores and the comparison's clips beside it, as the published page
+  has them. Listen plays every song, cue, layer, library piece, sound effect and voice. Write takes sheet music in
+  each format the engine reads (ABC, MusicXML, MIDI, Humdrum, the song text format), dropped, opened or typed, with
+  an example of each, and shows each part, the instrument it became, the import's warnings and the critic's notes.
+  Tune changes a song while it plays (tempo, key, reverb, dynamics, seat, take, and each part's instrument, level,
+  mute and solo), lists the changes, shows the result as a song file to read, edit and copy, and saves it as MIDI
+  where the browser allows downloads. Compare is the comparison with the other renderers.
+- **The comparison, version by version.** `compare/history.json` keeps each engine version measured: its date, and
+  each route's enjoyment and place. `npm run compare -- page` names my-game-audio's clips by engine version, and the
+  last two older versions' clips stay in the blind test, so it sets my-game-audio against its earlier self.
+- **The blind test is a knockout.** A thumb up or down on every clip; the downs drop out and the ups come back
+  shuffled under new letters until one is left, or the listener is done. How far each clip got becomes the marks a
+  paper round gives (Better, ranked by how far; Good; neither), so `npm run compare -- audits` reads both alike, and
+  a round made on an older engine keeps its my-game-audio rows under that version.
+
+### Removed
+
+- `tools/compare-page.html`: the comparison is the studio's Compare view.
+
 ## 0.27.1 (2026-11-25)
 
 What the 13 games that came into 52in1 since showed. Committed songs render as before (no golden hash changed); a

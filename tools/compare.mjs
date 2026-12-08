@@ -11,8 +11,10 @@
 //   npm run compare -- measure [--no-score]  the excerpts, loudness-matched, to out/compare/clips/; the ears and
 //                                            Audiobox Aesthetics on each; the numbers to compare/results.json and
 //                                            the table in compare/README.md
-//   npm run compare -- page                  out/compare/index.html with MP3s in out/compare/web/: listen side by side,
-//                                            or blind, and mark what you hear (compare/LISTENING.md)
+//   npm run compare -- page                  the excerpts as MP3s in out/compare/web/, then the studio page
+//                                            (web/build.mjs), whose Compare view plays them side by side or blind
+//                                            (compare/LISTENING.md); each engine version measured stays in
+//                                            compare/history.json, and its my-game-audio clips keep their own names
 //   npm run compare -- audits [--from FILE]  the listening rounds the page saved (exported with db_list), checked and
 //                                            named by number, to compare/audits.json; with them, the section "What
 //                                            listeners picked" in compare/README.md
@@ -632,8 +634,10 @@ function measure({ score = true } = {}) {
     batch.forEach(([p, r], k) => (results.pieces[p][r].audiobox = box.scores[k]));
     console.log(`Audiobox Aesthetics: ${batch.map(([p, r], k) => `${p}.${r} ${box.scores[k].CE}`).join(', ')}`);
   }
+  results.sounds = soundBytes();
   writeFileSync(join(DIR, 'results.json'), `${JSON.stringify(results, null, 1)}\n`);
   writeTable(results);
+  recordHistory(results, pieces);
 }
 
 const fmt = (x) => (x == null ? '-' : x.toFixed(2));
@@ -667,7 +671,7 @@ function writeTable(results) {
 
 // --- page: listen side by side, or blind ----------------------------------------------------------------------
 /** Bytes of recorded sound each sampled renderer loads: its SoundFont or patches, or the samples its library fetched. */
-function soundBytes() {
+export function soundBytes() {
   const size = (f) => {
     try {
       const st = statSync(f);
@@ -696,34 +700,118 @@ function findingHtml() {
 }
 const megabytes = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(2)} GB` : b >= 1e7 ? `${Math.round(b / 1e6)} MB` : `${(b / 1e6).toFixed(1)} MB`);
 
+// --- history: my-game-audio at each engine version measured ---------------------------------------------------------
+/** my-game-audio's own rows: the MusicXML route (`mga`), the others (`mga-abc`...), and earlier versions (`mga@0.27.1`). */
+const ours = (id) => id.startsWith('mga');
+/** A row's name: an earlier version's carries its engine version (`my-game-audio 0.27.1, from the ABC`). */
+export function nameOf(id) {
+  const [base, engine] = id.split('@'), r = RENDERERS.find((x) => x.id === base);
+  if (!r) return id;
+  return engine ? r.name.replace('my-game-audio', `my-game-audio ${engine}`) : r.name;
+}
+/** compare/history.json: one line for each engine version measured, oldest first. */
+export function readHistory() {
+  const file = join(DIR, 'history.json');
+  const h = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+  return { versions: Array.isArray(h?.versions) ? h.versions : [] };
+}
+// a row's MP3 beside the page: my-game-audio's under its engine version, so a new version's clips never replace an old one's
+const clipFile = (pieceId, id, engine) => (ours(id) ? `web/${pieceId}.${id}.v${engine}.mp3` : `web/${pieceId}.${id}.mp3`);
+const fileOf = (pieceId, id, results, entry) => entry?.pieces?.[pieceId]?.rows?.[id]?.file ?? clipFile(pieceId, id, results.engine);
+/**
+ * The results as one line of history: for each piece, how many renderers were scored (my-game-audio from the MusicXML
+ * and the others), the best of the others, and each of my-game-audio's routes: enjoyment, quality, the place it takes
+ * among the others, and its clip. A version measured again keeps its clips' names (`prev`).
+ */
+export function historyEntry(results, pieces, prev = null, file = clipFile) {
+  const entry = { engine: results.engine, date: results.date, pieces: {} };
+  for (const piece of pieces) {
+    const rows = results.pieces[piece.id] ?? {};
+    const others = Object.entries(rows).filter(([id, x]) => id !== 'recording' && !ours(id) && x.audiobox);
+    const best = [...others].sort((a, b) => b[1].audiobox.CE - a[1].audiobox.CE)[0];
+    const mine = Object.entries(rows).filter(([id]) => ours(id));
+    if (!mine.length) continue;
+    entry.pieces[piece.id] = {
+      of: others.length + 1,
+      best: best ? { id: best[0], CE: best[1].audiobox.CE } : null,
+      rows: Object.fromEntries(mine.map(([id, x]) => [id, {
+        CE: x.audiobox?.CE ?? null, PQ: x.audiobox?.PQ ?? null,
+        place: x.audiobox ? 1 + others.filter(([, y]) => y.audiobox.CE > x.audiobox.CE).length : null,
+        file: prev?.pieces?.[piece.id]?.rows?.[id]?.file ?? file(piece.id, id, results.engine),
+      }])),
+    };
+  }
+  return entry;
+}
+/** Records the results in compare/history.json: a new line for a new engine version, its own line again for the same one. */
+export function recordHistory(results, pieces = readPieces().pieces, file = clipFile) {
+  const { versions } = readHistory(), k = versions.findIndex((v) => v.engine === results.engine);
+  const entry = historyEntry(results, pieces, versions[k] ?? null, file);
+  if (k >= 0) versions[k] = entry;
+  else versions.push(entry);
+  const about = "my-game-audio at each engine version npm run compare measured: for each piece, its routes' Audiobox enjoyment (CE) and quality (PQ), the place each takes among the other renderers (of: how many, counting it), the best of the others, and each clip's file beside the studio page. Written by tools/compare.mjs measure.";
+  writeFileSync(join(DIR, 'history.json'), `{\n  "about": ${JSON.stringify(about)},\n  "versions": [\n${versions.map((v) => `    ${JSON.stringify(v)}`).join(',\n')}\n  ]\n}\n`);
+  return entry;
+}
+
+// --- page: the comparison in the studio (web/build.mjs) ---------------------------------------------------------------
+const KEEP = 2; // my-game-audio's clips from this many earlier versions stay in the comparison, to hear the progress
+/**
+ * The comparison as the studio page shows it: the pieces, every row's numbers and clip (`web/PIECE.ID.mp3` beside the
+ * page), my-game-audio's clips from the last two versions before this one, and the history. Reads committed files
+ * only, so the page builds without the renders.
+ */
+export function pageData() {
+  const { pieces } = readPieces();
+  const results = JSON.parse(readFileSync(join(DIR, 'results.json'), 'utf8'));
+  const { versions } = readHistory();
+  const entry = versions.find((v) => v.engine === results.engine);
+  const older = versions.filter((v) => v.engine !== results.engine).slice(-KEEP).reverse();
+  const sampled = Object.entries(results.sounds ?? soundBytes()).filter(([, b]) => b > 0).sort((a, b) => a[1] - b[1]);
+  const named = ([id, b]) => `${megabytes(b)} (${RENDERERS.find((r) => r.id === id).name})`;
+  const numbers = (x) => ({ length: x.length, renderSeconds: x.renderSeconds, sameNotes: x.sameNotes, warnings: x.warnings, audiobox: x.audiobox ?? null });
+  const data = pieces.map((piece) => {
+    const rows = results.pieces[piece.id] ?? {};
+    const items = forPiece(piece).filter((r) => rows[r.id]).map((r) => ({
+      id: r.id, name: r.name, input: r.input, sound: r.sound, how: r.how, file: fileOf(piece.id, r.id, results, entry), ...numbers(rows[r.id]),
+      ...(ours(r.id) ? { engine: results.engine, measured: results.date } : {}),
+    }));
+    for (const v of older) {
+      const x = v.pieces?.[piece.id]?.rows?.mga, r = RENDERERS[0];
+      if (x?.file) items.push({ id: `mga@${v.engine}`, name: nameOf(`mga@${v.engine}`), input: r.input, sound: r.sound, how: r.how, file: x.file, audiobox: x.CE != null ? { CE: x.CE, PQ: x.PQ } : null, engine: v.engine, measured: v.date });
+    }
+    const rec = rows.recording ? { audiobox: rows.recording.audiobox ?? null, ...piece.recording } : null;
+    return { id: piece.id, title: piece.title, short: piece.short, composer: piece.composer, year: piece.year, scoring: piece.scoring, source: piece.source, items, recording: rec };
+  });
+  const brief = (v) => ({
+    engine: v.engine, date: v.date,
+    pieces: Object.fromEntries(Object.entries(v.pieces ?? {}).map(([id, p]) => [id, { of: p.of, best: p.best ? { ...p.best, name: nameOf(p.best.id) } : null, rows: { mga: p.rows?.mga ? { CE: p.rows.mga.CE, PQ: p.rows.mga.PQ, place: p.rows.mga.place } : null } }])),
+  });
+  return {
+    excerpt: results.excerpt, engine: results.engine, date: results.date,
+    sampleRange: sampled.length ? `${named(sampled[0])} to ${named(sampled[sampled.length - 1])}` : '',
+    finding: findingHtml(), pieces: data, history: { versions: versions.map(brief) },
+  };
+}
+/** The excerpts as MP3s beside the studio page (out/compare/web/), then the page (web/build.mjs). */
 function page() {
   const { pieces } = readPieces();
   const results = JSON.parse(readFileSync(join(DIR, 'results.json'), 'utf8'));
-  mkdirSync(join(OUT, 'web'), { recursive: true });
-  const data = [];
+  const entry = readHistory().versions.find((v) => v.engine === results.engine);
+  let n = 0;
   for (const piece of pieces) {
-    const rows = results.pieces[piece.id] ?? {};
-    const items = [];
-    for (const r of RENDERERS) {
-      if (!rows[r.id] || !existsSync(clipPath(piece, r.id))) continue;
-      // an MP3 newer than its excerpt is the same encode: only the page is made again
-      const mp3 = join(OUT, 'web', `${piece.id}.${r.id}.mp3`);
-      if (!existsSync(mp3) || statSync(mp3).mtimeMs < statSync(clipPath(piece, r.id)).mtimeMs) {
-        run('ffmpeg', ['-v', 'error', '-y', '-i', clipPath(piece, r.id), '-c:a', 'libmp3lame', '-b:a', '160k', mp3]);
-      }
-      items.push({ id: r.id, name: r.name, input: r.input, sound: r.sound, how: r.how, file: `web/${basename(mp3)}`, ...rows[r.id] });
+    for (const r of forPiece(piece)) {
+      const clip = clipPath(piece, r.id);
+      if (!results.pieces[piece.id]?.[r.id] || !existsSync(clip)) continue;
+      // an MP3 newer than its excerpt is the same encode
+      const mp3 = join(OUT, fileOf(piece.id, r.id, results, entry));
+      mkdirSync(dirname(mp3), { recursive: true });
+      if (!existsSync(mp3) || statSync(mp3).mtimeMs < statSync(clip).mtimeMs) run('ffmpeg', ['-v', 'error', '-y', '-i', clip, '-c:a', 'libmp3lame', '-b:a', '160k', mp3]);
+      n++;
     }
-    const rec = rows.recording ? { ...rows.recording, ...piece.recording } : null;
-    data.push({ id: piece.id, title: piece.title, short: piece.short, composer: piece.composer, year: piece.year, scoring: piece.scoring, source: piece.source, items, recording: rec });
   }
-  const sampled = Object.entries(soundBytes()).filter(([, b]) => b > 0).sort((a, b) => a[1] - b[1]);
-  const named = ([id, b]) => `${megabytes(b)} (${RENDERERS.find((r) => r.id === id).name})`;
-  const sampleRange = sampled.length ? `${named(sampled[0])} to ${named(sampled[sampled.length - 1])}` : '';
-  const tpl = readFileSync(join(ROOT, 'tools', 'compare-page.html'), 'utf8');
-  const json = JSON.stringify({ excerpt: results.excerpt, engine: results.engine, date: results.date, sampleRange, finding: findingHtml(), pieces: data });
-  const html = tpl.replace('/*DATA*/null', () => json.replace(/</g, '\\u003c'));
-  writeFileSync(join(OUT, 'index.html'), html);
-  console.log(`${relative(ROOT, join(OUT, 'index.html'))}: ${data.reduce((s, p) => s + p.items.length, 0)} excerpts`);
+  console.log(`${relative(ROOT, join(OUT, 'web'))}: ${n} clips as MP3`);
+  run(process.execPath, [join(ROOT, 'web', 'build.mjs')], { stdio: 'inherit' });
 }
 
 // --- audits: what listeners picked, against the model --------------------------------------------------------------
@@ -734,12 +822,15 @@ const LISTENED_ON = ['headphones', 'earbuds', 'phone', 'laptop', 'speakers', 'ca
 
 /**
  * Listening rounds from the page's store (db_list's file: one document a line, the round under `data`), from its "Copy
- * my marks" (a round a line, or a JSON array) or from compare/audits.json, each text read on its own. Each round is
+ * my picks" (a round a line, or a JSON array) or from compare/audits.json, each text read on its own. Each round is
  * checked against the pieces and their renderers; unknown rows, marks and words are dropped, and a round that names
  * no piece is skipped. They come back in the order they were made, each listener's name replaced by a number in the
  * order they first listened, the day without the time and no notes: what is committed says nothing about who listened.
+ * A round made on an earlier engine version heard that version: its `mga` rows become `mga@VERSION` once the results
+ * are newer (`engine`, the results' version; `versions`, compare/history.json's). A knockout round (`from: 'knockout'`,
+ * compare/LISTENING.md) keeps how many rounds it ran and how far each clip got (`depth`).
  */
-export function readRounds(texts, pieces = readPieces().pieces) {
+export function readRounds(texts, pieces = readPieces().pieces, { engine = measuredEngine(), versions = readHistory().versions } = {}) {
   const entries = [];
   for (const text of [texts].flat()) {
     try {
@@ -759,28 +850,39 @@ export function readRounds(texts, pieces = readPieces().pieces) {
     const x = e?.data && typeof e.data === 'object' ? { ...e.data, id: e.id } : e;
     const piece = pieces.find((p) => p.id === x?.piece);
     if (!piece || !Array.isArray(x.marks) || typeof x.id !== 'string' || !/^[A-Za-z0-9_.~:@+-]{1,200}$/.test(x.id)) continue;
-    const ids = new Set(forPiece(piece).map((r) => r.id)), seen = new Set();
-    const marks = x.marks.filter((m) => ids.has(m?.id) && !seen.has(m.id) && seen.add(m.id)).map((m) => {
+    const ids = new Set([...forPiece(piece).map((r) => r.id), ...olderIds(piece, engine, versions)]), seen = new Set();
+    const made = str(x.engine, 20), from = ['paper', 'knockout'].includes(x.from) ? x.from : 'page', ko = from === 'knockout';
+    const idOf = (id) => (typeof id === 'string' && ours(id) && !id.includes('@') && made && engine && made !== engine ? `${id}@${made}` : id);
+    const count = (v) => (Number.isInteger(v) && v >= 0 ? Math.min(v, 99) : 0);
+    const marks = x.marks.map((m) => ({ ...m, id: idOf(m?.id) })).filter((m) => ids.has(m.id) && !seen.has(m.id) && seen.add(m.id)).map((m) => {
       const mark = m.mark === 'better' || m.mark === 'good' ? m.mark : '';
       return {
         id: m.id, letter: /^[A-Z]$/.test(m.letter) ? m.letter : '', mark,
         rank: mark === 'better' && Number.isInteger(m.rank) && m.rank > 0 ? m.rank : 0,
         tags: Array.isArray(m.tags) ? [...new Set(m.tags.filter((w) => Object.hasOwn(WORDS, w)))] : [],
+        ...(ko ? { depth: count(m.depth) } : {}),
       };
     });
     const at = str(x.at, 40);
     byId.set(x.id, {
       id: x.id, piece: piece.id, name: str(x.listener, 40).trim().toLowerCase(), on: LISTENED_ON.includes(x.on) ? x.on : '',
-      at, from: x.from === 'paper' ? 'paper' : 'page', engine: str(x.engine, 20), measured: str(x.measured, 10), marks,
+      at, from, engine: made, measured: str(x.measured, 10), marks, ...(ko ? { rounds: Math.max(1, count(x.rounds)) } : {}),
     });
   }
   const rounds = [...byId.values()].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   const number = new Map();
-  return rounds.map(({ id, piece, name, on, at, from, engine, measured, marks }) => {
+  return rounds.map(({ id, piece, name, on, at, from, engine: made, measured, marks, rounds: n }) => {
     if (!number.has(name)) number.set(name, `listener ${number.size + 1}`);
-    return { id, piece, listener: number.get(name), on, at: /^\d{4}-\d{2}-\d{2}/.test(at) ? at.slice(0, 10) : '', from, engine, measured, marks };
+    return { id, piece, listener: number.get(name), on, at: /^\d{4}-\d{2}-\d{2}/.test(at) ? at.slice(0, 10) : '', from, engine: made, measured, marks, ...(n ? { rounds: n } : {}) };
   });
 }
+// the engine version compare/results.json measured
+const measuredEngine = () => {
+  const file = join(DIR, 'results.json');
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).engine : VERSION;
+};
+// my-game-audio's rows from versions before ENGINE that history keeps for a piece: `mga@0.27.1`, `mga-abc@0.27.1`...
+const olderIds = (piece, engine, versions) => versions.filter((v) => v.engine !== engine).flatMap((v) => Object.keys(v.pieces?.[piece.id]?.rows ?? {}).map((id) => `${id}@${v.engine}`));
 
 // ranks with ties averaged, the highest value first
 function avgRanks(values) {
@@ -815,12 +917,18 @@ const pointsOf = (r, id) => {
  * 0, the mean over the rounds that heard the row), the marks, the words, a place for each (1 plus the rows above it),
  * Spearman's rho between the two, and how a listener who heard a piece twice agrees with themselves.
  */
-export function auditStats(rounds, results, pieces = readPieces().pieces) {
+export function auditStats(rounds, results, pieces = readPieces().pieces, versions = readHistory().versions) {
   return pieces.map((piece) => {
     const rs = rounds.filter((r) => r.piece === piece.id), measured = results.pieces[piece.id] ?? {};
-    const ids = forPiece(piece).map((r) => r.id).filter((id) => measured[id]);
+    // an earlier version of my-game-audio counts once a round heard it, at the enjoyment history recorded for it
+    const heardIds = new Set(rs.flatMap((r) => r.marks.map((m) => m.id)));
+    const older = Object.fromEntries(olderIds(piece, results.engine, versions).filter((id) => heardIds.has(id)).map((id) => {
+      const [base, engine] = id.split('@');
+      return [id, versions.find((v) => v.engine === engine).pieces[piece.id].rows[base].CE];
+    }));
+    const ids = [...forPiece(piece).map((r) => r.id).filter((id) => measured[id]), ...Object.keys(older)];
     const rows = ids.map((id) => {
-      const s = { id, name: RENDERERS.find((r) => r.id === id).name, heard: 0, better: 0, good: 0, none: 0, ranks: [], words: {}, CE: measured[id].audiobox?.CE ?? null };
+      const s = { id, name: nameOf(id), heard: 0, better: 0, good: 0, none: 0, ranks: [], words: {}, CE: id in older ? older[id] : measured[id].audiobox?.CE ?? null };
       for (const r of rs) {
         const m = r.marks.find((x) => x.id === id);
         if (!m) continue;
@@ -866,16 +974,20 @@ const wrap = (text, indent = '', width = 117) => text.split(' ').reduce((lines, 
   return lines;
 }, []).join('\n');
 /** The section "What listeners picked" in compare/README.md, from the rounds and the measured results. */
-export function auditTable(rounds, results, pieces = readPieces().pieces) {
+export function auditTable(rounds, results, pieces = readPieces().pieces, versions = readHistory().versions) {
   if (!rounds.length) return 'No rounds yet: compare/LISTENING.md says how to make one on the page.';
   const n = (k, one) => `${k} ${k === 1 ? one : `${one}s`}`, rho = (x) => (x == null ? '-' : x.toFixed(2));
   const days = [...new Set(rounds.map((r) => r.at).filter(Boolean))].sort(), paper = rounds.filter((r) => r.from === 'paper').length;
-  const out = [`${n(rounds.length, 'round')} by ${n(new Set(rounds.map((r) => r.listener)).size, 'listener')}${paper ? ` (${paper} entered from paper)` : ''}${days.length ? `, ${days[0]}${days.length > 1 ? ` to ${days.at(-1)}` : ''}` : ''}.
-A round is one listener marking every row of one piece blind, as compare/LISTENING.md asks: Better (ranked), Good, or
-no mark for not good. A row's points are Better 2, Good 1 and not good 0, the mean over the rounds that heard it; rows
-level on points follow the listener's own ranking, then the model's. The model is Audiobox's enjoyment (CE). A place
-is one plus the rows above it.`, ''];
-  for (const s of auditStats(rounds, results, pieces)) {
+  const knockouts = rounds.filter((r) => r.from === 'knockout').length;
+  const how = [paper && `${paper} entered from paper`, knockouts && `${knockouts} ${knockouts === 1 ? 'a knockout' : 'knockouts'}`].filter(Boolean).join(', ');
+  const out = [`${n(rounds.length, 'round')} by ${n(new Set(rounds.map((r) => r.listener)).size, 'listener')}${how ? ` (${how})` : ''}${days.length ? `, ${days[0]}${days.length > 1 ? ` to ${days.at(-1)}` : ''}` : ''}.
+A round is one listener judging every row of one piece blind, as compare/LISTENING.md asks: Better (ranked), Good, or
+no mark for not good; or, on the page, thumbs up or down in a knockout, where the last row standing and any row kept
+two rounds or more count as Better, ranked by how far each got, a row kept one round as Good, and one out in the first
+as not good. A row's points are Better 2, Good 1 and not good 0, the mean over the rounds that heard it; rows level on
+points follow the listener's own ranking, then the model's. The model is Audiobox's enjoyment (CE). A place is one
+plus the rows above it.`, ''];
+  for (const s of auditStats(rounds, results, pieces, versions)) {
     if (!s.rounds) continue;
     const rows = s.rows.filter((x) => x.heard).sort((a, b) => b.points - a.points || b.better - a.better || a.rank - b.rank || (a.model ?? 99) - (b.model ?? 99));
     out.push(wrap(`**${s.piece.title}**: ${n(s.rounds, 'round')} by ${n(s.listeners, 'listener')}. Listeners' points against the model's enjoyment: Spearman's rho ${rho(s.rho)} over ${s.pairs} rows.`), '');
@@ -903,7 +1015,7 @@ is one plus the rows above it.`, ''];
     for (const r of s.repeat) notes.push(`${r.listener} heard it ${n(r.rounds, 'time').replace(/^2 times$/, 'twice')}: rho ${rho(r.rho)} between their first round and their last.`);
     out.push(...notes.map((x) => wrap(`- ${x}`, '  ')), '');
   }
-  const thin = auditStats(rounds, results, pieces).some((s) => s.rounds && s.rounds < 3);
+  const thin = auditStats(rounds, results, pieces, versions).some((s) => s.rounds && s.rounds < 3);
   if (thin) out.push(wrap('With fewer than three rounds a piece this is an anecdote, not a measurement: one round moves a row by up to two points. Read the agreement once each piece has three rounds or more, from more than one listener.'), '');
   return out.join('\n').trimEnd();
 }

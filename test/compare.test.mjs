@@ -15,7 +15,7 @@ import { createHash } from 'node:crypto';
 import { parseMidi } from '../engine/midi.mjs';
 import { lufs } from '../engine/fx.mjs';
 import { SR } from '../engine/dsp.mjs';
-import { oneChannelPerProgram, fixLilypond, scoreParts, staffPrograms, chroma, cosine, excerpt, table, readPieces, readRounds, spearman, auditStats, auditTable, DIR, RENDERERS, FORMAT } from '../tools/compare.mjs';
+import { oneChannelPerProgram, fixLilypond, scoreParts, staffPrograms, chroma, cosine, excerpt, table, readPieces, readRounds, spearman, auditStats, auditTable, historyEntry, readHistory, pageData, nameOf, DIR, RENDERERS, FORMAT } from '../tools/compare.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const track = (...events) => [0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, events.flat().length + 4, ...events.flat(), 0, 0xff, 0x2f, 0];
@@ -204,6 +204,66 @@ test("listening rounds against the model: points, places, where the two agree, a
   assert.match(md, /The model places in its top half, listeners did not like: MuseScore 3 \(1\)\./);
   assert.match(md, /listener 1 heard it twice/);
   assert.equal(auditTable([], results), 'No rounds yet: compare/LISTENING.md says how to make one on the page.');
+});
+
+test('a knockout round keeps its rounds and how far each clip got; a round made on an earlier version heard that version', () => {
+  const versions = [{ engine: '0.27.1', date: '2026-12-08', pieces: { moonlight: { of: 16, best: { id: 'tone-sampler', CE: 7.57 }, rows: { mga: { CE: 7.13, PQ: 7.9, place: 8, file: 'web/moonlight.mga.mp3' } } } } }];
+  const ko = { id: 'moonlight-ko', piece: 'moonlight', listener: 'Ann', on: 'phone', at: '2026-12-20T10:00:00Z', engine: '0.27.1', from: 'knockout', rounds: 3, marks: [
+    { id: 'mga', letter: 'A', mark: 'better', rank: 1, depth: 3, tags: ['game'] },
+    { id: 'musescore', letter: 'B', mark: 'good', rank: 0, depth: 1, tags: [] },
+    { id: 'alphatab', letter: 'C', mark: '', rank: 0, depth: 'far', tags: [] },
+  ] };
+  // read while 0.27.1 is the version measured: its rows are the ones on the page
+  const [same] = readRounds(JSON.stringify(ko), undefined, { engine: '0.27.1', versions });
+  assert.equal(same.from, 'knockout');
+  assert.equal(same.rounds, 3);
+  assert.deepEqual(same.marks.map((m) => [m.id, m.mark, m.depth]), [['mga', 'better', 3], ['musescore', 'good', 1], ['alphatab', '', 0]]);
+  // read once 0.28.0 is measured: the round heard my-game-audio 0.27.1, which history keeps
+  const [later] = readRounds(JSON.stringify(ko), undefined, { engine: '0.28.0', versions });
+  assert.deepEqual(later.marks.map((m) => m.id), ['mga@0.27.1', 'musescore', 'alphatab']);
+  assert.equal(nameOf('mga@0.27.1'), 'my-game-audio 0.27.1');
+  assert.equal(nameOf('mga-abc@0.27.1'), 'my-game-audio 0.27.1, from the ABC');
+  // a version history does not hold is not a row of the piece
+  assert.deepEqual(readRounds(JSON.stringify(ko), undefined, { engine: '0.28.0', versions: [] })[0].marks.map((m) => m.id), ['musescore', 'alphatab']);
+  // and a paper or page round keeps the shape it always had
+  assert.ok(!('depth' in readRounds(JSON.stringify({ ...ko, from: 'paper' }), undefined, { engine: '0.27.1', versions })[0].marks[0]));
+  // the report counts the earlier version as a row of its own, at the enjoyment history recorded
+  const results = { engine: '0.28.0', pieces: { moonlight: { mga: { audiobox: { CE: 7.4 } }, musescore: { audiobox: { CE: 7.55 } }, alphatab: { audiobox: { CE: 6.32 } } } } };
+  const [moon] = auditStats([later], results, undefined, versions);
+  const row = Object.fromEntries(moon.rows.map((r) => [r.id, r]));
+  assert.deepEqual([row['mga@0.27.1'].points, row['mga@0.27.1'].CE, row['mga@0.27.1'].name], [2, 7.13, 'my-game-audio 0.27.1']);
+  assert.equal(row.mga.heard, 0);
+  assert.match(auditTable([later], results, undefined, versions), /1 round by 1 listener \(1 a knockout\)/);
+});
+
+test("the version history: my-game-audio's place among the other renderers, the best of them, and each clip's file", () => {
+  const results = { engine: '0.28.0', date: '2026-12-20', pieces: { moonlight: {
+    mga: { audiobox: { CE: 7.3, PQ: 7.9 } }, 'mga-abc': { audiobox: { CE: 7.6, PQ: 7.8 } }, musescore: { audiobox: { CE: 7.55 } }, timidity: { audiobox: { CE: 7.0 } }, recording: { audiobox: { CE: 9 } },
+  } } };
+  const pieces = readPieces().pieces;
+  const e = historyEntry(results, pieces);
+  const m = e.pieces.moonlight;
+  assert.deepEqual([m.of, m.best, m.rows.mga.place, m.rows['mga-abc'].place], [3, { id: 'musescore', CE: 7.55 }, 2, 1]);
+  assert.equal(m.rows.mga.file, 'web/moonlight.mga.v0.28.0.mp3', "a version's clips are named for it, so the next version's do not replace them");
+  assert.equal(historyEntry(results, pieces, { pieces: { moonlight: { rows: { mga: { file: 'web/moonlight.mga.mp3' } } } } }).pieces.moonlight.rows.mga.file, 'web/moonlight.mga.mp3', 'measured again, a version keeps its clips');
+  assert.ok(!e.pieces.beethoven5, 'a piece with no results has no line');
+});
+
+test('compare/history.json holds the version measured, and the page has a clip for every row', { skip: !existsSync(join(DIR, 'history.json')) && 'no history yet' }, () => {
+  const results = JSON.parse(readFileSync(join(DIR, 'results.json'), 'utf8'));
+  const { versions } = readHistory();
+  assert.ok(versions.some((v) => v.engine === results.engine), `compare/history.json has ${results.engine}: run npm run compare -- measure`);
+  const data = pageData();
+  assert.equal(data.engine, results.engine);
+  assert.ok(data.sampleRange, 'results.json keeps the sampled renderers\' sizes (sounds)');
+  for (const p of data.pieces) {
+    assert.deepEqual(p.items.filter((i) => !i.id.includes('@')).map((i) => i.id), Object.keys(results.pieces[p.id]).filter((id) => id !== 'recording'), p.id);
+    for (const i of p.items) {
+      assert.match(i.file, /^web\/[\w.@-]+\.mp3$/, `${p.id} ${i.id}`);
+      if (i.id.startsWith('mga')) assert.ok(i.engine && i.measured, `${i.id} says which engine made it, and when`);
+    }
+  }
+  assert.ok(data.history.versions.every((v) => Object.values(v.pieces).every((x) => x.rows.mga && x.best?.name)));
 });
 
 test("compare/README.md shows what listeners picked, from the rounds compare/audits.json holds", { skip: !existsSync(join(DIR, 'audits.json')) && 'no rounds yet' }, () => {
