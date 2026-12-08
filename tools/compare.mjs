@@ -41,7 +41,8 @@ export const DIR = resolve(process.env.MGA_COMPARE_DIR ?? join(ROOT, 'compare'))
 export const OUT = resolve(process.env.MGA_COMPARE_OUT ?? join(ROOT, 'out', 'compare'));
 const CACHE = join(OUT, 'cache');
 const REF = join(ROOT, 'ref', 'compare');
-const LIBS = { tone: '15.1.22', '@tonejs/midi': '2.0.28', abcjs: '6.7.3', sakuramml: '0.2.3', picoaudio: '1.1.2' };
+const LIBS = { tone: '15.1.22', '@tonejs/midi': '2.0.28', abcjs: '6.7.3', sakuramml: '0.2.3', picoaudio: '1.1.2', '@coderline/alphatab': '1.9.0' };
+const SONIVOX = join(CACHE, 'web', 'node_modules', '@coderline', 'alphatab', 'dist', 'soundfont', 'sonivox.sf2');
 const FLUIDR3 = '/usr/share/sounds/sf2/FluidR3_GM.sf2';
 const FREEPATS = '/etc/timidity/freepats.cfg';
 const SALAMANDER_URL = 'https://freepats.zenvoid.org/Piano/SalamanderGrandPiano/SalamanderGrandPiano-SF2-V3+20200602.tar.xz';
@@ -60,10 +61,13 @@ export const RENDERERS = [
   { id: 'fluidsynth', name: 'FluidSynth + FluidR3_GM', input: 'mid', sound: 'FluidR3_GM SoundFont (148 MB), default reverb and chorus', how: 'fluidsynth -ni -F out.wav FluidR3_GM.sf2 score.mid' },
   { id: 'salamander', name: 'FluidSynth + Salamander Grand Piano', input: 'mid', only: 'piano', sound: 'Salamander Grand Piano V3 SoundFont (1.27 GB, 16 velocity layers)', how: 'fluidsynth -ni -F out.wav SalamanderGrandPiano-V3.sf2 score.mid' },
   { id: 'timidity', name: 'TiMidity++ + FreePats', input: 'mid', sound: "FreePats patches; Ubuntu's config takes the viola and double bass, which FreePats lacks, from FluidR3_GM", how: 'timidity -c freepats.cfg -Ow -o out.wav score.mid' },
+  { id: 'music21', name: 'music21 + FluidSynth', input: 'mxl', sound: "music21's MIDI on the FluidR3_GM SoundFont (148 MB)", how: "converter.parse(score).toSoundingPitch().write('midi') (tools/mxl2mid.py); fluidsynth -ni -F out.wav FluidR3_GM.sf2 score.mid" },
   { id: 'lilypond', name: 'LilyPond + FluidSynth', input: 'ly', sound: "LilyPond's MIDI (its articulate script) on the FluidR3_GM SoundFont (148 MB)", how: 'lilypond score.ly; fluidsynth -ni -F out.wav FluidR3_GM.sf2 score.midi' },
   { id: 'verovio', name: 'Verovio + FluidSynth', input: 'krn', sound: "Verovio's MIDI on the FluidR3_GM SoundFont (148 MB)", how: 'toolkit.loadData(kern), toolkit.renderToMIDI(); fluidsynth -ni -F out.wav FluidR3_GM.sf2 score.mid' },
+  { id: 'abc2midi', name: 'abc2midi + FluidSynth', input: 'abc', sound: "abc2midi's MIDI on the FluidR3_GM SoundFont (148 MB)", how: 'abc2midi score.abc -o score.mid -NFER; fluidsynth -ni -F out.wav FluidR3_GM.sf2 score.mid' },
   { id: 'sakuramml', name: 'sakuramml + FluidSynth', input: 'mml', web: true, sound: "sakuramml's MIDI on the FluidR3_GM SoundFont (148 MB)", how: 'compile_to_midi(mml) (sakuramml, WebAssembly); fluidsynth -ni -F out.wav FluidR3_GM.sf2 score.mid' },
   { id: 'picoaudio', name: 'sakuramml + PicoAudio.js', input: 'mml', web: true, sound: "synthesis: PicoAudio.js's plain waveforms (square, triangle, sawtooth, sine) and noise, playing sakuramml's MIDI", how: 'compile_to_midi(mml); new PicoAudio({ audioContext }), createNote(note) for each note' },
+  { id: 'alphatab', name: 'alphaTab', input: 'mxl', web: true, sound: "alphaTab's synthesizer on its Sonivox SoundFont (1.4 MB)", how: 'ScoreLoader.loadScoreFromBytes(score), MidiFileGenerator, AlphaSynth.exportAudio' },
   { id: 'tone-sampler', name: 'Tone.js Sampler', input: 'mid', web: true, sound: 'recorded samples fetched by URL: Salamander piano (Tone.js), tonejs-instruments', how: 'new Tone.Sampler({ urls, baseUrl }) per track, @tonejs/midi' },
   { id: 'tone-synth', name: 'Tone.js PolySynth', input: 'mid', web: true, sound: 'synthesis: Tone.Synth voices (triangle)', how: "new Tone.PolySynth(Tone.Synth) per track, as @tonejs/midi's README" },
   { id: 'webaudio', name: 'Web Audio API by hand', input: 'mid', web: true, sound: 'synthesis: oscillators, filters, envelopes', how: 'OscillatorNode, GainNode, BiquadFilterNode, ConvolverNode' },
@@ -89,7 +93,7 @@ const run = (cmd, args, opt = {}) => {
 // --- setup -----------------------------------------------------------------------------------------------------
 function setup() {
   const missing = [];
-  for (const [cmd, pkg] of [['mscore3', 'musescore3'], ['fluidsynth', 'fluidsynth'], ['timidity', 'timidity freepats'], ['ffmpeg', 'ffmpeg'], ['lilypond', 'lilypond'], ['musicxml2ly', 'lilypond']]) {
+  for (const [cmd, pkg] of [['mscore3', 'musescore3'], ['fluidsynth', 'fluidsynth'], ['timidity', 'timidity freepats'], ['ffmpeg', 'ffmpeg'], ['lilypond', 'lilypond'], ['musicxml2ly', 'lilypond'], ['abc2midi', 'abcmidi']]) {
     if (!has(cmd)) missing.push(pkg);
   }
   if (!existsSync(FLUIDR3)) missing.push('fluid-soundfont-gm');
@@ -97,7 +101,7 @@ function setup() {
   if (!existsSync('/usr/share/sounds/sf3/MuseScore_General.sf3')) missing.push('musescore-general-soundfont');
   if (missing.length) console.log(`missing: sudo apt-get install ${[...new Set(missing)].join(' ')}`);
   const py = spawnSync('python3', ['-I', '-c', 'import music21'], { encoding: 'utf8' });
-  if (py.status !== 0) console.log('missing: pip install music21 (tools/mxl2abc.py and tools/mxl2mml.py write the ABC and the MML)');
+  if (py.status !== 0) console.log('missing: pip install music21 (tools/mxl2abc.py, mxl2mml.py and mxl2mid.py write the ABC, the MML and music21\'s MIDI)');
   const vrv = spawnSync('python3', ['-I', '-c', 'import verovio'], { encoding: 'utf8' });
   if (vrv.status !== 0) console.log('missing: pip install verovio (tools/kern_verovio.py: the Humdrum and its MIDI)');
   const web = join(CACHE, 'web');
@@ -293,6 +297,10 @@ async function inputs() {
     writeFileSync(inputPath(piece, 'mid'), mid);
     run('python3', ['-I', join(ROOT, 'tools', 'mxl2abc.py'), score, inputPath(piece, 'abc'), '--bars', String(piece.abcBars)]);
     console.log(`${piece.id}: ${relative(ROOT, inputPath(piece, 'mid'))} (programs on channels ${JSON.stringify(channels)}), ${relative(ROOT, inputPath(piece, 'abc'))} (first ${piece.abcBars} bars)`);
+    // music21's MIDI (tools/mxl2mid.py), a channel per program; the ABC abc2midi reads (tuplets, channels)
+    run('python3', ['-I', join(ROOT, 'tools', 'mxl2mid.py'), score, inputPath(piece, 'music21.mid')]);
+    writeFileSync(inputPath(piece, 'music21.mid'), oneChannelPerProgram(readFileSync(inputPath(piece, 'music21.mid'))).bytes);
+    run('python3', ['-I', join(ROOT, 'tools', 'mxl2abc.py'), score, inputPath(piece, 'abc2midi.abc'), '--bars', String(piece.abcBars), '--abc2midi']);
     // LilyPond: musicxml2ly's score with a \midi block (the render step compiles it); Humdrum: Verovio's converter,
     // with the score's tempo; MML: tools/mxl2mml.py
     const ly = inputPath(piece, 'ly');
@@ -325,7 +333,16 @@ async function renderNative(piece, r, out, web) {
   if (r.id === 'musescore') run('mscore3', ['-o', out, join(ROOT, piece.score)], { env: { ...process.env, QT_QPA_PLATFORM: 'offscreen' } });
   else if (r.id === 'fluidsynth' || r.id === 'salamander') fluidsynth(r.id === 'fluidsynth' ? FLUIDR3 : SALAMANDER, mid, out);
   else if (r.id === 'timidity') run('timidity', ['-c', FREEPATS, '-Ow', '-s', String(SR), '-A', '60', '-o', out, mid]);
-  else if (r.id === 'lilypond') {
+  else if (r.id === 'music21') {
+    writeFileSync(own, readFileSync(inputPath(piece, 'music21.mid')));
+    fluidsynth(FLUIDR3, own, out);
+  } else if (r.id === 'abc2midi') {
+    // -NFER: abc2midi doubles a note under a fermata in each voice that carries the mark, and the Fifth's voices
+    // carry it on notes of different lengths (one carries none), so they drift apart: by the excerpt's last bar the
+    // first violins would be two quarters behind the rest and the second bassoon two ahead
+    run('abc2midi', [inputPath(piece, 'abc2midi.abc'), '-o', own, '-NFER']);
+    fluidsynth(FLUIDR3, own, out);
+  } else if (r.id === 'lilypond') {
     // LilyPond's MIDI, no PDF; past 16 staves its channels repeat, and there each program gets a channel of its own
     const base = out.replace(/\.wav$/, '');
     run('lilypond', ['-dno-print-pages', '-s', '-o', base, inputPath(piece, 'ly')]);
@@ -388,7 +405,8 @@ async function webSession() {
     if (url.hostname === 'compare.local') {
       const path = decodeURIComponent(url.pathname);
       if (path === '/') return route.fulfill({ contentType: 'text/html', body: page0 });
-      const file = path.startsWith('/lib/') ? inside(libs, path.slice(5)) : path.startsWith('/tools/') ? inside(join(ROOT, 'tools'), path.slice(7)) : path.startsWith('/inputs/') ? inside(join(OUT, 'inputs'), path.slice(8)) : null;
+      const score = path.startsWith('/score/') ? readPieces().pieces.find((p) => p.id === path.slice(7)) : null;
+      const file = score ? join(ROOT, score.score) : path.startsWith('/lib/') ? inside(libs, path.slice(5)) : path.startsWith('/tools/') ? inside(join(ROOT, 'tools'), path.slice(7)) : path.startsWith('/inputs/') ? inside(join(OUT, 'inputs'), path.slice(8)) : null;
       if (file && existsSync(file)) return route.fulfill({ body: readFileSync(file), contentType: contentType(file) });
       return route.fulfill({ status: 404, body: 'not found' });
     }
@@ -411,7 +429,7 @@ async function webSession() {
   return {
     async render(piece, r, out, seconds) {
       fetched = 0; // the samples this render downloaded (the rest came from the cache)
-      const job = { midi: `/inputs/${piece.id}.mid`, abc: `/inputs/${piece.id}.abc`, mml: `/inputs/${piece.id}.mml`, seconds, samples: r.id === 'tone-sampler' ? tonejsInstruments() : null };
+      const job = { midi: `/inputs/${piece.id}.mid`, abc: `/inputs/${piece.id}.abc`, mml: `/inputs/${piece.id}.mml`, score: `/score/${piece.id}`, seconds, samples: r.id === 'tone-sampler' ? tonejsInstruments() : null };
       const res = await page.evaluate(([id, j]) => window.renderPiece(id, j), [r.id, job]);
       writeFileSync(out, Buffer.from(res.wav, 'base64'));
       if (res.midi) writeFileSync(out.replace(/\.wav$/, '.mid'), Buffer.from(res.midi, 'base64'));
@@ -658,7 +676,8 @@ function soundBytes() {
   const fetched = (...hosts) => hosts.reduce((n, h) => n + size(join(CACHE, 'samples', h)), 0);
   return {
     musescore: size('/usr/share/sounds/sf3/MuseScore_General.sf3'), fluidsynth: size(FLUIDR3), salamander: size(SALAMANDER),
-    lilypond: size(FLUIDR3), verovio: size(FLUIDR3), sakuramml: size(FLUIDR3),
+    lilypond: size(FLUIDR3), verovio: size(FLUIDR3), sakuramml: size(FLUIDR3), music21: size(FLUIDR3), abc2midi: size(FLUIDR3),
+    alphatab: size(SONIVOX),
     timidity: size('/usr/share/midi/freepats'), 'tone-sampler': fetched('tonejs.github.io', 'nbrosowsky.github.io'),
     abcjs: fetched('paulrosen.github.io'),
   };

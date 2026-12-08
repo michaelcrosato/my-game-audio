@@ -103,9 +103,9 @@ critic's notes and every cue, in one report. Since 0.12.2 `tools/render.mjs` tak
 give each part of a piece (`P:`) its own loudness, `npm run ears -- out/stems/<name>` shows who carries which band
 and each part's level by section with no Python, and `npm run take` keeps every version of a piece in `takes/`,
 scored, with a limit on how many (M9). `npm run compare` (M15) feeds the same public-domain scores to my-game-audio
-and to the other renderers an agent could use (MuseScore 3, FluidSynth, TiMidity++, LilyPond, Verovio for Humdrum,
-sakuramml for MML, PicoAudio.js, Tone.js, the Web Audio API, abcjs), matches the excerpts in loudness, scores them
-alike and builds a page to hear them side by side or blind (`compare/README.md`).
+and to the other renderers an agent could use (MuseScore 3, FluidSynth, TiMidity++, music21, LilyPond, Verovio for
+Humdrum, abc2midi, sakuramml for MML, PicoAudio.js, alphaTab, Tone.js, the Web Audio API, abcjs), matches the
+excerpts in loudness, scores them alike and builds a page to hear them side by side or blind (`compare/README.md`).
 
 ### Songs and what they measure
 
@@ -184,10 +184,10 @@ Imported song files are large because they spell every bar out: `beethoven5.mjs`
   the work on the string and brass sources it would guide, are not done; the voices' consonants come from a spelling
   table, not a pronunciation dictionary. Since 0.10.0 `ode` and `beethoven5` are default-mode imports: the choir
   sings Schiller's words. Since 0.22.0 the choirs and soloists are clearer (M14); the sung voices and the solo
-  strings remain the weakest sounds. Next to the other renderers (M15), the piano is eighth of thirteen on the
-  Moonlight (7.13 against 7.44 to 7.57 for the sampled grands, within 0.08 of FluidR3_GM's piano whoever wrote its
-  MIDI) and the orchestra fourth of twelve on the Fifth (7.00 against Tone.js's sampled 7.49, LilyPond's MIDI on
-  FluidR3_GM 7.29 and MuseScore 3's 7.17).
+  strings remain the weakest sounds. Next to the other renderers (M15), the piano is eighth of sixteen on the
+  Moonlight (7.13 against 7.44 to 7.57 for the sampled grands, level with FluidR3_GM's piano whoever wrote its MIDI,
+  7.02 to 7.21) and the orchestra fourth of fifteen on the Fifth (7.00 against Tone.js's sampled 7.49, LilyPond's
+  MIDI on FluidR3_GM 7.29 and MuseScore 3's 7.17).
 - **Engineering.** Fixed in M0 (0.1.0): `npm test`, CI, `CHANGELOG.md`, `docs/API.md`, an MIT licence and the
   public entry point `engine/index.mjs`.
 
@@ -1284,15 +1284,27 @@ everything else that turns sheet music into sound. `npm run compare` (`tools/com
 
       | Piece | my-game-audio (quality) | Place | Ahead of it | Its MIDI / ABC / Humdrum routes |
       | --- | ---: | ---: | --- | ---: |
-      | Moonlight | 7.13 (7.90) | 8th of 13 | Tone.js Sampler 7.57, MuseScore 3 7.55, Salamander 7.55, TiMidity++ 7.44, FluidR3_GM on MuseScore's, sakuramml's and LilyPond's MIDI 7.21, 7.21, 7.19 | 7.15 / 7.22 / 6.74 |
-      | Fifth | 7.00 (7.92, the highest) | 4th of 12 | Tone.js Sampler 7.49, LilyPond + FluidR3_GM 7.29, MuseScore 3 7.17 | 7.12 / 7.09 / 7.02 |
+      | Moonlight | 7.13 (7.90) | 8th of 16 | Tone.js Sampler 7.57, MuseScore 3 7.55, Salamander 7.55, TiMidity++ 7.44, FluidR3_GM on MuseScore's, sakuramml's and LilyPond's MIDI 7.21, 7.21, 7.19 | 7.15 / 7.22 / 6.74 |
+      | Fifth | 7.00 (7.92, the highest) | 4th of 15 | Tone.js Sampler 7.49, LilyPond + FluidR3_GM 7.29, MuseScore 3 7.17 | 7.12 / 7.09 / 7.02 |
 
       On one SoundFont the four toolchains' MIDI files score within 0.19 of each other on the piano (7.02 to 7.21)
       and 6.62 to 7.29 on the orchestra, where each writes its own balance; PicoAudio.js scores 4.95 and 5.20.
-      my-game-audio carries no samples (the others load 5.5 MB to 1.27 GB) and renders at 16 times real time on the
+      my-game-audio carries no samples (the others load 1.4 MB to 1.27 GB) and renders at 16 times real time on the
       piano and 4.2 on the orchestra (four cores); FluidSynth and TiMidity++ at 51 to 123 (one core), Verovio 26 to
       106, sakuramml 51 to 79, LilyPond 7.4 to 23, and Tone.js, the Web Audio API by hand and PicoAudio.js below real
       time on the orchestra.
+- [x] **music21, abc2midi and alphaTab.** The routes an agent reaches for first: music21 10.5.2's MIDI writer
+      (`tools/mxl2mid.py`) and abc2midi 4.88 (on ABC from `mxl2abc.py --abc2midi`), both played on FluidSynth with
+      FluidR3_GM, and alphaTab 1.9.0, which reads the MusicXML in the browser and plays it on its 1.4 MB Sonivox
+      SoundFont. Written the way an agent would first write them, the two converters play other music than the
+      score's, and the tools put it right: music21's `write('midi')` plays transposing parts at written pitch, the
+      first of two tempo marks at one moment (the Moonlight at 450) and several programs on one channel; abc2midi
+      refuses a unit length that is not a power of two (the Moonlight's `L:1/48`: every bar six times too long), drops
+      the voices past 16 channels and doubles fermatas, which puts the parts out of step (`-NFER`). Enjoyment,
+      Moonlight and Fifth: music21 7.03 and 6.72, abc2midi 7.08 and 6.90, alphaTab 6.32 and 6.53, all below
+      my-game-audio's 7.13 and 7.00. On the piano the two FluidR3_GM routes that drop the sustain pedal (Verovio's and
+      music21's) score lowest of the six there (7.02, 7.03); alphaTab drops it too, and its MIDI has four velocities
+      at most.
 - [ ] **The piano next to sampled grands.** The four leading sampled pianos score 0.31 to 0.44 above ours on the
       Moonlight, more than Audiobox's noise (0.1). The page's blind mode is where to hear what differs.
 - [ ] **The MusicXML route under the MIDI and ABC routes.** On both pieces my-game-audio scores 0.02 to 0.12 higher
@@ -1307,7 +1319,8 @@ everything else that turns sheet music into sound. `npm run compare` (`tools/com
       part volumes, pans and reverb sends. Find which carries the 0.39, and whether the orchestra's balance here would
       gain from the same.
 - [ ] **Not compared yet.** MuseScore 4 with Muse Sounds (an AppImage with its own sound library; this machine runs
-      no downloaded program) and a recording of people playing (Wikimedia Commons refused this machine with HTTP
+      no downloaded program), Humdrum Extras' `hum2mid` (built from source), other browser MIDI players (listed in
+      `compare/README.md`) and a recording of people playing (Wikimedia Commons refused this machine with HTTP
       429; put one at `ref/compare/PIECE.ogg` and `measure` scores it).
 
 ## Commands that work today
@@ -1323,7 +1336,7 @@ node my-game-audio/tools/ears.mjs music.abc     # from a game's folder: check it
 node tools/render.mjs quest.abc [--stems]       # sheet music to out/quest.wav, start to end
 npm run ears -- out/stems/quest                 # who carries which band, each part's level by section
 node tools/import.mjs SCORE.mxl songs/name.mjs [--bars 1-40]   # MusicXML to a song, no Python
-npm test                                        # 562 tests, about 4.6 minutes on four cores
+npm test                                        # 564 tests, about 4.6 minutes on four cores
 npm run golden                                  # which songs render differently from test/golden.json
 npm run check                                   # about 2 minutes
 node tools/render.mjs rollcall                  # every instrument: 38 s on four worker threads (--workers 1: 95 s)

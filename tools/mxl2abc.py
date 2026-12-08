@@ -1,8 +1,11 @@
 """mxl2abc.py: a MusicXML score written out as ABC, so that renderers that read only ABC (abcjs) play the same
 notes as the others in `npm run compare` (compare/README.md).
 
-usage: python3 -I tools/mxl2abc.py SCORE.mxl OUT.abc [--bars N]
-  --bars N   only the first N bars as played (after repeats are written out)
+usage: python3 -I tools/mxl2abc.py SCORE.mxl OUT.abc [--bars N] [--abc2midi]
+  --bars N     only the first N bars as played (after repeats are written out)
+  --abc2midi   the ABC abc2midi reads: a power-of-two unit (it refuses L:1/48), triplets written as tuplets
+               ((3:2:n), and a MIDI channel for each program (%%MIDI channel: it gives each voice a channel of its
+               own and runs out past 16)
 
 Each staff and each voice in it becomes an ABC voice with its General MIDI program (%%MIDI program). Notes are at
 sounding pitch, their accidentals spelled against the key and the bar; durations are whole multiples of the
@@ -56,14 +59,51 @@ def abc_pitch(p, state, base):
 
 
 class Writer:
-    def __init__(self, unit):
+    def __init__(self, unit, tuplets=False):
+        self.tuplets = tuplets
+        if tuplets:  # the power-of-two part of the unit: the rest of it is written as tuplets
+            unit = min(Fraction(1, unit.denominator & -unit.denominator), Fraction(1, 4))
         self.unit = unit  # whole notes per ABC length unit
+        self.rounded = 0
+
+    def units(self, ql):
+        return frac(ql) / 4 / self.unit
 
     def length(self, ql):
-        n = frac(ql) / 4 / self.unit
+        return self.fmt(self.units(ql))
+
+    def fmt(self, n):
+        if n.denominator != 1 and n.denominator & (n.denominator - 1) == 0 and self.tuplets:
+            return ('' if n.numerator == 1 else str(n.numerator)) + ('/' if n.denominator == 2 else f'/{n.denominator}')
         if n.denominator != 1:
+            self.rounded += 1
             n = Fraction(round(n))
         return '' if n == 1 else str(int(n))
+
+    def bar(self, items):
+        """A bar's items, (head, units, tail) or (text, None, ''): written out, triplets as (3:2:n tuplets."""
+        out, i = [], 0
+        while i < len(items):
+            head, n, tail = items[i]
+            if n is None or n.denominator == 1 or not self.tuplets:
+                out.append(head if n is None else head + self.fmt(n) + tail)
+                i += 1
+                continue
+            # triplet members, until their lengths add up to whole units
+            j, total = i, Fraction(0)
+            while j < len(items) and items[j][1] is not None and items[j][1].denominator != 1:
+                total += items[j][1]
+                j += 1
+                if total.denominator == 1:
+                    break
+            group = items[i:j]
+            nominal = [x[1] * Fraction(3, 2) for x in group]
+            if total.denominator == 1 and all(v.denominator & (v.denominator - 1) == 0 for v in nominal):
+                out.append(f'(3:2:{len(group)}' + ' '.join(h + self.fmt(v) + t for (h, _, t), v in zip(group, nominal)))
+            else:
+                out.extend(h + self.fmt(v) + t for h, v, t in group)
+            i = j
+        return ' '.join(out)
 
 
 def score_unit(score):
@@ -146,6 +186,9 @@ def pedal_marks(score):
 def main():
     args = sys.argv[1:]
     bars = None
+    for_abc2midi = '--abc2midi' in args
+    if for_abc2midi:
+        args.remove('--abc2midi')
     if '--bars' in args:
         i = args.index('--bars')
         bars = int(args[i + 1])
@@ -160,7 +203,7 @@ def main():
         score = score.expandRepeats()
     except Exception as e:  # a score whose repeats music21 cannot follow plays them once
         print(f'repeats not written out: {e}', file=sys.stderr)
-    w = Writer(score_unit(score))
+    w = Writer(score_unit(score), tuplets=for_abc2midi)
     parts = list(score.parts)
     staves = []
     for p in parts:
@@ -196,7 +239,7 @@ def main():
         lines.append(f'C:{meta.composer}')
     lines += [f'L:1/{w.unit.denominator}', f'M:{ts0.ratioString}', f'Q:1/4={round(first_bpm)}',
               f'K:{key_name(ks0.sharps)}']
-    vno = 0
+    vno, channels = 0, {}
     for si, (p, ms) in enumerate(staves):
         inst = p.getInstrument(returnDefault=True)
         prog = inst.midiProgram if inst.midiProgram is not None else 0
@@ -206,15 +249,18 @@ def main():
             vno += 1
             label = pname if len(vids) == 1 else f'{pname} {vi + 1}'
             lines.append(f'V:{vno} name="{label}"')
+            if for_abc2midi:  # one channel per program, from 1, past the drums' 10
+                channels.setdefault(prog, [c for c in range(1, 17) if c != 10][min(len(channels), 14)])
+                lines.append(f'%%MIDI channel {channels[prog]}')
             lines.append(f'%%MIDI program {prog}')
             body, fifths, pending = [], ks0.sharps, []
             for i, m in enumerate(ms):
                 bar = []
                 if m.keySignature is not None and i > 0 and m.keySignature.sharps != fifths:
                     fifths = m.keySignature.sharps
-                    bar.append(f'[K:{key_name(fifths)}]')
+                    bar.append((f'[K:{key_name(fifths)}]', None, ''))
                 if m.timeSignature is not None and i > 0:
-                    bar.append(f'[M:{m.timeSignature.ratioString}]')
+                    bar.append((f'[M:{m.timeSignature.ratioString}]', None, ''))
                 base, state = key_alters(fifths), {}
                 marks = [x for x in group_marks.get(group_of(p), {}).get(i, [])]
                 marks += [(o, 'ped', k) for o, k in group_pedal.get((group_of(p), m.number), [])]
@@ -226,8 +272,8 @@ def main():
                 src_items = items_of(m, vid, vi == 0)
                 length = frac(m.highestTime) if m.highestTime else frac(m.barDuration.quarterLength)
                 if src_items is None:
-                    bar.append('x' + w.length(length))
-                    body.append(' '.join(bar))
+                    bar.append(('x', w.units(length), ''))
+                    body.append(w.bar(bar))
                     pending = [(Fraction(0), k, v) for _, k, v in marks]  # on the next bar's first note
                     continue
                 pos, grace = Fraction(0), []
@@ -238,7 +284,7 @@ def main():
                             grace.append(abc_pitch(n.pitch, state, base))
                         continue
                     if off > pos:
-                        bar.append('x' + w.length(off - pos))
+                        bar.append(('x', w.units(off - pos), ''))
                         pos = off
                     if off < pos:  # overlapping notes in one voice: the later one waits
                         continue
@@ -261,9 +307,9 @@ def main():
                     if grace:
                         deco = '{' + ''.join(grace) + '}' + deco
                         grace = []
-                    dur = w.length(ql)
+                    dur = w.units(ql)
                     if isinstance(n, note.Rest):
-                        bar.append(deco.replace('.', '') + 'z' + dur)
+                        bar.append((deco.replace('.', '') + 'z', dur, ''))
                     elif isinstance(n, chord.Chord):
                         ps = []
                         for cn in n.notes:
@@ -271,20 +317,21 @@ def main():
                             ps.append(abc_pitch(cn.pitch, state, base) + t)
                         if n.tie is not None and n.tie.type in ('start', 'continue') and not any(s.endswith('-') for s in ps):
                             ps = [s + '-' for s in ps]
-                        bar.append(deco + '[' + ''.join(ps) + ']' + dur)
+                        bar.append((deco + '[' + ''.join(ps) + ']', dur, ''))
                     else:
                         t = '-' if n.tie is not None and n.tie.type in ('start', 'continue') else ''
-                        bar.append(deco + abc_pitch(n.pitch, state, base) + dur + t)
+                        bar.append((deco + abc_pitch(n.pitch, state, base), dur, t))
                     pos = off + ql
                 if pos < length:
-                    bar.append('x' + w.length(length - pos))
+                    bar.append(('x', w.units(length - pos), ''))
                 pending = [(Fraction(0), k, v) for _, k, v in marks]
-                body.append(' '.join(bar))
+                body.append(w.bar(bar))
             for k in range(0, len(body), 8):
                 lines.append(' | '.join(body[k:k + 8]) + ' |')
     with open(out_path, 'w', encoding='utf-8') as f:
         f.write('\n'.join(lines) + '\n')
-    print(f'{out_path}: {vno} voices, {max(len(ms) for _, ms in staves)} bars, L:1/{w.unit.denominator}')
+    rounded = f', {w.rounded} lengths rounded' if w.rounded else ''
+    print(f'{out_path}: {vno} voices, {max(len(ms) for _, ms in staves)} bars, L:1/{w.unit.denominator}{rounded}')
 
 
 if __name__ == '__main__':

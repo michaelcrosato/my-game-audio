@@ -3,7 +3,8 @@
 // score's programs); musicxml2ly's LilyPond plays its staves together, without trill spans for dashed lines, and with
 // the score's instruments; the chroma hears the same notes on other instruments; an excerpt starts at the first sound
 // and sits at -16 LUFS under -1 dBTP; compare/pieces.json names committed CC0 scores by hash; compare/README.md shows
-// the table compare/results.json makes; tools/mxl2mml.py writes MML sakuramml reads (with MGA_PYTHON=1).
+// the table compare/results.json makes. With MGA_PYTHON=1: tools/mxl2mml.py writes MML sakuramml reads,
+// tools/mxl2abc.py --abc2midi the ABC abc2midi reads, and tools/mxl2mid.py music21's MIDI at sounding pitch.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
@@ -190,6 +191,76 @@ test('tools/mxl2mml.py: tracks per staff and voice, the tempo, velocity, gates, 
     assert.match(mml, /^TR=1 CH=1 @1 l4 v60 o6c,50 d2\. 'eg'1$/m);
     assert.match(mml, /^TR=2 CH=1 l4 y64,127 r1 y64,0$/m, 'the pedal, on a track of its own after the first staff');
     assert.match(mml, /^TR=3 CH=1 @1 l1 v60 o4c$/m);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// a piano: three triplet eighths, a quarter and a half (ABC: L:1/12, or tuplets under L:1/4 for abc2midi)
+const TRIPLETS = `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1"><part-list><score-part id="P1"><part-name>Piano</part-name>
+<midi-instrument id="P1-I1"><midi-channel>1</midi-channel><midi-program>1</midi-program></midi-instrument></score-part></part-list>
+<part id="P1"><measure number="1"><attributes><divisions>3</divisions><key><fifths>0</fifths></key>
+<time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>
+${['C', 'D', 'E'].map((s) => `<note><pitch><step>${s}</step><octave>5</octave></pitch><duration>1</duration><voice>1</voice><type>eighth</type><time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification></note>`).join('\n')}
+<note><pitch><step>F</step><octave>5</octave></pitch><duration>3</duration><voice>1</voice><type>quarter</type></note>
+<note><pitch><step>G</step><octave>5</octave></pitch><duration>6</duration><voice>1</voice><type>half</type></note>
+</measure></part></score-partwise>
+`;
+
+test('tools/mxl2abc.py --abc2midi: a power-of-two unit, triplets as tuplets, a channel per program; the plain ABC as before', { skip: python ? false : 'set MGA_PYTHON=1 (needs music21)' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'abc-'));
+  try {
+    writeFileSync(join(dir, 'piano.musicxml'), TRIPLETS);
+    const write = (out, ...flags) => {
+      const r = spawnSync('python3', ['-I', join(root, 'tools', 'mxl2abc.py'), join(dir, 'piano.musicxml'), join(dir, out), ...flags], { encoding: 'utf8' });
+      assert.equal(r.status, 0, r.stderr);
+      return readFileSync(join(dir, out), 'utf8');
+    };
+    const plain = write('plain.abc'), a2m = write('a2m.abc', '--abc2midi');
+    assert.match(plain, /^L:1\/12$/m);
+    assert.match(plain, /^c d e f3 g6 \|$/m);
+    assert.doesNotMatch(plain, /%%MIDI channel/);
+    assert.match(a2m, /^L:1\/4$/m, 'abc2midi refuses L:1/12');
+    assert.match(a2m, /^\(3:2:3c\/ d\/ e\/ f g2 \|$/m);
+    assert.match(a2m, /^%%MIDI channel 1\n%%MIDI program 0$/m);
+    // abc2midi itself, where it is installed: no errors, the bar its length
+    if (spawnSync('sh', ['-c', 'command -v abc2midi']).status === 0) {
+      const r = spawnSync('abc2midi', [join(dir, 'a2m.abc'), '-o', join(dir, 'a2m.mid')], { encoding: 'utf8' });
+      assert.doesNotMatch(r.stdout + r.stderr, /Error|Warning/, r.stdout);
+      const notes = parseMidi(readFileSync(join(dir, 'a2m.mid'))).tracks.flatMap((t) => t.events.filter((e) => e.type === 'on'));
+      assert.deepEqual(notes.map((e) => e.note), [72, 74, 76, 77, 79]);
+      assert.deepEqual(notes.map((e) => e.tick - notes[0].tick), [0, 160, 320, 480, 960], 'triplet eighths, at 480 to a quarter');
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// a clarinet in B flat, its written D5 sounding C5; a stray tempo of 450 before the printed quarter = 45, as the
+// Moonlight's score has them
+const CLARINET = `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1"><part-list><score-part id="P1"><part-name>Clarinet in Bb</part-name>
+<midi-instrument id="P1-I1"><midi-channel>1</midi-channel><midi-program>72</midi-program></midi-instrument></score-part></part-list>
+<part id="P1"><measure number="1"><attributes><divisions>1</divisions><key><fifths>2</fifths></key>
+<time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef>
+<transpose><diatonic>-1</diatonic><chromatic>-2</chromatic></transpose></attributes>
+<direction placement="above"><direction-type><words> = </words></direction-type><sound tempo="450"/></direction>
+<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>45</per-minute></metronome></direction-type><sound tempo="45"/></direction>
+<note><pitch><step>D</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>whole</type></note>
+</measure></part></score-partwise>
+`;
+
+test("tools/mxl2mid.py: music21's MIDI at sounding pitch, at the later of two tempo marks at one moment", { skip: python ? false : 'set MGA_PYTHON=1 (needs music21)' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'm21-'));
+  try {
+    writeFileSync(join(dir, 'clarinet.musicxml'), CLARINET);
+    const r = spawnSync('python3', ['-I', join(root, 'tools', 'mxl2mid.py'), join(dir, 'clarinet.musicxml'), join(dir, 'clarinet.mid')], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    const events = parseMidi(readFileSync(join(dir, 'clarinet.mid'))).tracks.flatMap((t) => t.events);
+    assert.deepEqual(events.filter((e) => e.type === 'tempo').map((e) => Math.round(60e6 / e.us)), [45]);
+    assert.deepEqual(events.filter((e) => e.type === 'on').map((e) => e.note), [72], 'written D5 sounds C5');
+    assert.equal(events.find((e) => e.type === 'program')?.program, 71);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

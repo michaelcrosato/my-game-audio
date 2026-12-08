@@ -1,9 +1,10 @@
 // tools/compare-web.mjs: the renderers of `npm run compare` that run in a browser (compare/README.md, "The
-// renderers"): the Web Audio API by hand, Tone.js (a PolySynth, and its Sampler on recorded samples), abcjs, and MML
-// through sakuramml (its MIDI) and PicoAudio.js. Each is written the way its documentation shows, with what a careful
-// agent adds: the sustain pedal (abcjs has none), a reverb, and voices freed as notes end. tools/compare.mjs opens
-// this page in headless Chromium, where Tone, Midi (@tonejs/midi), ABCJS and PicoAudio are globals, and calls
-// window.renderPiece(renderer, job) (a WAV file, base64) and window.compileMml(text) (a MIDI file, base64).
+// renderers"): the Web Audio API by hand, Tone.js (a PolySynth, and its Sampler on recorded samples), abcjs, MML
+// through sakuramml (its MIDI) and PicoAudio.js, and alphaTab on the MusicXML. Each is written the way its
+// documentation shows, with what a careful agent adds: the sustain pedal (abcjs has none), a reverb, and voices freed
+// as notes end. tools/compare.mjs opens this page in headless Chromium, where Tone, Midi (@tonejs/midi), ABCJS and
+// PicoAudio are globals (alphaTab and sakuramml are imported as modules), and calls window.renderPiece(renderer, job)
+// (a WAV file, base64) and window.compileMml(text) (a MIDI file, base64).
 /* global Tone, Midi, ABCJS, PicoAudio */
 
 const SR = 44100;
@@ -292,6 +293,44 @@ async function renderPicoAudio(midiBytes, seconds) {
   return { buffer: await ctx.startRendering(), notes };
 }
 
+// --- alphaTab reads the MusicXML itself and plays it on its own synthesizer and SoundFont (Sonivox), through the
+// exporter its API's exportAudio uses, set up as that method sets it up (the transposition applied by the synthesizer)
+let alphaTab = null;
+async function renderAlphaTab(url, seconds) {
+  alphaTab ??= await import('/lib/@coderline/alphatab/dist/alphaTab.mjs');
+  const settings = new alphaTab.Settings();
+  const score = alphaTab.importer.ScoreLoader.loadScoreFromBytes(new Uint8Array(await fetchBytes(url)), settings);
+  const midi = new alphaTab.midi.MidiFile();
+  const generator = new alphaTab.midi.MidiFileGenerator(score, settings, new alphaTab.midi.AlphaSynthMidiFileHandler(midi));
+  generator.applyTranspositionPitches = false;
+  generator.generate();
+  // the exporter renders into memory; the synthesizer's own output (the speakers) is never opened
+  const none = { on() {}, off() {} };
+  const output = {
+    sampleRate: SR, ready: none, samplesPlayed: none, sampleRequest: none, open() {}, play() {}, pause() {}, destroy() {},
+    addSamples() {}, resetSamples() {}, activate() {}, enumerateOutputDevices: async () => [], setOutputDevice: async () => {},
+    getOutputDevice: async () => null,
+  };
+  const synth = new alphaTab.synth.AlphaSynth(output, 500);
+  synth.loadSoundFont(new Uint8Array(await fetchBytes('/lib/@coderline/alphatab/dist/soundfont/sonivox.sf2')), false);
+  const options = new alphaTab.synth.AudioExportOptions();
+  options.sampleRate = SR;
+  options.useSyncPoints = false;
+  const exporter = synth.exportAudio(options, midi, generator.syncPoints, generator.transpositionPitches);
+  const frames = Math.round(seconds * SR), buffer = new AudioBuffer({ length: frames, numberOfChannels: 2, sampleRate: SR });
+  const L = buffer.getChannelData(0), R = buffer.getChannelData(1);
+  for (let at = 0; at < frames;) {
+    const chunk = exporter.render(1000);
+    if (!chunk) break;
+    const x = chunk.samples; // left and right interleaved
+    for (let i = 0; i + 1 < x.length && at < frames; i += 2, at++) {
+      L[at] = x[i];
+      R[at] = x[i + 1];
+    }
+  }
+  return buffer;
+}
+
 // --- out: a 16-bit WAV, peak at -1 dBFS (loudness is matched afterwards, the same for every renderer) -------------
 function wavBase64(buffer) {
   const L = buffer.getChannelData(0), R = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : L;
@@ -324,6 +363,7 @@ window.renderPiece = async (renderer, job) => {
   const t0 = performance.now();
   let buffer;
   if (renderer === 'abcjs') buffer = await renderAbcjs(await (await fetch(job.abc)).text());
+  else if (renderer === 'alphatab') buffer = await renderAlphaTab(job.score, job.seconds);
   else if (renderer === 'picoaudio') {
     const { midi } = await compileMml(await (await fetch(job.mml)).text());
     const res = await renderPicoAudio(midi, job.seconds);
