@@ -1,15 +1,16 @@
 # my-game-audio next to the other renderers
 
 An agent that has a piece of sheet music can turn it into sound in more than one way: a notation program
-(MuseScore), a SoundFont player (FluidSynth, TiMidity++), a browser library (Tone.js, abcjs) or the Web Audio API by
-hand. This folder feeds the same public-domain scores to all of them and to my-game-audio, cuts the same excerpt from
-each render, matches the excerpts in loudness and measures them the same way. A page plays them side by side, or
-blind.
+(MuseScore), a toolchain that writes the score as LilyPond, Humdrum or MML and compiles that to MIDI (LilyPond,
+Verovio, sakuramml), a SoundFont player (FluidSynth, TiMidity++), a browser library (Tone.js, abcjs, PicoAudio.js) or
+the Web Audio API by hand. This folder feeds the same public-domain scores to all of them and to my-game-audio, cuts
+the same excerpt from each render, matches the excerpts in loudness and measures them the same way. A page plays them
+side by side, or blind.
 
 ```sh
-npm run compare                                   # setup, inputs, render, measure, page: about 25 minutes on 4 cores
+npm run compare                                   # setup, inputs, render, measure, page: about 40 minutes on 4 cores
 npm run compare -- setup                          # what is installed and what is missing; the browser libraries
-npm run compare -- inputs                         # each piece's MIDI (MuseScore 3) and ABC (tools/mxl2abc.py)
+npm run compare -- inputs                         # each piece as MIDI, ABC, LilyPond, Humdrum and MML: about a minute
 npm run compare -- render [PIECE...] [--only ID,ID]   # out/compare/raw/PIECE.ID.wav
 npm run compare -- measure [--no-score]           # the excerpts, the ears, Audiobox; results.json and the table below
 npm run compare -- page                           # out/compare/index.html: listen side by side, or blind
@@ -18,31 +19,46 @@ npm run compare -- page                           # out/compare/index.html: list
 ## What we found
 
 <!-- compare:finding -->
-**On the Moonlight Sonata, my-game-audio places sixth of nine for enjoyment, at 7.13.** Four renderers that play a
-recorded grand piano lead: Tone.js's Sampler on the Salamander piano 7.57, MuseScore 3 7.55, FluidSynth on the full
-Salamander SoundFont 7.55, TiMidity++ on FreePats 7.44. my-game-audio is level with FluidR3_GM (7.21) and abcjs
-(7.10), and far ahead of a piano made by hand in the browser (the Web Audio API 6.57, Tone.js's PolySynth 4.83). Its
-production quality, 7.90, sits among the sampled pianos' (7.79 to 8.06).
+**On the Moonlight Sonata, my-game-audio places eighth of thirteen for enjoyment, at 7.13, within 0.08 of the three
+above it.** Four renderers that play a recorded grand piano lead: Tone.js's Sampler on the Salamander piano 7.57,
+MuseScore 3 7.55, FluidSynth on the full Salamander SoundFont 7.55, TiMidity++ on FreePats 7.44. Then comes
+FluidR3_GM's piano, whichever toolchain wrote its MIDI (MuseScore's 7.21, sakuramml's 7.21, LilyPond's 7.19,
+Verovio's 7.02), level with my-game-audio and abcjs (7.10). Far behind: a piano made by hand in the browser (the Web
+Audio API 6.57), PicoAudio.js's plain waveforms (4.95) and Tone.js's PolySynth (4.83). my-game-audio's production
+quality, 7.90, sits among the sampled pianos' (7.79 to 8.06).
 
-**On the Fifth Symphony, it places third of eight, at 7.00,** behind Tone.js's Sampler on recorded orchestral samples
-(7.49, though it has no oboe, viola or timpani of its own) and MuseScore 3 (7.17), and ahead of FluidSynth with
-FluidR3_GM (6.90), abcjs (6.83), the two browser synths (6.61, 6.60) and TiMidity++ (6.42). Its production quality,
-7.92, is the highest of the eight.
+**On the Fifth Symphony, it places fourth of twelve, at 7.00,** behind Tone.js's Sampler on recorded orchestral
+samples (7.49, though it has no oboe, viola or timpani of its own), LilyPond's MIDI on FluidR3_GM (7.29) and MuseScore
+3 (7.17), and ahead of Verovio's MIDI (6.95), FluidSynth on MuseScore's MIDI (6.90), abcjs (6.83), sakuramml's MIDI
+(6.62), the two browser synths (6.61, 6.60), TiMidity++ (6.42) and PicoAudio.js (5.20, with the only clicks of any
+row: 7). Its production quality, 7.92, is the highest of the fifteen rows.
 
-**The format it reads barely matters.** Read from MuseScore's MIDI file or from the ABC, my-game-audio scores within
-0.12 of its MusicXML render (7.15 and 7.22 on the Moonlight, 7.12 and 7.09 on the Fifth). Both are a little above the
-MusicXML, which reads more of the score's marks: worth a look.
+**The notation matters less than what plays it.** LilyPond, Humdrum and MML each end as a MIDI file. Played by
+FluidSynth on the same FluidR3_GM SoundFont, the MIDI files of MuseScore, LilyPond, Verovio and sakuramml score within
+0.19 of each other on the piano (7.02 to 7.21). On the orchestra they spread from 6.62 to 7.29, because each toolchain
+writes its own balance: LilyPond's default instrument equalizer gives the violins velocities up to 127 and the
+woodwinds at most 60 to 70% of that; Verovio plays every note at velocity 90; MuseScore sets each part's volume, pan
+and reverb. Which of these makes LilyPond's 0.39 over MuseScore's MIDI is not measured. Played instead by PicoAudio.js,
+on a plain waveform per instrument family, the same MML scores 4.95 and 5.20.
+
+**The format my-game-audio reads barely matters, unless the converter drops marks.** From MuseScore's MIDI, the ABC
+or Verovio's Humdrum, my-game-audio scores within 0.12 of its MusicXML render on the Fifth (7.12, 7.09, 7.02), and
+from the MIDI or the ABC on the Moonlight (7.15, 7.22). From the Humdrum the Moonlight scores 6.74: Verovio's
+converter writes no pedal marks, so the arpeggios play dry. With the kern importer's `pedal: 'bass'` (the pedal
+changed at each new bass note) the same Humdrum scores 7.18 (measured once; not a row).
 
 **What each one costs.** my-game-audio carries no recorded sound (0 bytes, where the sampled renderers load 5.5 MB
-(abcjs, for both pieces) to 1.27 GB), reads MusicXML, MIDI and ABC alike, and runs in Node and in browsers. It is not
-the fastest: 16 times real time on the piano and 4.2 times on the orchestra, on four cores, where FluidSynth and
-TiMidity++ run 51 to 123 times real time on one and MuseScore 3 16 to 21 times. On the orchestra Tone.js falls below
-real time (0.3 times for the PolySynth, 0.7 for the Sampler), and so does the Web Audio API by hand (0.3).
+(abcjs, for both pieces) to 1.27 GB), reads MusicXML, MIDI, ABC and Humdrum alike, and runs in Node and in browsers.
+It is not the fastest: 16 times real time on the piano and 4.2 times on the orchestra, on four cores. FluidSynth and
+TiMidity++ run 51 to 123 times real time on one core, Verovio then FluidSynth 26 to 106, sakuramml then FluidSynth 51
+to 79, MuseScore 3 16 to 21 and LilyPond 7.4 to 23 (most of it LilyPond compiling the score). On the orchestra
+Tone.js falls below real time (0.3 times for the PolySynth, 0.7 for the Sampler), and so do the Web Audio API by hand
+and PicoAudio.js (0.3).
 
 **Read it as a ranking, not a verdict.** Audiobox Aesthetics is a learned model, and differences under about 0.1 are
-noise to it (`npm run take` treats them so). Two gaps are larger than that: the four leading sampled pianos score
-0.31 to 0.44 above my-game-audio's synthesized one, and recorded orchestral samples 0.49 above its orchestra. Listen
-blind on the page before trusting either.
+noise to it (`npm run take` treats them so). Three gaps above my-game-audio are larger than that: the four leading sampled pianos score
+0.31 to 0.44 above my-game-audio's synthesized one, and on the orchestra recorded samples score 0.49 above it and
+LilyPond's MIDI on FluidR3_GM 0.29. Listen blind on the page before trusting any of them.
 <!-- /compare:finding -->
 
 ## The pieces
@@ -70,28 +86,58 @@ Each renderer gets the score as the format it reads, so that every one plays the
 - **ABC**: `tools/mxl2abc.py` writes it from the MusicXML with music21, at sounding pitch, with the dynamics, the
   sustain pedal, articulations, ties, grace notes and tempo marks. It writes as many bars as the excerpt needs (24
   of the Moonlight, 220 of the Fifth), since abcjs renders a whole tune before it plays any of it.
+- **LilyPond**: `musicxml2ly -m` (LilyPond 2.24.3) writes it from the MusicXML, with a MIDI score that writes the
+  repeats out and plays the articulations (LilyPond's `articulate.ly`); `lilypond` compiles that to a MIDI file,
+  which FluidSynth plays on FluidR3_GM. Three things musicxml2ly writes would play other music than the score's, and
+  `inputs` puts them right (`fixLilypond`): its MIDI score lists the staves one after another, so the Fifth's 18
+  staves would play in turn (they go side by side); it writes the dashed line after a cresc. as a trill span, which
+  the articulate script plays as a trill as long as the line (the spans go; the score's trill marks stay); and it
+  names the horns' MIDI instrument "acoustic grand" (they get LilyPond's name for the score's program). LilyPond gives
+  each staff a channel and, past 16 staves, deals the channels out again: on the Fifth 3 channels carried two
+  programs, and there each program gets a channel of its own, as for MuseScore's MIDI. It sends the pedal to the
+  staff that carries the mark: on the Moonlight the left hand's channel, so the right hand plays without it.
+- **Humdrum**: Verovio 6.4.1 (`tools/kern_verovio.py`, Python) converts the MusicXML to `**kern` and plays that to a
+  MIDI file, which FluidSynth plays on FluidR3_GM. Its converter writes no tempo where the score marks a half note
+  (the Fifth's half = 108), so `kern_verovio.py` adds the score's (`*MM216`); it writes no pedal marks. Its MIDI puts
+  every staff on the first channel with no program (it reads only Humdrum's instrument codes, which the converted
+  score lacks) and plays every note at velocity 90: each staff gets its part's program from the score, on a channel
+  of its own. my-game-audio reads the same `**kern` file.
+- **MML**: `tools/mxl2mml.py` writes Music Macro Language from the MusicXML with music21, in the dialect of the
+  Sakura compiler: a track per staff and voice, each General MIDI program on a channel of its own, the dynamics as
+  velocity, accents, staccatos and tenutos, ties, the sustain pedal and tempo marks; as in the ABC, no hairpins, slurs,
+  fermatas or grace notes, and trills and tremolos (the timpani's rolls) play their main notes. sakuramml 0.2.3 (the
+  compiler as WebAssembly, run in the browser page) compiles it to a MIDI file, which FluidSynth plays on FluidR3_GM
+  (`sakuramml`) and PicoAudio.js 1.1.2, a browser MIDI player, plays on its own synthesis (`picoaudio`): a square,
+  triangle, sawtooth or sine wave per instrument family, and noise for drums. PicoAudio.js plays in real time only;
+  `tools/compare-web.mjs` hands it every note in an `OfflineAudioContext`.
 
-my-game-audio plays all three formats; its MIDI and ABC rows show what the route costs. Checked once, on the
-excerpts: the pitch classes each render sounds (a chroma of its first 30 seconds of the Moonlight, its first minute
-of the Fifth, 60 Hz to 2 kHz) agree with my-game-audio's at a cosine of 0.96 to 1.00 (lowest for the PolySynth and
-the Web Audio rows, whose plain waveforms carry other overtones), so every row plays the same notes in the same key.
+my-game-audio plays four of these formats: MusicXML, MIDI, ABC and Humdrum. Its MIDI, ABC and Humdrum rows show what
+each route costs. Every row plays the same notes in the same key: the pitch classes each excerpt sounds in its first
+minute (a chroma, 60 Hz to 2 kHz) agree with my-game-audio's from the MusicXML at a cosine of 0.98 to 1.00 (the
+table's Same notes column). The Key heard column is the ears' guess from the excerpt alone: they hear the Moonlight
+(C sharp minor) as E major and the Fifth (C minor) as E flat major, the relative majors, and on five rows a
+neighbouring key (B major, B minor, B flat major) whose pitch classes still agree at 0.98 or more.
 
 | Renderer | Reads | Sound | What it needs |
 | --- | --- | --- | --- |
-| **my-game-audio** | MusicXML, ABC, MIDI | synthesis, no samples | this repository (Node 22) |
+| **my-game-audio** | MusicXML, ABC, MIDI, Humdrum | synthesis, no samples | this repository (Node 22) |
 | MuseScore 3 (3.2.3) | MusicXML | MuseScore_General SoundFont (86 MB), its reverb | `apt install musescore3` |
 | FluidSynth + FluidR3_GM | MIDI | FluidR3_GM SoundFont (148 MB), default reverb and chorus | `apt install fluidsynth fluid-soundfont-gm` |
 | FluidSynth + Salamander Grand Piano (piano only) | MIDI | a 1.27 GB piano SoundFont, 16 velocity layers | the SoundFont from freepats.zenvoid.org |
 | TiMidity++ + FreePats | MIDI | FreePats patches; Ubuntu's config takes the viola and double bass from FluidR3_GM | `apt install timidity freepats` |
+| LilyPond (2.24.3) + FluidSynth | LilyPond | its MIDI (the articulate script) on FluidR3_GM (148 MB) | `apt install lilypond`, FluidSynth |
+| Verovio (6.4.1) + FluidSynth | Humdrum | its MIDI on FluidR3_GM (148 MB) | `pip install verovio`, FluidSynth |
+| sakuramml (0.2.3) + FluidSynth | MML | its MIDI on FluidR3_GM (148 MB) | a browser; `sakuramml`; FluidSynth |
+| sakuramml + PicoAudio.js (1.1.2) | MML | synthesis: a plain waveform per instrument family, noise drums | a browser; `sakuramml`, `picoaudio` |
 | Tone.js Sampler | MIDI | recorded samples by URL: Tone.js's Salamander piano, tonejs-instruments (no oboe, viola or timpani: a violin plays the viola, a clarinet the oboe, Tone.js's MembraneSynth the timpani) | a browser; `tone`, `@tonejs/midi` |
 | Tone.js PolySynth | MIDI | `Tone.Synth` voices (triangle), as `@tonejs/midi`'s own example plays a file | a browser; `tone`, `@tonejs/midi` |
 | Web Audio API by hand | MIDI | oscillators, filters and envelopes per instrument family, a convolution reverb | a browser |
 | abcjs (6.7.3) | ABC | abcjs's per-note samples (FluidR3_GM, as MP3) | a browser; `abcjs` |
 
 The browser renderers run in headless Chromium (Playwright) into an `OfflineAudioContext`, from
-`tools/compare-web.mjs`; the samples they fetch are kept in `out/compare/cache/samples/`. The two by-hand rows
-(PolySynth, Web Audio API) are what an agent writes in a few minutes when asked to play a MIDI file in a browser: a
-floor, not a ceiling.
+`tools/compare-web.mjs`, and the sakuramml compiler runs there too; the samples they fetch are kept in
+`out/compare/cache/samples/`. The two by-hand rows (PolySynth, Web Audio API) are what an agent writes in a few
+minutes when asked to play a MIDI file in a browser: a floor, not a ceiling.
 
 ## The measures
 
@@ -105,35 +151,45 @@ floor, not a ceiling.
 **Moonlight Sonata, I. Adagio sostenuto** (Ludwig van Beethoven, piano): the first 90 s of each render,
 matched in loudness.
 
-| Renderer | Reads | Sound | Enjoyment | Quality | Complexity | Usefulness | Speed | Clicks | Key heard |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **my-game-audio** | MusicXML | synthesis, no samples | 7.13 | 7.90 | 2.62 | 7.61 | 16x | 0 | E major |
-| my-game-audio, from the ABC | ABC | synthesis, no samples | 7.22 | 7.87 | 2.54 | 7.59 | 16x | 0 | E major |
-| my-game-audio, from the MIDI | MIDI | synthesis, no samples | 7.15 | 7.85 | 2.58 | 7.58 | 16x | 0 | E major |
-| MuseScore 3 | MusicXML | MuseScore_General SoundFont (86 MB) and its reverb | 7.55 | 7.79 | 2.81 | 7.82 | 16x | 0 | B major |
-| FluidSynth + FluidR3_GM | MIDI | FluidR3_GM SoundFont (148 MB), default reverb and chorus | 7.21 | 8.06 | 3.25 | 7.59 | 93x | 0 | E major |
-| FluidSynth + Salamander Grand Piano | MIDI | Salamander Grand Piano V3 SoundFont (1.27 GB, 16 velocity layers) | 7.55 | 7.92 | 2.88 | 7.79 | 62x | 0 | E major |
-| TiMidity++ + FreePats | MIDI | FreePats patches; Ubuntu's config takes the viola and double bass, which FreePats lacks, from FluidR3_GM | 7.44 | 7.89 | 2.82 | 7.73 | 123x | 0 | E major |
-| Tone.js Sampler | MIDI | recorded samples fetched by URL: Salamander piano (Tone.js), tonejs-instruments | 7.57 | 7.92 | 3.01 | 7.79 | 4.4x | 0 | B minor |
-| Tone.js PolySynth | MIDI | synthesis: Tone.Synth voices (triangle) | 4.83 | 6.81 | 2.82 | 6.42 | 2.4x | 0 | E major |
-| Web Audio API by hand | MIDI | synthesis: oscillators, filters, envelopes | 6.57 | 7.29 | 3.14 | 7.23 | 3.5x | 0 | E major |
-| abcjs | ABC | abcjs soundfont: recorded samples fetched per note | 7.10 | 8.02 | 3.12 | 7.63 | 51x | 0 | E major |
+| Renderer | Reads | Sound | Enjoyment | Quality | Complexity | Usefulness | Speed | Same notes | Clicks | Key heard |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **my-game-audio** | MusicXML | synthesis, no samples | 7.13 | 7.90 | 2.62 | 7.61 | 16x | 1.00 | 0 | E major |
+| my-game-audio, from the ABC | ABC | synthesis, no samples | 7.22 | 7.87 | 2.54 | 7.59 | 16x | 0.99 | 0 | E major |
+| my-game-audio, from the MIDI | MIDI | synthesis, no samples | 7.15 | 7.85 | 2.58 | 7.58 | 16x | 1.00 | 0 | E major |
+| my-game-audio, from the Humdrum | Humdrum | synthesis, no samples | 6.74 | 7.82 | 2.33 | 7.54 | 14x | 1.00 | 0 | E major |
+| MuseScore 3 | MusicXML | MuseScore_General SoundFont (86 MB) and its reverb | 7.55 | 7.79 | 2.81 | 7.82 | 16x | 0.99 | 0 | B major |
+| FluidSynth + FluidR3_GM | MIDI | FluidR3_GM SoundFont (148 MB), default reverb and chorus | 7.21 | 8.06 | 3.25 | 7.59 | 93x | 0.98 | 0 | E major |
+| FluidSynth + Salamander Grand Piano | MIDI | Salamander Grand Piano V3 SoundFont (1.27 GB, 16 velocity layers) | 7.55 | 7.92 | 2.88 | 7.79 | 62x | 0.98 | 0 | E major |
+| TiMidity++ + FreePats | MIDI | FreePats patches; Ubuntu's config takes the viola and double bass, which FreePats lacks, from FluidR3_GM | 7.44 | 7.89 | 2.82 | 7.73 | 123x | 0.99 | 0 | E major |
+| LilyPond + FluidSynth | LilyPond | LilyPond's MIDI (its articulate script) on the FluidR3_GM SoundFont (148 MB) | 7.19 | 8.02 | 3.02 | 7.73 | 23x | 0.99 | 0 | E major |
+| Verovio + FluidSynth | Humdrum | Verovio's MIDI on the FluidR3_GM SoundFont (148 MB) | 7.02 | 8.02 | 3.02 | 7.64 | 106x | 0.99 | 0 | E major |
+| sakuramml + FluidSynth | MML | sakuramml's MIDI on the FluidR3_GM SoundFont (148 MB) | 7.21 | 8.06 | 3.28 | 7.61 | 79x | 0.98 | 0 | E major |
+| sakuramml + PicoAudio.js | MML | synthesis: PicoAudio.js's plain waveforms (square, triangle, sawtooth, sine) and noise, playing sakuramml's MIDI | 4.95 | 6.95 | 3.50 | 6.73 | 3.8x | 1.00 | 0 | E major |
+| Tone.js Sampler | MIDI | recorded samples fetched by URL: Salamander piano (Tone.js), tonejs-instruments | 7.57 | 7.92 | 3.01 | 7.79 | 4.4x | 0.98 | 0 | B minor |
+| Tone.js PolySynth | MIDI | synthesis: Tone.Synth voices (triangle) | 4.83 | 6.81 | 2.82 | 6.42 | 2.4x | 0.99 | 0 | E major |
+| Web Audio API by hand | MIDI | synthesis: oscillators, filters, envelopes | 6.57 | 7.29 | 3.14 | 7.23 | 3.5x | 0.98 | 0 | E major |
+| abcjs | ABC | abcjs soundfont: recorded samples fetched per note | 7.10 | 8.02 | 3.12 | 7.63 | 51x | 0.99 | 0 | E major |
 
 **Symphony No. 5 in C minor, I. Allegro con brio** (Ludwig van Beethoven, orchestra): the first 90 s of each render,
 matched in loudness.
 
-| Renderer | Reads | Sound | Enjoyment | Quality | Complexity | Usefulness | Speed | Clicks | Key heard |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **my-game-audio** | MusicXML | synthesis, no samples | 7.00 | 7.92 | 4.63 | 7.83 | 4.2x | 0 | Eb major |
-| my-game-audio, from the ABC | ABC | synthesis, no samples | 7.09 | 7.89 | 4.87 | 7.85 | 4.6x | 0 | Eb major |
-| my-game-audio, from the MIDI | MIDI | synthesis, no samples | 7.12 | 7.86 | 4.89 | 7.88 | 4.2x | 0 | Eb major |
-| MuseScore 3 | MusicXML | MuseScore_General SoundFont (86 MB) and its reverb | 7.17 | 7.76 | 5.06 | 7.70 | 21x | 0 | Bb major |
-| FluidSynth + FluidR3_GM | MIDI | FluidR3_GM SoundFont (148 MB), default reverb and chorus | 6.90 | 7.70 | 5.03 | 7.57 | 51x | 0 | Bb major |
-| TiMidity++ + FreePats | MIDI | FreePats patches; Ubuntu's config takes the viola and double bass, which FreePats lacks, from FluidR3_GM | 6.42 | 7.62 | 4.55 | 7.53 | 60x | 0 | Eb major |
-| Tone.js Sampler | MIDI | recorded samples fetched by URL: Salamander piano (Tone.js), tonejs-instruments | 7.49 | 7.69 | 5.41 | 7.73 | 0.7x | 0 | Eb major |
-| Tone.js PolySynth | MIDI | synthesis: Tone.Synth voices (triangle) | 6.60 | 7.84 | 3.76 | 7.84 | 0.3x | 0 | Eb major |
-| Web Audio API by hand | MIDI | synthesis: oscillators, filters, envelopes | 6.61 | 7.73 | 4.14 | 7.59 | 0.3x | 0 | Eb major |
-| abcjs | ABC | abcjs soundfont: recorded samples fetched per note | 6.83 | 7.64 | 4.77 | 7.52 | 4.5x | 0 | Bb major |
+| Renderer | Reads | Sound | Enjoyment | Quality | Complexity | Usefulness | Speed | Same notes | Clicks | Key heard |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **my-game-audio** | MusicXML | synthesis, no samples | 7.00 | 7.92 | 4.63 | 7.83 | 4.2x | 1.00 | 0 | Eb major |
+| my-game-audio, from the ABC | ABC | synthesis, no samples | 7.09 | 7.89 | 4.87 | 7.85 | 4.6x | 1.00 | 0 | Eb major |
+| my-game-audio, from the MIDI | MIDI | synthesis, no samples | 7.12 | 7.86 | 4.89 | 7.88 | 4.2x | 1.00 | 0 | Eb major |
+| my-game-audio, from the Humdrum | Humdrum | synthesis, no samples | 7.02 | 7.82 | 4.69 | 7.81 | 4.1x | 1.00 | 0 | Eb major |
+| MuseScore 3 | MusicXML | MuseScore_General SoundFont (86 MB) and its reverb | 7.17 | 7.76 | 5.06 | 7.70 | 21x | 0.99 | 0 | Bb major |
+| FluidSynth + FluidR3_GM | MIDI | FluidR3_GM SoundFont (148 MB), default reverb and chorus | 6.90 | 7.70 | 5.03 | 7.57 | 51x | 0.98 | 0 | Bb major |
+| TiMidity++ + FreePats | MIDI | FreePats patches; Ubuntu's config takes the viola and double bass, which FreePats lacks, from FluidR3_GM | 6.42 | 7.62 | 4.55 | 7.53 | 60x | 0.99 | 0 | Eb major |
+| LilyPond + FluidSynth | LilyPond | LilyPond's MIDI (its articulate script) on the FluidR3_GM SoundFont (148 MB) | 7.29 | 7.77 | 5.43 | 7.67 | 7.4x | 0.99 | 0 | Eb major |
+| Verovio + FluidSynth | Humdrum | Verovio's MIDI on the FluidR3_GM SoundFont (148 MB) | 6.95 | 7.52 | 4.95 | 7.43 | 26x | 0.98 | 0 | Eb major |
+| sakuramml + FluidSynth | MML | sakuramml's MIDI on the FluidR3_GM SoundFont (148 MB) | 6.62 | 7.57 | 4.94 | 7.46 | 51x | 0.98 | 0 | Eb major |
+| sakuramml + PicoAudio.js | MML | synthesis: PicoAudio.js's plain waveforms (square, triangle, sawtooth, sine) and noise, playing sakuramml's MIDI | 5.20 | 7.26 | 3.61 | 7.02 | 0.3x | 0.99 | 7 | Eb major |
+| Tone.js Sampler | MIDI | recorded samples fetched by URL: Salamander piano (Tone.js), tonejs-instruments | 7.49 | 7.69 | 5.41 | 7.73 | 0.7x | 0.99 | 0 | Eb major |
+| Tone.js PolySynth | MIDI | synthesis: Tone.Synth voices (triangle) | 6.60 | 7.84 | 3.76 | 7.84 | 0.3x | 0.99 | 0 | Eb major |
+| Web Audio API by hand | MIDI | synthesis: oscillators, filters, envelopes | 6.61 | 7.73 | 4.14 | 7.59 | 0.3x | 0.99 | 0 | Eb major |
+| abcjs | ABC | abcjs soundfont: recorded samples fetched per note | 6.83 | 7.64 | 4.77 | 7.52 | 4.5x | 0.98 | 0 | Bb major |
 <!-- /compare:results -->
 
 ## Not compared, and why
@@ -141,9 +197,10 @@ matched in loudness.
 - **MuseScore 4 with Muse Sounds**, the best free notation playback: it comes as an AppImage with a separate sound
   library, and this machine runs no downloaded program. MuseScore 3 from Ubuntu stands in for MuseScore.
 - **Commercial playback** (NotePerformer, Dorico, Sibelius, sample libraries): not free.
-- **LilyPond, Humdrum, MML**: these are notations, not sound. LilyPond writes MIDI (`\midi`), Humdrum's tools write
-  MIDI, and MML compilers write MIDI or chip music, so what they sound like is whichever row above plays that MIDI.
-  my-game-audio reads Humdrum `**kern` itself.
+- **Other converters that write MIDI** (abc2midi, music21's MIDI writer, Humdrum Extras' `hum2mid`) and **other
+  MML dialects** (each tied to its compiler, and often to one sound chip): not run. The four MIDI writers above
+  (MuseScore, LilyPond, Verovio, sakuramml) score within 0.19 of each other on the piano on one SoundFont, and 0.67
+  apart on the orchestra, where each writes its own balance.
 - **A recording of people playing it**: the public-domain Musopen recordings are on Wikimedia Commons, which refused
   this machine (HTTP 429), and the Internet Archive's public-domain uploads of these movements are a school concert,
   another movement or of unknown origin. Put one at `ref/compare/PIECE.ogg` (git ignores `ref/`) and `measure` scores

@@ -1,16 +1,20 @@
-// tools/compare.mjs, the parts that need no other renderer: MuseScore's MIDI with more than 16 parts plays each
-// instrument on its own channel once its port marks are gone; an excerpt starts at the first sound and sits at
-// -16 LUFS under -1 dBTP; compare/pieces.json names committed CC0 scores by hash; compare/README.md shows the table
-// compare/results.json makes.
+// tools/compare.mjs, the parts that need no other renderer: a toolchain's MIDI plays each instrument on its own
+// channel (MuseScore's past 16 parts once its port marks are gone, LilyPond's past 16 staves, Verovio's with the
+// score's programs); musicxml2ly's LilyPond plays its staves together, without trill spans for dashed lines, and with
+// the score's instruments; the chroma hears the same notes on other instruments; an excerpt starts at the first sound
+// and sits at -16 LUFS under -1 dBTP; compare/pieces.json names committed CC0 scores by hash; compare/README.md shows
+// the table compare/results.json makes; tools/mxl2mml.py writes MML sakuramml reads (with MGA_PYTHON=1).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { parseMidi } from '../engine/midi.mjs';
 import { lufs } from '../engine/fx.mjs';
 import { SR } from '../engine/dsp.mjs';
-import { oneChannelPerProgram, excerpt, table, readPieces, DIR, RENDERERS } from '../tools/compare.mjs';
+import { oneChannelPerProgram, fixLilypond, scoreParts, staffPrograms, chroma, cosine, excerpt, table, readPieces, DIR, RENDERERS, FORMAT } from '../tools/compare.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const track = (...events) => [0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, events.flat().length + 4, ...events.flat(), 0, 0xff, 0x2f, 0];
@@ -46,6 +50,74 @@ test('a MIDI file past 16 parts: one channel per program, port marks gone, timin
   assert.deepEqual([violin.on.tick, violin.off.tick], [0, 480]);
 });
 
+const midiFile = (...tracks) => Uint8Array.from([0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 1, 0, tracks.length, 0x01, 0xe0, ...tracks.flat()]);
+const tempo = track([0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20]);
+const notesOn = (bytes) => parseMidi(bytes).tracks.slice(1).map((t) => ({
+  program: t.events.find((e) => e.type === 'program')?.program,
+  on: t.events.find((e) => e.type === 'on'),
+}));
+
+test("Verovio's MIDI (every staff on the first channel, no programs): each staff gets the score's program, on its own channel", () => {
+  const staff = (note, delta) => track([delta, 0x90, note, 90], [0x83, 0x60, 0x80, note, 0]);
+  const bytes = midiFile(tempo, staff(60, 0), staff(72, 20));
+  assert.equal(oneChannelPerProgram(bytes).shared, 0, 'one channel, one (unnamed) program: nothing shared');
+  const { bytes: out, channels, shared } = oneChannelPerProgram(bytes, { programs: [40, 73] });
+  assert.equal(shared, 1, 'the first channel carried both programs');
+  const [violin, flute] = notesOn(out);
+  assert.deepEqual([violin.program, flute.program], [40, 73]);
+  assert.deepEqual([violin.on.ch, flute.on.ch], [channels[40], channels[73]]);
+  assert.notEqual(channels[40], channels[73]);
+  assert.deepEqual([violin.on.tick, flute.on.tick], [0, 20], 'the program change added at the start moves no note');
+});
+
+test("LilyPond's MIDI past 16 staves (two instruments dealt the same channel): they part", () => {
+  const staff = (program, note) => track([0, 0xc0, program], [0, 0x90, note, 90], [0x83, 0x60, 0x80, note, 0]);
+  const { bytes: out, channels, shared } = oneChannelPerProgram(midiFile(tempo, staff(73, 72), staff(60, 55)));
+  assert.equal(shared, 1);
+  const [flute, horn] = notesOn(out);
+  assert.deepEqual([flute.on.ch, horn.on.ch], [channels[73], channels[60]]);
+  assert.notEqual(flute.on.ch, horn.on.ch);
+});
+
+test("musicxml2ly's LilyPond: staves side by side in the MIDI score, no trill spans for dashed lines, the score's instruments", () => {
+  const staves = (wrap) => `${wrap[0]} \\new Staff { \\set Staff.midiInstrument = "flute" c'4 \\stopTrillSpan d'4 \\startTrillSpan e'4 \\trill }
+  \\new Staff { \\set Staff.midiInstrument = "acoustic grand" c4 } ${wrap[1]}`;
+  const ly = `\\score { << ${staves(['', ''])} >> \\layout {} }\n\\score { \\unfoldRepeats \\articulate ${staves(['{', '}'])} \\midi {\\tempo 4 = 100 } }\n`;
+  const names = [];
+  names[60] = 'french horn';
+  names[73] = 'flute';
+  const out = fixLilypond(ly, [73, 60], names);
+  assert.ok(!/TrillSpan/.test(out), 'no trill spans');
+  assert.ok(out.includes('\\trill'), 'trill marks stay');
+  assert.match(out, /\\unfoldRepeats \\articulate <<[\s\S]*>> \\midi/);
+  assert.equal(out.match(/midiInstrument = "french horn"/g).length, 2, 'in both scores');
+  assert.equal(out.match(/midiInstrument = "flute"/g).length, 2);
+  assert.ok(fixLilypond(ly, [73], names).includes('"acoustic grand"'), 'a count that does not match the parts changes no instrument');
+});
+
+test("a MusicXML score's parts: each one's program and staves, and the program of each staff", () => {
+  const xml = `<score-partwise><part-list>
+    <score-part id="P1"><part-name>Piano</part-name><midi-instrument id="P1-I1"><midi-program>1</midi-program></midi-instrument></score-part>
+    <score-part id="P2"><part-name>Flute</part-name><midi-instrument id="P2-I1"><midi-program>74</midi-program></midi-instrument></score-part>
+  </part-list><part id="P1"><measure number="1"><attributes><staves>2</staves></attributes></measure></part>
+  <part id="P2"><measure number="1"/></part></score-partwise>`;
+  assert.deepEqual(scoreParts(xml), [{ id: 'P1', program: 0, staves: 2 }, { id: 'P2', program: 73, staves: 1 }]);
+  assert.deepEqual(staffPrograms(xml), [0, 0, 73]);
+});
+
+test('the chroma: the same chord on other instruments sounds alike, another chord does not', () => {
+  const play = (freqs, harmonics) => {
+    const n = 3 * SR, L = new Float32Array(n);
+    for (let i = 0; i < n; i++) for (const f of freqs) harmonics.forEach((a, h) => (L[i] += a * 0.05 * Math.sin((2 * Math.PI * f * (h + 1) * i) / SR)));
+    return chroma(L, L, { seconds: 3 });
+  };
+  const cMajor = [261.63, 329.63, 392.0], fSharp = [369.99, 466.16, 554.37];
+  const flute = play(cMajor, [1]), organ = play(cMajor, [1, 0.6, 0, 0.4]), other = play(fSharp, [1]);
+  assert.ok(Math.abs(flute.reduce((a, v) => a + v, 0) - 1) < 1e-9, 'sums to 1');
+  assert.ok(cosine(flute, organ) > 0.95, `same chord ${cosine(flute, organ)}`);
+  assert.ok(cosine(flute, other) < 0.2, `another chord ${cosine(flute, other)}`);
+});
+
 test('an excerpt starts at the first sound and sits at -16 LUFS under -1 dBTP', () => {
   const n = 8 * SR, L = new Float32Array(n), R = new Float32Array(n);
   for (let i = SR; i < n; i++) L[i] = R[i] = 0.05 * Math.sin((2 * Math.PI * 440 * i) / SR);
@@ -69,7 +141,7 @@ test('compare/pieces.json: committed CC0 scores, as hashed; every renderer has a
     assert.ok(p.source.url && (p.source.commit || p.source.path), `${p.id}: where the score came from`);
   }
   assert.equal(new Set(RENDERERS.map((r) => r.id)).size, RENDERERS.length);
-  for (const r of RENDERERS) assert.ok(['mxl', 'mid', 'abc'].includes(r.input) && r.name && r.sound && r.how, r.id);
+  for (const r of RENDERERS) assert.ok(FORMAT[r.input] && r.name && r.sound && r.how, r.id);
 });
 
 test('compare/README.md shows the table compare/results.json makes', { skip: !existsSync(join(DIR, 'results.json')) && 'no results yet' }, () => {
@@ -77,4 +149,48 @@ test('compare/README.md shows the table compare/results.json makes', { skip: !ex
   const readme = readFileSync(join(DIR, 'README.md'), 'utf8');
   assert.ok(readme.includes(table(results)), 'run npm run compare -- measure, or fix the table by hand');
   for (const [piece, rows] of Object.entries(results.pieces)) assert.ok(rows.mga, `${piece}: my-game-audio was measured`);
+});
+
+// a piano: p, quarter = 90, a staccato C5, a D5 tied over the beat, an E5-G5 chord; a C3 under the pedal
+const PIANO = `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1"><part-list><score-part id="P1"><part-name>Piano</part-name>
+<score-instrument id="P1-I1"><instrument-name>Piano</instrument-name></score-instrument>
+<midi-instrument id="P1-I1"><midi-channel>1</midi-channel><midi-program>1</midi-program></midi-instrument></score-part></part-list>
+<part id="P1"><measure number="1"><attributes><divisions>1</divisions><key><fifths>0</fifths></key>
+<time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves>
+<clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>
+<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>90</per-minute></metronome></direction-type><staff>1</staff><sound tempo="90"/></direction>
+<direction placement="below"><direction-type><dynamics><p/></dynamics></direction-type><staff>1</staff></direction>
+<note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type><staff>1</staff><notations><articulations><staccato/></articulations></notations></note>
+<note><pitch><step>D</step><octave>5</octave></pitch><duration>2</duration><tie type="start"/><voice>1</voice><type>half</type><staff>1</staff><notations><tied type="start"/></notations></note>
+<note><pitch><step>D</step><octave>5</octave></pitch><duration>1</duration><tie type="stop"/><voice>1</voice><type>quarter</type><staff>1</staff><notations><tied type="stop"/></notations></note>
+<backup><duration>4</duration></backup>
+<direction placement="below"><direction-type><pedal type="start" line="yes"/></direction-type><staff>2</staff></direction>
+<note><pitch><step>C</step><octave>3</octave></pitch><duration>4</duration><voice>5</voice><type>whole</type><staff>2</staff></note>
+<direction placement="below"><direction-type><pedal type="stop" line="yes"/></direction-type><staff>2</staff></direction>
+</measure><measure number="2">
+<note><pitch><step>E</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>whole</type><staff>1</staff></note>
+<note><chord/><pitch><step>G</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>whole</type><staff>1</staff></note>
+<backup><duration>4</duration></backup>
+<note><rest/><duration>4</duration><voice>5</voice><type>whole</type><staff>2</staff></note>
+</measure></part></score-partwise>
+`;
+const python = process.env.MGA_PYTHON && spawnSync('python3', ['-I', '-c', 'import music21'], { stdio: 'ignore' }).status === 0;
+
+test('tools/mxl2mml.py: tracks per staff and voice, the tempo, velocity, gates, ties, chords and the pedal', { skip: python ? false : 'set MGA_PYTHON=1 (needs music21)' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mml-'));
+  try {
+    writeFileSync(join(dir, 'piano.musicxml'), PIANO);
+    const r = spawnSync('python3', ['-I', join(root, 'tools', 'mxl2mml.py'), join(dir, 'piano.musicxml'), join(dir, 'piano.mml')], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    const mml = readFileSync(join(dir, 'piano.mml'), 'utf8');
+    assert.match(mml, /^TimeBase=96$/m);
+    assert.match(mml, /^TR=0\nTempo=90$/m);
+    // o6c is C5 (o5c is middle C); a staccato's gate is 50%; the tie makes one dotted half; the chord is quoted
+    assert.match(mml, /^TR=1 CH=1 @1 l4 v60 o6c,50 d2\. 'eg'1$/m);
+    assert.match(mml, /^TR=2 CH=1 l4 y64,127 r1 y64,0$/m, 'the pedal, on a track of its own after the first staff');
+    assert.match(mml, /^TR=3 CH=1 @1 l1 v60 o4c$/m);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

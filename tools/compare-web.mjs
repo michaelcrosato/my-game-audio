@@ -1,9 +1,10 @@
 // tools/compare-web.mjs: the renderers of `npm run compare` that run in a browser (compare/README.md, "The
-// renderers"): the Web Audio API by hand, Tone.js (a PolySynth, and its Sampler on recorded samples) and abcjs. Each is
-// written the way its documentation shows, with what a careful agent adds: the sustain pedal (abcjs has none), a
-// reverb, and voices freed as notes end. tools/compare.mjs opens this page in headless Chromium, where Tone, Midi
-// (@tonejs/midi) and ABCJS are globals, and calls window.renderPiece(renderer, job): a WAV file, base64.
-/* global Tone, Midi, ABCJS */
+// renderers"): the Web Audio API by hand, Tone.js (a PolySynth, and its Sampler on recorded samples), abcjs, and MML
+// through sakuramml (its MIDI) and PicoAudio.js. Each is written the way its documentation shows, with what a careful
+// agent adds: the sustain pedal (abcjs has none), a reverb, and voices freed as notes end. tools/compare.mjs opens
+// this page in headless Chromium, where Tone, Midi (@tonejs/midi), ABCJS and PicoAudio are globals, and calls
+// window.renderPiece(renderer, job) (a WAV file, base64) and window.compileMml(text) (a MIDI file, base64).
+/* global Tone, Midi, ABCJS, PicoAudio */
 
 const SR = 44100;
 
@@ -249,6 +250,48 @@ async function renderAbcjs(abc) {
   return synth.getAudioBuffer();
 }
 
+// --- MML: sakuramml (WebAssembly) compiles it to a MIDI file; PicoAudio.js plays that file on plain waveforms ------
+let sakura = null;
+async function compileMml(mml) {
+  if (!sakura) {
+    sakura = await import('/lib/sakuramml/sakuramml.js');
+    await sakura.default();
+  }
+  const c = sakura.SakuraCompiler.new();
+  c.set_language('en');
+  const midi = c.compile(mml), log = c.get_log();
+  c.free();
+  return { midi, log };
+}
+const base64 = (bytes) => {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+};
+window.compileMml = async (mml) => {
+  const { midi, log } = await compileMml(mml);
+  return { midi: base64(midi), log };
+};
+
+// PicoAudio plays in real time, scheduling each note shortly before it sounds; here every note is scheduled at once,
+// with the same call its player makes for it (createNote, createPercussionNote), into an OfflineAudioContext
+async function renderPicoAudio(midiBytes, seconds) {
+  const ctx = new OfflineAudioContext(2, Math.round(seconds * SR), SR);
+  const pico = new PicoAudio({ audioContext: ctx });
+  pico.init({ audioContext: ctx });
+  pico.setData(pico.parseSMF(midiBytes));
+  let notes = 0;
+  pico.playData.channels.forEach((channel, ch) => {
+    for (const note of channel.notes) {
+      if (note.startTime >= seconds) continue;
+      if (ch === 9) pico.createPercussionNote(note);
+      else pico.createNote(note);
+      notes++;
+    }
+  });
+  return { buffer: await ctx.startRendering(), notes };
+}
+
 // --- out: a 16-bit WAV, peak at -1 dBFS (loudness is matched afterwards, the same for every renderer) -------------
 function wavBase64(buffer) {
   const L = buffer.getChannelData(0), R = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : L;
@@ -281,7 +324,11 @@ window.renderPiece = async (renderer, job) => {
   const t0 = performance.now();
   let buffer;
   if (renderer === 'abcjs') buffer = await renderAbcjs(await (await fetch(job.abc)).text());
-  else {
+  else if (renderer === 'picoaudio') {
+    const { midi } = await compileMml(await (await fetch(job.mml)).text());
+    const res = await renderPicoAudio(midi, job.seconds);
+    return { ...wavBase64(res.buffer), midi: base64(midi), notes: res.notes, ms: Math.round(performance.now() - t0) };
+  } else {
     const midi = new Midi(await fetchBytes(job.midi));
     const seconds = Math.min(job.seconds, midi.duration + 6);
     if (renderer === 'webaudio') buffer = await renderByHand(midi, seconds);

@@ -1,11 +1,12 @@
 // tools/compare.mjs: my-game-audio next to the other ways an agent can turn sheet music into sound. The same score
-// goes to every renderer, as the format each one reads (the MusicXML, a MIDI file MuseScore makes from it, or ABC
-// written from it); every render is cut to the same excerpt, matched in loudness and measured the same way.
-// compare/README.md has the results and what each renderer needs; compare/pieces.json the scores.
+// goes to every renderer, as the format each one reads (the MusicXML, a MIDI file MuseScore makes from it, or ABC,
+// LilyPond, Humdrum **kern or MML written from it); every render is cut to the same excerpt, matched in loudness and
+// measured the same way. compare/README.md has the results and what each renderer needs; compare/pieces.json the scores.
 //
 //   npm run compare                          everything below, in order
 //   npm run compare -- setup                 what is installed and what is missing; installs the browser libraries
-//   npm run compare -- inputs                each piece's MIDI (MuseScore 3, one channel per instrument) and ABC
+//   npm run compare -- inputs                each piece's MIDI (MuseScore 3, one channel per instrument), ABC,
+//                                            LilyPond (musicxml2ly), Humdrum (Verovio) and MML (tools/mxl2mml.py)
 //   npm run compare -- render [PIECE...] [--only ID,ID]   each renderer, to out/compare/raw/PIECE.ID.wav
 //   npm run compare -- measure [--no-score]  the excerpts, loudness-matched, to out/compare/clips/; the ears and
 //                                            Audiobox Aesthetics on each; the numbers to compare/results.json and
@@ -24,6 +25,7 @@ import { availableParallelism } from 'node:os';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { importScore } from '../engine/importers.mjs';
+import { readMusicXMLText } from '../engine/musicxml.mjs';
 import { renderSongParallel } from '../engine/parallel.mjs';
 import { wav } from '../engine/render.mjs';
 import { ears, checkAudio } from '../engine/ears.mjs';
@@ -39,7 +41,7 @@ export const DIR = resolve(process.env.MGA_COMPARE_DIR ?? join(ROOT, 'compare'))
 export const OUT = resolve(process.env.MGA_COMPARE_OUT ?? join(ROOT, 'out', 'compare'));
 const CACHE = join(OUT, 'cache');
 const REF = join(ROOT, 'ref', 'compare');
-const LIBS = { tone: '15.1.22', '@tonejs/midi': '2.0.28', abcjs: '6.7.3' };
+const LIBS = { tone: '15.1.22', '@tonejs/midi': '2.0.28', abcjs: '6.7.3', sakuramml: '0.2.3', picoaudio: '1.1.2' };
 const FLUIDR3 = '/usr/share/sounds/sf2/FluidR3_GM.sf2';
 const FREEPATS = '/etc/timidity/freepats.cfg';
 const SALAMANDER_URL = 'https://freepats.zenvoid.org/Piano/SalamanderGrandPiano/SalamanderGrandPiano-SF2-V3+20200602.tar.xz';
@@ -53,16 +55,23 @@ export const RENDERERS = [
   { id: 'mga', name: 'my-game-audio', input: 'mxl', sound: 'synthesis, no samples', how: 'node tools/render.mjs score.mxl' },
   { id: 'mga-abc', name: 'my-game-audio, from the ABC', input: 'abc', sound: 'synthesis, no samples', how: 'node tools/render.mjs score.abc' },
   { id: 'mga-midi', name: 'my-game-audio, from the MIDI', input: 'mid', sound: 'synthesis, no samples', how: 'node tools/render.mjs score.mid' },
+  { id: 'mga-kern', name: 'my-game-audio, from the Humdrum', input: 'krn', sound: 'synthesis, no samples', how: 'node tools/render.mjs score.krn' },
   { id: 'musescore', name: 'MuseScore 3', input: 'mxl', sound: 'MuseScore_General SoundFont (86 MB) and its reverb', how: 'mscore3 -o out.wav score.mxl' },
   { id: 'fluidsynth', name: 'FluidSynth + FluidR3_GM', input: 'mid', sound: 'FluidR3_GM SoundFont (148 MB), default reverb and chorus', how: 'fluidsynth -ni -F out.wav FluidR3_GM.sf2 score.mid' },
   { id: 'salamander', name: 'FluidSynth + Salamander Grand Piano', input: 'mid', only: 'piano', sound: 'Salamander Grand Piano V3 SoundFont (1.27 GB, 16 velocity layers)', how: 'fluidsynth -ni -F out.wav SalamanderGrandPiano-V3.sf2 score.mid' },
   { id: 'timidity', name: 'TiMidity++ + FreePats', input: 'mid', sound: "FreePats patches; Ubuntu's config takes the viola and double bass, which FreePats lacks, from FluidR3_GM", how: 'timidity -c freepats.cfg -Ow -o out.wav score.mid' },
+  { id: 'lilypond', name: 'LilyPond + FluidSynth', input: 'ly', sound: "LilyPond's MIDI (its articulate script) on the FluidR3_GM SoundFont (148 MB)", how: 'lilypond score.ly; fluidsynth -ni -F out.wav FluidR3_GM.sf2 score.midi' },
+  { id: 'verovio', name: 'Verovio + FluidSynth', input: 'krn', sound: "Verovio's MIDI on the FluidR3_GM SoundFont (148 MB)", how: 'toolkit.loadData(kern), toolkit.renderToMIDI(); fluidsynth -ni -F out.wav FluidR3_GM.sf2 score.mid' },
+  { id: 'sakuramml', name: 'sakuramml + FluidSynth', input: 'mml', web: true, sound: "sakuramml's MIDI on the FluidR3_GM SoundFont (148 MB)", how: 'compile_to_midi(mml) (sakuramml, WebAssembly); fluidsynth -ni -F out.wav FluidR3_GM.sf2 score.mid' },
+  { id: 'picoaudio', name: 'sakuramml + PicoAudio.js', input: 'mml', web: true, sound: "synthesis: PicoAudio.js's plain waveforms (square, triangle, sawtooth, sine) and noise, playing sakuramml's MIDI", how: 'compile_to_midi(mml); new PicoAudio({ audioContext }), createNote(note) for each note' },
   { id: 'tone-sampler', name: 'Tone.js Sampler', input: 'mid', web: true, sound: 'recorded samples fetched by URL: Salamander piano (Tone.js), tonejs-instruments', how: 'new Tone.Sampler({ urls, baseUrl }) per track, @tonejs/midi' },
   { id: 'tone-synth', name: 'Tone.js PolySynth', input: 'mid', web: true, sound: 'synthesis: Tone.Synth voices (triangle)', how: "new Tone.PolySynth(Tone.Synth) per track, as @tonejs/midi's README" },
   { id: 'webaudio', name: 'Web Audio API by hand', input: 'mid', web: true, sound: 'synthesis: oscillators, filters, envelopes', how: 'OscillatorNode, GainNode, BiquadFilterNode, ConvolverNode' },
   { id: 'abcjs', name: 'abcjs', input: 'abc', web: true, sound: 'abcjs soundfont: recorded samples fetched per note', how: 'ABCJS.synth.CreateSynth: init, prime' },
 ];
 export const RECORDING = { id: 'recording', name: 'a recording (people playing it)', input: '-', sound: 'a performance, for reference' };
+/** The formats, as the results name them. */
+export const FORMAT = { mxl: 'MusicXML', mid: 'MIDI', abc: 'ABC', krn: 'Humdrum', ly: 'LilyPond', mml: 'MML', '-': '-' };
 
 export const readPieces = () => JSON.parse(readFileSync(join(DIR, 'pieces.json'), 'utf8'));
 const inputPath = (piece, ext) => join(OUT, 'inputs', `${piece.id}.${ext}`);
@@ -80,7 +89,7 @@ const run = (cmd, args, opt = {}) => {
 // --- setup -----------------------------------------------------------------------------------------------------
 function setup() {
   const missing = [];
-  for (const [cmd, pkg] of [['mscore3', 'musescore3'], ['fluidsynth', 'fluidsynth'], ['timidity', 'timidity freepats'], ['ffmpeg', 'ffmpeg']]) {
+  for (const [cmd, pkg] of [['mscore3', 'musescore3'], ['fluidsynth', 'fluidsynth'], ['timidity', 'timidity freepats'], ['ffmpeg', 'ffmpeg'], ['lilypond', 'lilypond'], ['musicxml2ly', 'lilypond']]) {
     if (!has(cmd)) missing.push(pkg);
   }
   if (!existsSync(FLUIDR3)) missing.push('fluid-soundfont-gm');
@@ -88,27 +97,34 @@ function setup() {
   if (!existsSync('/usr/share/sounds/sf3/MuseScore_General.sf3')) missing.push('musescore-general-soundfont');
   if (missing.length) console.log(`missing: sudo apt-get install ${[...new Set(missing)].join(' ')}`);
   const py = spawnSync('python3', ['-I', '-c', 'import music21'], { encoding: 'utf8' });
-  if (py.status !== 0) console.log('missing: pip install music21 (tools/mxl2abc.py writes the ABC)');
+  if (py.status !== 0) console.log('missing: pip install music21 (tools/mxl2abc.py and tools/mxl2mml.py write the ABC and the MML)');
+  const vrv = spawnSync('python3', ['-I', '-c', 'import verovio'], { encoding: 'utf8' });
+  if (vrv.status !== 0) console.log('missing: pip install verovio (tools/kern_verovio.py: the Humdrum and its MIDI)');
   const web = join(CACHE, 'web');
   if (!Object.keys(LIBS).every((p) => existsSync(join(web, 'node_modules', p, 'package.json')))) {
     mkdirSync(web, { recursive: true });
     if (!existsSync(join(web, 'package.json'))) writeFileSync(join(web, 'package.json'), '{ "private": true }\n');
     console.log(`installing ${Object.entries(LIBS).map(([p, v]) => `${p}@${v}`).join(' ')} into ${relative(ROOT, web)}`);
-    run('npm', ['install', '--no-audit', '--no-fund', ...Object.entries(LIBS).map(([p, v]) => `${p}@${v}`)], { cwd: web });
+    // no install scripts: the libraries are run in the browser page only
+    run('npm', ['install', '--no-audit', '--no-fund', '--ignore-scripts', ...Object.entries(LIBS).map(([p, v]) => `${p}@${v}`)], { cwd: web });
   }
   if (!existsSync(SALAMANDER)) {
     console.log(`the Salamander piano SoundFont (310 MB download, 1.27 GB unpacked) is missing; the salamander renderer is skipped until:\n  mkdir -p ${relative(ROOT, dirname(dirname(SALAMANDER)))} && curl -L ${SALAMANDER_URL} | tar -xJ -C ${relative(ROOT, dirname(dirname(SALAMANDER)))}`);
   }
-  console.log(missing.length || py.status !== 0 ? 'setup: see above' : 'setup: every renderer is installed');
+  console.log(missing.length || py.status !== 0 || vrv.status !== 0 ? 'setup: see above' : 'setup: every renderer is installed');
 }
 
 // --- inputs: the MIDI file and the ABC each renderer that cannot read MusicXML gets --------------------------------
 /**
- * MuseScore writes more than 16 parts over two MIDI ports, numbering channels per port, and renderers that read
- * one port play two instruments on one channel (the Fifth's second oboe would play the viola's program). Give each
- * General MIDI program its own channel instead (parts with the same program share one) and drop the port marks.
+ * One channel per General MIDI program, so that a General MIDI synthesizer plays each part with its own instrument.
+ * MuseScore writes more than 16 parts over two MIDI ports, numbering channels per port, and renderers that read one
+ * port play two instruments on one channel (the Fifth's second oboe would play the viola's program); LilyPond deals
+ * its 16 channels out again from the first past 16 staves; Verovio writes every track on the first channel. Each
+ * track keeps its own program (its first program change, or else its channel's); `programs`, one for each track with
+ * notes in order, replaces them. Parts with the same program share a channel, and the port marks go. `shared` counts
+ * the channels that carried more than one program.
  */
-export function oneChannelPerProgram(bytes) {
+export function oneChannelPerProgram(bytes, { programs = null } = {}) {
   const b = bytes;
   let p = 0;
   const u32 = () => ((b[p++] << 24) | (b[p++] << 16) | (b[p++] << 8) | b[p++]) >>> 0;
@@ -170,12 +186,25 @@ export function oneChannelPerProgram(bytes) {
   }
   const program = new Map();
   for (const evs of tracks) for (const e of evs) if (e.hi === 0xc0 && !program.has(e.port * 16 + e.ch)) program.set(e.port * 16 + e.ch, e.data[0]);
+  const carried = new Map(); // channel -> the programs its tracks play
+  let k = 0;
+  for (const evs of tracks) {
+    const first = evs.find((e) => e.hi);
+    if (!first) continue;
+    if (programs && evs.some((e) => e.hi === 0x90)) {
+      evs.program = programs[k++] ?? 0;
+      for (const e of evs) if (e.hi === 0xc0) e.data = [evs.program];
+      if (!evs.some((e) => e.hi === 0xc0)) evs.unshift({ delta: 0, hi: 0xc0, ch: first.ch, port: first.port, data: [evs.program] });
+    } else evs.program = evs.find((e) => e.hi === 0xc0)?.data[0];
+    const key = first.port * 16 + first.ch;
+    if (first.ch !== 9) carried.set(key, (carried.get(key) ?? new Set()).add(evs.program ?? program.get(key) ?? 0));
+  }
   const chanOf = new Map();
   const free = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15];
   let next = 0;
-  const channel = (e) => {
+  const channel = (e, own) => {
     if (e.ch === 9) return 9;
-    const prog = program.get(e.port * 16 + e.ch) ?? 0;
+    const prog = own ?? program.get(e.port * 16 + e.ch) ?? 0;
     if (!chanOf.has(prog)) chanOf.set(prog, free[next++ % free.length]);
     return chanOf.get(prog);
   };
@@ -185,11 +214,12 @@ export function oneChannelPerProgram(bytes) {
     for (const e of evs) {
       body.push(...vlqBytes(e.delta));
       if (e.raw) body.push(...e.raw);
-      else body.push(e.hi | channel(e), ...e.data);
+      else body.push(e.hi | channel(e, evs.program), ...e.data);
     }
     out.push(77, 84, 114, 107, (body.length >>> 24) & 255, (body.length >>> 16) & 255, (body.length >>> 8) & 255, body.length & 255, ...body);
   }
-  return { bytes: Uint8Array.from(out), channels: Object.fromEntries([...chanOf].map(([prog, ch]) => [prog, ch])) };
+  const shared = [...carried.values()].filter((s) => s.size > 1).length;
+  return { bytes: Uint8Array.from(out), channels: Object.fromEntries([...chanOf].map(([prog, ch]) => [prog, ch])), shared };
 }
 function vlqBytes(v) {
   const out = [v & 0x7f];
@@ -197,8 +227,63 @@ function vlqBytes(v) {
   return out;
 }
 
-function inputs() {
+/** Each part of a MusicXML score, in score order: its General MIDI program (from 0) and how many staves it has. */
+export function scoreParts(xml) {
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return [...xml.matchAll(/<score-part\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/score-part>/g)].map(([, id, body]) => {
+    const part = new RegExp(`<part\\b[^>]*\\bid="${esc(id)}"[^>]*>([\\s\\S]*?)</part>`).exec(xml)?.[1] ?? '';
+    const staves = Math.max(1, ...[...part.matchAll(/<staves>(\d+)<\/staves>/g)].map((m) => +m[1]));
+    return { id, program: Math.max(0, +(/<midi-program>(\d+)<\/midi-program>/.exec(body)?.[1] ?? 1) - 1), staves };
+  });
+}
+/** The program of each staff, in score order: a part's for each of its staves (Verovio's MIDI has a track per staff). */
+export const staffPrograms = (xml) => scoreParts(xml).flatMap((p) => Array(p.staves).fill(p.program));
+
+/** LilyPond's names of the General MIDI programs (index: program from 0), from its own scm/lily/midi.scm. */
+function lilypondNames() {
+  const base = '/usr/share/lilypond';
+  for (const v of existsSync(base) ? readdirSync(base) : []) {
+    const f = join(base, v, 'scm', 'lily', 'midi.scm');
+    if (!existsSync(f)) continue;
+    const names = [];
+    for (const m of readFileSync(f, 'utf8').matchAll(/\("([^"]+)" \. ,\(- (\d+) 1\)\)/g)) names[+m[2] - 1] ??= m[1];
+    return names;
+  }
+  return [];
+}
+
+/**
+ * musicxml2ly (LilyPond 2.24) and the MIDI score it writes (-m), put right where they would play other music than the
+ * score's. Its MIDI score holds the staves in braces, one after another, so the Fifth's 18 staves would play in turn:
+ * they go side by side (<< >>). It writes the dashed line after a cresc. as a trill span, which LilyPond's articulate
+ * script plays as a trill for as long as the line: the spans go (the score's trills are trill marks, which stay). And
+ * it names a staff's MIDI instrument from the instrument's name, a piano where it does not know it (the Fifth's
+ * horns): where it wrote a piano and the score names another program, the staff gets that program's name.
+ * `programs` is each part's program, `names` LilyPond's name for each program.
+ */
+export function fixLilypond(ly, programs = [], names = []) {
+  let t = ly.replace(/[ \t]*\\(start|stop)TrillSpan\b/g, '');
+  const open = '\\unfoldRepeats \\articulate {';
+  const a = t.indexOf(open);
+  if (a >= 0) {
+    const close = t.lastIndexOf('}', t.indexOf('\\midi', a));
+    if (close > a) t = `${t.slice(0, a)}\\unfoldRepeats \\articulate <<${t.slice(a + open.length, close)}>>${t.slice(close + 1)}`;
+  }
+  // each \score sets every part's staff instrument once, in score order
+  return t.split(/(?=\\score\s*\{)/).map((block) => {
+    const sets = [...block.matchAll(/\\set Staff\.midiInstrument = "([^"]*)"/g)];
+    if (sets.length !== programs.length) return block;
+    let k = 0;
+    return block.replace(/\\set Staff\.midiInstrument = "([^"]*)"/g, (m, name) => {
+      const p = programs[k++], gm = names[p];
+      return name === 'acoustic grand' && p !== 0 && gm ? `\\set Staff.midiInstrument = "${gm}"` : m;
+    });
+  }).join('');
+}
+
+async function inputs() {
   mkdirSync(join(OUT, 'inputs'), { recursive: true });
+  const names = lilypondNames();
   for (const piece of readPieces().pieces) {
     const score = join(ROOT, piece.score), bytes = readFileSync(score);
     if (sha256(bytes) !== piece.sha256) throw new Error(`${piece.score}: not the file pieces.json names (sha256 differs)`);
@@ -208,6 +293,15 @@ function inputs() {
     writeFileSync(inputPath(piece, 'mid'), mid);
     run('python3', ['-I', join(ROOT, 'tools', 'mxl2abc.py'), score, inputPath(piece, 'abc'), '--bars', String(piece.abcBars)]);
     console.log(`${piece.id}: ${relative(ROOT, inputPath(piece, 'mid'))} (programs on channels ${JSON.stringify(channels)}), ${relative(ROOT, inputPath(piece, 'abc'))} (first ${piece.abcBars} bars)`);
+    // LilyPond: musicxml2ly's score with a \midi block (the render step compiles it); Humdrum: Verovio's converter,
+    // with the score's tempo; MML: tools/mxl2mml.py
+    const ly = inputPath(piece, 'ly');
+    run('musicxml2ly', ['-m', '-o', ly, score]);
+    const parts = scoreParts(await readMusicXMLText(bytes));
+    writeFileSync(ly, fixLilypond(readFileSync(ly, 'utf8'), parts.map((p) => p.program), names));
+    const krn = run('python3', ['-I', join(ROOT, 'tools', 'kern_verovio.py'), 'kern', score, inputPath(piece, 'krn')]);
+    const mml = run('python3', ['-I', join(ROOT, 'tools', 'mxl2mml.py'), score, inputPath(piece, 'mml')]);
+    console.log(`${piece.id}: ${relative(ROOT, ly)}; ${krn.stdout.trim().replace(`${OUT}/`, '')}; ${mml.stdout.trim().replace(`${OUT}/`, '')}`);
   }
 }
 
@@ -220,19 +314,42 @@ async function renderMga(piece, r, out, pool) {
   return { voices: [...new Set(imported.report.parts.map((p) => `${p.name} -> ${p.preset}`))], importWarnings: imported.report.warnings?.length ?? 0 };
 }
 
-function renderNative(piece, r, out) {
-  const mid = inputPath(piece, 'mid');
+function fluidsynth(sf, mid, out) {
+  if (!existsSync(sf)) throw new Error(`${sf} is missing (npm run compare -- setup)`);
+  run('fluidsynth', ['-ni', '-q', '-F', out, '-T', 'wav', '-O', 'float', '-r', String(SR), sf, mid]);
+}
+
+/** The renderers that run here, not in the browser; a toolchain's own MIDI is kept beside its render (raw/*.mid). */
+async function renderNative(piece, r, out, web) {
+  const mid = inputPath(piece, 'mid'), own = out.replace(/\.wav$/, '.mid');
   if (r.id === 'musescore') run('mscore3', ['-o', out, join(ROOT, piece.score)], { env: { ...process.env, QT_QPA_PLATFORM: 'offscreen' } });
-  else if (r.id === 'fluidsynth' || r.id === 'salamander') {
-    const sf = r.id === 'fluidsynth' ? FLUIDR3 : SALAMANDER;
-    if (!existsSync(sf)) throw new Error(`${sf} is missing (npm run compare -- setup)`);
-    run('fluidsynth', ['-ni', '-q', '-F', out, '-T', 'wav', '-O', 'float', '-r', String(SR), sf, mid]);
-  } else if (r.id === 'timidity') run('timidity', ['-c', FREEPATS, '-Ow', '-s', String(SR), '-A', '60', '-o', out, mid]);
-  else throw new Error(`no native renderer ${r.id}`);
+  else if (r.id === 'fluidsynth' || r.id === 'salamander') fluidsynth(r.id === 'fluidsynth' ? FLUIDR3 : SALAMANDER, mid, out);
+  else if (r.id === 'timidity') run('timidity', ['-c', FREEPATS, '-Ow', '-s', String(SR), '-A', '60', '-o', out, mid]);
+  else if (r.id === 'lilypond') {
+    // LilyPond's MIDI, no PDF; past 16 staves its channels repeat, and there each program gets a channel of its own
+    const base = out.replace(/\.wav$/, '');
+    run('lilypond', ['-dno-print-pages', '-s', '-o', base, inputPath(piece, 'ly')]);
+    const lily = readFileSync(`${base}.midi`), fixed = oneChannelPerProgram(lily);
+    writeFileSync(own, fixed.shared ? fixed.bytes : lily);
+    fluidsynth(FLUIDR3, own, out);
+    return { channelsShared: fixed.shared };
+  } else if (r.id === 'verovio') {
+    // Verovio's MIDI: every staff on the first channel, with no program unless the Humdrum names one; each staff
+    // plays its part's program from the score, on a channel of its own
+    run('python3', ['-I', join(ROOT, 'tools', 'kern_verovio.py'), 'midi', inputPath(piece, 'krn'), own]);
+    const programs = staffPrograms(await readMusicXMLText(readFileSync(join(ROOT, piece.score))));
+    writeFileSync(own, oneChannelPerProgram(readFileSync(own), { programs }).bytes);
+    fluidsynth(FLUIDR3, own, out);
+  } else if (r.id === 'sakuramml') {
+    // sakuramml compiles in the browser (WebAssembly); the MML gives each program its own channel already
+    writeFileSync(own, await web.compileMml(readFileSync(inputPath(piece, 'mml'), 'utf8')));
+    fluidsynth(FLUIDR3, own, out);
+  } else throw new Error(`no native renderer ${r.id}`);
+  return {};
 }
 
 function contentType(f) {
-  return { '.js': 'text/javascript', '.mjs': 'text/javascript', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.json': 'application/json', '.abc': 'text/plain', '.mid': 'audio/midi', '.html': 'text/html' }[f.match(/\.[a-z0-9]+$/i)?.[0].toLowerCase()] ?? 'application/octet-stream';
+  return { '.js': 'text/javascript', '.mjs': 'text/javascript', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.json': 'application/json', '.abc': 'text/plain', '.mml': 'text/plain', '.mid': 'audio/midi', '.wasm': 'application/wasm', '.html': 'text/html' }[f.match(/\.[a-z0-9]+$/i)?.[0].toLowerCase()] ?? 'application/octet-stream';
 }
 const inside = (base, f) => {
   const full = resolve(base, f);
@@ -263,7 +380,8 @@ async function webSession() {
   const libs = join(CACHE, 'web', 'node_modules');
   const page0 = `<!doctype html><meta charset="utf-8"><title>compare</title>
 <script src="/lib/tone/build/Tone.js"></script><script src="/lib/@tonejs/midi/build/Midi.js"></script>
-<script src="/lib/abcjs/dist/abcjs-basic-min.js"></script><script type="module" src="/tools/compare-web.mjs"></script>`;
+<script src="/lib/abcjs/dist/abcjs-basic-min.js"></script><script src="/lib/picoaudio/dist/browser/PicoAudio.js"></script>
+<script type="module" src="/tools/compare-web.mjs"></script>`;
   let fetched = 0;
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());
@@ -293,10 +411,17 @@ async function webSession() {
   return {
     async render(piece, r, out, seconds) {
       fetched = 0; // the samples this render downloaded (the rest came from the cache)
-      const job = { midi: `/inputs/${piece.id}.mid`, abc: `/inputs/${piece.id}.abc`, seconds, samples: r.id === 'tone-sampler' ? tonejsInstruments() : null };
+      const job = { midi: `/inputs/${piece.id}.mid`, abc: `/inputs/${piece.id}.abc`, mml: `/inputs/${piece.id}.mml`, seconds, samples: r.id === 'tone-sampler' ? tonejsInstruments() : null };
       const res = await page.evaluate(([id, j]) => window.renderPiece(id, j), [r.id, job]);
       writeFileSync(out, Buffer.from(res.wav, 'base64'));
-      return { browserMs: res.ms, samplesFetched: fetched };
+      if (res.midi) writeFileSync(out.replace(/\.wav$/, '.mid'), Buffer.from(res.midi, 'base64'));
+      return { browserMs: res.ms, samplesFetched: fetched, ...(res.notes != null ? { notes: res.notes } : {}) };
+    },
+    /** MML to a MIDI file, by sakuramml in the page. */
+    async compileMml(mml) {
+      const res = await page.evaluate((text) => window.compileMml(text), mml);
+      if (res.log.trim()) console.log(`    sakuramml: ${res.log.trim().slice(0, 300)}`);
+      return Buffer.from(res.midi, 'base64');
     },
     close: () => browser.close(),
   };
@@ -315,10 +440,13 @@ async function render(ids, only) {
         try {
           let info = {};
           if (r.id.startsWith('mga')) info = await renderMga(piece, r, out, pool);
-          else if (r.web) {
+          else if (r.web && r.id !== 'sakuramml') {
             web ??= await webSession();
             info = await web.render(piece, r, out, excerpt + 8);
-          } else renderNative(piece, r, out);
+          } else {
+            if (r.web) web ??= await webSession();
+            info = await renderNative(piece, r, out, web);
+          }
           const secs = (Date.now() - t0) / 1000;
           writeFileSync(out.replace(/\.wav$/, '.json'), JSON.stringify({ renderer: r.id, renderSeconds: secs, ...info }, null, 1));
           console.log(`${secs.toFixed(1)} s`);
@@ -366,6 +494,71 @@ export function excerpt(L, R, seconds, { fade = 3 } = {}) {
   return { L: a, R: b, lead: start / SR, gainDb };
 }
 
+/**
+ * The pitch classes a clip sounds, C first, summing to 1: 16384-point spectra of its first `seconds` (a hop of 8192),
+ * their energy from 60 Hz to 2 kHz within a third of a semitone of a pitch. Two renders of the same notes have chromas
+ * close to a cosine of 1, whatever their instruments.
+ */
+export function chroma(L, R, { seconds = 60, sr = SR } = {}) {
+  const N = 16384, hop = 8192, n = Math.min(L.length, Math.round(seconds * sr));
+  const win = Float64Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N));
+  const power = new Float64Array(N / 2 + 1), re = new Float64Array(N), im = new Float64Array(N);
+  for (let s = 0; s + N <= n; s += hop) {
+    for (let i = 0; i < N; i++) {
+      re[i] = 0.5 * (L[s + i] + R[s + i]) * win[i];
+      im[i] = 0;
+    }
+    fft(re, im);
+    for (let i = 0; i <= N / 2; i++) power[i] += re[i] * re[i] + im[i] * im[i];
+  }
+  const c = new Array(12).fill(0);
+  for (let i = 1; i <= N / 2; i++) {
+    const f = (i * sr) / N;
+    if (f < 60 || f > 2000) continue;
+    const semis = 12 * Math.log2(f / 440);
+    if (Math.abs(semis - Math.round(semis)) >= 1 / 3) continue;
+    c[(((Math.round(semis) + 9) % 12) + 12) % 12] += Math.sqrt(power[i]);
+  }
+  const sum = c.reduce((a, v) => a + v, 0) || 1;
+  return c.map((v) => v / sum);
+}
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j], re[i]];
+      [im[i], im[j]] = [im[j], im[i]];
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const a = (-2 * Math.PI) / len, wr = Math.cos(a), wi = Math.sin(a);
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < len / 2; k++) {
+        const p = i + k, q = p + len / 2;
+        const tr = re[q] * cr - im[q] * ci, ti = re[q] * ci + im[q] * cr;
+        re[q] = re[p] - tr;
+        im[q] = im[p] - ti;
+        re[p] += tr;
+        im[p] += ti;
+        [cr, ci] = [cr * wr - ci * wi, cr * wi + ci * wr];
+      }
+    }
+  }
+}
+export const cosine = (a, b) => {
+  let ab = 0, aa = 0, bb = 0;
+  for (let i = 0; i < a.length; i++) {
+    ab += a[i] * b[i];
+    aa += a[i] * a[i];
+    bb += b[i] * b[i];
+  }
+  return ab / (Math.sqrt(aa * bb) || 1);
+};
+
 /** A WAV file at 44.1 kHz: read directly, or decoded by ffmpeg (other rates, Ogg, MP3). */
 function readAudio(file) {
   const bytes = readFileSync(file);
@@ -384,7 +577,7 @@ function measure({ score = true } = {}) {
   const results = { date: new Date().toISOString().slice(0, 10), engine: VERSION, excerpt: seconds, pieces: {} };
   const wavs = [];
   for (const piece of pieces) {
-    const rows = {};
+    const rows = {}, chromas = {};
     const list = [...forPiece(piece), RECORDING];
     for (const r of list) {
       const raw = r === RECORDING ? [join(REF, `${piece.id}.ogg`), join(REF, `${piece.id}.wav`)].find(existsSync) : rawPath(piece, r.id);
@@ -401,8 +594,11 @@ function measure({ score = true } = {}) {
         key: m.key_est, balance: m.balance_pct, warnings: v.warnings.map((w) => w.split(';')[0]),
       };
       wavs.push([piece.id, r.id, out]);
+      chromas[r.id] = chroma(c.L, c.R);
       console.log(`${piece.id} / ${r.name}: ${rows[r.id].length} s rendered; excerpt at ${m.integrated_lufs} LUFS (gain ${rows[r.id].gainDb} dB), ${m.clicks} clicks, key ~ ${m.key_est}`);
     }
+    // the same notes? each excerpt's pitch classes against my-game-audio's, from the MusicXML
+    if (chromas.mga) for (const id of Object.keys(rows)) rows[id].sameNotes = +cosine(chromas[id], chromas.mga).toFixed(3);
     results.pieces[piece.id] = rows;
   }
   // six excerpts at a time: the model takes its whole batch at once, and 21 excerpts asked for 13.6 GB
@@ -428,12 +624,12 @@ export function table(results, pieces = readPieces().pieces) {
   for (const piece of pieces) {
     const rows = results.pieces[piece.id] ?? {};
     out.push(`**${piece.title}** (${piece.composer}, ${piece.scoring.split(':')[0]}): the first ${results.excerpt} s of each render,\nmatched in loudness.`, '');
-    out.push('| Renderer | Reads | Sound | Enjoyment | Quality | Complexity | Usefulness | Speed | Clicks | Key heard |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+    out.push('| Renderer | Reads | Sound | Enjoyment | Quality | Complexity | Usefulness | Speed | Same notes | Clicks | Key heard |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
     const order = [...RENDERERS, RECORDING].filter((r) => rows[r.id]);
     for (const r of order) {
       const x = rows[r.id], b = x.audiobox ?? {};
       const name = r.id === 'mga' ? `**${r.name}**` : r.name;
-      out.push(`| ${name} | ${r.input === 'mxl' ? 'MusicXML' : r.input === 'mid' ? 'MIDI' : r.input === 'abc' ? 'ABC' : '-'} | ${r.sound} | ${fmt(b.CE)} | ${fmt(b.PQ)} | ${fmt(b.PC)} | ${fmt(b.CU)} | ${fmtSpeed(speed(x))} | ${x.clicks} | ${x.key} |`);
+      out.push(`| ${name} | ${FORMAT[r.input] ?? r.input} | ${r.sound} | ${fmt(b.CE)} | ${fmt(b.PQ)} | ${fmt(b.PC)} | ${fmt(b.CU)} | ${fmtSpeed(speed(x))} | ${fmt(x.sameNotes)} | ${x.clicks} | ${x.key} |`);
     }
     out.push('');
   }
@@ -462,6 +658,7 @@ function soundBytes() {
   const fetched = (...hosts) => hosts.reduce((n, h) => n + size(join(CACHE, 'samples', h)), 0);
   return {
     musescore: size('/usr/share/sounds/sf3/MuseScore_General.sf3'), fluidsynth: size(FLUIDR3), salamander: size(SALAMANDER),
+    lilypond: size(FLUIDR3), verovio: size(FLUIDR3), sakuramml: size(FLUIDR3),
     timidity: size('/usr/share/midi/freepats'), 'tone-sampler': fetched('tonejs.github.io', 'nbrosowsky.github.io'),
     abcjs: fetched('paulrosen.github.io'),
   };
@@ -512,7 +709,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const only = oi >= 0 ? args.splice(oi, 2)[1].split(',') : null;
   const ids = args.filter((a) => !a.startsWith('--'));
   if (cmd === 'setup' || cmd === 'all') setup();
-  if (cmd === 'inputs' || cmd === 'all') inputs();
+  if (cmd === 'inputs' || cmd === 'all') await inputs();
   if (cmd === 'render' || cmd === 'all') await render(ids, only);
   if (cmd === 'measure' || cmd === 'all') measure({ score: !args.includes('--no-score') });
   if (cmd === 'page' || cmd === 'all') page();
