@@ -1,31 +1,225 @@
-// node web/build.mjs (npm run page): writes web/index.html, the demo page. It runs on the player in
-// dist/my-game-audio.js (inlined, so the page works from a file: no server, no network) and carries the songs as
-// plain data (freeze(song)). Build dist first: npm run build.
-import { readFileSync, writeFileSync } from 'node:fs';
+// node web/build.mjs (npm run page): writes web/index.html, the studio page. One file holds the engine
+// (dist/my-game-audio.js), the data (the songs frozen to plain values, the library's catalogue, the Write view's
+// examples, the comparison) and the page's own scripts (web/studio.js, then web/compare.js). It plays everything but
+// two kinds of file it fetches from beside itself: the library's scores (library/scores/...) and the comparison's
+// clips (web/PIECE.ID.mp3, made by npm run compare -- page). The claude.ai viewer serves no .mxl or .mid, so the
+// page built to publish carries each score read ahead of time by the same importer (library/songs/ID.json).
+//
+//   node web/build.mjs [OUT.html]       build it (default web/index.html)
+//   node web/build.mjs --serve [PORT]   build it, then serve it at http://localhost:PORT/ (default 8080), with
+//                                       library/ and the clips in out/compare/web/ beside it
+//   node web/build.mjs --publish        build the page to publish (out/studio/index.html), write the library read
+//                                       ahead of time beside it (out/studio/library/songs/), and list the files to
+//                                       publish with the path each is served at
+//
+// Build dist first: npm run build (npm run page does both).
+import { readFileSync, writeFileSync, statSync, existsSync, readdirSync, createReadStream, mkdirSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join, resolve, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { freeze } from '../engine/loop.mjs';
+import { importScore } from '../engine/importers.mjs';
+import { pageData } from '../tools/compare.mjs';
 
-const root = new URL('../', import.meta.url);
-const read = (p) => readFileSync(new URL(p, root), 'utf8');
-const NAMES = ['chiptune', 'electronic', 'orchestral', 'rock', 'lantern_road', 'set_chiptune', 'set_synthwave', 'set_orchestral'];
-const NOTES = {
-  chiptune: 'NES 2A03: two pulses, a triangle and a noise channel. The noise channel is the drums layer; the tag is a stinger.',
-  electronic: 'Supersaw pad, arpeggio through a ping-pong delay, octave bass; pad, bass and arp duck under the kick.',
-  orchestral: 'Strings, horns, choir, harp and timpani. Two cues: the themes and the climax. The battery and the choir are layers.',
-  rock: 'Double-tracked guitars through drive and a cabinet, a vibrato lead and a synthesized kit.',
-  lantern_road: 'Written as sheet music: an ABC score of five tunes for chamber orchestra, imported as a cue each. The victory is a stinger.',
-  set_chiptune: 'Ten cues a game needs (title, menu, exploration, town, dungeon, battle, boss, victory, defeat, ambience) for the NES.',
-  set_synthwave: 'The same ten themes as synthwave: saw lead, supersaw pad, arpeggio, octave bass and a drum machine.',
-  set_orchestral: 'The same ten themes for orchestra on a stage, with string techniques and a Latin choir over the boss.',
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+
+// every song in songs/: game music loops and changes cue on a bar; the concert pieces, imported from their scores,
+// play once. `by` tells apart the two first movements of fifth symphonies.
+const SONGS = {
+  chiptune: { group: 'game', note: 'NES 2A03: two pulses, a triangle and a noise channel. The noise channel is the drums layer; the tag is a stinger.' },
+  electronic: { group: 'game', note: 'Supersaw pad, arpeggio through a ping-pong delay, octave bass; pad, bass and arp duck under the kick.' },
+  orchestral: { group: 'game', note: 'Strings, horns, choir, harp and timpani. Two cues: the themes and the climax. The battery and the choir are layers.' },
+  rock: { group: 'game', note: 'Double-tracked guitars through drive and a cabinet, a vibrato lead and a synthesized kit.' },
+  lantern_road: { group: 'game', note: 'Written as sheet music: an ABC songbook of five tunes for chamber orchestra, imported as a cue each. The victory is a stinger.' },
+  set_chiptune: { group: 'game', note: 'Ten cues a game needs (title, menu, exploration, town, dungeon, battle, boss, victory, defeat, ambience) for the NES.' },
+  set_synthwave: { group: 'game', note: 'The same ten themes as synthwave: saw lead, supersaw pad, arpeggio, octave bass and a drum machine.' },
+  set_orchestral: { group: 'game', note: 'The same ten themes for orchestra on a stage, with string techniques and a Latin choir over the boss.' },
+  beethoven5: { group: 'concert', by: 'Beethoven', note: 'The whole first movement from the OpenScore Orchestra MusicXML: 626 bars, 18 parts, about six minutes.' },
+  schubert5: { group: 'concert', by: 'Schubert', note: 'The first movement from the OpenScore Orchestra MusicXML: 416 bars for a small orchestra of 12 parts.' },
+  brahms3: { group: 'concert', by: 'Brahms', note: 'The third movement from the OpenScore Orchestra MusicXML: 166 bars, 15 parts.' },
+  brandenburg3: { group: 'concert', by: 'Bach', note: 'The first movement from the OpenScore Orchestra MusicXML: three violins, three violas, three cellos and continuo.' },
+  ode: { group: 'concert', by: 'Beethoven', note: 'Bars 92 to 330 of the finale, from the OpenScore Orchestra MusicXML: 36 parts with the soloists and the choir.' },
+  beethoven_moonlight: { group: 'concert', by: 'Beethoven', note: 'The first movement for piano, imported from a CC0 MIDI file: 69 bars in two hands.' },
+  mozart_alla_turca: { group: 'concert', by: 'Mozart', note: 'Imported from the Mutopia Project MIDI file: 128 bars for piano.' },
+  joplin_entertainer: { group: 'concert', by: 'Joplin', note: 'Imported from the Mutopia Project MIDI file: 152 bars of ragtime piano.' },
+  rollcall: { group: 'concert', by: 'every preset', note: 'Every instrument preset plays the same phrase in turn, family by family, then all together: the balance test, 65 parts.' },
 };
-const songs = {};
-for (const n of NAMES) {
-  const s = freeze((await import(new URL(`songs/${n}.mjs`, root))).default);
-  songs[n] = { ...s, note: NOTES[n] };
+
+// The Write view's examples, one for each format. The Ode to Joy tune is the public-domain theme (Beethoven, 1824),
+// written out here; Meadow is docs/GAMES.md's songbook; the kern study and the MusicXML are test/scores/'s (CC0);
+// the Traumerei MIDI is the library's (Mutopia Project, public domain).
+const ODE = `X:1
+T:Ode to Joy
+C:Ludwig van Beethoven, the theme of the finale of the Ninth Symphony (1824)
+M:4/4
+L:1/4
+Q:1/4=104
+K:D
+V:1 name="Clarinet"
+"D"F F G A | "A"A G F E | "D"D D E F | "A"F3/2 E/ E2 |
+"D"F F G A | "A"A G F E | "D"D D E F | "A"E3/2 D/ "D"D2 |
+"A"E E F D | "A"E F/G/ F D | "A"E F/G/ F E | "D"D E "A"A,2 |
+"D"F F G A | "A"A G F E | "D"D D E F | "A"E3/2 D/ "D"D2 |]
+`;
+const LANTERN = `// Lantern Steps: a song written straight in the engine's own format, what every other format becomes.
+// Instruments are presets; the room is one word. A part's line is bars of notes between |, 16 steps a bar:
+// C5:4 is a C held four steps, . a rest, k s h a kick, a snare and a hat. Open it in Tune to see how it works.
+export default {
+  title: 'Lantern Steps', style: 'Chiptune', key: 'C major', bpm: 132, meter: [4, 4], grid: 16, seed: 1,
+  room: 'chip',
+  instruments: { lead: 'chip_pulse', bass: 'chip_triangle', noise: 'chip_noise' },
+  parts: {
+    lead: { inst: 'lead', role: 'melody' },
+    bass: { inst: 'bass', role: 'bass' },
+    drums: { inst: 'noise', gain: -3 },
+  },
+  sections: {
+    A: {
+      bars: 4, chords: '| C | Am | F | G |',
+      parts: {
+        lead: '| E5:2 G5:2 C6:4 B5:2 G5:2 E5:4 | A5:4 C6:2 A5:2 E5:8 | F5:2 A5:2 C6:4 A5:4 F5:4 | G5:4 B5:2 D6:2 G5:8 |',
+        bass: '| C3:4 G2:4 C3:4 G2:4 | A2:4 E2:4 A2:4 E2:4 | F2:4 C3:4 F2:4 C3:4 | G2:4 D3:4 G2:4 B2:4 |',
+        drums: '| k . h . s . h . k . h k s . h . |',
+      },
+      dyn: { lead: '| mf | - | f | mf |' },
+    },
+    B: {
+      bars: 4, chords: '| F | G | Em | Am |',
+      parts: {
+        lead: '| A5:4 C6:4 F6:4 E6:4 | D6:4 B5:4 G5:8 | G5:2 B5:2 E6:4 D6:4 B5:4 | C6:12 . . . . |',
+        bass: '| F2:4 C3:4 F2:4 C3:4 | G2:4 D3:4 G2:4 D3:4 | E2:4 B2:4 E2:4 B2:4 | A2:4 E3:4 A2:4 G2:4 |',
+        drums: '| k . h . s . h . k . h k s . s s |',
+      },
+      dyn: { lead: '| f | - | mf | p |' },
+    },
+  },
+  form: ['A', 'B'], loop: ['A', 'B'],
+};
+`;
+function examples() {
+  const games = read('docs/GAMES.md'), meadow = /```abc\n(X:1\nT:Meadow\n[\s\S]*?)```/.exec(games);
+  if (!meadow) throw new Error('docs/GAMES.md has no Meadow songbook');
+  return [
+    { id: 'ode', label: 'ABC: Ode to Joy, a tune with chord symbols', file: 'ode-to-joy.abc', text: ODE },
+    { id: 'meadow', label: 'ABC: Meadow, a game songbook (a cue, a layer, a stinger)', file: 'meadow.abc', text: meadow[1] },
+    { id: 'kern', label: 'Humdrum **kern: a little study for piano', file: 'kern_study.krn', text: read('test/scores/kern_study.krn') },
+    { id: 'musicxml', label: 'MusicXML: a test score (repeats, voices, grace notes, lyrics)', file: 'features.musicxml', text: read('test/scores/features.musicxml') },
+    { id: 'midi', label: 'MIDI: Träumerei, Schumann (a file from the library)', file: 'schumann-traumerei.mid', b64: readFileSync(join(ROOT, 'library/scores/schumann-traumerei.mid')).toString('base64') },
+    { id: 'song', label: 'Song: Lantern Steps, written as data', file: 'lantern-steps.mjs', text: LANTERN },
+  ];
 }
-// </script> inside inlined code or data would end the tag early
-const safe = (t) => t.replace(/<\/script/gi, '<\\/script');
-const html = read('web/page.html')
-  .replace('<script>/*DIST*/</script>', () => `<script>${safe(read('dist/my-game-audio.js'))}</script>`)
-  .replace('/*SONGS*/', () => safe(JSON.stringify(songs)));
-writeFileSync(new URL('web/index.html', root), html);
-console.log(`web/index.html: ${(html.length / 1024).toFixed(0)} KB, ${NAMES.length} songs`);
+
+// the library's catalogue: what a row shows, and how to import its score
+function library() {
+  const pieces = JSON.parse(read('library/library.json')).pieces;
+  const list = pieces.map((p) => ({
+    id: p.id, title: p.title, composer: p.composer, year: p.year, scoring: p.scoring, group: p.group,
+    ...(p.song ? { song: p.song } : { file: p.file }), ...(p.import ? { import: p.import } : {}), ...(p.adjust ? { adjust: p.adjust } : {}),
+    source: [p.source?.corpus, p.source?.licence].filter(Boolean).join(', '),
+    seconds: p.measured?.seconds ?? null, CE: p.measured?.audiobox?.CE ?? null,
+  }));
+  const bytes = pieces.filter((p) => p.file).reduce((n, p) => n + statSync(join(ROOT, 'library', p.file)).size, 0);
+  return { list, bytes };
+}
+
+/** The page as one HTML string; written to OUT unless OUT is null. */
+export async function build({ out = join(ROOT, 'web', 'index.html'), published = false } = {}) {
+  const songs = {};
+  for (const [name, info] of Object.entries(SONGS)) {
+    songs[name] = { ...freeze((await import(pathToFileURL(join(ROOT, 'songs', `${name}.mjs`)).href)).default), ...info };
+  }
+  const missing = readdirSync(join(ROOT, 'songs')).filter((f) => f.endsWith('.mjs') && !SONGS[f.slice(0, -4)]);
+  if (missing.length) console.warn(`web/build.mjs: songs/ has songs the page leaves out: ${missing.join(', ')}`);
+  const lib = library();
+  for (const it of lib.list) if (it.song && !songs[it.song]) throw new Error(`library ${it.id}: no song ${it.song}`);
+  // published: the library's scores come read ahead of time (librarySongs), as the claude.ai viewer serves no score files
+  const data = { songs, library: lib.list, libraryBytes: lib.bytes, libraryAhead: published, examples: examples(), compare: pageData() };
+  const dist = read('dist/my-game-audio.js'), app = `(() => {\n'use strict';\n${read('web/studio.js')}\n${read('web/compare.js')}\n})();\n`;
+  // inlined code must not end its <script> early, nor open an HTML comment the parser would track (the MusicXML
+  // reader's pattern holds one): in a string or a pattern, \x3C is the same <
+  const js = (t) => t.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '\\x3C!--');
+  const json = JSON.stringify(data).replace(/</g, '\\u003c');
+  const html = read('web/page.html')
+    .replace('<script>/*DIST*/</script>', () => `<script>${js(dist)}</script>`)
+    .replace('/*DATA*/', () => json)
+    .replace('/*APP*/', () => js(app));
+  if (out) writeFileSync(out, html);
+  const kb = (n) => `${Math.round(n / 1024)} KB`;
+  console.log(`${out ? out.replace(ROOT, '') : 'the page'}: ${kb(html.length)} (engine ${kb(dist.length)}, songs ${kb(JSON.stringify(songs).length)}, comparison ${kb(JSON.stringify(data.compare).length)}, page scripts ${kb(app.length)}); ${Object.keys(songs).length} songs, ${lib.list.length} library pieces, ${data.examples.length} examples, ${data.compare.pieces.reduce((n, p) => n + p.items.length, 0)} clips`);
+  return html;
+}
+
+const TYPES = { html: 'text/html; charset=utf-8', mp3: 'audio/mpeg', mxl: 'application/vnd.recordare.musicxml', musicxml: 'application/xml', mid: 'audio/midi', json: 'application/json' };
+/** Serves HTML at / with library/ and out/compare/web/ beside it, as the published page has its files; ranges for the clips. */
+/**
+ * Each library score read ahead of time, as the page would read it: DIR/ID.json, { song, report, format }. The
+ * published page plays these, since the claude.ai viewer serves no score files. ONLY limits it to some ids.
+ */
+export async function librarySongs(dir = join(STUDIO, 'library', 'songs'), { only = null } = {}) {
+  mkdirSync(dir, { recursive: true });
+  const out = [];
+  for (const it of library().list.filter((x) => x.file && (!only || only.includes(x.id)))) {
+    const bytes = new Uint8Array(readFileSync(join(ROOT, 'library', it.file)));
+    const { song, report, format } = await importScore(bytes, { fileName: it.file.split('/').pop(), ...(it.import ?? {}) });
+    const file = join(dir, `${it.id}.json`);
+    writeFileSync(file, JSON.stringify({ song, report, format }));
+    out.push(file);
+  }
+  return out;
+}
+const STUDIO = join(ROOT, 'out', 'studio');
+
+/** Serve the page as published: the library's scores (or, given SONGS, its scores read ahead of time) and the clips. */
+export function serve(port, html, { songs = null } = {}) {
+  const dirs = { ...(songs ? { '/library/songs/': songs } : { '/library/': join(ROOT, 'library') }), '/web/': join(ROOT, 'out', 'compare', 'web') };
+  return createServer((q, r) => {
+    let path;
+    try {
+      path = decodeURIComponent(new URL(q.url, 'http://localhost').pathname);
+    } catch {
+      path = '';
+    }
+    if (path === '/' || path === '/index.html') {
+      r.writeHead(200, { 'content-type': TYPES.html, 'cache-control': 'no-store' });
+      return r.end(html);
+    }
+    const base = Object.keys(dirs).find((b) => path.startsWith(b)), dir = base && dirs[base];
+    const file = dir && resolve(dir, `.${path.slice(base.length - 1)}`);
+    if (!file || !file.startsWith(dir + sep) || !existsSync(file) || !statSync(file).isFile()) {
+      r.writeHead(404);
+      return r.end();
+    }
+    const size = statSync(file).size, type = TYPES[extname(file).slice(1)] ?? 'application/octet-stream';
+    const m = /^bytes=(\d*)-(\d*)$/.exec(q.headers.range ?? '');
+    if (m && (m[1] || m[2])) {
+      const start = m[1] ? +m[1] : Math.max(0, size - +m[2]), end = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
+      if (start >= size || end < start) {
+        r.writeHead(416, { 'content-range': `bytes */${size}` });
+        return r.end();
+      }
+      r.writeHead(206, { 'content-type': type, 'content-range': `bytes ${start}-${end}/${size}`, 'content-length': end - start + 1, 'accept-ranges': 'bytes' });
+      return createReadStream(file, { start, end }).pipe(r);
+    }
+    r.writeHead(200, { 'content-type': type, 'content-length': size, 'accept-ranges': 'bytes' });
+    createReadStream(file).pipe(r);
+  }).listen(port);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const args = process.argv.slice(2), at = args.indexOf('--serve');
+  if (at >= 0) {
+    const port = Number(args[at + 1]) || 8080;
+    serve(port, await build());
+    console.log(`serving the page at http://localhost:${port}/ (library scores from library/, clips from out/compare/web/); Ctrl-C stops it`);
+  } else if (args.includes('--publish')) {
+    const songs = await librarySongs();
+    await build({ out: join(STUDIO, 'index.html'), published: true });
+    const clips = join(ROOT, 'out', 'compare', 'web');
+    const files = [['index.html', join(STUDIO, 'index.html')], ...songs.map((f) => [`library/songs/${f.split(sep).pop()}`, f]),
+      ...(existsSync(clips) ? readdirSync(clips).filter((n) => n.endsWith('.mp3')).map((n) => [`web/${n}`, join(clips, n)]) : [])];
+    const mb = files.reduce((n, [, f]) => n + statSync(f).size, 0) / 1e6;
+    console.log(`to publish, ${files.length} files, ${mb.toFixed(1)} MB (served at, from):`);
+    for (const [at, f] of files) console.log(`${at}\t${f}`);
+  } else await build({ out: args[0] ? resolve(args[0]) : undefined });
+}

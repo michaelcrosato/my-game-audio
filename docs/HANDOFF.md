@@ -102,7 +102,12 @@ critic's notes and every cue, in one report. Since 0.12.2 `tools/render.mjs` tak
 (`node tools/render.mjs quartet.abc`): the piece once, start to end, to `out/quartet.wav`. Since 0.15.0 the ears
 give each part of a piece (`P:`) its own loudness, `npm run ears -- out/stems/<name>` shows who carries which band
 and each part's level by section with no Python, and `npm run take` keeps every version of a piece in `takes/`,
-scored, with a limit on how many (M9).
+scored, with a limit on how many (M9). `npm run compare` (M15) feeds the same public-domain scores to my-game-audio
+and to the other renderers an agent could use (MuseScore 3, FluidSynth, TiMidity++, music21, LilyPond, Verovio for
+Humdrum, abc2midi, sakuramml for MML, PicoAudio.js, alphaTab, Tone.js, the Web Audio API, abcjs), matches the
+excerpts in loudness and scores them alike (`compare/README.md`); the studio's Compare view plays them side by side
+or blind, version by version (M16). Its blind test is a listening test, and `npm run compare -- audits` sets the
+listeners' picks against the model's.
 
 ### Songs and what they measure
 
@@ -181,7 +186,10 @@ Imported song files are large because they spell every bar out: `beethoven5.mjs`
   the work on the string and brass sources it would guide, are not done; the voices' consonants come from a spelling
   table, not a pronunciation dictionary. Since 0.10.0 `ode` and `beethoven5` are default-mode imports: the choir
   sings Schiller's words. Since 0.22.0 the choirs and soloists are clearer (M14); the sung voices and the solo
-  strings remain the weakest sounds.
+  strings remain the weakest sounds. Next to the other renderers (M15), the piano is eighth of sixteen on the
+  Moonlight (7.13 against 7.44 to 7.57 for the sampled grands, level with FluidR3_GM's piano whoever wrote its MIDI,
+  7.02 to 7.21) and the orchestra fourth of fifteen on the Fifth (7.00 against Tone.js's sampled 7.49, LilyPond's
+  MIDI on FluidR3_GM 7.29 and MuseScore 3's 7.17).
 - **Engineering.** Fixed in M0 (0.1.0): `npm test`, CI, `CHANGELOG.md`, `docs/API.md`, an MIT licence and the
   public entry point `engine/index.mjs`.
 
@@ -1256,6 +1264,122 @@ in the lists of what is left (M9 to M12) is now done, settled, or deferred with 
       version in `package.json` (`v0.17.0` on, annotated, made by GitHub Actions: this session's proxy refuses a tag
       push). GAMES.md and llms.txt pin a tag (`v0.21.0`), with a commit for anything newer.
 
+### M15. Next to the other renderers (no engine change)
+
+The owner's goal (2026-12-07): where my-game-audio stands when an agent feeds it public-domain sheet music, next to
+everything else that turns sheet music into sound. `npm run compare` (`tools/compare.mjs`, `compare/README.md`).
+
+- [x] **The comparison.** Beethoven's Moonlight Sonata I (piano; PDMX, CC0) and Fifth Symphony I (18 parts;
+      OpenScore, CC0) go to my-game-audio and to MuseScore 3, FluidSynth (FluidR3_GM; on the piano also the 1.27 GB
+      Salamander grand), TiMidity++ (FreePats), Tone.js (its Sampler on recorded samples, and a PolySynth), the Web
+      Audio API by hand and abcjs, each as the format it reads: the MusicXML, MuseScore 3's MIDI file (one channel per
+      program, so 18 parts fit), or ABC from `tools/mxl2abc.py` (music21; dynamics, the pedal, articulations). The
+      first 90 s of each render, from its first sound, at -16 LUFS under -1 dBTP; the ears and Audiobox (first
+      minute) on each; a page to hear them side by side or blind.
+- [x] **LilyPond, Humdrum and MML.** Each as an agent would reach it from the MusicXML: LilyPond 2.24.3
+      (`musicxml2ly -m`, then `lilypond` to MIDI; `fixLilypond` puts right the staves it plays in turn, the dashed
+      cresc. lines it plays as trills and the horns it names pianos), Verovio 6.4.1 (`tools/kern_verovio.py`: the
+      Humdrum and its MIDI) and sakuramml 0.2.3 (WebAssembly) on MML from `tools/mxl2mml.py`. Their MIDI files play on
+      FluidSynth with FluidR3_GM, sakuramml's also on PicoAudio.js 1.1.2 (plain waveforms), and my-game-audio reads
+      the Humdrum. Every render sounds the same pitch classes as my-game-audio's (the Same notes column, a chroma
+      cosine of 0.98 to 1.00). Enjoyment on 0.27.1 (2026-12-08):
+
+      | Piece | my-game-audio (quality) | Place | Ahead of it | Its MIDI / ABC / Humdrum routes |
+      | --- | ---: | ---: | --- | ---: |
+      | Moonlight | 7.13 (7.90) | 8th of 16 | Tone.js Sampler 7.57, MuseScore 3 7.55, Salamander 7.55, TiMidity++ 7.44, FluidR3_GM on MuseScore's, sakuramml's and LilyPond's MIDI 7.21, 7.21, 7.19 | 7.15 / 7.22 / 6.74 |
+      | Fifth | 7.00 (7.92, the highest) | 4th of 15 | Tone.js Sampler 7.49, LilyPond + FluidR3_GM 7.29, MuseScore 3 7.17 | 7.12 / 7.09 / 7.02 |
+
+      On one SoundFont the four toolchains' MIDI files score within 0.19 of each other on the piano (7.02 to 7.21)
+      and 6.62 to 7.29 on the orchestra, where each writes its own balance; PicoAudio.js scores 4.95 and 5.20.
+      my-game-audio carries no samples (the others load 1.4 MB to 1.27 GB) and renders at 16 times real time on the
+      piano and 4.2 on the orchestra (four cores); FluidSynth and TiMidity++ at 51 to 123 (one core), Verovio 26 to
+      106, sakuramml 51 to 79, LilyPond 7.4 to 23, and Tone.js, the Web Audio API by hand and PicoAudio.js below real
+      time on the orchestra.
+- [x] **music21, abc2midi and alphaTab.** The routes an agent reaches for first: music21 10.5.2's MIDI writer
+      (`tools/mxl2mid.py`) and abc2midi 4.88 (on ABC from `mxl2abc.py --abc2midi`), both played on FluidSynth with
+      FluidR3_GM, and alphaTab 1.9.0, which reads the MusicXML in the browser and plays it on its 1.4 MB Sonivox
+      SoundFont. Written the way an agent would first write them, the two converters play other music than the
+      score's, and the tools put it right: music21's `write('midi')` plays transposing parts at written pitch, the
+      first of two tempo marks at one moment (the Moonlight at 450) and several programs on one channel; abc2midi
+      refuses a unit length that is not a power of two (the Moonlight's `L:1/48`: every bar six times too long), drops
+      the voices past 16 channels and doubles fermatas, which puts the parts out of step (`-NFER`). Enjoyment,
+      Moonlight and Fifth: music21 7.03 and 6.72, abc2midi 7.08 and 6.90, alphaTab 6.32 and 6.53, all below
+      my-game-audio's 7.13 and 7.00. On the piano the two FluidR3_GM routes that drop the sustain pedal (Verovio's and
+      music21's) score lowest of the six there (7.02, 7.03); alphaTab drops it too, and its MIDI has four velocities
+      at most.
+- [x] **A listening test on the page.** The blind test asks what `compare/LISTENING.md` asks: each row Good, Better
+      (ranked, best first) or neither, with words for why (Real, Game-like, Clear, Rich; Harsh, Muddy, Thin, Dry,
+      Echoey, Robotic, Unbalanced, Glitchy). Reveal and save puts the names beside the marks and the model's place,
+      and saves the round with the page (the artifact's db, collection `audits`); a round in progress survives a
+      reload. `npm run compare -- audits --from FILE` writes the rounds to `compare/audits.json` (listeners as
+      numbers; no names, notes or times) and the section "What listeners picked" in `compare/README.md`. The first
+      listener's round, entered from paper (2026-12-08), hardly follows the model: Spearman's rho 0.13 on the
+      Moonlight and 0.07 on the Fifth. Both put the Tone.js Sampler first on the Fifth; the listener liked alphaTab
+      (the model's 17th of 19) and the PolySynth (15th of 18, for sounding game-like), and left the model's two
+      leading pianos unmarked. my-game-audio was Good on both pieces, from the MusicXML and from the MIDI (and on the
+      Moonlight from the Humdrum, the model's 15th), never Better; from the ABC it was left unmarked.
+- [ ] **More rounds, with words.** Three rounds a piece or more, from more than one listener, before the agreement is
+      read as a measure; then what the listeners' Better rows share that my-game-audio's lack, in their words.
+- [ ] **The piano next to sampled grands.** The four leading sampled pianos score 0.31 to 0.44 above ours on the
+      Moonlight, more than Audiobox's noise (0.1). The page's blind mode is where to hear what differs.
+- [ ] **The MusicXML route under the MIDI and ABC routes.** On both pieces my-game-audio scores 0.02 to 0.12 higher
+      from MuseScore's MIDI or from the ABC than from the MusicXML it reads directly; find which marks cost it.
+- [ ] **The pedal on the Humdrum route.** Verovio's converter writes no pedal marks, and `engine/kern.mjs` reads none
+      (Humdrum writes them `*ped` and `*Xped`), so the Moonlight from the Humdrum plays dry: 6.74 against 7.13 from
+      the MusicXML. With `pedal: 'bass'` the same file scores 7.18 (measured once). Read `*ped` and `*Xped`, and say
+      in the import report when a piano part has no pedal marks at all.
+- [ ] **LilyPond's balance on the orchestra.** Its MIDI on FluidR3_GM scores 7.29 on the Fifth, 0.39 above MuseScore
+      3's MIDI on the same SoundFont and 0.29 above my-game-audio. The files differ in velocity (LilyPond's default
+      instrument equalizer, `ly/midi-init.ly`: violins to 127, woodwinds to 60 to 70% of that) and in MuseScore's
+      part volumes, pans and reverb sends. Find which carries the 0.39, and whether the orchestra's balance here would
+      gain from the same.
+- [ ] **Not compared yet.** MuseScore 4 with Muse Sounds (an AppImage with its own sound library; this machine runs
+      no downloaded program), Humdrum Extras' `hum2mid` (built from source), other browser MIDI players (listed in
+      `compare/README.md`) and a recording of people playing (Wikimedia Commons refused this machine with HTTP
+      429; put one at `ref/compare/PIECE.ogg` and `measure` scores it).
+
+### M16. The studio (no engine change)
+
+The owner's ask (2026-12-08): one front end to hear what exists, to feed it sheet music in every format it reads, to
+tune a score once it is in and see how it works, and to keep the comparison, dated by engine version, with a blind
+thumbs up or down. The studio replaces the demo page: `web/page.html`, `web/studio.js` and `web/compare.js`, which
+`web/build.mjs` puts into one file, `web/index.html` (1,218 KB: the engine 293 KB, the songs 726 KB, the comparison
+20 KB, the page's scripts 96 KB). `npm run page -- --serve` serves it with the library's 97 score files and the
+comparison's 37 clips beside it. The claude.ai viewer serves no `.mxl` or `.mid`, so the page built to publish
+carries each library score read ahead of time by the same importer: `npm run page -- --publish` writes
+`out/studio/index.html` and `out/studio/library/songs/` (97 files, 6.0 MB; 18 s) and lists every file to publish with
+the path it is served at. `npm run page:test` walks every view, and plays a library piece both ways.
+
+- [x] **Listen and Sounds.** The 17 songs in `songs/`: eight for games, with their cues, layers and stingers, and
+      nine concert pieces imported from their scores, the roll call among them; the library's 100 pieces, searched
+      without accents, each score fetched when played, read and streamed; the 232 sound effects by category; the 12
+      voices in a dialog box. A piano roll shows the notes as they sound, and a bar at the foot keeps Stop in reach.
+- [x] **Write.** ABC (a tune, or a songbook of cues), MusicXML (`.mxl`, `.musicxml`), MIDI, Humdrum `**kern` and the
+      song text format, dropped anywhere on the page, opened or typed, with an example of each. It reads the score
+      in a worker, shows each part and the instrument it became, the import's warnings and the critic's notes, and
+      plays it: a songbook as a game would, its first cue looping. The page test plays every example, sounding after
+      Play in 2.1 s (the ABC tune), 2.2 s (the songbook), 5.8 s (the Humdrum), 3.4 s (the MusicXML), 3.0 s (the MIDI)
+      and 4.2 s (the song file); the Fifth's first movement dropped as `.mxl` is read in 0.48 s and sounds 3.36 s
+      after the drop (headless Chromium, four cores).
+- [x] **Tune.** Any song, once it is in: tempo, key, reverb, the range of dynamics, the seat in the hall, another
+      take, and each part's instrument (any preset), level, mute and solo. Each change is listed; a change while it
+      plays is taken up again from the section it is in. The tuned song shows as a song file to read, edit, use and
+      copy, and saves as MIDI where the browser allows downloads (not inside the claude.ai viewer: it refuses
+      downloads, and its downloads capability takes no `.mid`). The page test sets the orchestral song to 120% tempo
+      (72 to 86.4 BPM), up a tone (D minor to E minor), a part on the horn and one muted (4 changes listed), changes
+      the dynamics while it plays (sounding again 4.7 s after the change) and saves it as a 3,806-byte MIDI file.
+- [x] **Compare, version by version, with a knockout.** `compare/history.json` keeps each engine version measured:
+      its date and each my-game-audio route's enjoyment and place. The view lists them newest first, and the clips of
+      the last two versions before the current one stay in the comparison as `my-game-audio VERSION`, so the blind
+      test sets the engine against its earlier self. The blind test is a knockout: a thumb up or down on every clip,
+      the downs drop out, the ups come back shuffled under new letters until one is left or the listener is done.
+      How far each clip got becomes the marks a paper round gives (Better, ranked by how far; Good; neither), so
+      `npm run compare -- audits` reads both alike. The page test runs one to a pick: 19 clips, then 4, then 2.
+- [ ] **Notes in Tune.** Tune changes parts, tempo, key and mix, not single notes; the text below it does. A roll that
+      edits notes would let a person change a melody without learning the format.
+- [ ] **The knockout with people.** It has run in the page test only; the first rounds from listeners will show
+      whether it asks the right question (`compare/LISTENING.md`), and how its marks sit next to paper rounds.
+
 ## Commands that work today
 
 ```sh
@@ -1264,11 +1388,13 @@ npm run take -- quest.abc [--once]              # keep this version in takes/: c
 npm run takes                                   # every piece's takes, its best; listen --blind, heard, rescore
 npm run library -- check|render|score|page      # the public-domain library: import, render and check, Audiobox, a page
 npm run sfx -- list|render|match [--try F.mjs]  # the 232 sound effects; does each sound like its description (CLAP)
+npm run compare [-- setup|inputs|render|measure|page|audits]  # my-game-audio against MuseScore, LilyPond, Tone.js...
+npm run page -- --serve                         # the studio at localhost:8080: listen, write, tune, compare (M16)
 node my-game-audio/tools/ears.mjs music.abc     # from a game's folder: check its songbook, no install (docs/GAMES.md)
 node tools/render.mjs quest.abc [--stems]       # sheet music to out/quest.wav, start to end
 npm run ears -- out/stems/quest                 # who carries which band, each part's level by section
 node tools/import.mjs SCORE.mxl songs/name.mjs [--bars 1-40]   # MusicXML to a song, no Python
-npm test                                        # 552 tests, about 4.6 minutes on four cores
+npm test                                        # 570 tests, about 4.6 minutes on four cores
 npm run golden                                  # which songs render differently from test/golden.json
 npm run check                                   # about 2 minutes
 node tools/render.mjs rollcall                  # every instrument: 38 s on four worker threads (--workers 1: 95 s)

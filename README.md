@@ -40,6 +40,10 @@ Every version of a piece an agent composes is kept in [takes/](takes/README.md),
 listen and learn whether the scores track what they hear. [library/](library/README.md) holds famous public-domain
 music as the sheet music it was written in, imported, rendered and checked ahead of time, with a page to listen to
 it all.
+The studio (`npm run page -- --serve`, or the published page) does it all in a browser. It plays every song, cue,
+layer and sound effect. It takes sheet music in each format the engine reads: a dropped file or pasted text, with
+an example of each. It tunes a score after it is in: tempo, key, instruments, mute and solo, while it plays. It
+also sets my-game-audio against the other renderers, version by version, with a blind thumbs-up-or-down knockout.
 Other projects read from it: games built on [my-3d2dge](https://github.com/michaelcrosato/my-3d2dge) load `dist/`
 through an adapter kept in that repository.
 
@@ -72,12 +76,12 @@ through an adapter kept in that repository.
 | `tools/takes.mjs`, `takes/` | `npm run take -- piece.abc`: keep a version of a piece as a take, checked and scored, five at most; `npm run takes`: every piece's takes, its best, listening and rescoring. `takes/` keeps every take of every piece agents composed, low scores too |
 | `tools/library.mjs`, `library/` | `npm run library`: famous public-domain music as its sheet music (OpenScore, PDMX's CC0 scores, Mutopia), each score with its source and licence; `render` checks and scores every piece, `page` makes a page to listen to them |
 | `engine/sfx.mjs`, `engine/sounds.mjs`, `tools/sfx.mjs` | Sound effects as data: ten layer models and 232 named sounds in twelve categories, each with a description; `npm run sfx` lists and renders them, and `match` asks a CLAP model whether each sounds like its description |
-| `tools/page_test.mjs` | `npm run page:test`: the demo page in headless Chromium (start time, loop seams, layers, cues, no console errors) |
+| `tools/page_test.mjs` | `npm run page:test`: the studio in headless Chromium (start time, loop seams, layers, cues, every Write example, Tune, the knockout, no console errors) |
 | `test/*.test.mjs` | `npm test`: parser, arrangement, critic, golden render hashes (`test/golden.json`), streaming, loops, presets, dist, API docs |
 | `docs/AI_GUIDE.md` | How an agent composes music as sheet music and checks it, and how a game plays it: start here |
 | `docs/HANDOFF.md` | Status, measurements, known gaps and the roadmap |
 | `docs/API.md`, `CHANGELOG.md` | The public functions; what changed in each version |
-| `web/page.html`, `web/build.mjs` | The demo page, built on `dist/` by `npm run page` into `web/index.html` |
+| `web/page.html`, `web/studio.js`, `web/compare.js`, `web/build.mjs` | The studio: Listen, Sounds, Write, Tune and Compare in one page, built on `dist/` by `npm run page` into `web/index.html` |
 
 ## Run
 
@@ -88,10 +92,13 @@ npm run check                                           # about 2 minutes: parse
 npm run ears -- quest.abc                               # sheet music (or a song): import, score and every cue, PASS or FAIL
 npm run take -- quest.abc                               # keep this version in takes/: checked, scored; five takes at most
 npm run library                                         # the library of public-domain pieces; render, score, page
+npm run compare                                         # the same scores on MuseScore, LilyPond, Verovio, MML, Tone.js...: compare/
 node tools/render.mjs quest.abc                         # sheet music to out/quest.wav, start to end
 npm run build                                           # dist/my-game-audio.js and .mjs
-npm run page                                            # build, then web/index.html, the demo page (open it in a browser)
-npm run page:test                                       # the demo page in headless Chromium
+npm run page                                            # build, then web/index.html: the studio
+npm run page -- --serve                                 # the same, served at http://localhost:8080 with the library and clips
+npm run page -- --publish                               # the page to publish: out/studio/, the library read ahead, a file list
+npm run page:test                                       # the studio in headless Chromium
 node tools/render.mjs chiptune electronic orchestral rock
 node tools/render.mjs rollcall beethoven5 ode           # the orchestra: about 2, 3 and 4 minutes on one core
 pip install numpy scipy matplotlib pyloudnorm           # for the ears
@@ -198,7 +205,7 @@ node tools/import.mjs SCORE.mxl songs/name.mjs [--bars 93-331] [--tempo 160] [--
 node tools/render.mjs name
 ```
 
-`tools/import.mjs` (and `importMusicXML` in a browser: drop a score on the demo page) writes the same song as the
+`tools/import.mjs` (and `importMusicXML` in a browser: drop a score on the studio's Write view) writes the same song as the
 original Python importer, `python3 -I tools/import_orchestra.py` (music21), in seconds instead of minutes. MIDI files
 and ABC tunes import the same way, and any song exports to MIDI for a DAW:
 
