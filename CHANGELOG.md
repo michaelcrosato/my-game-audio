@@ -20,6 +20,12 @@ The studio. No engine change: renders are the same as 0.27.1.
   where the browser allows downloads. Compare is the comparison with the other renderers. The claude.ai viewer serves
   no `.mxl` or `.mid`, so `npm run page -- --publish` builds the page to publish with each library score read ahead of
   time by the same importer, and lists the files to publish.
+- **The studio for another site.** `npm run page -- --site [DIR]` builds it into a folder of its own (default
+  `out/site/`): `index.html` and the library read ahead of time, 98 files and 7.2 MB. It ships no rendered audio, so
+  it has no Compare view; it loads nothing from other sites (the fonts fall back to the system's); it offers Save as
+  MIDI inside a site's frame, which the claude.ai viewer's frame refuses; and where the host hands its pages the
+  player's volumes, as 52in1 does in `window.AIHubSettings`, music and effects follow them. Every build of the page
+  now has a description and an icon.
 - **The comparison, version by version.** `compare/history.json` keeps each engine version measured: its date, and
   each route's enjoyment and place. `npm run compare -- page` names my-game-audio's clips by engine version, and the
   last two older versions' clips stay in the blind test, so it sets my-game-audio against its earlier self.

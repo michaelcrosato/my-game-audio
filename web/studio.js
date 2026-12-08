@@ -39,12 +39,26 @@ const titleOf = (song) => (song.by && song.group !== 'game' ? `${song.title}, ${
 $('#version').textContent = `engine ${A.VERSION}`;
 
 const player = A.createPlayer();
-player.volume('music', Math.min(1, Math.max(0, Number(store.get('mga-studio:music') ?? 1)))); // a page for listening: full, where a game starts at 10%
+// the music volume is the page's slider (a page for listening: full, where a game starts at 10%). A host that hands
+// its pages the player's volumes, as 52in1 does in window.AIHubSettings (music, and effects for every other sound,
+// voices included), scales them as its games do, and again when they change.
+const host = window.AIHubSettings;
+const unit = (x, or = 1) => (Number.isFinite(Number(x)) && x !== null && x !== '' ? Math.min(1, Math.max(0, Number(x))) : or);
+let ownMusic = unit(store.get('mga-studio:music'));
+function volumes() {
+  player.volume('music', ownMusic * unit(host?.music));
+  player.volume('sfx', unit(host?.effects));
+  player.volume('voice', unit(host?.effects));
+}
+volumes();
+host?.addEventListener?.('change', volumes);
 // hooks for tools/page_test.mjs, and for anyone poking at the page from the console
 const demo = (window.demo = { player, songs: SONGS, log: [], playing: null });
 
 // --- views: one at a time, named in the address (#listen, #sounds, #write, #tune, #compare) -----------------------
-const VIEWS = ['listen', 'sounds', 'write', 'tune', 'compare'];
+// a page built for another site (--site) ships no rendered audio, so it has no comparison and no Compare view
+const VIEWS = ['listen', 'sounds', 'write', 'tune', ...(DATA.compare ? ['compare'] : [])];
+if (!DATA.compare) $('nav.tabs a[data-view=compare]').remove();
 function show(view) {
   if (!VIEWS.includes(view)) view = 'listen';
   for (const v of VIEWS) $(`#view-${v}`).hidden = v !== view;
@@ -244,10 +258,11 @@ function stopAll() {
 $('#stop-all').addEventListener('click', stopAll);
 $('#mini-stop').addEventListener('click', stopAll);
 const vol = $('#music-vol');
-vol.value = player.volume('music');
+vol.value = ownMusic;
 vol.addEventListener('input', () => {
-  player.volume('music', +vol.value);
-  store.set('mga-studio:music', +vol.value);
+  ownMusic = unit(vol.value);
+  volumes();
+  store.set('mga-studio:music', ownMusic);
 });
 // the slim bar at the bottom keeps Stop in reach once the deck has scrolled away
 let deckSeen = true;
@@ -381,7 +396,7 @@ refresh();
 const LIB = DATA.library ?? [];
 const GROUPS = { orchestra: 'Orchestra', piano: 'Piano and organ', voices: 'Voices', chamber: 'Chamber', folk: 'Folk and carols' };
 const libSongs = new Map(); // id -> { song, report }
-$('#library-note').textContent = `${LIB.length} famous public-domain pieces, kept as their sheet music (MusicXML or MIDI, ${(DATA.libraryBytes / 1e6).toFixed(1)} MB in all). ${DATA.libraryAhead ? 'This viewer serves no score files, so each was read ahead of time by the same importer. Play one and it is fetched and played' : 'Play one and its score is fetched, read and played'} while it renders: a symphony takes a few seconds to start. Enjoyment is the Audiobox score of its first minute, 1 to 10.`;
+$('#library-note').textContent = `${LIB.length} famous public-domain pieces, kept as their sheet music (MusicXML or MIDI, ${(DATA.libraryBytes / 1e6).toFixed(1)} MB in all). ${DATA.site ? 'Each was read ahead of time by the same importer, which leaves less to fetch and nothing to read. Play one and it is fetched and played' : DATA.libraryAhead ? 'This viewer serves no score files, so each was read ahead of time by the same importer. Play one and it is fetched and played' : 'Play one and its score is fetched, read and played'} while it renders: a symphony takes a few seconds to start. Enjoyment is the Audiobox score of its first minute, 1 to 10.`;
 let libGroup = 'all';
 const libFilters = $('#lib-filters');
 for (const [k, w] of [['all', 'All'], ...Object.entries(GROUPS)]) libFilters.append(h('button', { type: 'button', class: 'chip', 'data-group': k, 'aria-pressed': String(k === 'all'), onclick: () => { libGroup = k; $$('[data-group]', libFilters).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.group === k))); filterLib(); } }, w));
@@ -818,9 +833,10 @@ document.addEventListener('drop', async (e) => {
   const bytes = await openFile(f);
   demo.playScore(write.bytes ?? new TextDecoder().decode(bytes), f.name);
 });
-// a page opened on its own hands over a file; the claude.ai viewer's frame refuses downloads, and its downloads
-// capability takes no .mid, so there the buttons stay hidden and the song file is copied instead
-const canSave = (() => {
+// a page opened on its own hands over a file, and so does a page built for another site (--site), whose frame there
+// is not sandboxed (52in1's frames for its games are not); the claude.ai viewer's frame refuses downloads, and its
+// downloads capability takes no .mid, so there the buttons stay hidden and the song file is copied instead
+const canSave = DATA.site || (() => {
   try {
     return window.top === window.self;
   } catch {

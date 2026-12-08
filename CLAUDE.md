@@ -56,6 +56,7 @@ npm run build                                  # dist/my-game-audio.js and .mjs 
 npm run page                                   # build, then web/index.html: the studio (listen, write, tune, compare)
 npm run page -- --serve                        # the same, served at localhost:8080 with the library scores and clips
 npm run page -- --publish                      # the page to publish (out/studio/) and the list of files to publish
+npm run page -- --site                         # the page for another site (out/site/), as 52in1's Lab takes it
 npm run page:test                              # the studio in headless Chromium
 npm run ears -- quest.abc                      # sheet music: the import, the score and every cue, PASS or FAIL
 npm run take -- quest.abc                      # keep this version in takes/: checked, scored; five takes at most
