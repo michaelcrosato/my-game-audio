@@ -14,6 +14,7 @@ npm run compare -- inputs                         # each piece as MIDI, ABC, Lil
 npm run compare -- render [PIECE...] [--only ID,ID]   # out/compare/raw/PIECE.ID.wav
 npm run compare -- measure [--no-score]           # the excerpts, the ears, Audiobox; results.json and the table below
 npm run compare -- page                           # out/compare/index.html: listen side by side, or blind
+npm run compare -- audits [--from FILE]           # listening rounds from the page: compare/audits.json, the section below
 ```
 
 ## What we found
@@ -64,6 +65,94 @@ noise to it (`npm run take` treats them so). Three gaps above my-game-audio are 
 sampled pianos score 0.31 to 0.44 above my-game-audio's synthesized one, and on the orchestra recorded samples score
 0.49 above it and LilyPond's MIDI on FluidR3_GM 0.29. Listen blind on the page before trusting any of them.
 <!-- /compare:finding -->
+
+## What listeners picked
+
+The page's blind test is a listening test: a listener marks every row Good, Better (ranked) or neither, with words for
+why, as `compare/LISTENING.md` asks, and the round is saved with the page. The rounds come out with the artifact tools'
+`db_list` (collection `audits`, as a file) and go in with `npm run compare -- audits --from FILE`, which writes
+`compare/audits.json` and this section.
+
+<!-- compare:audits -->
+2 rounds by 1 listener (2 entered from paper), 2026-12-08.
+A round is one listener marking every row of one piece blind, as compare/LISTENING.md asks: Better (ranked), Good, or
+no mark for not good. A row's points are Better 2, Good 1 and not good 0, the mean over the rounds that heard it; rows
+level on points follow the listener's own ranking, then the model's. The model is Audiobox's enjoyment (CE). A place
+is one plus the rows above it.
+
+**Moonlight Sonata, I. Adagio sostenuto**: 1 round by 1 listener. Listeners' points against the model's enjoyment:
+Spearman's rho 0.24 over 17 rows.
+
+| Renderer | Points | Marks | Words | Place, listeners | Place, model (CE) |
+| --- | --- | --- | --- | --- | --- |
+| TiMidity++ + FreePats | 2.00 | 1 better (rank 1) | - | 1 | 4 (7.44) |
+| MuseScore 3 | 1.00 | 1 good | - | 2 | 2 (7.55) |
+| LilyPond + FluidSynth | 1.00 | 1 good | - | 2 | 8 (7.19) |
+| my-game-audio, from the MIDI | 1.00 | 1 good | - | 2 | 9 (7.15) |
+| **my-game-audio** | 1.00 | 1 good | - | 2 | 10 (7.13) |
+| alphaTab | 1.00 | 1 good | - | 2 | 17 (6.32) |
+| Tone.js Sampler | 0.00 | 1 not good | - | 7 | 1 (7.57) |
+| FluidSynth + Salamander Grand Piano | 0.00 | 1 not good | - | 7 | 2 (7.55) |
+| FluidSynth + FluidR3_GM | 0.00 | 1 not good | - | 7 | 6 (7.21) |
+| sakuramml + FluidSynth | 0.00 | 1 not good | - | 7 | 6 (7.21) |
+| abcjs | 0.00 | 1 not good | - | 7 | 11 (7.10) |
+| abc2midi + FluidSynth | 0.00 | 1 not good | - | 7 | 12 (7.08) |
+| music21 + FluidSynth | 0.00 | 1 not good | - | 7 | 13 (7.03) |
+| Verovio + FluidSynth | 0.00 | 1 not good | - | 7 | 14 (7.02) |
+| Web Audio API by hand | 0.00 | 1 not good | - | 7 | 16 (6.57) |
+| sakuramml + PicoAudio.js | 0.00 | 1 not good | - | 7 | 18 (4.95) |
+| Tone.js PolySynth | 0.00 | 1 not good | - | 7 | 19 (4.83) |
+
+- Not in any round: my-game-audio, from the ABC; my-game-audio, from the Humdrum.
+- Listeners' top three: TiMidity++ + FreePats; MuseScore 3; LilyPond + FluidSynth. The model's: Tone.js Sampler;
+  MuseScore 3; FluidSynth + Salamander Grand Piano. In both: MuseScore 3.
+- Listeners and the model agree on 11 of 17 rows: liked (a point or more) and in the model's top half, or not liked
+  and in its bottom half.
+- Listeners liked, the model places in its bottom half: alphaTab (17); my-game-audio (10).
+- The model places in its top half, listeners did not like: Tone.js Sampler (1); FluidSynth + Salamander Grand Piano
+  (2); FluidSynth + FluidR3_GM (6); sakuramml + FluidSynth (6).
+- my-game-audio: from the MIDI 1.00 points, place 2 for listeners and 9 for the model; from the MusicXML 1.00 points,
+  place 2 for listeners and 10 for the model.
+
+**Symphony No. 5 in C minor, I. Allegro con brio**: 1 round by 1 listener. Listeners' points against the model's
+enjoyment: Spearman's rho 0.07 over 18 rows.
+
+| Renderer | Points | Marks | Words | Place, listeners | Place, model (CE) |
+| --- | --- | --- | --- | --- | --- |
+| Tone.js Sampler | 2.00 | 1 better (rank 1) | - | 1 | 1 (7.49) |
+| Tone.js PolySynth | 2.00 | 1 better (rank 2) | Game-like | 1 | 15 (6.60) |
+| abc2midi + FluidSynth | 2.00 | 1 better (rank 3) | - | 1 | 9 (6.90) |
+| Web Audio API by hand | 2.00 | 1 better (rank 4) | - | 1 | 14 (6.61) |
+| my-game-audio, from the MIDI | 1.00 | 1 good | - | 5 | 4 (7.12) |
+| **my-game-audio** | 1.00 | 1 good | - | 5 | 7 (7.00) |
+| Verovio + FluidSynth | 1.00 | 1 good | - | 5 | 8 (6.95) |
+| FluidSynth + FluidR3_GM | 1.00 | 1 good | - | 5 | 9 (6.90) |
+| music21 + FluidSynth | 1.00 | 1 good | - | 5 | 12 (6.72) |
+| LilyPond + FluidSynth | 0.00 | 1 not good | - | 10 | 2 (7.29) |
+| MuseScore 3 | 0.00 | 1 not good | - | 10 | 3 (7.17) |
+| my-game-audio, from the ABC | 0.00 | 1 not good | - | 10 | 5 (7.09) |
+| my-game-audio, from the Humdrum | 0.00 | 1 not good | - | 10 | 6 (7.02) |
+| abcjs | 0.00 | 1 not good | - | 10 | 11 (6.83) |
+| sakuramml + FluidSynth | 0.00 | 1 not good | - | 10 | 13 (6.62) |
+| alphaTab | 0.00 | 1 not good | - | 10 | 16 (6.53) |
+| TiMidity++ + FreePats | 0.00 | 1 not good | - | 10 | 17 (6.42) |
+| sakuramml + PicoAudio.js | 0.00 | 1 not good | - | 10 | 18 (5.20) |
+
+- Listeners' top three: Tone.js Sampler; Tone.js PolySynth; abc2midi + FluidSynth. The model's: Tone.js Sampler;
+  LilyPond + FluidSynth; MuseScore 3. In both: Tone.js Sampler.
+- Listeners and the model agree on 11 of 18 rows: liked (a point or more) and in the model's top half, or not liked
+  and in its bottom half.
+- Listeners liked, the model places in its bottom half: Tone.js PolySynth (15); Web Audio API by hand (14); music21 +
+  FluidSynth (12).
+- The model places in its top half, listeners did not like: LilyPond + FluidSynth (2); MuseScore 3 (3);
+  my-game-audio, from the ABC (5); my-game-audio, from the Humdrum (6).
+- my-game-audio: from the MIDI 1.00 points, place 5 for listeners and 4 for the model; from the MusicXML 1.00 points,
+  place 5 for listeners and 7 for the model; from the ABC 0.00 points, place 10 for listeners and 5 for the model;
+  from the Humdrum 0.00 points, place 10 for listeners and 6 for the model.
+
+With fewer than three rounds a piece this is an anecdote, not a measurement: one round moves a row by up to two
+points. Read the agreement once each piece has three rounds or more, from more than one listener.
+<!-- /compare:audits -->
 
 ## The pieces
 

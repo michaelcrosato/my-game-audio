@@ -12,7 +12,10 @@
 //                                            Audiobox Aesthetics on each; the numbers to compare/results.json and
 //                                            the table in compare/README.md
 //   npm run compare -- page                  out/compare/index.html with MP3s in out/compare/web/: listen side by side,
-//                                            or blind
+//                                            or blind, and mark what you hear (compare/LISTENING.md)
+//   npm run compare -- audits [--from FILE]  the listening rounds the page saved (exported with db_list), checked and
+//                                            named by number, to compare/audits.json; with them, the section "What
+//                                            listeners picked" in compare/README.md
 //
 // Nothing here is committed but the numbers: renders, samples, soundfonts and recordings stay in out/ and ref/
 // (CLAUDE.md, rule 1). The other renderers' sounds are downloaded on first use: the browser libraries from npm,
@@ -703,8 +706,11 @@ function page() {
     const items = [];
     for (const r of RENDERERS) {
       if (!rows[r.id] || !existsSync(clipPath(piece, r.id))) continue;
+      // an MP3 newer than its excerpt is the same encode: only the page is made again
       const mp3 = join(OUT, 'web', `${piece.id}.${r.id}.mp3`);
-      run('ffmpeg', ['-v', 'error', '-y', '-i', clipPath(piece, r.id), '-c:a', 'libmp3lame', '-b:a', '160k', mp3]);
+      if (!existsSync(mp3) || statSync(mp3).mtimeMs < statSync(clipPath(piece, r.id)).mtimeMs) {
+        run('ffmpeg', ['-v', 'error', '-y', '-i', clipPath(piece, r.id), '-c:a', 'libmp3lame', '-b:a', '160k', mp3]);
+      }
       items.push({ id: r.id, name: r.name, input: r.input, sound: r.sound, how: r.how, file: `web/${basename(mp3)}`, ...rows[r.id] });
     }
     const rec = rows.recording ? { ...rows.recording, ...piece.recording } : null;
@@ -720,10 +726,215 @@ function page() {
   console.log(`${relative(ROOT, join(OUT, 'index.html'))}: ${data.reduce((s, p) => s + p.items.length, 0)} excerpts`);
 }
 
+// --- audits: what listeners picked, against the model --------------------------------------------------------------
+const AUDITS = ['<!-- compare:audits -->', '<!-- /compare:audits -->'];
+/** The words a listener can give a row on the page (compare/LISTENING.md): the first four are reasons to like it. */
+export const WORDS = { real: 'Real', game: 'Game-like', clear: 'Clear', rich: 'Rich', harsh: 'Harsh', muddy: 'Muddy', thin: 'Thin', dry: 'Dry', echoey: 'Echoey', robotic: 'Robotic', unbalanced: 'Unbalanced', glitchy: 'Glitchy' };
+const LISTENED_ON = ['headphones', 'earbuds', 'phone', 'laptop', 'speakers', 'car', 'other'];
+
+/**
+ * Listening rounds from the page's store (db_list's file: one document a line, the round under `data`), from its "Copy
+ * my marks" (a round a line, or a JSON array) or from compare/audits.json, each text read on its own. Each round is
+ * checked against the pieces and their renderers; unknown rows, marks and words are dropped, and a round that names
+ * no piece is skipped. They come back in the order they were made, each listener's name replaced by a number in the
+ * order they first listened, the day without the time and no notes: what is committed says nothing about who listened.
+ */
+export function readRounds(texts, pieces = readPieces().pieces) {
+  const entries = [];
+  for (const text of [texts].flat()) {
+    try {
+      const all = JSON.parse(text);
+      entries.push(...(Array.isArray(all) ? all : Array.isArray(all?.rounds) ? all.rounds : [all]));
+    } catch {
+      for (const line of text.split('\n').filter((l) => l.trim())) {
+        try {
+          entries.push(JSON.parse(line));
+        } catch { /* not a round */ }
+      }
+    }
+  }
+  const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+  const byId = new Map();
+  for (const e of entries) {
+    const x = e?.data && typeof e.data === 'object' ? { ...e.data, id: e.id } : e;
+    const piece = pieces.find((p) => p.id === x?.piece);
+    if (!piece || !Array.isArray(x.marks) || typeof x.id !== 'string' || !/^[A-Za-z0-9_.~:@+-]{1,200}$/.test(x.id)) continue;
+    const ids = new Set(forPiece(piece).map((r) => r.id)), seen = new Set();
+    const marks = x.marks.filter((m) => ids.has(m?.id) && !seen.has(m.id) && seen.add(m.id)).map((m) => {
+      const mark = m.mark === 'better' || m.mark === 'good' ? m.mark : '';
+      return {
+        id: m.id, letter: /^[A-Z]$/.test(m.letter) ? m.letter : '', mark,
+        rank: mark === 'better' && Number.isInteger(m.rank) && m.rank > 0 ? m.rank : 0,
+        tags: Array.isArray(m.tags) ? [...new Set(m.tags.filter((w) => Object.hasOwn(WORDS, w)))] : [],
+      };
+    });
+    const at = str(x.at, 40);
+    byId.set(x.id, {
+      id: x.id, piece: piece.id, name: str(x.listener, 40).trim().toLowerCase(), on: LISTENED_ON.includes(x.on) ? x.on : '',
+      at, from: x.from === 'paper' ? 'paper' : 'page', engine: str(x.engine, 20), measured: str(x.measured, 10), marks,
+    });
+  }
+  const rounds = [...byId.values()].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  const number = new Map();
+  return rounds.map(({ id, piece, name, on, at, from, engine, measured, marks }) => {
+    if (!number.has(name)) number.set(name, `listener ${number.size + 1}`);
+    return { id, piece, listener: number.get(name), on, at: /^\d{4}-\d{2}-\d{2}/.test(at) ? at.slice(0, 10) : '', from, engine, measured, marks };
+  });
+}
+
+// ranks with ties averaged, the highest value first
+function avgRanks(values) {
+  const order = values.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]), ranks = [];
+  for (let k = 0; k < order.length;) {
+    let j = k;
+    while (j + 1 < order.length && order[j + 1][0] === order[k][0]) j++;
+    for (let m = k; m <= j; m++) ranks[order[m][1]] = (k + j) / 2 + 1;
+    k = j + 1;
+  }
+  return ranks;
+}
+/** Spearman's rank correlation, ties averaged; null below three pairs or when one side is all ties. */
+export function spearman(a, b) {
+  if (a.length < 3) return null;
+  const ra = avgRanks(a), rb = avgRanks(b), mean = (a.length + 1) / 2;
+  let num = 0, da = 0, db = 0;
+  for (let i = 0; i < a.length; i++) {
+    num += (ra[i] - mean) * (rb[i] - mean);
+    da += (ra[i] - mean) ** 2;
+    db += (rb[i] - mean) ** 2;
+  }
+  return da && db ? num / Math.sqrt(da * db) : null;
+}
+const pointsOf = (r, id) => {
+  const m = r.marks.find((x) => x.id === id);
+  return m ? (m.mark === 'better' ? 2 : m.mark === 'good' ? 1 : 0) : null;
+};
+
+/**
+ * Each piece's rows as listeners marked them, beside the model's enjoyment score: points (Better 2, Good 1, not good
+ * 0, the mean over the rounds that heard the row), the marks, the words, a place for each (1 plus the rows above it),
+ * Spearman's rho between the two, and how a listener who heard a piece twice agrees with themselves.
+ */
+export function auditStats(rounds, results, pieces = readPieces().pieces) {
+  return pieces.map((piece) => {
+    const rs = rounds.filter((r) => r.piece === piece.id), measured = results.pieces[piece.id] ?? {};
+    const ids = forPiece(piece).map((r) => r.id).filter((id) => measured[id]);
+    const rows = ids.map((id) => {
+      const s = { id, name: RENDERERS.find((r) => r.id === id).name, heard: 0, better: 0, good: 0, none: 0, ranks: [], words: {}, CE: measured[id].audiobox?.CE ?? null };
+      for (const r of rs) {
+        const m = r.marks.find((x) => x.id === id);
+        if (!m) continue;
+        s.heard++;
+        if (m.mark === 'better') {
+          s.better++;
+          s.ranks.push(m.rank);
+        } else if (m.mark === 'good') s.good++;
+        else s.none++;
+        for (const w of m.tags) s.words[w] = (s.words[w] ?? 0) + 1;
+      }
+      s.points = s.heard ? (2 * s.better + s.good) / s.heard : null;
+      s.rank = s.ranks.length ? s.ranks.reduce((x, y) => x + y, 0) / s.ranks.length : Infinity;
+      return s;
+    });
+    const heard = rows.filter((s) => s.heard), scored = rows.filter((s) => s.CE != null);
+    for (const s of rows) {
+      s.model = s.CE == null ? null : 1 + scored.filter((x) => x.CE > s.CE).length;
+      s.listeners = s.heard ? 1 + heard.filter((x) => x.points > s.points).length : null;
+    }
+    const both = heard.filter((s) => s.CE != null), half = scored.length / 2;
+    for (const s of both) {
+      s.liked = s.points >= 1;
+      s.top = s.model <= half;
+    }
+    const repeat = [...new Set(rs.map((r) => r.listener))].map((who) => {
+      const mine = rs.filter((r) => r.listener === who), first = mine[0], last = mine.at(-1);
+      const same = ids.filter((id) => pointsOf(first, id) != null && pointsOf(last, id) != null);
+      return { listener: who, rounds: mine.length, rho: mine.length > 1 ? spearman(same.map((id) => pointsOf(first, id)), same.map((id) => pointsOf(last, id))) : null };
+    }).filter((x) => x.rounds > 1);
+    return {
+      piece, rounds: rs.length, listeners: new Set(rs.map((r) => r.listener)).size, rows, pairs: both.length,
+      rho: spearman(both.map((s) => s.points), both.map((s) => s.CE)), agree: both.filter((s) => s.liked === s.top).length, repeat,
+    };
+  });
+}
+
+// a paragraph at the README's width, its later lines indented
+const wrap = (text, indent = '', width = 117) => text.split(' ').reduce((lines, w) => {
+  const last = lines.at(-1);
+  if (last && (last + ' ' + w).length <= width) lines[lines.length - 1] = `${last} ${w}`;
+  else lines.push(last == null ? w : `${indent}${w}`);
+  return lines;
+}, []).join('\n');
+/** The section "What listeners picked" in compare/README.md, from the rounds and the measured results. */
+export function auditTable(rounds, results, pieces = readPieces().pieces) {
+  if (!rounds.length) return 'No rounds yet: compare/LISTENING.md says how to make one on the page.';
+  const n = (k, one) => `${k} ${k === 1 ? one : `${one}s`}`, rho = (x) => (x == null ? '-' : x.toFixed(2));
+  const days = [...new Set(rounds.map((r) => r.at).filter(Boolean))].sort(), paper = rounds.filter((r) => r.from === 'paper').length;
+  const out = [`${n(rounds.length, 'round')} by ${n(new Set(rounds.map((r) => r.listener)).size, 'listener')}${paper ? ` (${paper} entered from paper)` : ''}${days.length ? `, ${days[0]}${days.length > 1 ? ` to ${days.at(-1)}` : ''}` : ''}.
+A round is one listener marking every row of one piece blind, as compare/LISTENING.md asks: Better (ranked), Good, or
+no mark for not good. A row's points are Better 2, Good 1 and not good 0, the mean over the rounds that heard it; rows
+level on points follow the listener's own ranking, then the model's. The model is Audiobox's enjoyment (CE). A place
+is one plus the rows above it.`, ''];
+  for (const s of auditStats(rounds, results, pieces)) {
+    if (!s.rounds) continue;
+    const rows = s.rows.filter((x) => x.heard).sort((a, b) => b.points - a.points || b.better - a.better || a.rank - b.rank || (a.model ?? 99) - (b.model ?? 99));
+    out.push(wrap(`**${s.piece.title}**: ${n(s.rounds, 'round')} by ${n(s.listeners, 'listener')}. Listeners' points against the model's enjoyment: Spearman's rho ${rho(s.rho)} over ${s.pairs} rows.`), '');
+    out.push('| Renderer | Points | Marks | Words | Place, listeners | Place, model (CE) |', '| --- | --- | --- | --- | --- | --- |');
+    for (const x of rows) {
+      const marks = [[x.better, 'better'], [x.good, 'good'], [x.none, 'not good']].filter(([k]) => k).map(([k, w]) => `${k} ${w}`).join(', ');
+      const words = Object.entries(x.words).sort((a, b) => b[1] - a[1]).map(([w, k]) => `${WORDS[w]}${k > 1 ? ` ×${k}` : ''}`).join(', ') || '-';
+      const name = x.id === 'mga' ? `**${x.name}**` : x.name;
+      out.push(`| ${name} | ${x.points.toFixed(2)} | ${marks}${x.ranks.length ? ` (${x.ranks.length > 1 ? 'ranks' : 'rank'} ${x.ranks.join(', ')})` : ''} | ${words} | ${x.listeners} | ${x.model ?? '-'} (${fmt(x.CE)}) |`);
+    }
+    out.push('');
+    const notes = [];
+    const missing = s.rows.filter((x) => !x.heard).map((x) => x.name);
+    if (missing.length) notes.push(`Not in any round: ${missing.join('; ')}.`);
+    const top = (list) => list.slice(0, 3).map((x) => x.name);
+    const theirs = top(rows), model = top([...s.rows].filter((x) => x.CE != null).sort((a, b) => b.CE - a.CE));
+    const shared = theirs.filter((x) => model.includes(x));
+    notes.push(`Listeners' top three: ${theirs.join('; ')}. The model's: ${model.join('; ')}. In both: ${shared.length ? shared.join('; ') : 'none'}.`);
+    notes.push(`Listeners and the model agree on ${s.agree} of ${s.pairs} rows: liked (a point or more) and in the model's top half, or not liked and in its bottom half.`);
+    const odd = (liked) => rows.filter((x) => x.model != null && x.liked === liked && x.top !== liked).sort((a, b) => (liked ? b.model - a.model : a.model - b.model)).map((x) => `${x.name} (${x.model})`);
+    if (odd(true).length) notes.push(`Listeners liked, the model places in its bottom half: ${odd(true).join('; ')}.`);
+    if (odd(false).length) notes.push(`The model places in its top half, listeners did not like: ${odd(false).join('; ')}.`);
+    const ours = rows.filter((x) => x.id.startsWith('mga')).map((x) => `${x.id === 'mga' ? 'from the MusicXML' : x.name.replace('my-game-audio, ', '')} ${x.points.toFixed(2)} points, place ${x.listeners} for listeners and ${x.model} for the model`);
+    if (ours.length) notes.push(`my-game-audio: ${ours.join('; ')}.`);
+    for (const r of s.repeat) notes.push(`${r.listener} heard it ${n(r.rounds, 'time').replace(/^2 times$/, 'twice')}: rho ${rho(r.rho)} between their first round and their last.`);
+    out.push(...notes.map((x) => wrap(`- ${x}`, '  ')), '');
+  }
+  const thin = auditStats(rounds, results, pieces).some((s) => s.rounds && s.rounds < 3);
+  if (thin) out.push(wrap('With fewer than three rounds a piece this is an anecdote, not a measurement: one round moves a row by up to two points. Read the agreement once each piece has three rounds or more, from more than one listener.'), '');
+  return out.join('\n').trimEnd();
+}
+function writeAudits(rounds, results) {
+  const file = join(DIR, 'README.md');
+  const text = readFileSync(file, 'utf8');
+  const a = text.indexOf(AUDITS[0]), b = text.indexOf(AUDITS[1]);
+  if (a < 0 || b < a) throw new Error(`compare/README.md has no ${AUDITS[0]} section`);
+  writeFileSync(file, `${text.slice(0, a + AUDITS[0].length)}\n${auditTable(rounds, results)}\n${text.slice(b)}`);
+}
+/** compare/audits.json from FILE (the page's rounds, exported), or as it is; then the section in compare/README.md. */
+function audits(from) {
+  const file = join(DIR, 'audits.json');
+  const rounds = from.length ? readRounds(from.map((f) => readFileSync(f, 'utf8'))) : existsSync(file) ? readRounds(readFileSync(file, 'utf8')) : [];
+  if (from.length) {
+    const about = 'Listening rounds from the comparison page (compare/LISTENING.md): each listener named by a number, the day without the time, no notes. Made by node tools/compare.mjs audits --from FILE.';
+    writeFileSync(file, `{\n  "about": ${JSON.stringify(about)},\n  "rounds": [\n${rounds.map((r) => `    ${JSON.stringify(r)}`).join(',\n')}\n  ]\n}\n`);
+  }
+  writeAudits(rounds, JSON.parse(readFileSync(join(DIR, 'results.json'), 'utf8')));
+  console.log(`${relative(ROOT, file)}: ${rounds.length} rounds; compare/README.md, What listeners picked`);
+}
+
 // --- main ----------------------------------------------------------------------------------------------------------
 const args = process.argv.slice(2);
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const cmd = ['setup', 'inputs', 'render', 'measure', 'page'].includes(args[0]) ? args.shift() : 'all';
+  const cmd = ['setup', 'inputs', 'render', 'measure', 'page', 'audits'].includes(args[0]) ? args.shift() : 'all';
+  if (cmd === 'audits') {
+    const from = args.flatMap((a, i) => (args[i - 1] === '--from' ? [a] : []));
+    audits(from);
+    process.exit(0);
+  }
   const oi = args.indexOf('--only');
   const only = oi >= 0 ? args.splice(oi, 2)[1].split(',') : null;
   const ids = args.filter((a) => !a.startsWith('--'));

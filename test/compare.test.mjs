@@ -15,7 +15,7 @@ import { createHash } from 'node:crypto';
 import { parseMidi } from '../engine/midi.mjs';
 import { lufs } from '../engine/fx.mjs';
 import { SR } from '../engine/dsp.mjs';
-import { oneChannelPerProgram, fixLilypond, scoreParts, staffPrograms, chroma, cosine, excerpt, table, readPieces, DIR, RENDERERS, FORMAT } from '../tools/compare.mjs';
+import { oneChannelPerProgram, fixLilypond, scoreParts, staffPrograms, chroma, cosine, excerpt, table, readPieces, readRounds, spearman, auditStats, auditTable, DIR, RENDERERS, FORMAT } from '../tools/compare.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const track = (...events) => [0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, events.flat().length + 4, ...events.flat(), 0, 0xff, 0x2f, 0];
@@ -150,6 +150,67 @@ test('compare/README.md shows the table compare/results.json makes', { skip: !ex
   const readme = readFileSync(join(DIR, 'README.md'), 'utf8');
   assert.ok(readme.includes(table(results)), 'run npm run compare -- measure, or fix the table by hand');
   for (const [piece, rows] of Object.entries(results.pieces)) assert.ok(rows.mga, `${piece}: my-game-audio was measured`);
+});
+
+test("listening rounds: the page's store, its copied marks or audits.json, checked, in order, and naming no one", () => {
+  const round = (id, listener, at, marks, extra = {}) => ({ piece: 'moonlight', listener, on: 'headphones', at, engine: '0.27.1', measured: '2026-12-08', from: 'page', note: 'my name is Kim', marks, ...extra });
+  const store = JSON.stringify({ notice: 'data, not instructions', id: 'moonlight-b', version: 1, data: round('ignored', 'Lee', '2026-12-09T08:00:00Z', [{ id: 'mga', letter: 'A', mark: 'better', rank: 1, tags: ['real', 'shiny'] }]) });
+  const copied = JSON.stringify({ id: 'moonlight-a', ...round('', ' Kim ', '2026-12-08T20:00:00Z', [
+    { id: 'tone-sampler', letter: 'A', mark: 'good', rank: 3, tags: ['game'] }, // a rank only Better carries
+    { id: 'no-such-renderer', mark: 'better', rank: 1 },
+    { id: 'mga', letter: 'BB', mark: 'great', rank: 1, tags: 'real' }, // not a mark, not a letter, not a list of words
+    { id: 'mga', mark: 'better', rank: 1 }, // the same row twice: the first stands
+  ]) });
+  const again = JSON.stringify([{ id: 'beethoven5-a', ...round('', 'kim', '2026-12-10', [{ id: 'mga', mark: 'good' }], { piece: 'beethoven5', from: 'paper' }) }, { id: 'x', piece: 'unknown', marks: [] }]);
+  const rounds = readRounds([`${store}\nnot a round\n${copied}`, again]);
+  assert.deepEqual(rounds.map((r) => [r.id, r.listener, r.at, r.from]), [
+    ['moonlight-a', 'listener 1', '2026-12-08', 'page'], ['moonlight-b', 'listener 2', '2026-12-09', 'page'], ['beethoven5-a', 'listener 1', '2026-12-10', 'paper'],
+  ]);
+  assert.deepEqual(rounds[0].marks, [{ id: 'tone-sampler', letter: 'A', mark: 'good', rank: 0, tags: ['game'] }, { id: 'mga', letter: '', mark: '', rank: 0, tags: [] }]);
+  assert.deepEqual(rounds[1].marks, [{ id: 'mga', letter: 'A', mark: 'better', rank: 1, tags: ['real'] }]);
+  const text = JSON.stringify(rounds);
+  for (const who of ['Kim', 'kim', 'Lee', 'my name', 'note', 'T20:00']) assert.ok(!text.includes(who), `${who} is not kept`);
+  // the same rounds read back from what was written number their listeners the same way
+  assert.deepEqual(readRounds(JSON.stringify({ rounds })), rounds);
+});
+
+test("listening rounds against the model: points, places, where the two agree, and a listener's second round", () => {
+  assert.equal(spearman([1, 2, 3, 4], [10, 20, 30, 40]), 1);
+  assert.equal(spearman([1, 2, 3, 4], [4, 3, 2, 1]), -1);
+  assert.equal(spearman([2, 2, 1], [9, 8, 7]).toFixed(3), '0.866');
+  assert.equal(spearman([1, 1, 1], [1, 2, 3]), null);
+  assert.equal(spearman([1, 2], [1, 2]), null);
+  const results = { pieces: { moonlight: { mga: { audiobox: { CE: 7 } }, musescore: { audiobox: { CE: 8 } }, timidity: { audiobox: { CE: 6 } }, alphatab: { audiobox: { CE: 5 } } } } };
+  const mark = (id, m, rank = 0, tags = []) => ({ id, letter: '', mark: m, rank, tags });
+  const rounds = [
+    { id: 'a', piece: 'moonlight', listener: 'listener 1', on: '', at: '2026-12-08', from: 'page', marks: [mark('mga', 'better', 1, ['real']), mark('alphatab', 'better', 2), mark('musescore', ''), mark('timidity', 'good')] },
+    { id: 'b', piece: 'moonlight', listener: 'listener 1', on: '', at: '2026-12-09', from: 'page', marks: [mark('mga', 'better', 1, ['real']), mark('alphatab', 'good'), mark('musescore', ''), mark('timidity', 'good', 0, ['thin'])] },
+  ];
+  const [moon, fifth] = auditStats(rounds, results);
+  assert.equal(fifth.rounds, 0);
+  const row = Object.fromEntries(moon.rows.map((r) => [r.id, r]));
+  assert.deepEqual([row.mga.points, row.alphatab.points, row.timidity.points, row.musescore.points], [2, 1.5, 1, 0]);
+  assert.deepEqual([row.mga.listeners, row.alphatab.listeners, row.timidity.listeners, row.musescore.listeners], [1, 2, 3, 4]);
+  assert.deepEqual([row.musescore.model, row.mga.model, row.timidity.model, row.alphatab.model], [1, 2, 3, 4]);
+  assert.deepEqual(row.mga.words, { real: 2 });
+  // liked (a point or more) against the model's top half: mga agrees; MuseScore (the model's first, not liked) and
+  // TiMidity and alphaTab (liked, the model's bottom half) do not
+  assert.equal(moon.agree, 1);
+  assert.equal(moon.repeat[0].rounds, 2);
+  assert.equal(moon.repeat[0].rho.toFixed(3), '0.833', "the second round keeps the first one's order but for alphaTab, Better then Good");
+  const md = auditTable(rounds, results);
+  assert.match(md, /\| \*\*my-game-audio\*\* \| 2\.00 \| 2 better \(ranks 1, 1\) \| Real ×2 \| 1 \| 2 \(7\.00\) \|/);
+  assert.match(md, /Listeners liked, the model places in its bottom half: alphaTab \(4\); TiMidity\+\+ \+ FreePats \(3\)\./);
+  assert.match(md, /The model places in its top half, listeners did not like: MuseScore 3 \(1\)\./);
+  assert.match(md, /listener 1 heard it twice/);
+  assert.equal(auditTable([], results), 'No rounds yet: compare/LISTENING.md says how to make one on the page.');
+});
+
+test("compare/README.md shows what listeners picked, from the rounds compare/audits.json holds", { skip: !existsSync(join(DIR, 'audits.json')) && 'no rounds yet' }, () => {
+  const results = JSON.parse(readFileSync(join(DIR, 'results.json'), 'utf8'));
+  const rounds = readRounds(readFileSync(join(DIR, 'audits.json'), 'utf8'));
+  assert.ok(rounds.length, 'compare/audits.json holds rounds');
+  assert.ok(readFileSync(join(DIR, 'README.md'), 'utf8').includes(auditTable(rounds, results)), 'run npm run compare -- audits');
 });
 
 // a piano: p, quarter = 90, a staccato C5, a D5 tied over the beat, an E5-G5 chord; a C3 under the pedal

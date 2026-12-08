@@ -105,7 +105,8 @@ and each part's level by section with no Python, and `npm run take` keeps every 
 scored, with a limit on how many (M9). `npm run compare` (M15) feeds the same public-domain scores to my-game-audio
 and to the other renderers an agent could use (MuseScore 3, FluidSynth, TiMidity++, music21, LilyPond, Verovio for
 Humdrum, abc2midi, sakuramml for MML, PicoAudio.js, alphaTab, Tone.js, the Web Audio API, abcjs), matches the
-excerpts in loudness, scores them alike and builds a page to hear them side by side or blind (`compare/README.md`).
+excerpts in loudness, scores them alike and builds a page to hear them side by side or blind (`compare/README.md`);
+its blind test is a listening test, and `npm run compare -- audits` sets the listeners' picks against the model's.
 
 ### Songs and what they measure
 
@@ -1305,6 +1306,18 @@ everything else that turns sheet music into sound. `npm run compare` (`tools/com
       my-game-audio's 7.13 and 7.00. On the piano the two FluidR3_GM routes that drop the sustain pedal (Verovio's and
       music21's) score lowest of the six there (7.02, 7.03); alphaTab drops it too, and its MIDI has four velocities
       at most.
+- [x] **A listening test on the page.** The blind test asks what `compare/LISTENING.md` asks: each row Good, Better
+      (ranked, best first) or neither, with words for why (Real, Game-like, Clear, Rich; Harsh, Muddy, Thin, Dry,
+      Echoey, Robotic, Unbalanced, Glitchy). Reveal and save puts the names beside the marks and the model's place,
+      and saves the round with the page (the artifact's db, collection `audits`); a round in progress survives a
+      reload. `npm run compare -- audits --from FILE` writes the rounds to `compare/audits.json` (listeners as
+      numbers; no names, notes or times) and the section "What listeners picked" in `compare/README.md`. The first
+      listener's round, entered from paper (2026-12-08), hardly follows the model: Spearman's rho 0.24 on the
+      Moonlight and 0.07 on the Fifth. Both put the Tone.js Sampler first on the Fifth; the listener liked alphaTab
+      (the model's 17th of 19) and the PolySynth (15th of 18, for sounding game-like), and left the model's two
+      leading pianos unmarked. my-game-audio was Good on both pieces, from the MusicXML and from the MIDI, never Better.
+- [ ] **More rounds, with words.** Three rounds a piece or more, from more than one listener, before the agreement is
+      read as a measure; then what the listeners' Better rows share that my-game-audio's lack, in their words.
 - [ ] **The piano next to sampled grands.** The four leading sampled pianos score 0.31 to 0.44 above ours on the
       Moonlight, more than Audiobox's noise (0.1). The page's blind mode is where to hear what differs.
 - [ ] **The MusicXML route under the MIDI and ABC routes.** On both pieces my-game-audio scores 0.02 to 0.12 higher
@@ -1331,12 +1344,12 @@ npm run take -- quest.abc [--once]              # keep this version in takes/: c
 npm run takes                                   # every piece's takes, its best; listen --blind, heard, rescore
 npm run library -- check|render|score|page      # the public-domain library: import, render and check, Audiobox, a page
 npm run sfx -- list|render|match [--try F.mjs]  # the 232 sound effects; does each sound like its description (CLAP)
-npm run compare [-- setup|inputs|render|measure|page]  # my-game-audio against MuseScore, LilyPond, Verovio, MML, Tone.js...
+npm run compare [-- setup|inputs|render|measure|page|audits]  # my-game-audio against MuseScore, LilyPond, Tone.js...
 node my-game-audio/tools/ears.mjs music.abc     # from a game's folder: check its songbook, no install (docs/GAMES.md)
 node tools/render.mjs quest.abc [--stems]       # sheet music to out/quest.wav, start to end
 npm run ears -- out/stems/quest                 # who carries which band, each part's level by section
 node tools/import.mjs SCORE.mxl songs/name.mjs [--bars 1-40]   # MusicXML to a song, no Python
-npm test                                        # 564 tests, about 4.6 minutes on four cores
+npm test                                        # 567 tests, about 4.6 minutes on four cores
 npm run golden                                  # which songs render differently from test/golden.json
 npm run check                                   # about 2 minutes
 node tools/render.mjs rollcall                  # every instrument: 38 s on four worker threads (--workers 1: 95 s)
