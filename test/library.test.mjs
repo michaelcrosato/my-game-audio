@@ -32,12 +32,16 @@ test('each piece records its work, its score and where the score came from, unde
   assert.deepEqual(readdirSync(join(LIB_DIR, 'scores')).sort(), files);
 });
 
-test('every piece imports and arranges with no errors', async () => {
+test('every piece imports and arranges without a single repair', async () => {
   for (const p of lib.pieces) {
     const { song } = await loadPiece(p);
-    const arr = arrange(song);
-    assert.deepEqual(arr.errors, [], `${p.id}: score errors`);
+    const arr = arrange(song, { strict: true });
+    assert.deepEqual(arr.errors, [], `${p.id}: ${arr.errors.slice(0, 3).join(', ')}`);
     assert.ok(arr.duration > 20, `${p.id}: ${arr.duration} s`);
+    // The previous section rounded away a chord just before this downbeat. A bare
+    // continuation here lost both notes. Schubert's trill + turn lost the entire turn.
+    if (p.id === 'mozart-twinkle-variations') assert.match(song.sections.m146.parts.pnoc, /\[E3 C4\]:48/);
+    if (p.id === 'schubert-unfinished-i') assert.match(song.sections.m281.parts.fl, /D#6! D6!_ D#6:22!_/);
   }
 });
 

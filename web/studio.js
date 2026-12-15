@@ -244,6 +244,15 @@ player.onBeat((p) => {
 });
 function stopAll() {
   player.stop({ fade: 0.4 }); // a start still pending is cancelled too
+  clearTimeout(tuneT2);
+  for (const [name, bed] of Object.entries(beds)) if (bed) {
+    bed.stop(0.1);
+    delete beds[name];
+    document.getElementById('sfx-' + name).setAttribute('aria-pressed', 'false');
+  }
+  speechRequest++;
+  demo.speaking?.stop();
+  demo.speaking = null;
   stopClip();
   now.starting = null;
   playToken++;
@@ -275,14 +284,12 @@ const miniRO = new ResizeObserver(() => {
 miniRO.observe($('#mini'));
 new IntersectionObserver((es) => { deckSeen = es[0].isIntersecting; }).observe($('#deck'));
 setInterval(() => {
-  // a piece played once keeps its place in the player after its last note: the deck lets it go there
-  const cur = player.cur;
-  if (now.kind === 'music' && !now.starting && cur?.once && cur.endsAt != null && player.ctx.currentTime > cur.endsAt + 0.25) {
-    player.stop({ fade: 0.05 });
+  const p = player.pos;
+  if (now.kind === 'music' && !now.starting && !now.loop && !p.playing) {
     Object.assign(now, { kind: null, tune: false, ended: true });
     demo.playing = null;
   }
-  const p = player.pos, music = now.kind === 'music' && p.playing, clipOn = now.kind === 'clip' && !clipAudio.paused;
+  const music = now.kind === 'music' && p.playing, clipOn = now.kind === 'clip' && !clipAudio.paused;
   let where = 'Press play on anything below.';
   if (now.starting) where = 'Starting…';
   else if (music) where = now.loop ? `cue ${p.cue} · bar ${p.bar + 1} · beat ${p.beat + 1}${p.inIntro ? ' · intro' : ''}` : `${clock(p.time)}${now.length ? ` of ${clock(now.length)}` : ''} · bar ${p.bar + 1}`;
@@ -290,7 +297,7 @@ setInterval(() => {
   else if (now.ended) where = 'Played to the end.';
   else if (now.kind) where = 'Stopped.';
   $('#pos').textContent = where;
-  $('#stop-all').disabled = !music && !clipOn && !now.starting;
+  $('#stop-all').disabled = !music && !clipOn && !now.starting && !demo.speaking && !Object.values(beds).some(Boolean);
   const s = player.stats;
   $('#cache').textContent = s.renders || s.cacheHits ? `${plural(s.renders, 'render')}, ${s.cacheHits} from cache ` : '';
   const mini = $('#mini');
@@ -328,7 +335,7 @@ async function playOnce(song, info = {}) {
   const token = starting(info.title ?? song.title);
   let inst;
   try {
-    inst = await player.music(song, { loop: false, fade: player.cur ? 0.4 : 0.05, at: 'now' });
+    inst = await player.music(song, { loop: false, restart: true, fade: player.cur ? 0.4 : 0.05, at: 'now' });
   } catch (e) {
     startFailed(token);
     throw e;
@@ -445,9 +452,14 @@ async function libSong(it, say) {
 async function libOpen(it, row, st, what) {
   const base = `${it.composer}${it.year ? `, ${it.year}` : ''} · ${it.scoring}`;
   const say = (t) => { st.textContent = `${base} · ${t}`; };
+  const token = what === 'play' ? starting(it.title) : null;
   try {
     await player.unlock();
     const { song, report } = await libSong(it, say);
+    if (token != null && token !== playToken) {
+      st.textContent = base;
+      return;
+    }
     if (what === 'tune') {
       st.textContent = base;
       return openTune(song, { title: it.title, origin: `lib:${it.id}`, report });
@@ -457,6 +469,7 @@ async function libOpen(it, row, st, what) {
     for (const r of libRows) r.row.classList.toggle('on', r.row === row);
     st.textContent = base;
   } catch (e) {
+    startFailed(token);
     say(`could not play: ${e.message}. Open the published page, or run npm run page -- --serve.`);
   }
 }
@@ -475,9 +488,9 @@ for (const cat of A.SOUND_CATEGORIES) {
   for (const n of A.soundNames(cat)) {
     const s = SOUNDS[n], loop = !!s.loop;
     const b = h('button', { type: 'button', id: `sfx-${n}`, 'aria-pressed': loop ? 'false' : undefined, title: n, onclick: async (e) => {
+      const el = e.currentTarget;
       await player.unlock();
       if (!loop) return player.sfx(n);
-      const el = e.currentTarget;
       if (beds[n]) {
         beds[n].stop(0.8);
         beds[n] = null;
@@ -499,20 +512,43 @@ function filterSfx() {
 $('#sfx-q').addEventListener('input', filterSfx);
 for (const v of Object.keys(A.VOICES)) $('#voice').append(h('option', { value: v }, v));
 for (const e of Object.keys(A.EMOTIONS)) $('#emotion').append(h('option', { value: e }, e));
+let speechRequest = 0;
 demo.say = async (text, voice, emotion) => {
+  const request = ++speechRequest;
+  demo.speaking?.stop();
   await player.unlock();
   $('#speaker').textContent = voice;
   $('#dialog-text').textContent = '';
-  const v = await player.say(text, voice, { emotion, onSyllable: (s) => { $('#dialog-text').textContent = text.slice(0, s.to); } });
+  const v = await player.say(text, voice, { emotion, onSyllable: (s) => {
+    if (speechRequest === request) $('#dialog-text').textContent = text.slice(0, s.to);
+  } });
+  if (request !== speechRequest) {
+    v.stop(0);
+    return v;
+  }
   demo.speaking = v;
-  v.done.then(() => { $('#dialog-text').textContent = text; });
+  v.done.then(() => {
+    if (request !== speechRequest) return;
+    $('#dialog-text').textContent = text;
+    demo.speaking = null;
+  });
   return v;
 };
 $('#say').addEventListener('click', () => demo.say($('#line').value, $('#voice').value, $('#emotion').value));
 
 // --- Write: sheet music in, music out ----------------------------------------------------------------------------------
 const FORMAT_NAME = { abc: 'ABC', musicxml: 'MusicXML', midi: 'MIDI', kern: 'Humdrum **kern', song: 'Song (text score)' };
-const write = { bytes: null, name: 'score.abc', result: null, last: null };
+const write = { bytes: null, name: 'score.abc', result: null, request: 0 };
+const emptyReport = $('#w-report').cloneNode(true);
+function resetResult() {
+  if (write.result) {
+    $('#w-report').replaceChildren(...emptyReport.cloneNode(true).childNodes);
+    write.result = null;
+  }
+  $('#w-tune').disabled = $('#w-copy').disabled = $('#w-midi').disabled = true;
+  $('#score-status').textContent = 'Press Play to check this score, tune it or export it.';
+  return ++write.request;
+}
 const src = $('#src');
 for (const ex of DATA.examples) $('#example').append(h('option', { value: ex.id }, ex.label));
 $('#example').append(h('option', { value: '' }, 'Your own text'));
@@ -549,6 +585,7 @@ const binaryNote = (name, bytes) => {
 function loadExample(id) {
   const ex = DATA.examples.find((x) => x.id === id);
   if (!ex) return;
+  resetResult();
   write.name = ex.file;
   if (ex.b64) {
     write.bytes = Uint8Array.from(atob(ex.b64), (c) => c.charCodeAt(0));
@@ -562,6 +599,7 @@ function loadExample(id) {
 }
 demo.loadExample = loadExample;
 src.addEventListener('input', () => {
+  resetResult();
   if (write.bytes) write.bytes = null;
   write.name = 'score.txt';
   $('#example').value = '';
@@ -580,8 +618,10 @@ const scoreStatus = (t) => { $('#score-status').textContent = t; };
 const took = (ms) => (ms < 1000 ? `${Math.max(1, Math.round(ms))} ms` : `${(ms / 1000).toFixed(1)} s`);
 const BINARY = /\.(mxl|mid|midi)$/i;
 async function openFile(f) {
-  write.name = f.name;
+  const request = resetResult();
   const bytes = new Uint8Array(await f.arrayBuffer());
+  if (request !== write.request) return null;
+  write.name = f.name;
   const zipOrMidi = bytes[0] === 0x50 && bytes[1] === 0x4b || bytes[0] === 0x4d && bytes[1] === 0x54;
   if (BINARY.test(f.name) || zipOrMidi) {
     write.bytes = bytes;
@@ -744,7 +784,9 @@ function showReport(r, ms) {
   if (cues.length > 1 || stingers.length) {
     const row = h('div', { class: 'row' });
     for (const c of cues) row.append(h('button', { type: 'button', class: 'small', 'data-cue': c, onclick: async () => { if (player.cur?.song === song) { await player.cue(c, { at: 'bar' }); } else await playLoop(song, { cue: c }, { title: song.title }); } }, `Cue: ${c}`));
-    for (const st of stingers) row.append(h('button', { type: 'button', class: 'small', onclick: () => player.cur?.song === song && player.sting(st, { at: 'beat' }) }, `Stinger: ${st}`));
+    for (const st of stingers) row.append(h('button', { type: 'button', class: 'small', onclick: () =>
+      player.cur?.song === song && !player.cur.once ? player.sting(st, { at: 'beat' })
+        : playOnce({ ...song, form: song.stingers[st] }, { title: st }) }, `Stinger: ${st}`));
     kids.push(row);
   }
   const hasCue = parts.some((p) => p.cue);
@@ -768,6 +810,7 @@ function showReport(r, ms) {
 }
 // read a score (bytes or text) in a worker, or a song text here, and play it: once, or its cues as game music
 demo.playScore = async (input, name = write.name) => {
+  const request = resetResult(), token = starting(name);
   await player.unlock();
   const t0 = performance.now();
   scoreStatus(`Reading ${name}…`);
@@ -780,6 +823,10 @@ demo.playScore = async (input, name = write.name) => {
       if (arr.errors.length) throw new Error(arr.errors[0]);
       r = { song, text: input, report: null, format: 'song' };
     } else r = await player.importScore(input, { fileName: name });
+    if (request !== write.request || token !== playToken) {
+      startFailed(token);
+      return;
+    }
     const importMs = performance.now() - t0;
     write.result = r;
     $('#w-tune').disabled = false;
@@ -787,12 +834,13 @@ demo.playScore = async (input, name = write.name) => {
     $('#w-midi').disabled = false;
     showReport(r, importMs);
     const song = r.song, cues = Object.keys(A.cuesOf(song));
-    const asGame = cues.length > 1 || Object.keys(song.stingers ?? {}).length > 0 || !!song.loops || !!song.loop;
+    const asGame = cues.length > 0 && (cues.length > 1 || Object.keys(song.stingers ?? {}).length > 0 || !!song.loops || !!song.loop);
     scoreStatus(`${song.title || name}: starting…`);
     demo.score = { report: r.report, importMs, title: song.title, t0, format: r.format };
-    if (asGame) await playLoop(song, { cue: cues[0] }, { title: song.title });
+    if (asGame) await playLoop(song, { cue: cues[0], restart: true }, { title: song.title });
     else await playOnce(song, { title: song.title || name });
     const wait = () => {
+      if (request !== write.request || player.cur?.song !== song) return;
       if (player.cur && player.cur.t0 != null && player.ctx.currentTime >= player.cur.t0) {
         demo.score.startMs = performance.now() - t0;
         scoreStatus(`Playing ${song.title || name}: read in ${took(importMs)}, sounding ${took(demo.score.startMs)} after Play${asGame ? `, cue ${cues[0]} looping` : ', rendering ahead as it plays'}.`);
@@ -800,6 +848,8 @@ demo.playScore = async (input, name = write.name) => {
     };
     wait();
   } catch (e) {
+    startFailed(token);
+    if (request !== write.request) return;
     scoreStatus(`Could not read ${name}: ${e.message}`);
     demo.score = { error: e.message };
   }
@@ -816,7 +866,7 @@ $('#score-file').addEventListener('change', async (e) => {
   const f = e.target.files[0];
   if (!f) return;
   const bytes = await openFile(f);
-  demo.playScore(write.bytes ?? new TextDecoder().decode(bytes), f.name);
+  if (bytes) demo.playScore(write.bytes ?? new TextDecoder().decode(bytes), f.name);
 });
 // a file dropped anywhere on the page goes to Write and plays
 document.addEventListener('dragover', (e) => {
@@ -831,7 +881,7 @@ document.addEventListener('drop', async (e) => {
   if (!f) return;
   go('write');
   const bytes = await openFile(f);
-  demo.playScore(write.bytes ?? new TextDecoder().decode(bytes), f.name);
+  if (bytes) demo.playScore(write.bytes ?? new TextDecoder().decode(bytes), f.name);
 });
 // a page opened on its own hands over a file, and so does a page built for another site (--site), whose frame there
 // is not sandboxed (52in1's frames for its games are not); the claude.ai viewer's frame refuses downloads, and its
@@ -899,9 +949,12 @@ function swapInstrument(song, lane, preset) {
   if (baked) {
     p.gain = r2((p.gain ?? 0) - (baked.gain ?? 0));
     const to = PRESET[preset];
-    if (p.sends && baked.send != null && to?.send != null) for (const k of Object.keys(p.sends)) p.sends[k] = r2(p.sends[k] + to.send - baked.send);
+    if (p.sends && baked.send != null && to?.send != null) for (const k of Object.keys(p.sends)) {
+      if (song.buses?.[k]?.type === 'reverb') p.sends[k] = r2(p.sends[k] + to.send - baked.send);
+    }
   }
-  delete p.fx; // the old instrument's tone shaping; the preset brings its own
+  // Keep the kick-driven volume changes written in the score when replacing the tone.
+  if (p.fx) p.fx = p.fx.filter(([type]) => type === 'duck');
 }
 function tunedSong() {
   const b = tune.base, s = tune.s, song = structuredClone(b);
@@ -934,7 +987,7 @@ function tunedSong() {
   }
   const solo = tune.groups.filter((x) => s.groups[x.id]?.solo), out = new Set();
   for (const grp of tune.groups) if ((solo.length && !solo.includes(grp)) || s.groups[grp.id]?.mute) grp.lanes.forEach((l) => out.add(l));
-  if (out.size && out.size < Object.keys(song.parts).length) {
+  if (out.size) {
     for (const l of out) delete song.parts[l];
     for (const sec of Object.values(song.sections)) for (const l of out) {
       if (sec.parts) delete sec.parts[l];
@@ -942,7 +995,9 @@ function tunedSong() {
     }
     if (song.layers) for (const k of Object.keys(song.layers)) song.layers[k] = song.layers[k].filter((l) => !out.has(l));
   }
-  if (s.reverb) for (const p of Object.values(song.parts)) if (p.sends) for (const k of Object.keys(p.sends)) p.sends[k] = r2(p.sends[k] + s.reverb);
+  if (s.reverb) for (const p of Object.values(song.parts)) if (p.sends) for (const k of Object.keys(p.sends)) {
+    if (song.buses?.[k]?.type === 'reverb' || (song.room && k === 'hall')) p.sends[k] = r2(p.sends[k] + s.reverb);
+  }
   if (s.dynamics !== (b.dynamics ?? 1)) song.dynamics = s.dynamics;
   song.seed = s.seed;
   if (s.seat && song.stage) song.stage = { ...song.stage, seat: s.seat };
@@ -970,6 +1025,7 @@ $('#t-pick').addEventListener('change', async (e) => {
   }
 });
 function openTune(song, info) {
+  clearTimeout(tuneT2);
   tune.base = song;
   tune.info = info;
   tune.groups = groupsOf(song, info.report);
@@ -1078,7 +1134,7 @@ function changesOf() {
   const s = tune.s, b = tune.base, out = [];
   if (s.tempo !== 100) out.push(`Tempo ${s.tempo}%: ${r2(b.bpm * s.tempo / 100)} BPM, was ${b.bpm}`);
   if (s.transpose) out.push(`Key ${s.transpose > 0 ? 'up' : 'down'} ${plural(Math.abs(s.transpose), 'semitone')}${b.key ? `: ${shiftName(b.key, s.transpose)}, was ${b.key}` : ''}`);
-  if (s.reverb) out.push(`Reverb ${s.reverb > 0 ? '+' : ''}${s.reverb} dB on every send`);
+  if (s.reverb) out.push(`Reverb ${s.reverb > 0 ? '+' : ''}${s.reverb} dB`);
   if (s.dynamics !== (b.dynamics ?? 1)) out.push(`Dynamics ${s.dynamics.toFixed(1)}× as far apart`);
   if (s.seed !== (b.seed ?? 1)) out.push(`Take ${s.seed} (the humanizing and noise seed)`);
   if (s.seat && s.seat !== b.stage?.seat) out.push(`Seat: ${s.seat}`);
@@ -1151,7 +1207,7 @@ async function playTune(resume = false) {
   $('#t-status').textContent = 'Rendering…';
   await playOnce(song, { title: `${tune.info.title ?? song.title} (tuned)`, tune: true, name: 'tune' });
   const wait = () => {
-    if (!now.tune) return;
+    if (!now.tune || player.cur?.song !== song) return;
     if (player.cur && player.cur.t0 != null && player.ctx.currentTime >= player.cur.t0) $('#t-status').textContent = `Playing from bar ${barOf(from)}, sounding ${took(performance.now() - t0)} after the change. A change while it plays takes it up from the section you are in.`;
     else setTimeout(wait, 60);
   };

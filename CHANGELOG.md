@@ -4,9 +4,42 @@ All notable changes to my-game-audio. Versions follow [semantic versioning](http
 alters the rendered samples of existing songs bumps the version, says so here, and rewrites `test/golden.json`
 (`npm run golden -- --write`).
 
-## Unreleased
+## 0.28.0 (2026-12-15)
 
-The studio. No engine change: renders are the same as 0.27.1.
+### Rendered audio
+
+- **The reference samples change.** The engine uses the same math for oscillators, envelopes and gain
+  across Node and browser builds. Its loudness filter now agrees with the Python meter across the
+  high shelf. Measured with the corrected meter, the 17 reference music excerpts changed by at most
+  0.162 LU. All 17 music hashes, 223 of 232 effects and all 12 voices changed. The reference set is
+  in `test/golden.json`. The new engine version separates these renders from old player caches.
+- **Effects and speech.** Seeded gain variation now moves the loudness target, so normalization preserves
+  it. When the same one-shot starts several times on one bus at the same sample, a shared gain bounds
+  the sum of the launch peaks. Caption offsets follow the actual letters in contractions and repeated
+  letters. A suspended audio clock pauses the captions too.
+- **Scores.** MusicXML snaps notes, holds, dynamics, chords and pedals to the same integer bar grid.
+  It keeps attacks rounded onto a downbeat and handles a combined turn and trill. All 100 library pieces
+  arrange without repairs. ABC songbooks keep each tune's timed echoes and duck under the right kick.
+  Single tunes keep their layers. MIDI handles system-exclusive messages, validates timing and track
+  lengths, exports sustain on every piano channel and keeps drum grace notes on the intended kit sounds.
+  Humdrum follows `*ped` and `*Xped`.
+
+### Fixed
+
+- **Game playback.** A cold start honors `intro: false` and starting layer gains. Requests made during
+  startup and the handover to an exact loop survive the transition. Beat timing follows fermatas.
+  One-shot playback handles a book with no `main` cue and ends after its tail. A failed initial render
+  rejects. Editing the score invalidates old renders, and a read-only song works without modification.
+- **Mixer and cleanup.** Master mute and volume reach game-owned buses. Disposal stops effects, voices,
+  music and pending work while keeping the host context open. Sound duration accounts for playback rate.
+  A misspelled name in `preload()` now rejects with suggestions.
+- **Checks.** The ears and takes check each stinger once alongside the loops. `--strict` on the ears
+  fails for import warnings and critic notes. Reports include both lists. Non-finite audio fails,
+  WAV measurements use the file's sample rate, and silence has no estimated key or tempo. Python
+  writes sidecars safely for uppercase WAV names. CLI workers start on demand.
+- **Studio.** Stop covers ambient loops and speech. Editing a score clears stale export actions. Muting
+  every part keeps the mix silent. Missing comparison clips disable the affected playback and blind
+  tests while preserving the results. See [the audit](docs/AUDIT.md) for measurements and limits.
 
 ### Added
 

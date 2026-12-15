@@ -55,3 +55,14 @@ test('importKern: a song with the pickup, the repeat written out, the trill and 
   assert.equal(scoreFormat(text), 'kern');
   assert.equal((await importScore(text, quiet)).format, 'kern');
 });
+
+test('kern keeps pedal changes on either staff, including simultaneous marks, and explains a dry piano', () => {
+  const score = ['**kern\t**kern', '*M4/4\t*M4/4', '*MM60\t*MM60', '*ped\t*ped', '4C\t4c', '4D\t4d',
+    '*Xped\t*', '*\t*ped', '4E\t4e', '*\t*Xped', '4F\t4f', '*-\t*-'].join('\n');
+  const result = importKern(score, { pedal: 'bass' });
+  assert.equal(result.report.pedal, 3);
+  assert.deepEqual(arrange(result.song).pedal, [{ t: 0, type: 'P' }, { t: 2, type: 'P' }, { t: 3, type: 'U' }]);
+  assert.match(importKern(text).report.warnings[0], /No pedal marks/);
+  assert.match(importKern(text, { pedal: 'bass' }).report.warnings[0], /follows the bass/);
+  assert.ok(!importKern('**kern\n*I"Flute\n4c\n*-').report.warnings?.length);
+});

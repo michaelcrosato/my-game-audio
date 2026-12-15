@@ -21,3 +21,17 @@ test('a cue rendered on three worker threads equals the cue rendered on this one
     await pool.close();
   }
 });
+
+test('a worker recovers after a failed post, and closing the pool releases active and waiting callers', async () => {
+  const pool = createPool(1);
+  try {
+    await assert.rejects(pool.run({ bad: () => {} }), /clon/i);
+    const bus = { bus: 'echo', spec: { type: 'delay', time: 0.3 }, L: new Float32Array(10), R: new Float32Array(10), bpm: 90 };
+    const r = await pool.run(bus);
+    assert.equal(r[0].L.length, 10);
+    const done = Promise.allSettled([pool.run(bus), pool.run(bus)]);
+    await pool.close();
+    assert.deepEqual((await done).map((x) => x.status), ['rejected', 'rejected']);
+    await assert.rejects(pool.run(bus), /closed/);
+  } finally { await pool.close(); }
+});

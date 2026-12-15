@@ -121,7 +121,8 @@ beats). The player uses it for bar and beat callbacks while audio is still rende
 
 ### `estimateNorm(song, { cue, seconds })`
 
-A quick estimate of a cue's loudness gain from its body's first seconds, for streaming before the exact render exists.
+A quick estimate of a cue's loudness gain for streaming. When a rest fills the preview, the
+estimate starts just before the first note. Playback keeps the full rest.
 
 ### `freeze(song)`
 
@@ -149,7 +150,7 @@ speaks, default 0.6). The music starts at 10% (`volume('music')` is 0.1, as ever
 | Member | What it does |
 | --- | --- |
 | `music(song, { cue, fade, at, layers, intro, restart, loop })` | Plays a cue (default `'main'`): the intro, then the loop forever. `at` is `'now'`, `'beat'` or `'bar'` of the music playing; `fade` crossfades from it. On a cold cache it streams at once and switches to the exact loop on a bar line when that is rendered. `loop: false` streams the song's form once instead (a long piece, an imported score). Resolves when scheduled |
-| `importScore(bytes, opts)` | Imports a MusicXML score in a worker (see `importMusicXML`): `{ song, text, report }`. Play it with `music(song, { loop: false })` |
+| `importScore(bytes, opts)` | Reads MusicXML, MIDI, ABC or Humdrum in a worker and returns `{ song, text, report, format }`. Play it with `music(song, { loop: false })` |
 | `cue(name, { at, fade, intro })` | Changes to another cue of the same song on the next bar line (default) or beat |
 | `layer(name, gain, fade)` | Sets a layer's gain (0..1) with a fade; the setting is kept for the song's other cues. `layers()` lists them |
 | `sting(nameOrSong, { at, duck, gain })` | Plays one of the song's `stingers` (or a song's form) once over the music, on `'now'`, `'beat'` or `'bar'`, ducking the music under it |
@@ -164,10 +165,27 @@ speaks, default 0.6). The music starts at 10% (`volume('music')` is 0.1, as ever
 | `define(name, spec)`, `sounds()`, `preload(names)` | Adds a named sound; lists the names; renders sounds ahead of their first play, in a worker, and resolves when they are ready (await it before an `OfflineAudioContext` render) |
 | `say(text, character, { emotion, seed, volume, pan, onSyllable })` | Speaks a line in gibberish through the voice bus, ducking the music meanwhile; `onSyllable(s, i)` fires as each syllable sounds (reveal `text.slice(0, s.to)`). Resolves when it starts to `{ duration, syllables, done, stop() }` |
 | `unlock()` | Resumes the context after the first tap or key (browsers start audio suspended) |
-| `stats`, `dispose()` | Counts of renders, streamed starts and cache hits; stop and release the workers |
+| `stats`, `dispose()` | Counters for renders, streams and cache hits. Disposal stops all audio, cancels queued work and releases workers and the cache connection. It closes only a context it created |
 
 Rendered cues are cached in memory and in IndexedDB (16-bit), keyed by `cueKey`, so a cue renders once per engine
 version on each device.
+
+Pass the song itself, including a read-only object. The player takes a fresh snapshot for each request.
+After editing notes, the mix or tempo, call `music(song)` again. For an unchanged cue use
+`restart: true` to replay it. Await `music()` before timing gameplay against the first beat. A superseded
+start resolves to `null`. A failed initial render rejects. The last requested cue wins if two prepares race.
+For a non-looping play, `pos.playing` returns to false after the tail.
+
+Set the starting mix with `layers` in `music()`, including `base` for unassigned parts. A streamed
+preview is a single mix. Live layer fades take effect once the separate stems are ready. Call
+`await player.prepare(song, cue)` before starting if the first bar needs interactive layers.
+Each part belongs to one layer. A duplicate assignment in a hand-written song is an error.
+
+`preload()` rejects an unknown sound name with suggestions. For `sfx()`, pitch is a positive playback
+rate and duration includes that rate. On an uncached sound the duration is zero until the buffer arrives.
+Repeated one-shots of the same sound launched together on a bus share a gain adjustment when their
+combined peaks could exceed −1 dB. This applies at launch. The host controls the mix of different sounds,
+loops, live volume changes and any processing after the player's output.
 
 ## Sound effects
 
@@ -198,7 +216,9 @@ Any layer also takes:
 
 `level` is the target loudness (dB, near LUFS; default -18) and `ceiling` the peak limit (default -1 dBTP: the true
 peak, between the samples too, as `ears` measures it).
-`vary: { pitch, gain }` spreads each take. `room: { mix, rt60, size, predelay, hf }` gives a one-shot a reverb tail
+`vary: { pitch, gain }` spreads each take. Pitch is a fraction and gain is a deviation from the target in dB.
+For example, `gain: 2` allows a take up to 2 dB quieter or louder, subject to the peak ceiling.
+`room: { mix, rt60, size, predelay, hf }` gives a one-shot a reverb tail
 (default mix 0.3, rt60 1.2 s; the sound then lasts the tail longer). `loop: seconds` makes a seamless ambient bed of
 that length; in a loop, a layer with an `at` is an event that plays once at that time (a bird's call, a far rumble),
 and the others run the whole loop. `desc` says what the sound is, for people and captions.
@@ -286,12 +306,14 @@ room (`report.room`, as `importABC`). Returns `{ song, text, report }`.
 
 A song's notes as a Standard MIDI File (`Uint8Array`, format 1): a tempo track with every bar's tempo (and a
 slower one for as long as a hold, a fermata, lasts, so the notes stay on their grid) and every section's meter, then a named track per part with its General MIDI program, drums on channel 10, the pedal line as
-controller 64 on the first piano's track; velocities follow accents and dynamics. `importMidi(exportMidi(song))` gives back every note at its time (a test checks it on
+controller 64 on each piano channel. Velocities follow accents and dynamics. `importMidi(exportMidi(song))` gives back every note at its time (a test checks it on
 Beethoven's Fifth).
 
 ### `parseMidi(bytes)`
 
-A MIDI file's tracks and events: `{ format, ppq, tracks: [{ name, events }] }`.
+Returns `{ format, ppq, tracks: [{ name, events }] }`. System-exclusive data is skipped without changing
+the next event's time. Truncated tracks, overlong variable-length values and zero ticks per quarter
+produce errors.
 
 ### `importABC(text, { instrument, presets, accompany, dynamicsInBar, title, key, tempo, index, log })`
 
@@ -339,6 +361,8 @@ played once before the rest loops (a part named Intro is one), and `%%layer drum
 those voices. Lines before the first `X:` apply to every tune. Voices with the same instrument share a lane across
 cues. Returns `{ song, text, report }`: `report.cues` (`{ name: { intro, body, bars, warnings } }`),
 `report.stingers`, `report.layers`, `report.warnings`, `report.room`. `songs/lantern_road.mjs` is one, written out.
+Each tune keeps its delay sends and its own kick lanes for ducking. `%%layer` also works on a single tune.
+An unresolved voice in a layer produces a warning even when other names in the same line match.
 
 ### `partOrder(p)`
 
@@ -354,13 +378,14 @@ A song as the text of a song module (`export default {...};`, short arrays on on
 A Humdrum **kern score (`.krn`, the format of many digitized piano and chamber scores) to a song, in JavaScript: the
 port of `tools/kern.py`. It reads spine splits and merges (several voices on a staff), ties, grace notes, trills,
 staccato and accent marks, a **dynam spine, `*MM` tempo, `*k[...]` key, `*I"` instrument names, and the expansion
-list (`*>[A,A,B]`, or `list` names another) that writes the repeats out. Each staff is a part; `pedal: 'bass'` pedals
-with the bass, as `importMidi`. Returns `{ song, text, report }`; `report.expansion` is the section order played.
+list (`*>[A,A,B]`, or `list` names another) that writes the repeats out. Each staff is a part. The piano
+follows `*ped` and `*Xped` on either staff. When there are no marks the report says so, and setting
+`pedal: 'bass'` adds changes with the bass. Returns `{ song, text, report }`. `report.expansion` is the section order played.
 
 ### `readKern(text, list)`
 
 The notes of a **kern score before layout: `{ notes: { staff: [{ on, dur, midi, name, arts, grace, trill }] }, dyn,
-barLen, pickup, bars, end, order, tempo, keys, names }`, times in ticks of 20160 to the quarter note. It reads as
+barLen, pickup, bars, end, order, tempo, keys, names, pedal: [{ off, type }] }`, times in ticks of 20160 to the quarter note. It reads as
 `tools/kern.py` does (a test compares them note for note).
 
 ### `importScore(input, options)`
@@ -531,7 +556,7 @@ their direct sound. null without a stage.
 
 The named seats: `front`, `stalls` (the default) and `balcony`, each `{ d, h }`: metres from the stage and ear height.
 
-### `ears(L, R)`
+### `ears(L, R, { sr })`
 
 Measures stereo audio as `tools/ears.py` does, with no Python: `{ seconds, integrated_lufs, true_peak_dbtp,
 sample_peak_dbfs, crest_db, loudness_range_lu, balance_pct, centroid_hz, stereo_corr, side_vs_mid_db, onsets_per_s,
@@ -542,16 +567,20 @@ clicks). A click is a jump of over 0.05 between samples that is a lone spike (ne
 sound for the 50 ms after, and nothing in the 10 ms after it jumping half as far) or a cliff (sound that stops dead);
 a drum hit, a quiet hi-hat's noise, or a strike on an entry that swells in, is not one. On renders it agrees with `ears.py` within 0.2 LU, 0.4 dB of true peak and 1 point of balance, on the same
 key and tempo (`test/ears.test.mjs`). `npm run ears -- songs/<name>.mjs` measures every cue of a song as a game first
-hears it (the head, then the loop twice); `npm run ears -- out/x.wav` measures a file.
+hears it (the head, then the loop twice), and each stinger once. `npm run ears -- out/x.wav` uses
+the file's sample rate. Pass `{ sr: 48000 }` for 48 kHz arrays. The default is 44,100.
+When there is no usable pulse the tempo is `null`. Silence has no estimated key.
 
 ### `checkAudio(measurement, { lufs, tolerance })`
 
 Pass or fail an `ears` measurement for a game: `{ pass, problems, warnings }`. It fails on any click, a true peak
-over -1 dBTP, or loudness more than `tolerance` (default 2) LU from `lufs` (default -16); the other flags are warnings.
+over -1 dBTP, non-finite audio, or loudness more than `tolerance` (default 2) LU from `lufs` (default -16).
+Other flags are warnings. Disabling normalization still checks the game target of -16 LUFS.
 
-### `lufs(L, R)`
+### `lufs(L, R, sr)`
 
-Integrated loudness (ITU-R BS.1770-4, gated) in LUFS.
+Gated integrated loudness in LUFS, with `sr` in Hz (default 44,100). Below 400 ms the whole clip
+serves as one measurement block. Silence reads -70.
 
 ## Utilities
 

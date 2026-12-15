@@ -19,35 +19,61 @@ if (!isMainThread) {
 
 /** A pool of `size` worker threads (default: one per core); run(job) renders one part. */
 export function createPool(size = availableParallelism()) {
-  const idle = [], queue = [], waiting = new Map();
-  let nextId = 0;
-  const workers = Array.from({ length: size }, () => {
+  if (!Number.isSafeInteger(size) || size < 1) throw new Error('workers must be a positive integer');
+  // An agent checking one melody does not need one copy of the engine per CPU.
+  // Each worker owns at most one request. A lost worker must settle that request.
+  const workers = new Map(), queue = [];
+  let nextId = 0, closed = false;
+  function addWorker() {
     const w = new Worker(new URL(import.meta.url));
+    workers.set(w, null);
     w.on('message', ({ id, tracks, error }) => {
-      const p = waiting.get(id);
-      waiting.delete(id);
+      const p = workers.get(w);
+      if (p?.id !== id) return;
+      workers.set(w, null);
       if (error) p.reject(new Error(error));
       else p.resolve(tracks);
-      idle.push(w);
       pump();
     });
-    idle.push(w);
+    const lost = (err) => {
+      const p = workers.get(w);
+      if (!workers.delete(w)) return;
+      p?.reject(err);
+      pump();
+    };
+    w.on('error', lost);
+    w.on('exit', (code) => lost(new Error(`render worker exited (${code})`)));
     return w;
-  });
-  const pump = () => {
-    while (idle.length && queue.length) {
-      const w = idle.pop(), { id, job } = queue.shift();
-      w.postMessage({ id, job });
+  }
+  function pump() {
+    while (queue.length && !closed) {
+      let w;
+      for (const [worker, task] of workers) if (!task) { w = worker; break; }
+      if (!w && workers.size >= size) return;
+      const p = queue.shift();
+      try {
+        w ??= addWorker();
+        w.postMessage({ id: p.id, job: p.job });
+        workers.set(w, p);
+      } catch (err) {
+        p.reject(err);
+      }
     }
-  };
+  }
   return {
     size,
     run: (job) => new Promise((resolve, reject) => {
-      const id = nextId++;
-      waiting.set(id, { resolve, reject });
-      queue.push({ id, job });
+      if (closed) return reject(new Error('render pool closed'));
+      queue.push({ id: ++nextId, job, resolve, reject });
       pump();
     }),
-    close: () => Promise.all(workers.map((w) => w.terminate())),
+    close() {
+      closed = true;
+      for (const p of [...queue, ...workers.values()]) p?.reject(new Error('render pool closed'));
+      const done = Promise.all([...workers.keys()].map((w) => w.terminate()));
+      queue.length = 0;
+      workers.clear();
+      return done;
+    },
   };
 }

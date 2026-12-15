@@ -1,13 +1,14 @@
 # my-game-audio
 
 Music written by LLM agents the way composers always have: as sheet music. An agent writes a score, an ABC file
-with one voice per instrument (or MusicXML, Humdrum, MIDI, or the text score the importers write), and about 9,800
+with one voice per instrument (or MusicXML, Humdrum, MIDI, or the text score the importers write), and about 10,200
 lines of dependency-free JavaScript (ES modules) play it: a synthesized orchestra and band, a piano and a chip
 synth, deterministically, in Node or a browser. No samples, no audio files. The tools check the score and the sound
 without ears, so the agent can fix what it wrote:
 
 ```sh
 npm run ears -- quartet.abc          # each voice's instrument, the score's mistakes and critic notes, the sound: PASS or FAIL
+npm run ears -- quartet.abc --strict --once   # one performance, fail on score warnings too
 node tools/render.mjs quartet.abc    # out/quartet.wav, the piece start to end, to listen to
 ```
 
@@ -15,7 +16,7 @@ node tools/render.mjs quartet.abc    # out/quartet.wav, the piece start to end, 
 music, sound effects and voices, a songbook template, the command that checks your music, and the 232 named sounds.
 
 Games can play the same music, and sound effects (232: from coins and footsteps to thunder, crowds and jingles) and voices
-besides. They load one file, `dist/my-game-audio.js` (107 KB gzipped, no dependencies), and play music that loops
+besides. They load one file, `dist/my-game-audio.js` (110 KB gzipped, no dependencies), and play music that loops
 seamlessly, changes section on the next bar, brings layers in and out and fires stingers, through music, sfx and
 voice buses:
 
@@ -26,14 +27,14 @@ voice buses:
   const song = { /* a score: see below and docs/API.md */ };
   addEventListener('pointerdown', async () => {
     await player.unlock();
-    player.music(song, { fade: 1 });         // the intro, then the loop forever; renders in a worker, then cached
+    await player.music(song, { fade: 1 });         // the intro, then the loop forever; renders in a worker, then cached
     player.onBar((pos) => console.log('bar', pos.bar));
   }, { once: true });
   // later: player.cue('battle', { at: 'bar' }); player.layer('drums', 0, 2); player.sting('win', { at: 'beat' });
 </script>
 ```
 
-Status: version 0.27.1. Agents start with [docs/AI_GUIDE.md](docs/AI_GUIDE.md): how to compose music as sheet
+Version 0.28.0. [Audio audit and measurements](docs/AUDIT.md). Agents start with [docs/AI_GUIDE.md](docs/AI_GUIDE.md): how to compose music as sheet
 music and check it. [docs/HANDOFF.md](docs/HANDOFF.md) says what exists, what it measures, and what still needs to
 be made; [CLAUDE.md](CLAUDE.md) holds the rules for agents, among them that work on it stays in this repository.
 Every version of a piece an agent composes is kept in [takes/](takes/README.md), the weak ones too, so people can
@@ -43,7 +44,8 @@ it all.
 The studio (`npm run page -- --serve`, or the published page) does it all in a browser. It plays every song, cue,
 layer and sound effect. It takes sheet music in each format the engine reads: a dropped file or pasted text, with
 an example of each. It tunes a score after it is in: tempo, key, instruments, mute and solo, while it plays. It
-also sets my-game-audio against the other renderers, version by version, with a blind thumbs-up-or-down knockout.
+also compares renderers version by version. A fresh checkout includes the results.
+Listening tests need the separately generated clips described in [compare/README.md](compare/README.md).
 Other projects read from it: games built on [my-3d2dge](https://github.com/michaelcrosato/my-3d2dge) load `dist/`
 through an adapter kept in that repository.
 
@@ -52,6 +54,7 @@ through an adapter kept in that repository.
 | Path | What it is |
 | --- | --- |
 | `engine/index.mjs` | The public API (documented in [docs/API.md](docs/API.md)); `engine/version.mjs` holds `VERSION` |
+| `engine/math.mjs` | Shared oscillator, envelope and level math, with the same render hashes in Node and the browser |
 | `engine/dsp.mjs` | Seeded RNG, band-limited oscillators, SVF and biquad filters, delay lines, envelopes |
 | `engine/instruments.mjs` | Instruments as functions of note events: NES 2A03 channels, virtual analog, FM, extended Karplus-Strong, bowed-string sections, brass, choir, modal percussion, synthesized drum kits |
 | `engine/fx.mjs` | FDN reverb, ping-pong delay, chorus, compressor, ducking, true-peak-aware limiter, oversampled drive, cabinet EQs, formant filter, BS.1770 loudness |
@@ -86,10 +89,10 @@ through an adapter kept in that repository.
 ## Run
 
 ```sh
-npm install                                             # dev tools only (esbuild, Playwright); the engine has no dependencies
+npm ci                                                  # dev tools only (esbuild, Playwright); the engine has no dependencies
 npm test                                                # the test suite, about 4.6 minutes on four cores
 npm run check                                           # about 2 minutes: parse, arrange and short renders of every song
-npm run ears -- quest.abc                               # sheet music (or a song): import, score and every cue, PASS or FAIL
+npm run ears -- quest.abc --strict                      # every cue and stinger, including import and critic checks
 npm run take -- quest.abc                               # keep this version in takes/: checked, scored; five takes at most
 npm run library                                         # the library of public-domain pieces; render, score, page
 npm run compare                                         # the same scores on MuseScore, LilyPond, Verovio, MML, Tone.js...: compare/
@@ -245,8 +248,8 @@ the opening upbeat is bar 1, so the printed bars 92 to 330 are 93 to 331.
 `songs/beethoven5.mjs` (all of the first movement, 18 parts) and `songs/ode.mjs` (bars 92 to 330 of the Ninth's
 finale, 36 parts with soloists and choir) were made this way from the OpenScore Orchestra corpus, CC0 MusicXML of
 nearly a hundred symphonic movements (github.com/MarkGotham/Hauptstimme). All 1,663 parts of its 96 full scores map to
-a preset. Not yet handled: lyrics as words (the choir sings vowels only), percussion staves that mix several
-instruments on one line, harmonics, glissandi, and tempo rubato beyond the marks in the score.
+a preset. The JavaScript importer now also reads sung syllables, shared percussion staves,
+harmonics, glissandi and optional expressive timing. [The API](docs/API.md) describes the notation it accepts.
 
 ## Playing while rendering
 
@@ -255,4 +258,4 @@ instruments on one line, harmonics, glissandi, and tempo rubato beyond the marks
 after about 1.3 seconds in Node and renders faster than real time on a laptop core. Windows overlap-add, which is
 exact for linear effects; with reverb the result matches the whole-piece render in loudness and sound but not sample
 for sample (the reverb's modulation restarts per window). The loudness gain comes from an offline render
-(`stats.normDb`). The listening page streams every piece longer than a minute.
+(`stats.normDb`). The studio streams concert pieces and switches looping cues to full renders on a bar line.

@@ -11,8 +11,9 @@
 // The master chain (EQ, compressor, loudness, limiter) is not a sum, so it runs once over the head followed by
 // copies of the loop, and the loop is cut from the last copy, where the compressor and limiter have settled. Their
 // gain curves come from the whole mix and apply to every stem, so the stems always add up to the mix.
+import { log10 } from './math.mjs';
 import { SR, db, hash } from './dsp.mjs';
-import { arrange, critic } from './score.mjs';
+import { arrange, critic, freeze } from './score.mjs';
 import { mixParts, ringOf, busTail, masterCueJob, sumStems } from './render.mjs';
 import { mixPartsParallel } from './parallel.mjs';
 import { eq, compressGain, limitGain, lufs } from './fx.mjs';
@@ -41,9 +42,12 @@ export function layersOf(song) {
   const out = {};
   const taken = new Set();
   for (const [name, parts] of Object.entries(song.layers ?? {})) {
-    for (const p of parts) if (!song.parts[p]) throw new Error(`layer ${name}: unknown part "${p}"`);
+    for (const p of parts) {
+      if (!Object.hasOwn(song.parts, p)) throw new Error(`layer ${name}: unknown part "${p}"`);
+      if (taken.has(p)) throw new Error(`layer ${name}: part "${p}" already assigned to a layer`);
+      taken.add(p);
+    }
     out[name] = [...parts];
-    parts.forEach((p) => taken.add(p));
   }
   const rest = Object.keys(song.parts).filter((p) => !taken.has(p));
   if (rest.length) out.base = [...(out.base ?? []), ...rest];
@@ -54,7 +58,7 @@ export function layersOf(song) {
 export function tailOf(song) {
   song = songOf(song); // a preset named in place of a spec, a room in one word (orchestra.mjs)
   let t = song.tail ?? 3;
-  for (const p of Object.values(song.parts)) t = Math.max(t, ringOf(song.instruments[p.inst]));
+  for (const p of Object.values(song.parts)) if (song.instruments[p.inst]) t = Math.max(t, ringOf(song.instruments[p.inst]));
   for (const b of Object.values(song.buses ?? {})) t = Math.max(t, busTail(b, song.bpm));
   return t;
 }
@@ -66,25 +70,19 @@ function barsOf(arr) {
     const n = (arr.starts.find((x) => x.bar0 > s.bar0)?.bar0 ?? arr.timeline.length) - s.bar0;
     for (let b = 0; b < n; b++) {
       const bar = arr.timeline[s.bar0 + b];
-      out.push({ t: bar.t0, dur: bar.t1 - bar.t0, beats: s.beats, sec: s.name });
+      const bInfo = { t: bar.t0, dur: bar.t1 - bar.t0, beats: s.beats, sec: s.name };
+      // A fermata only stretches the written hold. Other beats in this bar keep their own length.
+      if (bar.holds) bInfo.offsets = Array.from({ length: Math.ceil(s.beats) }, (_, k) => {
+        const step = k * bar.spb / s.beats;
+        return bar.stepDur * bar.holds.reduce((x, h) => x + Math.max(0, Math.min(h.n, step - h.s)) * (h.f - 1), step);
+      });
+      out.push(bInfo);
     }
   }
   return out;
 }
 
-/**
- * A song as plain data that can be posted to a worker, stored and hashed: part lines written as functions of the
- * song are called and replaced by the text they return.
- */
-export function freeze(song) {
-  const sections = {};
-  for (const [name, sec] of Object.entries(song.sections)) {
-    const parts = {};
-    for (const [p, raw] of Object.entries(sec.parts ?? {})) parts[p] = typeof raw === 'function' ? raw(song) : raw;
-    sections[name] = { ...sec, parts };
-  }
-  return JSON.parse(JSON.stringify({ ...song, sections }));
-}
+export { freeze };
 
 /** A key for rendered audio: changes with the song's content, the cue and the engine version. */
 export function cueKey(song, cue = 'main') {
@@ -100,6 +98,7 @@ function spanOf(song, arr, [t0, t1], offset, only) {
   let end = 0;
   for (const [p, part] of Object.entries(song.parts)) {
     if (only && !only.includes(p)) continue;
+    if (!arr.parts[p].events.length) continue;
     const ring = ringOf(song.instruments[part.inst]);
     for (const e of arr.parts[p].events) if (e.t >= t0 && e.t < t1) end = Math.max(end, e.t - offset + e.dur + ring + 0.1);
   }
@@ -120,6 +119,7 @@ function windowMix(song, arr, N, opts) {
 function checkSong(song, form) {
   const arr = arrange({ ...song, form });
   if (arr.errors.length) throw new Error('score errors:\n  ' + arr.errors.join('\n  '));
+  if (!(Math.round(arr.duration * SR) > 0)) throw new Error('the cue needs at least one sample of music');
   return arr;
 }
 
@@ -225,7 +225,7 @@ function* cueSteps(song, { cue = 'main', log = () => {} } = {}) {
   const mix = sumStems(loopM, Lb);
   let peak = 0;
   for (let i = 0; i < Lb; i++) peak = Math.max(peak, Math.abs(mix.L[i]), Math.abs(mix.R[i]));
-  const stats = { renderMs: Math.round(now() - t0), lufs: +lufs(mix.L, mix.R).toFixed(2), peakDb: +(20 * Math.log10(peak + 1e-12)).toFixed(2), normDb: +normDb.toFixed(3), tail: +tailS.toFixed(2) };
+  const stats = { renderMs: Math.round(now() - t0), lufs: +lufs(mix.L, mix.R).toFixed(2), peakDb: +(20 * log10(peak + 1e-12)).toFixed(2), normDb: +normDb.toFixed(3), tail: +tailS.toFixed(2) };
   return {
     cue, sr: SR, layers: names, head: headM, loop: loopM, entry: entryM,
     intro: TI / SR, body: Lb / SR, headLoopAt: Tw / SR,
@@ -281,12 +281,17 @@ function masterOnce(y, M) {
 export function estimateNorm(song, { cue = 'main', seconds = 3 } = {}) {
   song = songOf(song);
   const def = cuesOf(song)[cue];
+  if (!def) throw new Error(`no cue "${cue}"`);
   const M = song.master ?? {};
   if (M.lufs === false) return 0;
   const arr = checkSong(song, def.body);
-  const t1 = Math.min(arr.duration, seconds);
-  const N = Math.round(t1 * SR) + Math.round(0.5 * SR);
-  const y = windowMix({ ...song, form: def.body }, arr, N, { range: [-1, t1] });
+  // A rest longer than the preview should not leave the whole streamed piece at raw gain.
+  const first = Object.values(arr.parts).reduce((t, p) => Math.min(t, p.events[0]?.t ?? Infinity), Infinity);
+  if (!Number.isFinite(first)) return 0;
+  const offset = first >= seconds ? first - Math.min(0.1, first) : 0;
+  const t1 = Math.min(arr.duration, offset + seconds);
+  const N = Math.round((t1 - offset) * SR) + Math.round(0.5 * SR);
+  const y = windowMix({ ...song, form: def.body }, arr, N, { range: [offset - 1, t1], offset });
   const L = Float32Array.from(y.L), R = Float32Array.from(y.R);
   if (M.eq) {
     eq(L, M.eq);

@@ -20,6 +20,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run check
+      # The two V8 versions used to disagree on fractional powers in the DSP.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test test/golden.test.mjs test/dist.test.mjs
   page:
     # the studio (web/) in headless Chromium, on the player in dist/ (tools/page_test.mjs)
     runs-on: ubuntu-latest

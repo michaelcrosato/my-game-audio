@@ -158,8 +158,12 @@ test('MIDI: the sustain pedal (controller 64) goes out and comes back; without o
     form: ['A'],
   };
   const m = parseMidi(exportMidi(song));
-  const cc = m.tracks.flatMap((t) => t.events).filter((e) => e.type === 'cc' && e.cc === 64).map((e) => `${e.tick}:${e.value}`);
-  assert.deepEqual(cc, ['0:127', '960:0', '960:127', '2880:0'], 'a change lifts and presses on one tick');
+  assert.equal(m.tracks.length, 3);
+  for (const track of m.tracks.slice(1)) {
+    const channel = track.events.find((e) => e.type === 'on').ch;
+    const cc = track.events.filter((e) => e.type === 'cc' && e.cc === 64 && e.ch === channel).map((e) => `${e.tick}:${e.value}`);
+    assert.deepEqual(cc, ['0:127', '960:0', '960:127', '2880:0'], 'both hands get the lift and re-press on one tick');
+  }
   const back = importMidi(exportMidi(song));
   assert.equal(Object.values(back.song.sections)[0].pedal, '| P:2 P:2 | .:2 U:2 |');
   const plain = exportMidi({ ...song, sections: { A: { ...song.sections.A, pedal: undefined } } });
@@ -181,4 +185,32 @@ test('a fermata exports as a slower tempo over its held steps, every note on its
   assert.equal(back.bpm, 120);
   assert.match(sec.hold, /^\| \d+:\d+\*2 \| - \|$/, 'the held steps come back as a hold, the bar at 120');
   assert.equal(arrange(back).duration, arrange(song).duration);
+});
+
+test('MIDI system exclusive messages leave the next note on its tick, including long payloads', () => {
+  for (const type of [0xf0, 0xf7]) for (const size of [3, 130]) {
+    const msg = [0, type, ...(size < 128 ? [size] : [129, 2]), ...new Array(size - 1).fill(65), 247];
+    const body = [...msg, 0, 144, 60, 84, 96, 128, 60, 0, 0, 255, 47, 0];
+    const bytes = Uint8Array.from([77,84,104,100,0,0,0,6,0,0,0,1,0,96,77,84,114,107,0,0,0,body.length,...body]);
+    assert.deepEqual(parseMidi(bytes).tracks[0].events.map((e) => [e.tick, e.type]), [[0, 'on'], [96, 'off']]);
+    assert.throws(() => parseMidi(bytes.subarray(0, -1)), /truncated MIDI/);
+    assert.throws(() => importMidi(bytes, { grid: -1 }), /grid/);
+    bytes[13] = 0;
+    assert.throws(() => parseMidi(bytes), /quarter/);
+  }
+});
+
+test('a snare flam exports on the snare at a lower velocity, not on MIDI note zero', () => {
+  const { song } = importABC('X:1\nT:Flam\nM:4/4\nL:1/4\nK:C\nV:1 name="Drums"\nz {D,,}D,, C,,2 |]');
+  const hits = parseMidi(exportMidi(song)).tracks.flatMap((t) => t.events.filter((e) => e.type === 'on'));
+  assert.deepEqual(hits.map((e) => e.note), [38, 38, 36]);
+  assert.ok(hits[0].tick < hits[1].tick && hits[0].vel < hits[1].vel);
+});
+
+test('a short note snapped onto the next downbeat still has a bar of its own', () => {
+  const body = [0, 144, 60, 84, 96, 128, 60, 0, 130, 31, 144, 64, 84, 1, 128, 64, 0, 0, 255, 47, 0];
+  const bytes = Uint8Array.from([77,84,104,100,0,0,0,6,0,0,0,1,0,96,77,84,114,107,0,0,0,body.length,...body]);
+  const { song } = importMidi(bytes, { grid: 1 });
+  assert.equal(arrange(song).timeline.length, 2);
+  assert.deepEqual(notesOf(song), ['0.000:60', '2.000:64']);
 });

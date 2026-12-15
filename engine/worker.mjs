@@ -4,7 +4,8 @@
 // normDb, spec, seed, text, character, bytes, opts, job }. A 'part' renders one part of a window for a cue rendered
 // in parallel (engine/parallel.mjs).
 // Messages out: { id, type: 'cue', ... } | { id, type: 'chunk', ... } | { id, type: 'done' } | { id, type: 'error', message }.
-import { renderCue, renderOnce, estimateNorm, cuesOf } from './loop.mjs';
+import { log10 } from './math.mjs';
+import { renderCue, renderOnce, estimateNorm, cuesOf, layersOf } from './loop.mjs';
 import { renderStream } from './render.mjs';
 import { renderSfx } from './sfx.mjs';
 import { speak } from './voice.mjs';
@@ -40,8 +41,17 @@ export function handle(msg, post) {
       // sections once (a piece that does not loop)
       const def = cuesOf(song)[msg.cue ?? 'main'];
       const normDb = msg.normDb ?? estimateNorm(song, { cue: msg.cue ?? 'main' });
-      const parts = msg.parts ? Object.fromEntries(Object.entries(song.parts).filter(([k]) => msg.parts.includes(k))) : song.parts;
-      const s = { ...song, parts, form: msg.form ?? [...def.intro, ...def.body, ...def.body, ...def.body] };
+      const parts = { ...song.parts };
+      // Match the game's starting layer mix, including implicit base parts. Preserve muted parts'
+      // notes as side-chain triggers. Estimate normalization on the full mix, just like the loop.
+      if (msg.gains) for (const [layer, names] of Object.entries(layersOf(song))) {
+        const gain = msg.gains[layer] ?? 1;
+        if (gain !== 1) for (const name of names) {
+          const p = parts[name];
+          parts[name] = { ...p, gain: (p.gain ?? 0) + 20 * log10(gain) };
+        }
+      }
+      const s = { ...song, parts, form: msg.form ?? [...(msg.entry ? [] : def.intro), ...def.body, ...def.body, ...def.body] };
       renderStream(s, {
         normDb, first: msg.first ?? 2, window: msg.window ?? 6,
         onChunk: (c) => post({ id, type: 'chunk', L: c.L, R: c.R, start: c.start, total: c.total, sr: c.sr, normDb }, [c.L.buffer, c.R.buffer]),
@@ -54,7 +64,7 @@ export function handle(msg, post) {
         .catch((e) => post({ id, type: 'error', message: e?.message ?? String(e) }));
     } else if (type === 'sfx') {
       const r = renderSfx(msg.spec, { seed: msg.seed });
-      post({ id, type: 'sfx', L: r.L, R: r.R, seed: msg.seed }, [r.L.buffer, r.R.buffer]);
+      post({ id, type: 'sfx', L: r.L, R: r.R, peakDb: r.peakDb, seed: msg.seed }, [r.L.buffer, r.R.buffer]);
     } else if (type === 'speak') {
       const r = speak(msg.text, msg.character, msg.opts ?? {});
       post({ id, type: 'speak', L: r.L, R: r.R, syllables: r.syllables, seconds: r.seconds }, [r.L.buffer, r.R.buffer]);

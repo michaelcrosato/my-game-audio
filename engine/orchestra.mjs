@@ -3,7 +3,8 @@
 //
 // The builders register themselves in instruments.mjs's BUILDERS, so `build({ type: 'wind', ... })` works anywhere
 // once this module is imported (render.mjs imports it).
-import { SR, TAU, rng, gauss, mtof, clamp, hash, Saw, Pulse, SVF, svfG, Biquad, ADSR, levelGain } from './dsp.mjs';
+import { exp, sin } from './math.mjs';
+import { pow, SR, TAU, rng, gauss, mtof, clamp, hash, Saw, Pulse, SVF, svfG, Biquad, ADSR, levelGain } from './dsp.mjs';
 import { BUILDERS, RANGES, build, hit, exp2s, noteLevels } from './instruments.mjs';
 import PRESETS from './orchestra-presets.json' with { type: 'json' };
 
@@ -65,30 +66,30 @@ export function wind(spec) {
           const lvl = lv[s >> 6];
           vPh += vInc;
           const vd = vib[1] * clamp((t - vib[2]) / 0.25, 0, 1);
-          const fr = f0 * exp2s(det - sc * Math.exp(-t / 0.03) + vd * Math.sin(vPh));
+          const fr = f0 * exp2s(det - sc * exp(-t / 0.03) + vd * sin(vPh));
           let y;
           if (source === 'sine') {
             ph += fr / SR;
             if (ph >= 1) ph -= 1;
             const w = TAU * ph;
             const hb = 0.45 + 0.9 * lvl * e;
-            y = Math.sin(w) + hb * (harm[0] * Math.sin(2 * w) + harm[1] * Math.sin(3 * w) + harm[2] * Math.sin(4 * w));
+            y = sin(w) + hb * (harm[0] * sin(2 * w) + harm[1] * sin(3 * w) + harm[2] * sin(4 * w));
           } else {
             y = source === 'square' ? pul.next(fr / SR, duty) : saw.next(fr / SR);
-            if ((s & 15) === 0) g = svfG(Math.min(16000, fr * (bright[0] + (bright[1] - bright[0]) * Math.pow(e, 1.2) * (0.3 + 0.7 * lvl))));
+            if ((s & 15) === 0) g = svfG(Math.min(16000, fr * (bright[0] + (bright[1] - bright[0]) * pow(e, 1.2) * (0.3 + 0.7 * lvl))));
             y = flt.tick(y, g, k);
           }
-          let chiffNow = ch * Math.exp(-t / 0.035), strokeAmp = 1;
+          let chiffNow = ch * exp(-t / 0.035), strokeAmp = 1;
           if (stroke && t > 0) {
             const st = t % stroke, kth = Math.floor(t / stroke) & 1;
-            chiffNow += chiff * (kth ? 0.6 : 1) * Math.exp(-st / 0.02);
+            chiffNow += chiff * (kth ? 0.6 : 1) * exp(-st / 0.02);
             strokeAmp = (kth ? 0.85 : 1) * (0.35 + 0.65 * Math.min(1, st / 0.012)) * (1 - 0.3 * (st / stroke));
           }
           y += nb.tick(r() * 2 - 1) * breath * (0.5 * e + chiffNow);
           let amp = e * levelGain(lvl) * per * strokeAmp;
           if (trem) {
             fPh += fInc;
-            amp *= 0.65 + 0.35 * Math.sin(fPh);
+            amp *= 0.65 + 0.35 * sin(fPh);
           }
           y *= amp;
           const i = i0 + s;
@@ -123,7 +124,7 @@ export function organ(spec) {
       for (const [ratio, level] of ranks) {
         const f = f0 * ratio * (1 + (r() - 0.5) * 0.0012);
         if (f > SR * 0.42 || f < 16) continue;
-        const amp = level / (1 + Math.pow(f / 7000, 2));
+        const amp = level / (1 + pow(f / 7000, 2));
         let ph = r();
         const env = new ADSR(attack * (0.8 + 0.4 * r()) * (f < 120 ? 2 : 1), 0.1, 1, release);
         for (let s = 0; s < n; s++) {
@@ -131,11 +132,11 @@ export function organ(spec) {
           ph += f / SR;
           if (ph >= 1) ph -= 1;
           const w = TAU * ph;
-          buf[s] += amp * e * (Math.sin(w) + harm[0] * Math.sin(2 * w) + harm[1] * Math.sin(3 * w) + harm[2] * Math.sin(4 * w));
+          buf[s] += amp * e * (sin(w) + harm[0] * sin(2 * w) + harm[1] * sin(3 * w) + harm[2] * sin(4 * w));
         }
       }
       const nb = new Biquad('bp', Math.min(9000, f0 * 3), 1.2);
-      for (let s = 0; s < Math.min(n, Math.round(0.08 * SR)); s++) buf[s] += nb.tick(r() * 2 - 1) * chiff * Math.exp(-s / (0.025 * SR));
+      for (let s = 0; s < Math.min(n, Math.round(0.08 * SR)); s++) buf[s] += nb.tick(r() * 2 - 1) * chiff * exp(-s / (0.025 * SR));
       const [gl, gr] = ctx.pan(ev.pan);
       const i0 = Math.round(ev.t * SR);
       const per = gain * (0.6 + 0.4 * ev.vel);
@@ -303,16 +304,17 @@ const MADE = new WeakMap();
  */
 export function songOf(song) {
   if (!song || typeof song !== 'object' || SEEN.has(song)) return song;
-  const made = MADE.get(song);
-  if (made) return made;
   const ins = song.instruments ?? {};
   const named = (s) => typeof s === 'string' || (s && typeof s === 'object' && typeof s.preset === 'string');
   // a drum kit with no kit of hits plays the band's (or the chip's noise channel its own): it used to stop the render
   const kitless = (s) => s && typeof s === 'object' && !s.kit && (s.type === 'drums' || (s.type === 'chip' && s.ch === 'noise'));
-  if (!song.room && !Object.values(ins).some((s) => named(s) || kitless(s))) {
-    SEEN.add(song);
-    return song;
-  }
+  if (!song.room && !Object.values(ins).some((s) => named(s) || kitless(s))) return song;
+  // Parts and mix settings are copied below, but the score itself stays shared. Keep the fast
+  // path for an unchanged song without playing a previous tempo, preset or mix after an edit.
+  const settings = JSON.stringify([ins, song.parts, song.master, song.buses]);
+  const old = MADE.get(song);
+  if (old && old.settings === settings && Object.keys(old.source).length === Object.keys(song).length &&
+      Object.keys(song).every((k) => song[k] === old.source[k])) return old.out;
   const specOf = (name) => (KITS[name] ? { ...KITS[name] } : presetSpec(name));
   const instruments = Object.fromEntries(Object.entries(ins).map(([k, s]) => {
     if (typeof s === 'string') return [k, specOf(s)];
@@ -353,6 +355,6 @@ export function songOf(song) {
     out.parts = Object.fromEntries(Object.entries(out.parts ?? {}).map(([n, p]) => [n, p.sends ? p : { ...p, sends: { hall: sendOf(p) } }]));
   }
   SEEN.add(out);
-  MADE.set(song, out);
+  MADE.set(song, { source: { ...song }, settings, out });
   return out;
 }

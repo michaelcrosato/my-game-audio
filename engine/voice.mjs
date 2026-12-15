@@ -7,7 +7,8 @@
 //   v.L, v.R, v.seconds, v.syllables  // [{ t, dur, text, from, to }]: when each syllable sounds, and its letters
 //
 // The same text, character and seed always say it the same way; the seed defaults to a hash of the text.
-import { SR, TAU, rng, hash, db, clamp, Saw, Biquad, OnePole, SVF, svfG } from './dsp.mjs';
+import { exp, sin, cos } from './math.mjs';
+import { pow, SR, TAU, rng, hash, db, clamp, Saw, Biquad, OnePole, SVF, svfG } from './dsp.mjs';
 import { FORMANTS } from './fx.mjs';
 import { sfxLoudness } from './sfx.mjs';
 
@@ -63,7 +64,7 @@ function vowelOf(nuc) {
  */
 export function syllables(text) {
   const out = [];
-  const re = /[A-Za-zÀ-ÿ']+|[.?!,;:…]+/g;
+  const re = /[A-Za-zÀ-ÖØ-öø-ÿ]+(?:['’][A-Za-zÀ-ÖØ-öø-ÿ]+)*|[.?!,;:…]+/g;
   let m, word = 0;
   while ((m = re.exec(text))) {
     const tok = m[0];
@@ -71,7 +72,9 @@ export function syllables(text) {
       if (out.length) out[out.length - 1].end = tok.includes('?') ? '?' : tok.includes('!') ? '!' : tok.includes('.') || tok.includes('…') ? '.' : ',';
       continue;
     }
-    const w = tok.replace(/'/g, '');
+    // Analyze the letters alone, then map boundaries back to the original dialogue for captions.
+    const letters = [...tok.matchAll(/[^'’]/g)];
+    const w = letters.map((l) => l[0]).join('');
     const lower = w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
     const groups = lower.match(/[aeiouy]+|[^aeiouy]+/g) ?? [lower];
     // each vowel group is a nucleus: it takes the last consonant before it as its onset (the first syllable takes
@@ -86,7 +89,7 @@ export function syllables(text) {
     const lastG = groups[groups.length - 1];
     if (nuclei.length > 1 && lastG === 'e' && lower.length > 3 && (groups[groups.length - 2] ?? '').length === 1) nuclei.pop();
     if (!nuclei.length) {
-      out.push({ text: w, from: m.index, to: m.index + tok.length, vowel: 'a', onset: lower, coda: '', word, end: '' });
+      out.push({ text: tok, from: m.index, to: m.index + tok.length, vowel: 'a', onset: lower, coda: '', word, end: '' });
       word++;
       continue;
     }
@@ -98,8 +101,9 @@ export function syllables(text) {
     starts = starts.map((s, k) => (k > 0 && s < nuclei[k - 1].to ? nuclei[k - 1].to : s));
     nuclei.forEach((n, k) => {
       const a = starts[k], b = k + 1 < nuclei.length ? starts[k + 1] : lower.length;
+      const from = letters[a].index, to = letters[b]?.index ?? tok.length;
       out.push({
-        text: tok.slice(a, b), from: m.index + a, to: m.index + (k + 1 < nuclei.length ? b : tok.length),
+        text: tok.slice(from, to), from: m.index + from, to: m.index + to,
         vowel: vowelOf(lower.slice(n.from, n.to)), onset: lower.slice(a, n.from), coda: lower.slice(n.to, b), word, end: '',
       });
     });
@@ -118,13 +122,13 @@ const FRICATIVE = { s: [5500, 0.5], z: [5000, 0.4], f: [3500, 0.25], v: [3000, 0
  * within 10% and 6%, breath and buzz a little.
  */
 export function voiceFor(name, base = 'villager') {
-  const B = typeof base === 'string' ? VOICES[base] : base;
+  const B = typeof base === 'string' ? Object.hasOwn(VOICES, base) && VOICES[base] : { ...VOICES.villager, ...base };
   if (!B) throw new Error(`voiceFor: no voice "${base}" (voices: ${Object.keys(VOICES).join(', ')})`);
   const r = rng(hash('voice:' + String(name).trim().toLowerCase()));
   const u = () => r() * 2 - 1;
   return {
     ...B,
-    pitch: Math.round(B.pitch * Math.pow(2, (2.5 * u()) / 12)),
+    pitch: Math.round(B.pitch * pow(2, (2.5 * u()) / 12)),
     speed: +(B.speed * (1 + 0.1 * u())).toFixed(2),
     size: +(B.size * (1 + 0.06 * u())).toFixed(3),
     range: +Math.max(1, B.range + u()).toFixed(2),
@@ -139,14 +143,18 @@ export function voiceFor(name, base = 'villager') {
  */
 export function speak(text, character = 'villager', { emotion = 'neutral', seed, level = -20, pan = 0 } = {}) {
   const V = { ...VOICES.villager, ...(typeof character === 'string' ? VOICES[character] : character) };
-  if (typeof character === 'string' && !VOICES[character]) throw new Error(`speak: no voice "${character}" (voices: ${Object.keys(VOICES).join(', ')}); for a character of your own, pass voiceFor('${character}', 'villager') or a profile`);
-  const E = EMOTIONS[emotion] ?? EMOTIONS.neutral;
+  if (typeof character === 'string' && !Object.hasOwn(VOICES, character)) throw new Error(`speak: no voice "${character}" (voices: ${Object.keys(VOICES).join(', ')}); for a character of your own, pass voiceFor('${character}', 'villager') or a profile`);
+  const E = Object.hasOwn(EMOTIONS, emotion) ? EMOTIONS[emotion] : EMOTIONS.neutral;
+  if (![V.speed, V.pitch, V.size].every((v) => Number.isFinite(v) && v > 0)) throw new Error('voice: speed, pitch and size must be positive');
   const r = rng(seed ?? hash(text + '\u0000' + JSON.stringify(V)));
   const sy = syllables(text);
   const animalese = V.style === 'animalese';
   // in Animalese every letter is its own quick blip
   const units = animalese
-    ? sy.flatMap((s) => [...s.text].filter((c) => /[a-z]/i.test(c)).map((c, k, all) => ({ ...s, text: c, from: s.from + s.text.indexOf(c), to: s.from + s.text.indexOf(c) + 1, vowel: isV(c.toLowerCase()) ? vowelOf(c) : s.vowel, onset: isV(c.toLowerCase()) ? '' : c.toLowerCase(), coda: '', end: k === all.length - 1 ? s.end : '' })))
+    ? sy.flatMap((s) => [...s.text.matchAll(/[^'’]/g)].map((m, k, all) => {
+        const c = m[0].normalize('NFD')[0].toLowerCase(), from = s.from + m.index;
+        return { ...s, text: m[0], from, to: from + 1, vowel: isV(c) ? vowelOf(c) : s.vowel, onset: isV(c) ? '' : c, coda: '', end: k === all.length - 1 ? s.end : '' };
+      }))
     : sy;
   const speed = V.speed * E.speed;
   const dur0 = 1 / speed;
@@ -189,7 +197,7 @@ export function speak(text, character = 'villager', { emotion = 'neutral', seed,
   const table = FORMANTS[V.voice] ?? FORMANTS.alto;
   for (const p of plan) {
     const { u } = p;
-    const f0 = V.pitch * Math.pow(2, (p.semis ?? 0) / 12);
+    const f0 = V.pitch * pow(2, (p.semis ?? 0) / 12);
     const i0 = Math.round(p.t * SR);
     // the consonant: a plosive is a short silence then a burst; a fricative is a hiss; others voice through
     let voiceAt = 0;
@@ -197,13 +205,13 @@ export function speak(text, character = 'villager', { emotion = 'neutral', seed,
     if (PLOSIVE[c]) {
       const bp = new Biquad('bp', PLOSIVE[c] * Math.sqrt(shift), 1.2);
       const n = Math.round(0.012 * SR), gap = Math.round(0.008 * SR);
-      for (let i = 0; i < n; i++) y[i0 + gap + i] += bp.tick(r() * 2 - 1) * 0.5 * Math.exp(-i / (0.003 * SR));
+      for (let i = 0; i < n; i++) y[i0 + gap + i] += bp.tick(r() * 2 - 1) * 0.5 * exp(-i / (0.003 * SR));
       voiceAt = gap + Math.round(0.006 * SR);
     } else if (FRICATIVE[c] || u.onset.includes('sh') || u.onset.includes('ch') || u.onset.includes('th')) {
       const [fc, g] = u.onset.includes('sh') || u.onset.includes('ch') ? [3200, 0.45] : u.onset.includes('th') ? [4500, 0.2] : FRICATIVE[c];
       const hp = new Biquad(c === 'h' ? 'bp' : 'hp', fc * Math.sqrt(shift), 0.8);
       const n = Math.round(Math.min(0.06, p.dur * 0.4) * SR);
-      for (let i = 0; i < n; i++) y[i0 + i] += hp.tick(r() * 2 - 1) * g * Math.sin((Math.PI * i) / n);
+      for (let i = 0; i < n; i++) y[i0 + i] += hp.tick(r() * 2 - 1) * g * sin((Math.PI * i) / n);
       voiceAt = Math.round(n * 0.6);
     }
     // the vowel: a buzzy source, its pitch gliding, through the vowel's formants moved by the character's size
@@ -221,23 +229,23 @@ export function speak(text, character = 'villager', { emotion = 'neutral', seed,
       const x01 = i / n;
       vph += (TAU * 5.5) / SR;
       tph += (TAU * (E.tremolo ?? 0)) / SR;
-      const vib = (V.shake ?? 0) * Math.sin(vph);
-      const f = f0 * Math.pow(2, ((p.glide ?? 0) * x01 + vib) / 12);
+      const vib = (V.shake ?? 0) * sin(vph);
+      const f = f0 * pow(2, ((p.glide ?? 0) * x01 + vib) / 12);
       let s = V.square ? (src.next(f / SR) > 0 ? 0.8 : -0.8) : src.next(f / SR);
-      if (V.growl) s += V.growl * sq.next((f * 0.5) / SR) * (0.6 + 0.4 * Math.sin(TAU * 31 * tt));
+      if (V.growl) s += V.growl * sq.next((f * 0.5) / SR) * (0.6 + 0.4 * sin(TAU * 31 * tt));
       s = tilt.lp(s);
       breath.tick(r() * 2 - 1, svfG(2500 * shift), 0.7);
       s += breath.bp * (V.breath ?? 0) * 6;
       let out = 0;
       for (const fm of forms) out += fm.bq.tick(s) * fm.g;
-      const env = Math.min(1, i / att) * Math.min(1, (n - i) / rel) * (E.tremolo ? 0.75 + 0.25 * Math.sin(tph) : 1);
+      const env = Math.min(1, i / att) * Math.min(1, (n - i) / rel) * (E.tremolo ? 0.75 + 0.25 * sin(tph) : 1);
       const k = i0 + voiceAt + i;
       if (k < N) y[k] += out * env;
     }
   }
   // level: brought to the voice level, peaks kept under -1 dBFS
   const L = new Float32Array(N), R = new Float32Array(N);
-  const gl = Math.cos(((clamp(pan, -1, 1) + 1) * Math.PI) / 4), gr = Math.sin(((clamp(pan, -1, 1) + 1) * Math.PI) / 4);
+  const gl = cos(((clamp(pan, -1, 1) + 1) * Math.PI) / 4), gr = sin(((clamp(pan, -1, 1) + 1) * Math.PI) / 4);
   for (let i = 0; i < N; i++) {
     L[i] = y[i] * gl;
     R[i] = y[i] * gr;

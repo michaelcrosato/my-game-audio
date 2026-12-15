@@ -2,7 +2,8 @@
 // An instrument spec is plain data (see songs/*.mjs); build(spec) returns { range, render(ev, out, ctx) }.
 // ev: { t, dur, midi | drum, vel, art, seed, pan, level, next, ci, prevMidi, legato }
 // out: { L, R } part buffers. ctx: { pan(p) -> [gl, gr], levelAt(t) -> 0..1 }
-import { SR, TAU, rng, gauss, mtof, db, clamp, Saw, Pulse, SVF, svfG, Biquad, OnePole, ADSR, levelGain } from './dsp.mjs';
+import { tanh, exp, sin, cos } from './math.mjs';
+import { pow, SR, TAU, rng, gauss, mtof, db, clamp, Saw, Pulse, SVF, svfG, Biquad, OnePole, ADSR, levelGain } from './dsp.mjs';
 import { piano } from './piano.mjs';
 import { formant } from './fx.mjs';
 
@@ -82,7 +83,7 @@ export function chip(spec) {
           let semis = ev.midi + macro(arp, fr);
           let cents = 0;
           if (pitch) for (let q = 0; q <= Math.min(fr, pitch.length - 1); q++) cents += pitch[q];
-          if (vib && fr >= (vib[2] ?? 0)) cents += vib[1] * Math.sin((TAU * vib[0] * (fr - (vib[2] ?? 0))) / 60);
+          if (vib && fr >= (vib[2] ?? 0)) cents += vib[1] * sin((TAU * vib[0] * (fr - (vib[2] ?? 0))) / 60);
           const f = mtof(semis + cents / 100);
           if (ch === 'pulse') {
             const timer = clamp(Math.round(CPU / (16 * f) - 1), 8, 2047);
@@ -132,7 +133,7 @@ export function va(spec) {
         const pos = unison > 1 ? (u / (unison - 1)) * 2 - 1 : 0;
         const cents = detune * pos + (unison > 1 ? (r() - 0.5) * detune * 0.15 : 0);
         const [gl, gr] = ctx.pan(clamp(ev.pan + spread * pos, -1, 1));
-        voices.push({ saw: new Saw(r()), pul: new Pulse(r()), ph: r(), ratio: Math.pow(2, cents / 1200), gl, gr });
+        voices.push({ saw: new Saw(r()), pul: new Pulse(r()), ph: r(), ratio: pow(2, cents / 1200), gl, gr });
       }
       const subOsc = new Pulse(0);
       const norm = gain / Math.sqrt(unison);
@@ -141,7 +142,7 @@ export function va(spec) {
       const fL = [new SVF(), new SVF()], fR = [new SVF(), new SVF()];
       const k = 2 * (1 - 0.97 * clamp(F.res, 0, 1));
       const velF = 1 - F.vel + F.vel * ev.vel;
-      const keyF = Math.pow(f0 / 261.63, F.key);
+      const keyF = pow(f0 / 261.63, F.key);
       const stereo = unison > 1 && spread > 0;
       const [monoL, monoR] = ctx.pan(ev.pan);
       let g = svfG(F.cutoff);
@@ -152,15 +153,15 @@ export function va(spec) {
         const ae = ampEnv.next(gate);
         const fe = filEnv.next(gate);
         if ((s & 3) === 0) {
-          const fc = F.cutoff * keyF * Math.pow(2, F.env * fe * velF);
+          const fc = F.cutoff * keyF * pow(2, F.env * fe * velF);
           g = svfG(fc);
         }
         let semis = 0;
         if (vib && t > (vib[2] ?? 0)) {
           vibPh += (TAU * vib[0]) / SR;
-          semis += vib[1] * Math.sin(vibPh) * Math.min(1, (t - (vib[2] ?? 0)) / 0.3);
+          semis += vib[1] * sin(vibPh) * Math.min(1, (t - (vib[2] ?? 0)) / 0.3);
         }
-        let f = fStart === f0 ? f0 : f0 * Math.pow(fStart / f0, Math.exp(-t / Math.max(1e-3, glide)));
+        let f = fStart === f0 ? f0 : f0 * pow(fStart / f0, exp(-t / Math.max(1e-3, glide)));
         if (semis) f *= exp2s(semis);
         let sl = 0, sr = 0;
         for (let u = 0; u < voices.length; u++) {
@@ -172,7 +173,7 @@ export function va(spec) {
           else {
             V.ph += dt;
             if (V.ph >= 1) V.ph -= 1;
-            y = osc === 'tri' ? 1 - 4 * Math.abs(V.ph - 0.5) : Math.sin(TAU * V.ph);
+            y = osc === 'tri' ? 1 - 4 * Math.abs(V.ph - 0.5) : sin(TAU * V.ph);
           }
           if (stereo) {
             sl += y * V.gl;
@@ -237,13 +238,13 @@ export function fm(spec) {
       const n = onN + Math.round(A.r * SR);
       const i0 = Math.round(ev.t * SR);
       const sides = [
-        { ratio: Math.pow(2, -detune / 1200), pan: ev.pan - width },
-        { ratio: Math.pow(2, detune / 1200), pan: ev.pan + width },
+        { ratio: pow(2, -detune / 1200), pan: ev.pan - width },
+        { ratio: pow(2, detune / 1200), pan: ev.pan + width },
       ];
       const v = ev.vel;
       for (const S of sides) {
         const [gl, gr] = ctx.pan(S.pan);
-        const env = new ADSR(A.a, A.d * Math.pow(261.6 / f0, 0.3), A.s, A.r);
+        const env = new ADSR(A.a, A.d * pow(261.6 / f0, 0.3), A.s, A.r);
         let pc = 0, pm = 0, pm2 = 0;
         const fc = f0 * S.ratio;
         const dc = (TAU * fc) / SR, dm = dc * ratio, dm2 = dc * ratio2;
@@ -251,14 +252,14 @@ export function fm(spec) {
           const t = s / SR;
           const e = env.next(s < onN);
           if (e < 1e-5 && s > onN) break;
-          const I = (indexEnd + (index - indexEnd) * Math.exp(-t / indexTime)) * (0.5 + 0.5 * v);
-          const I2 = index2 * Math.exp(-t / time2) * v;
+          const I = (indexEnd + (index - indexEnd) * exp(-t / indexTime)) * (0.5 + 0.5 * v);
+          const I2 = index2 * exp(-t / time2) * v;
           pc += dc; pm += dm; pm2 += dm2;
           if (pc > TAU) pc -= TAU;
           if (pm > TAU) pm -= TAU;
           if (pm2 > TAU) pm2 -= TAU;
-          let y = Math.sin(pc + I * Math.sin(pm));
-          if (index2) y += mix2 * Math.sin(pc + I2 * Math.sin(pm2));
+          let y = sin(pc + I * sin(pm));
+          if (index2) y += mix2 * sin(pc + I2 * sin(pm2));
           y *= e * v * gain * 0.5;
           const i = i0 + s;
           if (i >= out.L.length) break;
@@ -291,11 +292,11 @@ export function pluck(spec) {
       if (L < 2) L = 2;
       const dap = N - S - L;
       const C = (1 - dap) / (1 + dap);
-      const T60 = pm ? pmT : decay * Math.pow(ref / f0, 0.45);
+      const T60 = pm ? pmT : decay * pow(ref / f0, 0.45);
       const w0 = (TAU * f0) / SR;
-      const H = Math.hypot(1 - S + S * Math.cos(w0), S * Math.sin(w0));
-      const rho = Math.min(0.99995, Math.pow(10, -3 / (T60 * f0)) / H);
-      const rhoM = Math.min(rho, Math.pow(10, -3 / (muteT * f0)) / H);
+      const H = Math.hypot(1 - S + S * cos(w0), S * sin(w0));
+      const rho = Math.min(0.99995, pow(10, -3 / (T60 * f0)) / H);
+      const rhoM = Math.min(rho, pow(10, -3 / (muteT * f0)) / H);
       const br = (pm ? bright * 0.45 : bright) * (0.55 + 0.45 * ev.vel);
       const lp = new OnePole(Math.min(18000, f0 * (1.5 + 40 * br * br)));
       const ex = new Float64Array(L);
@@ -338,7 +339,7 @@ export function pluck(spec) {
           const t = s / SR;
           let g = rho;
           if (!ring && s > onN) g = s - onN < xN ? rho + ((rhoM - rho) * (s - onN)) / xN : rhoM;
-          const semis = t > vib[2] ? vib[1] * Math.min(1, (t - vib[2]) / 0.25) * Math.sin(ph) : 0;
+          const semis = t > vib[2] ? vib[1] * Math.min(1, (t - vib[2]) / 0.25) * sin(ph) : 0;
           if (t > vib[2]) ph += (TAU * vib[0]) / SR;
           const d = SR / (f0 * exp2s(semis)) - S;
           let rp = w - d;
@@ -450,14 +451,14 @@ export function strings(spec) {
         for (let s = 0; s < n; s++) {
           const t = s / SR;
           let e = env.next(s < onN);
-          if (decayT) e *= Math.exp(-t / decayT);
+          if (decayT) e *= exp(-t / decayT);
           const lvl = lv[s >> 6];
           vPh += vInc;
-          let semis = base + vDepth * Math.min(1, t / vDelay) * Math.sin(vPh);
+          let semis = base + vDepth * Math.min(1, t / vDelay) * sin(vPh);
           if (drift) {
             dPa += dA;
             dPb += dB2;
-            semis += (drift / 100) * (0.65 * Math.sin(dPa) + 0.35 * Math.sin(dPb));
+            semis += (drift / 100) * (0.65 * sin(dPa) + 0.35 * sin(dPb));
           }
           if (glideT && t < glideT) {
             const x = t / glideT;
@@ -479,17 +480,17 @@ export function strings(spec) {
           if (stroke && t > 0) {
             const ph = ((t + sOff) % stroke) / stroke, st = ph * stroke;
             // each stroke bites (the bow changes direction), then eases off
-            strokeAmp = (0.3 + 0.7 * Math.min(1, st / 0.012)) * (1 - 0.35 * ph) * (1 + 0.3 * Math.exp(-st / 0.02));
-            scrape += 2.5 * Math.exp(-st / 0.012);
+            strokeAmp = (0.3 + 0.7 * Math.min(1, st / 0.012)) * (1 - 0.35 * ph) * (1 + 0.3 * exp(-st / 0.02));
+            scrape += 2.5 * exp(-st / 0.012);
           }
           const bow = (r() * 2 - 1) * noise * noiseMul * (e + scrape);
           y += nhp.hp(nlp.lp(bow));
-          if (legno) y += click.tick((r() * 2 - 1) * Math.exp(-t / 0.004)) * 2.5;
+          if (legno) y += click.tick((r() * 2 - 1) * exp(-t / 0.004)) * 2.5;
           wPh += wRate;
-          let amp = e * (1 + wobble * Math.sin(wPh)) * levelGain(lvl) * per * strokeAmp;
+          let amp = e * (1 + wobble * sin(wPh)) * levelGain(lvl) * per * strokeAmp;
           if (trem) {
             tPh += tRate;
-            amp *= 0.6 + 0.4 * Math.sin(tPh);
+            amp *= 0.6 + 0.4 * sin(tPh);
           }
           y *= amp;
           const i = i0 + s;
@@ -557,26 +558,26 @@ export function brass(spec) {
           const e = env.next(s < onN);
           const lvl = lv[s >> 6];
           vPh += vInc;
-          let semis = det / 100 - sc * Math.exp(-t / scoopT) + (t > vib[2] ? vib[1] * Math.sin(vPh) : 0);
+          let semis = det / 100 - sc * exp(-t / scoopT) + (t > vib[2] ? vib[1] * sin(vPh) : 0);
           if (ripT && t < ripT) semis -= Math.round(9 * (1 - t / ripT)) * 0.85 + 0.15 * 9 * (1 - t / ripT);
           if (from && t < 0.025) semis += from * (1 - t / 0.025);
           const dt = (f0 * exp2s(semis)) / SR;
           let y = osc.next(dt);
           if ((s & 7) === 0) {
-            const blare = Math.pow(e, 1.4) * (0.35 + 0.65 * lvl) * (acc ? 1.15 : 1);
+            const blare = pow(e, 1.4) * (0.35 + 0.65 * lvl) * (acc ? 1.15 : 1);
             const hot = forced ? 1.25 : Math.max(0, (lvl - 0.78) / 0.22) * e;
             drive = hot * 3;
             g = svfG(Math.min(15000, f0 * (bright[0] + (bright[1] - bright[0]) * blare) * (1 + 0.5 * hot)));
           }
-          if (drive > 0.01) y = Math.tanh(y * (1 + drive)) / Math.tanh(1 + drive);
-          y += nb.tick((r() * 2 - 1) * breath * (0.4 * e + 4 * Math.exp(-t / 0.025)));
+          if (drive > 0.01) y = tanh(y * (1 + drive)) / tanh(1 + drive);
+          y += nb.tick((r() * 2 - 1) * breath * (0.4 * e + 4 * exp(-t / 0.025)));
           y = flt.tick(y, g, k);
           let amp = e * levelGain(lvl) * per;
           if (ripT && t < ripT) amp *= 0.35 + 0.65 * (t / ripT);
           if (flz) {
             // flutter-tongue: the tongue rolls (about 24 times a second), chopping and roughening the tone
             fPh += fInc;
-            amp *= 0.62 + 0.38 * Math.sin(fPh) + 0.12 * (r() - 0.5);
+            amp *= 0.62 + 0.38 * sin(fPh) + 0.12 * (r() - 0.5);
           }
           if (stroke && t > 0) {
             // tongued repeats: double-tongued, so every other stroke (the "k") is a little softer
@@ -676,7 +677,7 @@ export function choir(spec) {
           const lvl = lv[s >> 6];
           vPh += vInc;
           if ((s & 255) === 0) jit = jit * 0.9 + (r() - 0.5) * 0.02;
-          const semis = det / 100 + jit + vDepth * Math.min(1, t / vib[2]) * Math.sin(vPh);
+          const semis = det / 100 + jit + vDepth * Math.min(1, t / vib[2]) * sin(vPh);
           let y = tl.lp(osc.next((f0 * exp2s(semis)) / SR));
           y += (r() * 2 - 1) * breath * e;
           y *= e * levelGain(lvl) * per;
@@ -714,7 +715,7 @@ function consonants({ onset, coda }, ev, dst, out, i0b, onN, span, amp) {
     const bp = new Biquad('bp', fc, q), m = Math.round(dur * SR);
     for (let s = 0; s < m; s++) {
       const x = s / m;
-      const env = kind === 'p' ? Math.exp(-x * 5) : Math.min(1, x / 0.2) * Math.min(1, (1 - x) / 0.25);
+      const env = kind === 'p' ? exp(-x * 5) : Math.min(1, x / 0.2) * Math.min(1, (1 - x) / 0.25);
       const y = bp.tick(r() * 2 - 1) * env * level * amp * 1.4;
       const i = at + s;
       if (i < 0 || i >= L) continue;
@@ -736,7 +737,7 @@ function consonants({ onset, coda }, ev, dst, out, i0b, onN, span, amp) {
     for (let s = 0; s < m; s++) {
       const x = s / m;
       let g = 0.25 + 0.75 * x * x;
-      if (tap) g *= 0.6 + 0.4 * Math.cos((TAU * 25 * s) / SR);
+      if (tap) g *= 0.6 + 0.4 * cos((TAU * 25 * s) / SR);
       dst.L[s] *= g;
       dst.R[s] *= g;
     }
@@ -798,11 +799,11 @@ export function modal(spec) {
         const f = f0 * ratio;
         if (f > SR * 0.45) return;
         const w = (TAU * f) / SR;
-        const rr = Math.pow(10, -3 / (t60 * SR));
-        const a1 = 2 * rr * Math.cos(w), a2 = -rr * rr;
-        const vb = Math.pow(v, 1 + velBright * j * 0.5);
-        const mallet = 1 / (1 + Math.pow(f / (hardness * (0.6 + 0.4 * v)), 2));
-        const scale = amp * vb * mallet * Math.sin(w) * 0.6;
+        const rr = pow(10, -3 / (t60 * SR));
+        const a1 = 2 * rr * cos(w), a2 = -rr * rr;
+        const vb = pow(v, 1 + velBright * j * 0.5);
+        const mallet = 1 / (1 + pow(f / (hardness * (0.6 + 0.4 * v)), 2));
+        const scale = amp * vb * mallet * sin(w) * 0.6;
         let y1 = 0, y2 = 0;
         for (let s = 0; s < n; s++) {
           const yy = exc[s] * scale + a1 * y1 + a2 * y2;
@@ -815,7 +816,7 @@ export function modal(spec) {
       for (const [ts, sv] of strikes) {
         const s0 = Math.max(0, Math.round(ts * SR));
         const nn = Math.round(0.012 * SR);
-        for (let k = 0; k < nn && s0 + k < n; k++) y[s0 + k] += nl.lp(r() * 2 - 1) * noise * sv * v * Math.exp(-k / (0.003 * SR));
+        for (let k = 0; k < nn && s0 + k < n; k++) y[s0 + k] += nl.lp(r() * 2 - 1) * noise * sv * v * exp(-k / (0.003 * SR));
       }
       for (let s = 0; s < n; s++) {
         const i = i0 + s;
@@ -843,12 +844,12 @@ export function hit(p, v, r, len) {
     const hp = new OnePole(2500);
     for (let s = 0; s < n; s++) {
       const t = s / SR;
-      const f = p.f0 + (p.f1 - p.f0) * Math.exp(-t / pd);
+      const f = p.f0 + (p.f1 - p.f0) * exp(-t / pd);
       ph += (TAU * f) / SR;
-      let x = Math.sin(ph) * Math.pow(10, (-3 * t) / kd);
-      x += (p.click ?? 0) * hp.hp(r() * 2 - 1) * Math.exp(-t / 0.0025);
-      x += (p.thump ?? 0) * (r() * 2 - 1) * Math.exp(-t / 0.02) * 0.3;
-      y[s] = p.drive ? Math.tanh(x * p.drive) / Math.tanh(p.drive) : x;
+      let x = sin(ph) * pow(10, (-3 * t) / kd);
+      x += (p.click ?? 0) * hp.hp(r() * 2 - 1) * exp(-t / 0.0025);
+      x += (p.thump ?? 0) * (r() * 2 - 1) * exp(-t / 0.02) * 0.3;
+      y[s] = p.drive ? tanh(x * p.drive) / tanh(p.drive) : x;
     }
   } else if (T === 'snare') {
     const [fa, fb] = p.tone;
@@ -857,16 +858,16 @@ export function hit(p, v, r, len) {
     const gtl = new OnePole(5200), gth = new OnePole(450);
     for (let s = 0; s < n; s++) {
       const t = s / SR;
-      pa += (TAU * fa * (1 + 0.25 * Math.exp(-t / 0.01))) / SR;
-      pb += (TAU * fb * (1 + 0.2 * Math.exp(-t / 0.01))) / SR;
-      const body = (Math.sin(pa) * 0.65 + Math.sin(pb) * 0.35) * Math.pow(10, (-3 * t) / p.td);
+      pa += (TAU * fa * (1 + 0.25 * exp(-t / 0.01))) / SR;
+      pb += (TAU * fb * (1 + 0.2 * exp(-t / 0.01))) / SR;
+      const body = (sin(pa) * 0.65 + sin(pb) * 0.35) * pow(10, (-3 * t) / p.td);
       const white = r() * 2 - 1;
-      const nz = lp.tick(hp.tick(white)) * Math.pow(10, (-3 * t) / p.nd) * (1 + (p.snap ?? 0.5) * 3 * Math.exp(-t / 0.006));
+      const nz = lp.tick(hp.tick(white)) * pow(10, (-3 * t) / p.nd) * (1 + (p.snap ?? 0.5) * 3 * exp(-t / 0.006));
       y[s] = body * (p.bodyMix ?? 0.55) + nz * (p.noiseMix ?? 0.85);
       if (p.gate) {
         // 1980s gated reverb: a dense plateau of filtered noise that is cut off hard
         const [lvl, hold, rel] = p.gate;
-        const g = t < hold ? 1 - 0.35 * (t / hold) : Math.exp(-(t - hold) / rel);
+        const g = t < hold ? 1 - 0.35 * (t / hold) : exp(-(t - hold) / rel);
         y[s] += gtl.lp(gth.hp(r() * 2 - 1)) * lvl * g * Math.min(1, t / 0.008);
       }
     }
@@ -880,17 +881,17 @@ export function hit(p, v, r, len) {
       let m = 0;
       for (let k = 0; k < 6; k++) m += oscs[k].next((METAL[k] * scale) / SR, 0.5);
       const sw = p.swell ?? 0;
-      const env = (sw ? Math.min(1, Math.pow(t / sw, 2)) : 1) * Math.pow(10, (-3 * Math.max(0, t - sw)) / p.d);
+      const env = (sw ? Math.min(1, pow(t / sw, 2)) : 1) * pow(10, (-3 * Math.max(0, t - sw)) / p.d);
       const x = hp2.tick(hp.tick(bp.tick(m * (p.metal ?? 0.6)))) + ns.tick(r() * 2 - 1) * (1 - (p.metal ?? 0.6));
-      y[s] = x * env * (1 + (p.attack ?? 0.6) * Math.exp(-t / 0.004));
+      y[s] = x * env * (1 + (p.attack ?? 0.6) * exp(-t / 0.004));
     }
   } else if (T === 'clap') {
     const bp = new Biquad('bp', 1250, 1.4);
     for (let s = 0; s < n; s++) {
       const t = s / SR;
       let env = 0;
-      for (const o of [0, 0.011, 0.023, 0.034]) if (t >= o) env += Math.exp(-(t - o) / 0.006) * (t - o < 0.03 ? 1 : 0);
-      env += Math.exp(-t / (p.d ?? 0.18)) * 0.35;
+      for (const o of [0, 0.011, 0.023, 0.034]) if (t >= o) env += exp(-(t - o) / 0.006) * (t - o < 0.03 ? 1 : 0);
+      env += exp(-t / (p.d ?? 0.18)) * 0.35;
       y[s] = bp.tick(r() * 2 - 1) * env * 2;
     }
   } else if (T === 'bell') {
@@ -899,28 +900,28 @@ export function hit(p, v, r, len) {
     for (const [f, a, t60] of p.partials) {
       if (f > SR * 0.45) continue;
       const w = (TAU * f * (1 + (r() - 0.5) * 0.004)) / SR;
-      const rr = Math.pow(10, -3 / (t60 * SR));
-      const c = Math.cos(w), sn = Math.sin(w);
-      let x = Math.cos(r() * TAU), yv = 0, amp = a;
+      const rr = pow(10, -3 / (t60 * SR));
+      const c = cos(w), sn = sin(w);
+      let x = cos(r() * TAU), yv = 0, amp = a;
       for (let s = 0; s < n; s++) {
         const u = x * c - yv * sn;
         yv = x * sn + yv * c;
         x = u;
         const t = s / SR;
-        y[s] += amp * yv * (sw ? Math.min(1, Math.pow(t / sw, 2)) : 1);
+        y[s] += amp * yv * (sw ? Math.min(1, pow(t / sw, 2)) : 1);
         if (!sw || t > sw) amp *= rr;
       }
     }
     if (p.noise) {
       const nl = new OnePole(p.noiseLP ?? 6000);
       const nn = Math.min(n, Math.round(0.03 * SR));
-      for (let s = 0; s < nn; s++) y[s] += nl.lp(r() * 2 - 1) * p.noise * Math.exp(-s / ((p.nd ?? 0.006) * SR));
+      for (let s = 0; s < nn; s++) y[s] += nl.lp(r() * 2 - 1) * p.noise * exp(-s / ((p.nd ?? 0.006) * SR));
     }
   } else if (T === 'noise') {
     const bp = new Biquad('bp', p.bp ?? 5000, p.q ?? 0.6);
     for (let s = 0; s < n; s++) {
       const t = s / SR;
-      const env = (p.swell ? Math.min(1, Math.pow(t / p.swell, 2)) : 1) * Math.pow(10, (-3 * Math.max(0, t - (p.swell ?? 0))) / p.d);
+      const env = (p.swell ? Math.min(1, pow(t / p.swell, 2)) : 1) * pow(10, (-3 * Math.max(0, t - (p.swell ?? 0))) / p.d);
       y[s] = bp.tick(r() * 2 - 1) * env;
     }
   } else throw new Error(`drums: unknown hit type ${T}`);

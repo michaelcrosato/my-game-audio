@@ -42,26 +42,39 @@ const TYPE_GM = { chip: 80, va: 81, fm: 4, pluck: 25, strings: 48, brass: 61, ch
 /** Parse a Standard MIDI File: { format, ppq, tracks: [{ name, events: [{ tick, type, ... }] }] }. */
 export function parseMidi(input) {
   const b = input instanceof Uint8Array ? input : new Uint8Array(input);
-  let p = 0;
+  let p = 0, limit = b.length;
+  const need = (n) => {
+    if (p + n > limit) throw new Error(`truncated MIDI data at byte ${p}`);
+  };
   const u32 = () => ((b[p++] << 24) | (b[p++] << 16) | (b[p++] << 8) | b[p++]) >>> 0;
   const u16 = () => (b[p++] << 8) | b[p++];
   const str = (n) => String.fromCharCode(...b.subarray(p, (p += n)));
   const vlq = () => {
-    let v = 0, c;
+    let v = 0, c, count = 0;
     do {
+      need(1);
+      if (++count > 4) throw new Error('invalid MIDI variable-length value');
       c = b[p++];
       v = (v << 7) | (c & 0x7f);
     } while (c & 0x80);
     return v;
   };
   if (str(4) !== 'MThd') throw new Error('not a MIDI file');
+  need(10);
   const hlen = u32();
+  if (hlen < 6) throw new Error('bad MIDI header length');
+  need(hlen);
   const format = u16(), ntr = u16(), div = u16();
   p = 8 + hlen;
   if (div & 0x8000) throw new Error('SMPTE time division is not supported');
+  if (!div) throw new Error('MIDI ticks per quarter must be positive');
   const tracks = [];
-  for (let t = 0; t < ntr && p < b.length; t++) {
+  while (tracks.length < ntr) {
+    limit = b.length;
+    need(8);
     const id = str(4), len = u32(), end = p + len;
+    need(len);
+    limit = end;
     if (id !== 'MTrk') {
       p = end;
       continue;
@@ -70,19 +83,32 @@ export function parseMidi(input) {
     let tick = 0, status = 0, name = null;
     while (p < end) {
       tick += vlq();
+      need(1);
       let s = b[p];
       if (s & 0x80) p++;
       else s = status; // running status
       const hi = s & 0xf0, ch = s & 0x0f;
       if (s === 0xff) {
-        const type = b[p++], l = vlq(), data = b.subarray(p, p + l);
+        need(1);
+        const type = b[p++], l = vlq();
+        need(l);
+        const data = b.subarray(p, p + l);
         p += l;
+        if ((type === 0x51 && (l !== 3 || !(data[0] || data[1] || data[2]))) ||
+            (type === 0x58 && (l < 2 || !data[0]))) throw new Error('invalid MIDI tempo or meter');
         if (type === 0x51) events.push({ tick, type: 'tempo', us: (data[0] << 16) | (data[1] << 8) | data[2] });
         else if (type === 0x58) events.push({ tick, type: 'meter', num: data[0], den: 2 ** data[1] });
         else if (type === 0x03 && name === null) name = new TextDecoder().decode(data).trim();
         else if (type === 0x2f) break;
-      } else if (s === 0xf0 || s === 0xf7) p += vlq();
-      else {
+      } else if (s === 0xf0 || s === 0xf7) {
+        // Reading the length itself advances p. Add the payload only after that read.
+        const size = vlq();
+        need(size);
+        p += size;
+        status = 0;
+      } else {
+        if (s < 0x80 || s >= 0xf0) throw new Error(`invalid MIDI status at byte ${p}`);
+        need(hi === 0xc0 || hi === 0xd0 ? 1 : 2);
         status = s;
         if (hi === 0x90 || hi === 0x80) {
           const note = b[p++], vel = b[p++];
@@ -141,7 +167,8 @@ export function importMidi(input, opt = {}) {
   if (!all.length) throw new Error('the MIDI file has no notes');
   // the grid: the coarsest subdivision of the quarter note that nearly every onset and end falls on
   let grid = opt.grid;
-  if (!grid) {
+  if (grid != null && (!Number.isSafeInteger(grid) || grid <= 0)) throw new Error('MIDI grid must be a positive integer');
+  if (grid == null) {
     // onsets: where a note ends is sloppy in played music, and it snaps to whatever grid the onsets choose
     const pts = all.map((n) => n.on);
     // a file written on a grid (by a notation program, or by exportMidi) fits one exactly; a played one is snapped to
@@ -163,7 +190,7 @@ export function importMidi(input, opt = {}) {
   const snap = (t) => Math.round((t / ppq) * grid) * (tpq / grid);
   // measures from the meter map, to the end of the last note
   meters.sort((a, b) => a.tick - b.tick);
-  const end = Math.max(...all.map((n) => snap(n.off)));
+  const end = all.reduce((last, n) => Math.max(last, snap(n.off), snap(n.on) + tpq / grid), 0);
   const measures = [];
   let off = 0, mi = 0, num = 4, den = 4;
   while (off < end || measures.length === 0) {
@@ -173,11 +200,12 @@ export function importMidi(input, opt = {}) {
       mi++;
     }
     const length = Math.round((num * 4 * tpq) / den);
+    if (!Number.isSafeInteger(length) || length <= 0) throw new Error(`invalid MIDI bar length at ${num}/${den}`);
     measures.push({ number: measures.length + 1, suffix: '', offset: off, length, forward: false, backward: false, times: null, endings: [] });
     off += length;
   }
   let metros = tempos.map((t) => ({ off: snap(t.tick), number: Math.round((60e6 / t.us) * 100) / 100, referent: 1 }));
-  if (!metros.length) metros.push({ off: 0, number: 120, referent: 1 });
+  if (!metros.some((m) => m.off === 0)) metros.unshift({ off: 0, number: 120, referent: 1 });
   // the tempo map bar by bar: each bar plays at its fastest tempo, and a slower run inside it (a fermata, as
   // exportMidi writes one, or any tempo change within a bar) is a hold over those steps that takes exactly as long
   const holds = [];
@@ -270,6 +298,7 @@ function programOf(spec) {
  * drum and percussion parts on channel 10. Velocities follow the notes' accents and the dynamics.
  */
 export function exportMidi(song, { ppq = 480 } = {}) {
+  if (!Number.isInteger(ppq) || ppq < 1 || ppq > 32767) throw new Error('MIDI ppq must be an integer from 1 to 32767');
   song = songOf(song); // a preset named in place of a spec, a room in one word (orchestra.mjs)
   // the score as written: humanizing and part shifts off, so every note lands on its grid
   const parts = Object.fromEntries(Object.entries(song.parts).map(([k, p]) => [k, { ...p, humanize: 0, shift: 0 }]));
@@ -349,7 +378,7 @@ export function exportMidi(song, { ppq = 480 } = {}) {
     lastMeter = meter;
   }
   tracks.push(t0);
-  let ch = 0, pedalDone = false;
+  let ch = 0;
   for (const [name, part] of Object.entries(song.parts)) {
     const evs = arr.parts[name]?.events ?? [];
     if (!evs.length) continue;
@@ -359,8 +388,8 @@ export function exportMidi(song, { ppq = 480 } = {}) {
     if (!drums) ch = ch + 1 === 9 ? 10 : (ch + 1) % 16;
     const tr = [{ tick: 0, data: [0xff, 0x03, ...text(name)] }];
     if (!drums) tr.push({ tick: 0, data: [0xc0 | c, programOf(spec)] });
-    // the sustain pedal (controller 64) on the first piano's track; a change lifts and presses on one tick
-    if (!pedalDone && spec?.type === 'piano' && arr.pedal.length) {
+    // CC64 is channel-specific. The left hand needs the same pedal as the right.
+    if (spec?.type === 'piano' && arr.pedal.length) {
       let down = false;
       for (const p of arr.pedal) {
         const tk = tickAt(p.t);
@@ -368,7 +397,7 @@ export function exportMidi(song, { ppq = 480 } = {}) {
         if (p.type === 'P') tr.push({ tick: tk, data: [0xb0 | c, 64, 127] });
         down = p.type === 'P';
       }
-      pedalDone = true;
+      if (down) tr.push({ tick, data: [0xb0 | c, 64, 0] });
     }
     for (const e of evs) {
       const on = tickAt(e.t), off = Math.max(on + 1, tickAt(e.t + e.dur));
@@ -377,7 +406,10 @@ export function exportMidi(song, { ppq = 480 } = {}) {
       // grace notes: a sixteenth of a quarter each, just before the note
       (e.grace ?? []).forEach((g, i, all) => {
         const gt = Math.max(0, on - (all.length - i) * (ppq / 16));
-        tr.push({ tick: gt, data: [0x90 | c, g, vel] }, { tick: gt + ppq / 16, data: [0x80 | c, g, 0] });
+        // A flam's grace note is a kit token. Writing "s" straight into a byte produced MIDI note 0.
+        const pitch = drums ? TOKEN_GM[g] ?? 38 : g;
+        tr.push({ tick: gt, data: [0x90 | c, pitch, drums ? Math.ceil(vel / 2) : vel] },
+          { tick: gt + ppq / 16, data: [0x80 | c, pitch, 0] });
       });
       tr.push({ tick: on, data: [0x90 | c, note, vel] }, { tick: drums ? on + ppq / 4 : off, data: [0x80 | c, note, 0] });
     }
@@ -390,11 +422,13 @@ export function exportMidi(song, { ppq = 480 } = {}) {
     const body = [];
     let last = 0;
     for (const e of tr) {
-      body.push(...vlq(e.tick - last), ...e.data);
-      last = e.tick;
+      const at = Math.round(e.tick);
+      body.push(...vlq(at - last), ...e.data);
+      last = at;
     }
     body.push(0, 0xff, 0x2f, 0);
-    out.push(...ascii('MTrk'), (body.length >>> 24) & 255, (body.length >> 16) & 255, (body.length >> 8) & 255, body.length & 255, ...body);
+    out.push(...ascii('MTrk'), (body.length >>> 24) & 255, (body.length >> 16) & 255, (body.length >> 8) & 255, body.length & 255);
+    for (const byte of body) out.push(byte);
   }
   return new Uint8Array(out);
 }
@@ -405,6 +439,7 @@ function text(s) {
   return [...vlq(b.length), ...b];
 }
 function vlq(n) {
+  if (!Number.isInteger(n) || n < 0 || n > 0x0fffffff) throw new Error('invalid MIDI delta or length');
   const out = [n & 0x7f];
   while ((n >>= 7)) out.unshift((n & 0x7f) | 0x80);
   return out;

@@ -15,11 +15,15 @@
 import { SR, db } from './dsp.mjs';
 import { renderSfx } from './sfx.mjs';
 import { SOUNDS, nearestSounds } from './sounds.mjs';
-import { freeze, cueKey, cuesOf, cueTiming, renderCueParallel } from './loop.mjs';
+import { freeze, cueKey, layersOf, cueTiming, renderCueParallel } from './loop.mjs';
 import { handle } from './worker.mjs';
 import { VERSION } from './version.mjs';
 
 const BUSES = ['music', 'sfx', 'voice'];
+const unit = (x) => {
+  if (!Number.isFinite(x)) throw new Error('expected a finite gain');
+  return Math.max(0, Math.min(1, x));
+};
 let workerSource = null; // set by the bundle (dist/), which runs its own code as the worker
 /** The code a bundled build runs as its render worker (internal; the dist build calls it). */
 export function setWorkerSource(src) {
@@ -32,7 +36,10 @@ export function setWorkerSource(src) {
 function makeWorker() {
   if (typeof Worker === 'undefined') return null;
   try {
-    if (workerSource) return new Worker(URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })));
+    if (workerSource) {
+      const url = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));
+      try { return new Worker(url); } finally { URL.revokeObjectURL(url); }
+    }
     return new Worker(new URL('./worker-entry.mjs', import.meta.url), { type: 'module' });
   } catch {
     return null;
@@ -45,6 +52,7 @@ class Renderer {
     this.dbName = name;
     this.pool = [];
     this.queue = [];
+    this.jobs = new Set();
     this.seq = 0;
     this.useIdb = idb && typeof indexedDB !== 'undefined';
     this.db = null;
@@ -66,17 +74,19 @@ class Renderer {
    * jobs already waiting). Returns { promise, cancel }.
    */
   run(req, onMsg, front = false) {
+    if (this.closed) throw new Error('player disposed');
     const id = ++this.seq;
     let settle, fail;
     const promise = new Promise((a, b) => ((settle = a), (fail = b)));
     const job = { id, req: { ...req, id }, onMsg, settle, fail, w: null, cancelled: false, front };
+    this.jobs.add(job);
     const at = front ? this.queue.findIndex((j) => !j.front) : -1;
     this.queue.splice(at < 0 ? this.queue.length : at, 0, job);
     this._pump();
     return { promise, cancel: () => this._cancel(job) };
   }
   _pump() {
-    while (this.queue.length) {
+    while (!this.closed && this.queue.length) {
       const w = this._worker();
       if (w === null && this.pool.length === 0) {
         // no workers at all (old browsers, some test pages): render on the main thread, one job at a time
@@ -89,29 +99,37 @@ class Renderer {
       w.busy = true;
       job.w = w;
       w.wk.onmessage = (e) => this._receive(job, e.data);
-      w.wk.onerror = (e) => this._receive(job, { id: job.id, type: 'error', message: e.message || 'worker failed' });
-      w.wk.postMessage(job.req);
+      w.wk.onerror = w.wk.onmessageerror = (e) => {
+        w.wk.terminate();
+        this.pool = this.pool.filter((x) => x !== w);
+        this._receive(job, { id: job.id, type: 'error', message: e.message || 'worker failed' });
+      };
+      try { w.wk.postMessage(job.req); }
+      catch (e) { this._receive(job, { id: job.id, type: 'error', message: e.message }); }
     }
   }
   _inline(job) {
-    handle(job.req, (m) => this._receive(job, m));
+    if (!job.cancelled) handle(job.req, (m) => this._receive(job, m));
   }
   _receive(job, m) {
     if (job.cancelled || job.done) return;
-    job.onMsg?.(m);
+    try { job.onMsg?.(m); }
+    catch (e) { this._cancel(job, e); return; }
     if (m.type === 'chunk') return;
     // finished: the worker is free for the next job, and this job must never touch it again (cancelling a finished
     // job would otherwise terminate a worker that is busy with someone else's render)
     job.done = true;
+    this.jobs.delete(job);
     if (job.w) job.w.busy = false;
     job.w = null;
     if (m.type === 'error') job.fail(new Error(m.message));
     else job.settle(m);
     this._pump();
   }
-  _cancel(job) {
+  _cancel(job, reason = new Error('cancelled')) {
     if (job.cancelled || job.done) return;
     job.cancelled = true;
+    this.jobs.delete(job);
     const qi = this.queue.indexOf(job);
     if (qi >= 0) this.queue.splice(qi, 1);
     else if (job.w) {
@@ -119,20 +137,37 @@ class Renderer {
       job.w.wk.terminate();
       this.pool = this.pool.filter((x) => x !== job.w);
     }
-    job.fail(new Error('cancelled'));
+    job.fail(reason);
     this._pump();
   }
+  dispose() {
+    this.closed = true;
+    for (const job of this.jobs) this._cancel(job);
+    for (const w of this.pool) w.wk.terminate();
+    this.pool = [];
+    this.mem.clear();
+    this.pending.clear();
+    this.db?.close();
+    this.db = null;
+  }
   async _open() {
-    if (!this.useIdb) return null;
+    if (!this.useIdb || this.closed) return null;
     if (this.db) return this.db;
-    this.db = await new Promise((resolve) => {
+    if (this.opening) return this.opening;
+    this.opening = new Promise((resolve) => {
       const rq = indexedDB.open(this.dbName, 1);
       rq.onupgradeneeded = () => rq.result.createObjectStore('renders');
-      rq.onsuccess = () => resolve(rq.result);
+      rq.onsuccess = () => {
+        if (this.closed) rq.result.close();
+        else {
+          this.db = rq.result;
+          this._prune();
+        }
+        resolve(this.db);
+      };
       rq.onerror = () => resolve(null);
     }).catch(() => null);
-    if (this.db) this._prune();
-    return this.db;
+    return this.opening;
   }
   // renders made by other engine versions can never be used again (the database is this page's own: see cacheName)
   _prune() {
@@ -204,6 +239,14 @@ export function createPlayer(opts = {}) {
   const R = new Renderer({ workers: opts.workers ?? 2, idb: opts.cache !== false, name: cacheName(opts.cache) });
   // quick jobs (sound-effect takes, speech) get their own worker, so they never wait behind a music render
   const Q = new Renderer({ workers: opts.workers === 0 ? 0 : 1, idb: false });
+  // Stingers, dialogue and ambient sounds can outlive the current music instance.
+  const active = new Set();
+  function track(src, ended) {
+    active.add(src);
+    src.onended = () => {
+      if (active.delete(src)) ended?.();
+    };
+  }
   const parallel = (opts.parallel ?? R.size >= 3) && R.size > 1 && typeof Worker !== 'undefined';
   // a cue rendered part by part in the pool, mixed here in order (engine/parallel.mjs), packed as the worker packs it
   const cueInParallel = async (frozen, cue) => {
@@ -225,7 +268,7 @@ export function createPlayer(opts = {}) {
     _voiceDuckDepth: opts.voiceDuck ?? 0.6,
     _speaking: 0,
     cur: null, // the music instance playing (its song, cue, timing and nodes)
-    _fading: [],
+    _fading: new Set(),
     _beats: [],
     _bars: [],
     _timer: null,
@@ -235,6 +278,7 @@ export function createPlayer(opts = {}) {
   };
 
   P.context = function () {
+    if (R.closed) throw new Error('player disposed');
     if (P.ctx) return P.ctx;
     const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!AC) throw new Error('Web Audio is not available');
@@ -274,8 +318,10 @@ export function createPlayer(opts = {}) {
       if (instant) node.gain.setValueAtTime(v, t);
       else node.gain.setTargetAtTime(v, t, Math.max(0.001, fade / 3));
     };
-    set(b.master, P._mute.master ? 0 : P._vol.master);
-    for (const n of BUSES) set(b[n], P._mute[n] ? 0 : P._vol[n]);
+    const master = P._mute.master ? 0 : P._vol.master;
+    set(b.master, master);
+    // Buses routed to the host bypass our master node, so apply its gain here too.
+    for (const n of BUSES) set(b[n], P._mute[n] ? 0 : P._vol[n] * (opts.buses?.[n] ? master : 1));
     set(b.musicIn, P._duck * (P._speaking > 0 ? P._voiceDuckDepth : 1));
   }
 
@@ -284,7 +330,7 @@ export function createPlayer(opts = {}) {
   /** Get or set a bus's volume (0..1). */
   P.volume = (bus = 'master', v) => {
     if (v === undefined) return P._vol[bus];
-    P._vol[bus] = Math.max(0, Math.min(1, v));
+    P._vol[bus] = unit(v);
     applyVolumes();
     return P._vol[bus];
   };
@@ -325,8 +371,8 @@ export function createPlayer(opts = {}) {
    * Render (or fetch from the caches) a cue of a song, without playing it: call it while a level loads so the music
    * starts at once later. Resolves to the decoded cue.
    */
-  P.prepare = async (song, cue = 'main', known) => {
-    const frozen = (song.__frozen ??= freeze(song));
+  P.prepare = async (song, cue = 'main') => prepare(freeze(song), cue);
+  async function prepare(frozen, cue, known) {
     const key = cueKey(frozen, cue);
     if (R.mem.has(key)) {
       P.stats.cacheHits++;
@@ -334,7 +380,7 @@ export function createPlayer(opts = {}) {
     }
     if (R.pending.has(key)) return R.pending.get(key);
     const p = (async () => {
-      const stored = known ?? (await R.idbGet(key));
+      const stored = known === undefined ? await R.idbGet(key) : known;
       let raw;
       if (stored) {
         P.stats.cacheHits++;
@@ -342,7 +388,7 @@ export function createPlayer(opts = {}) {
       } else {
         P.stats.renders++;
         raw = parallel ? await cueInParallel(frozen, cue) : await R.run({ type: 'cue', song: frozen, cue }).promise;
-        R.idbPut(key, { meta: raw.meta, head: mapStems(raw.head, toI16), loop: mapStems(raw.loop, toI16), entry: mapStems(raw.entry, toI16) });
+        if (R.useIdb) R.idbPut(key, { meta: raw.meta, head: mapStems(raw.head, toI16), loop: mapStems(raw.loop, toI16), entry: mapStems(raw.entry, toI16) });
       }
       const d = decode(raw);
       d.key = key;
@@ -353,9 +399,9 @@ export function createPlayer(opts = {}) {
     p.catch(() => R.pending.delete(key));
     R.pending.set(key, p);
     return p;
-  };
+  }
   /** True when a cue is in the memory cache (it will start at once). */
-  P.ready = (song, cue = 'main') => R.mem.has(cueKey(song.__frozen ?? freeze(song), cue));
+  P.ready = (song, cue = 'main') => R.mem.has(cueKey(song, cue));
 
   // ------------------------------------------------------------------------------------------------------------
   // Music instances: a cue scheduled on the context's clock
@@ -367,7 +413,7 @@ export function createPlayer(opts = {}) {
   // A playing cue: { song, songKey, cue, d (decoded), out (GainNode), layers: { name: GainNode }, t0, sources }.
   // Its timeline: the head from t0 (the intro, then the body), then the loop from headLoopAt on, forever. It starts
   // sounding at context time `at`, from (at - t0) seconds into that timeline (t0 defaults to at: from the start).
-  function startInstance(song, d, at, { t0 = at, entry = false, gain = 1, fadeIn = 0 } = {}) {
+  function startInstance(song, songKey, d, at, { t0 = at, entry = false, gain = 1, fadeIn = 0 } = {}) {
     const c = P.context(), b = buses();
     const out = c.createGain();
     out.connect(b.musicIn);
@@ -375,7 +421,6 @@ export function createPlayer(opts = {}) {
       out.gain.setValueAtTime(0, at);
       out.gain.linearRampToValueAtTime(gain, at + fadeIn);
     } else out.gain.setValueAtTime(gain, at);
-    const songKey = (song.__songKey ??= cueKey(song.__frozen ?? freeze(song), ''));
     const lg = layerGainsFor(songKey, d.layers);
     const layers = {}, sources = [];
     const head = entry ? d.entry : d.head;
@@ -406,68 +451,52 @@ export function createPlayer(opts = {}) {
     }
     return { song, songKey, d, cue: d.cue, out, layers, sources, t0, intro, stopped: false };
   }
-  function stopInstance(inst, at, fade) {
-    if (!inst || inst.stopped) return;
+  // Keep scheduled fades on the audio clock. Wall timers run even while a game is suspended.
+  function retire(inst, end) {
     inst.stopped = true;
+    inst.stopAt = end;
+    P._fading.add(inst);
+    for (const src of inst.sources) try { src.stop(end); } catch { /* ended */ }
+  }
+  function stopInstance(inst, at, fade) {
+    if (!inst) return;
+    const t = Math.max(at, P.ctx.currentTime), end = t + Math.max(fade, 0) + 0.05;
+    if (inst.stopAt <= end) return;
     const g = inst.out.gain;
-    const t = Math.max(at, P.ctx.currentTime);
     g.cancelScheduledValues(t);
     g.setValueAtTime(g.value, t);
     if (fade > 0) g.linearRampToValueAtTime(0, t + fade);
     else g.setValueAtTime(0, t);
-    const end = t + Math.max(fade, 0) + 0.05;
-    for (const s of inst.sources) try { s.stop(end); } catch { /* not started */ }
-    inst.stream?.cancel?.();
-    setTimeout(() => {
-      try { inst.out.disconnect(); } catch { /* gone */ }
-      P._fading = P._fading.filter((x) => x !== inst);
-    }, Math.max(0, (end - P.ctx.currentTime) * 1000) + 200);
-    P._fading.push(inst);
+    retire(inst, end);
   }
 
-  /** Position on an instance's timeline at context time t: { s (seconds of music), inIntro, bodyAt (seconds into the body) }. */
-  function where(inst, t) {
-    const s = t - inst.t0;
-    if (s < inst.intro) return { s, inIntro: true, bodyAt: 0 };
-    const body = inst.d.body;
-    const u = s - inst.intro;
-    return { s, inIntro: false, bodyAt: ((u % body) + body) % body, pass: Math.floor(u / body) };
-  }
-  /** Bars of an instance from its start, as context times, from `from` on, up to `n` of them. */
-  function barsFrom(inst, from, n = 64) {
-    const out = [];
-    const d = inst.d;
-    if (inst.intro > 0) for (const b of d.introBars) {
-      const t = inst.t0 + b.t;
-      if (t >= from - 1e-6) out.push({ t, dur: b.dur, beats: b.beats, bar: out.length, intro: true });
-      if (out.length >= n) return out;
-    }
-    const base = inst.t0 + inst.intro;
-    let pass = Math.max(0, Math.floor((from - base) / d.body) - 1);
-    while (out.length < n && pass < 1e6) {
-      for (const b of d.bodyBars) {
-        const t = base + pass * d.body + b.t;
-        if (t >= from - 1e-6) out.push({ t, dur: b.dur, beats: b.beats, pass, intro: false });
-        if (out.length >= n) break;
-      }
-      pass++;
-    }
-    return out;
-  }
-  /** The next bar line (or beat) at or after context time t on an instance; at 'now' it is t itself. */
+  // Beat offsets are uniform except in bars with holds, such as a fermata on the first beat.
+  const beatAt = (b, k) => b.offsets?.[k] ?? k * b.dur / b.beats;
   function nextBoundary(inst, t, at) {
-    if (!inst || !inst.d || inst.t0 == null || at === 'now' || !at) return t;
-    for (const b of barsFrom(inst, t - 16, 64)) {
-      if (at === 'bar') {
-        if (b.t >= t - 1e-6) return b.t;
-      } else {
-        for (let k = 0; k < b.beats; k++) {
-          const bt = b.t + (k * b.dur) / b.beats;
+    if (!inst || inst.t0 == null || !at || at === 'now') return t;
+    const d = inst.d;
+    const find = (list, start) => {
+      for (const bar of list) {
+        const base = start + bar.t;
+        if (base + bar.dur < t - 1e-6) continue;
+        for (let k = 0; k < (at === 'bar' ? 1 : bar.beats); k++) {
+          const bt = base + beatAt(bar, k);
           if (bt >= t - 1e-6) return bt;
         }
       }
-    }
-    return t;
+    };
+    const body = inst.t0 + inst.intro;
+    const pass = inst.once ? 0 : Math.max(0, Math.floor((t - body) / d.body));
+    return (inst.intro && t < body ? find(d.introBars, inst.t0) : undefined)
+      ?? find(d.bodyBars, body + pass * d.body)
+      ?? (inst.once ? t : body + (pass + 1) * d.body);
+  }
+
+  let token = 0, starting, opening;
+  function nextRequest() {
+    starting?.cancel();
+    starting = null;
+    return ++token;
   }
 
   /**
@@ -479,70 +508,78 @@ export function createPlayer(opts = {}) {
    *   intro   false skips the intro
    * Resolves when the music is scheduled. Playing the song and cue already playing does nothing.
    */
-  P.music = async (song, o = {}) => {
+  P.music = (song, o = {}) => {
+    const ready = playMusic(song, o);
+    // Some game adapters dispatch the first cue and then its layers or events in
+    // the same frame, without waiting for IndexedDB or the first worker response.
+    if (song && !P.cur) {
+      opening = { song, ready };
+      const clear = () => { if (opening?.ready === ready) opening = null; };
+      ready.then(clear, clear);
+    }
+    return ready;
+  };
+  async function playMusic(song, o) {
     if (!song) return P.stop(o);
-    const cue = o.cue ?? 'main';
-    const frozen = (song.__frozen ??= freeze(song));
-    const songKey = (song.__songKey ??= cueKey(frozen, ''));
-    if (P.cur && !P.cur.stopped && P.cur.songKey === songKey && P.cur.cue === cue && !o.restart) return P.cur;
-    if (o.layers) Object.assign((P._layerGains[songKey] ??= {}), o.layers);
+    const cue = o.cue ?? 'main', once = o.loop === false;
+    // Snapshot the score for this request. A game may edit it between calls, share it between
+    // players or pass a read-only song. Never attach a stale frozen copy to the caller's object.
+    const frozen = freeze(song), songKey = cueKey(frozen, '');
+    const request = nextRequest();
+    if (P.cur && !P.cur.stopped && P.cur.songKey === songKey && P.cur.cue === cue && !!P.cur.once === once &&
+        !o.restart && !(once && P.ctx.currentTime >= P.cur.endsAt)) return P.cur;
+    if (o.layers) for (const [name, gain] of Object.entries(o.layers)) {
+      (P._layerGains[songKey] ??= {})[name] = unit(gain);
+    }
     const c = P.context();
     buses();
+    if (once) return streamThenLoop(song, frozen, cue, songKey, o, true);
     const key = cueKey(frozen, cue);
-    const token = (P._token = (P._token ?? 0) + 1);
-    if (o.loop === false) return streamThenLoop(song, frozen, cue, key, o, token, true);
-    let stored = null;
+    let stored;
     if (!R.mem.has(key) && !R.pending.has(key)) {
       stored = await R.idbGet(key);
-      if (token !== P._token) return null;
-      if (!stored && opts.stream !== false) return streamThenLoop(song, frozen, cue, key, o, token);
+      if (request !== token) return null;
+      if (!stored && opts.stream !== false) return streamThenLoop(song, frozen, cue, songKey, o);
     }
-    const d = await P.prepare(song, cue, stored);
-    if (token !== P._token) return null; // a later call took over
+    const d = await prepare(frozen, cue, stored);
+    if (request !== token) return null;
     const at = nextBoundary(P.cur, c.currentTime + 0.05, o.at);
     const fade = o.fade ?? 0.05;
     const old = P.cur;
-    const inst = startInstance(song, d, at, { entry: o.intro === false, fadeIn: old ? fade : 0 });
+    const inst = startInstance(song, songKey, d, at, { entry: o.intro === false, fadeIn: old ? fade : 0 });
     inst.prev = old;
     P.cur = inst;
     if (old) stopInstance(old, at, fade);
     ensureClock();
     return inst;
-  };
+  }
 
   // First play of a cue that is not cached: a worker streams the intro and the body's first passes, which play as
   // they arrive, while another renders the exact cue; at a bar line after it arrives, the loop takes over (the same
   // music at the same point), and the stream's estimated loudness glides to the exact one first.
   // With `once`, the song's form streams once and nothing loops (a long piece, a score dropped on a page).
-  async function streamThenLoop(song, frozen, cue, key, o, token, once = false) {
+  async function streamThenLoop(song, frozen, cue, songKey, o, once = false) {
     const c = P.context(), b = buses();
-    const def = once ? { intro: [], body: frozen.form } : cuesOf(frozen)[cue];
-    if (!def) throw new Error(`no cue "${cue}"`);
-    P.stats.streams++;
+    // A one-shot uses the full form even in a songbook that has no cue named "main".
+    const entry = !once && o.intro === false;
+    const plan = once ? { ...frozen, loops: undefined, loop: undefined, intro: undefined } : frozen;
+    const timing = cueTiming(plan, once ? 'main' : cue);
+    if (entry) Object.assign(timing, { intro: 0, introBars: [] });
+    const layers = Object.keys(layersOf(frozen));
+    const gains = layerGainsFor(songKey, layers);
     const out = c.createGain();
     out.connect(b.musicIn);
-    const songKey = song.__songKey;
-    const lg = P._layerGains[songKey] ?? {};
-    const silent = new Set(Object.entries(lg).filter(([, g]) => g === 0).map(([n]) => n));
-    const layerParts = frozen.layers ? Object.entries(frozen.layers) : [];
-    const muted = layerParts.filter(([n]) => silent.has(n)).flatMap(([, ps]) => ps);
-    const parts = muted.length ? Object.keys(frozen.parts).filter((p) => !muted.includes(p)) : null;
+    P.stats.streams++;
     const fade = o.fade ?? 0.05;
-    // the timing comes from the arrangement (no audio needed), so bars, beats and boundaries work from the start
-    const timing = once ? cueTiming({ ...frozen, loops: undefined, loop: undefined, intro: undefined }, 'main') : cueTiming(frozen, cue);
-    const inst = { song, songKey, d: { ...timing, cue, layers: [] }, cue, out, layers: {}, sources: [], t0: null, intro: timing.intro, stopped: false, streaming: true };
-    let firstResolve;
-    const first = new Promise((r) => (firstResolve = r));
-    const job = R.run({ type: 'stream', song: frozen, cue, parts, form: once ? frozen.form : undefined }, (m) => {
-      if (m.type !== 'chunk' || inst.stopped) return;
-      if (token !== P._token) {
-        // a later music() or stop() took over before this stream started
-        inst.stopped = true;
-        job.cancel();
-        firstResolve(null);
-        return;
-      }
+    const inst = { song, songKey, d: { ...timing, cue, layers }, cue, out, layers: {}, sources: [], t0: null, intro: timing.intro, once, streaming: true };
+    let resolveStart, rejectStart;
+    const first = new Promise((resolve, reject) => { resolveStart = resolve; rejectStart = reject; });
+    const job = R.run({ type: 'stream', song: plan, cue: once ? 'main' : cue, form: once ? plan.form : undefined, entry, gains }, (m) => {
+      if (m.type !== 'chunk') return;
+      // A future transition may need another chunk before the old stream fades out.
+      if (inst.stopped && inst.t0 + m.start / m.sr >= inst.stopAt) return;
       if (inst.t0 === null) {
+        starting = null;
         // start: on the old music's next beat or bar if asked, at least 50 ms from now
         const old = P.cur;
         inst.t0 = nextBoundary(old, c.currentTime + 0.05, o.at);
@@ -555,7 +592,6 @@ export function createPlayer(opts = {}) {
         inst.prev = old;
         P.cur = inst;
         ensureClock();
-        firstResolve(inst);
       }
       const buf = c.createBuffer(2, m.L.length, m.sr);
       buf.copyToChannel(m.L, 0);
@@ -567,36 +603,47 @@ export function createPlayer(opts = {}) {
       // a chunk that arrives late plays from where the music is now (a gap is better than music out of time)
       if (when >= c.currentTime) src.start(when);
       else if (when + buf.duration > c.currentTime) src.start(c.currentTime, c.currentTime - when);
+      else return;
+      if (inst.stopped) src.stop(inst.stopAt);
       inst.sources.push(src);
+      src.onended = () => { inst.sources = inst.sources.filter((s) => s !== src); };
       inst.endsAt = inst.t0 + m.total / m.sr;
+      resolveStart(inst);
     });
-    inst.stream = job;
-    job.promise.catch(() => {});
-    if (once) {
-      inst.once = true;
-      return first;
-    }
-    // the exact cue, in parallel; at a bar line after it arrives, it takes over from the stream
-    P.prepare(song, cue).then(async (d) => {
-      await first;
+    starting = inst.stream = job;
+    job.promise.catch((e) => {
+      if (starting === job) starting = null;
+      if (inst.t0 == null) out.disconnect();
+      if (inst.stopped || e.message === 'cancelled') resolveStart(null);
+      else {
+        if (P.cur === inst) P.stop();
+        rejectStart(e);
+      }
+    });
+    if (once) return first;
+    // Wait for both: failures before a first chunk must settle music(), never strand its caller.
+    Promise.all([prepare(frozen, cue, null), first]).then(([d, started]) => {
+      if (!started) return;
       if (inst.stopped || P.cur !== inst) return;
       const earliest = Math.max(c.currentTime + 0.6, inst.t0 + d.intro + d.headLoopAt);
       const at = nextBoundary(inst, earliest, 'bar');
-      const corr = Math.pow(10, (d.normDb - inst.streamNorm) / 20);
+      const corr = db(d.normDb - inst.streamNorm);
       const g = out.gain;
       g.cancelScheduledValues(c.currentTime);
       g.setValueAtTime(g.value || 1, c.currentTime + 0.02);
       g.linearRampToValueAtTime(corr, at - 0.05); // the estimated loudness glides to the exact one
       g.setValueAtTime(corr, at);
       g.linearRampToValueAtTime(0, at + 0.05);
-      const real = startInstance(song, d, at, { t0: inst.t0, fadeIn: 0.05 }); // the same music, from the same point
-      const endAt = at + 0.1;
-      for (const src of inst.sources) try { src.stop(endAt); } catch { /* not started */ }
-      setTimeout(() => job.cancel(), Math.max(0, (endAt - c.currentTime) * 1000));
-      inst.stopped = true;
-      real.prev = inst;
+      const real = startInstance(song, songKey, d, at, { t0: inst.t0, entry, fadeIn: 0.05 });
+      retire(inst, at + 0.1);
+      real.prev = inst.prev;
       P.cur = real;
-    }).catch((e) => console.warn('my-game-audio: render failed:', e.message));
+    }).catch((e) => {
+      if (inst.t0 == null) {
+        rejectStart(e);
+        job.cancel();
+      } else if (!R.closed && !inst.stopped) console.warn('my-game-audio: render failed:', e.message);
+    });
     return first;
   }
 
@@ -606,35 +653,43 @@ export function createPlayer(opts = {}) {
    * to fade from the bar line.
    */
   P.cue = async (name, o = {}) => {
+    if (!P.cur && opening && !await opening.ready) return null;
     const cur = P.cur;
     if (!cur) throw new Error('no music is playing');
-    if (cur.cue === name && !o.restart) return cur;
-    const d = await P.prepare(cur.song, name);
-    if (P.cur !== cur) return P.cur;
-    const c = P.ctx;
-    const at = nextBoundary(cur, c.currentTime + 0.05, o.at ?? 'bar');
-    const inst = startInstance(cur.song, d, at, { entry: !o.intro });
-    inst.prev = cur;
+    const request = nextRequest();
+    if (cur.cue === name && !o.restart && !cur.once) return cur;
+    const frozen = freeze(cur.song);
+    const d = await prepare(frozen, name);
+    // A cold stream can become the exact loop during preparation. This is still the same
+    // music request, but we must fade the instance playing now.
+    if (request !== token || !P.cur) return P.cur;
+    const old = P.cur;
+    const at = nextBoundary(old, P.ctx.currentTime + 0.05, o.at ?? 'bar');
+    const inst = startInstance(cur.song, cueKey(frozen, ''), d, at, { entry: !o.intro });
+    inst.prev = old;
     P.cur = inst;
-    stopInstance(cur, at, o.fade ?? 0.08);
+    stopInstance(old, at, o.fade ?? 0.08);
     return inst;
   };
 
   /** Stop the music, fading over `fade` seconds (default 0.3), now or on the next 'beat' or 'bar'. */
   P.stop = (o = {}) => {
-    P._token = (P._token ?? 0) + 1;
-    const cur = P.cur;
+    nextRequest();
+    opening = null;
+    if (!P.ctx) return;
+    const at = nextBoundary(heard(P.ctx.currentTime), P.ctx.currentTime, o.at ?? 'now');
+    for (const old of P._fading) stopInstance(old, at, o.fade ?? 0.3);
+    stopInstance(P.cur, at, o.fade ?? 0.3);
     P.cur = null;
-    if (!cur) return;
-    const at = nextBoundary(cur, P.ctx.currentTime, o.at ?? 'now');
-    stopInstance(cur, at, o.fade ?? 0.3);
   };
 
   /** A layer's gain (0..1) on the music playing, faded over `fade` seconds (default 0.5); kept for the song's other cues. */
   P.layer = (name, gain = 1, fade = 0.5) => {
     const cur = P.cur;
+    if (!cur && !opening) return;
+    gain = unit(gain);
+    (P._layerGains[cur?.songKey ?? cueKey(opening.song, '')] ??= {})[name] = gain;
     if (!cur) return;
-    (P._layerGains[cur.songKey] ??= {})[name] = gain;
     const g = cur.layers[name];
     if (!g) {
       if (!cur.streaming && !cur.d.layers.includes(name)) console.warn(`my-game-audio: no layer "${name}" (layers: ${cur.d.layers.join(', ')})`);
@@ -656,6 +711,7 @@ export function createPlayer(opts = {}) {
     const c = P.context(), b = buses();
     let song, form;
     if (typeof what === 'string') {
+      if (!P.cur && opening && !await opening.ready) return null;
       song = P.cur?.song;
       form = song?.stingers?.[what];
       if (!form) throw new Error(`no stinger "${what}" in the song playing`);
@@ -663,7 +719,7 @@ export function createPlayer(opts = {}) {
       song = what;
       form = what.form;
     }
-    const frozen = (song.__frozen ??= freeze(song));
+    const frozen = freeze(song);
     const key = `once:${cueKey({ ...frozen, form }, '')}`;
     let buf = R.mem.get(key);
     if (!buf) {
@@ -681,6 +737,7 @@ export function createPlayer(opts = {}) {
     src.buffer = buf;
     src.connect(g);
     src.start(at);
+    track(src);
     const cur = P.cur;
     if (cur && (o.duck ?? 0.4) < 1) {
       const dg = cur.out.gain, depth = o.duck ?? 0.4;
@@ -710,6 +767,7 @@ export function createPlayer(opts = {}) {
   }
   Object.defineProperty(P, 'pos', {
     get() {
+      if (P.ctx) reap();
       const inst = P.ctx ? heard(P.ctx.currentTime) : P.cur;
       if (!inst || inst.t0 == null || !inst.d) return { playing: !!inst, cue: inst?.cue ?? null, time: 0, bar: 0, beat: 0, beats: 4, pass: 0, inIntro: true };
       return posAt(inst, P.ctx.currentTime);
@@ -717,13 +775,16 @@ export function createPlayer(opts = {}) {
   });
   function posAt(inst, t) {
     const d = inst.d;
-    const w = where(inst, t);
+    const s = Math.max(0, t - inst.t0);
+    const u0 = Math.max(0, s - inst.intro);
+    const w = { s, inIntro: s < inst.intro, bodyAt: inst.once ? u0 : u0 % d.body, pass: inst.once ? 0 : Math.floor(u0 / d.body) };
     const list = w.inIntro ? d.introBars : d.bodyBars;
     const u = w.inIntro ? w.s : w.bodyAt;
     let i = 0;
     while (i + 1 < list.length && list[i + 1].t <= u + 1e-9) i++;
     const bar = list[i] ?? { t: 0, dur: 1, beats: 4 };
-    const beat = Math.min(bar.beats - 1, Math.max(0, Math.floor(((u - bar.t) / bar.dur) * bar.beats + 1e-9)));
+    let beat = 0;
+    while (beat + 1 < bar.beats && beatAt(bar, beat + 1) <= u - bar.t + 1e-9) beat++;
     const barNo = w.inIntro ? i : (inst.intro > 0 ? d.introBars.length : 0) + w.pass * d.bodyBars.length + i;
     return { playing: true, cue: inst.cue, time: w.s, bar: Math.max(0, barNo), beat, beats: bar.beats, pass: w.inIntro ? 0 : w.pass, inIntro: w.inIntro };
   }
@@ -731,22 +792,39 @@ export function createPlayer(opts = {}) {
   P.onBeat = (fn) => {
     const e = { fn };
     P._beats.push(e);
-    ensureClock();
     return { cancel: () => (P._beats = P._beats.filter((x) => x !== e)) };
   };
   /** Call fn(pos) on every bar line. Returns { cancel() }. */
   P.onBar = (fn) => {
     const e = { fn };
     P._bars.push(e);
-    ensureClock();
     return { cancel: () => (P._bars = P._bars.filter((x) => x !== e)) };
   };
   function ensureClock() {
     if (P._timer || typeof setInterval === 'undefined') return;
     P._timer = setInterval(tick, 25);
   }
+  function reap() {
+    const t = P.ctx.currentTime;
+    for (const old of P._fading) if (t >= old.stopAt) {
+      old.out.disconnect();
+      old.stream?.cancel();
+      P._fading.delete(old);
+    }
+    const cur = P.cur;
+    if (cur?.endsAt <= t && cur.streaming) {
+      cur.stream.cancel();
+      cur.out.disconnect();
+      P.cur = null;
+    }
+    if (!P.cur && !P._fading.size) {
+      clearInterval(P._timer);
+      P._timer = P._lastBeat = null;
+    }
+  }
   function tick() {
     if (!P.ctx) return;
+    reap();
     const lat = P.ctx.outputLatency || P.ctx.baseLatency || 0;
     const t = P.ctx.currentTime - lat;
     const inst = heard(t);
@@ -763,7 +841,7 @@ export function createPlayer(opts = {}) {
   // ------------------------------------------------------------------------------------------------------------
   // Sound effects and voices
   // ------------------------------------------------------------------------------------------------------------
-  const library = { ...SOUNDS };
+  const library = Object.assign(Object.create(null), SOUNDS);
   const takes = new Map(); // a sound's rendered takes: { bufs, next, asked }
   const VARIANTS = 4;
   const toBuffer = (L, R) => {
@@ -772,16 +850,18 @@ export function createPlayer(opts = {}) {
     b.copyToChannel(R, 1);
     return b;
   };
+  const take = (r) => ({ buf: toBuffer(r.L, r.R), peak: db(r.peakDb) });
   // a sound's first take renders in the quick worker: rendered here, it held the page for 16 to 344 ms once per sound
   // (Chromium, 0.19.0), which a game drawing with WebGPU feels as dropped frames; with no workers it renders here
   function takesOf(key, spec) {
+    if (Q.closed) throw new Error('player disposed');
     let e = takes.get(key);
     if (!e) takes.set(key, (e = { bufs: [], next: 0, asked: 0, ready: null }));
     if (!e.bufs.length && !e.ready) {
       const seed = ++e.asked;
       const here = () => {
-        const r = renderSfx(spec, { seed });
-        e.bufs.unshift(toBuffer(r.L, r.R));
+        if (Q.closed) throw new Error('player disposed');
+        e.bufs.unshift(take(renderSfx(spec, { seed })));
         return e;
       };
       if (Q.size === 0) {
@@ -790,12 +870,12 @@ export function createPlayer(opts = {}) {
       } else {
         // ahead of other sounds' later takes, which only add variety; it goes first in the list, whatever order the
         // others arrive in; a failed render falls back to this thread
-        e.ready = Q.run({ type: 'sfx', spec, seed }, null, true).promise.then((m) => (e.bufs.unshift(toBuffer(m.L, m.R)), e), here);
+        e.ready = Q.run({ type: 'sfx', spec, seed }, null, true).promise.then((m) => (e.bufs.unshift(take(m)), e), here);
       }
     }
     while (!spec.loop && e.asked < (spec.takes ?? VARIANTS)) {
       const seed = ++e.asked;
-      Q.run({ type: 'sfx', spec, seed }).promise.then((m) => e.bufs.push(toBuffer(m.L, m.R))).catch(() => {});
+      Q.run({ type: 'sfx', spec, seed }).promise.then((m) => e.bufs.push(take(m))).catch(() => {});
     }
     return e;
   }
@@ -807,7 +887,12 @@ export function createPlayer(opts = {}) {
   /** The names of the sounds the player knows: the library (engine/sounds.mjs) and any defined. */
   P.sounds = () => Object.keys(library);
   /** Render sounds ahead (while a level loads), in the quick worker, so their first play is at once. Resolves when ready. */
-  P.preload = (names = []) => Promise.all(names.filter((n) => library[n]).map((n) => takesOf(n, library[n]).ready));
+  P.preload = async (names = []) => Promise.all(names.map((n) => takesOf(n, lookup(n)).ready));
+  function lookup(name) {
+    if (library[name]) return library[name];
+    const near = nearestSounds(name, Object.keys(library));
+    throw new Error(`no sound "${name}"${near.length ? `: did you mean ${near.join(', ')}?` : ''} (player.sounds() lists all ${Object.keys(library).length}; define() adds one)`);
+  }
   /**
    * Play a sound effect through the sfx bus: a library name ('coin', 'step_grass', 'amb_rain', ...) or a spec.
    * Each play takes the next of several seeded takes, so repeats vary. Options: volume (0..1), pan (-1..1), pitch
@@ -816,55 +901,70 @@ export function createPlayer(opts = {}) {
    */
   P.sfx = (what, o = {}) => {
     // the name first: a misspelt sound says so, with the names it may have meant, before any audio starts
-    const spec = typeof what === 'string' ? library[what] : what;
-    if (!spec) {
-      const near = nearestSounds(what, Object.keys(library));
-      throw new Error(`no sound "${what}"${near.length ? `: did you mean ${near.join(', ')}?` : ''} (player.sounds() lists all ${Object.keys(library).length}; define() adds one)`);
-    }
+    const spec = typeof what === 'string' ? lookup(what) : what;
+    if (o.pitch != null && (!Number.isFinite(o.pitch) || o.pitch <= 0)) throw new Error('sfx: pitch must be positive');
     const key = typeof what === 'string' ? what : JSON.stringify(spec);
     const e = takesOf(key, spec);
     if (e.bufs.length) return startSfx(e, spec, o);
     // its first take is still rendering: it starts the moment it arrives (a few tens of ms); the handle works meanwhile
     const live = { h: null, stopped: false, set: null };
     e.ready.then(() => {
-      if (live.stopped) return;
+      if (live.stopped || Q.closed) return;
       live.h = startSfx(e, spec, o);
       if (live.set) live.h.set(live.set);
-    }).catch((err) => console.warn('my-game-audio: a sound failed to start:', err.message));
+    }).catch((err) => {
+      live.stopped = true;
+      if (!Q.closed) console.warn('my-game-audio: a sound failed to start:', err.message);
+    });
     return {
       get duration() { return live.h?.duration ?? 0; },
-      get playing() { return live.h ? live.h.playing : !live.stopped; },
+      get playing() { return live.h ? live.h.playing : !live.stopped && !Q.closed; },
       stop(fade) { if (live.h) live.h.stop(fade); else live.stopped = true; },
       set(x = {}) { if (live.h) live.h.set(x); else live.set = { ...live.set, ...x }; },
     };
   };
   function startSfx(e, spec, o) {
     const c = P.context(), b = buses();
-    const buf = e.bufs[e.next++ % e.bufs.length];
+    const { buf, peak } = e.bufs[e.next++ % e.bufs.length];
     const src = c.createBufferSource();
     src.buffer = buf;
     src.loop = o.loop ?? !!spec.loop;
     if (o.pitch) src.playbackRate.value = o.pitch;
     const g = c.createGain();
-    const vol = o.volume ?? 1;
+    const vol = unit(o.volume ?? 1);
     const pan = c.createStereoPanner ? c.createStereoPanner() : null;
+    // On a whole sample, so attacks scheduled together also share an exact start time.
+    const at = Math.ceil(nextBoundary(heard(c.currentTime), c.currentTime + 0.005, o.at ?? 'now') * c.sampleRate) / c.sampleRate;
+    let dest = b[o.bus ?? 'sfx'];
+    if (!src.loop) {
+      // A game can award many pickups in one frame. Bound the sum of their launch peaks
+      // before playback, without compressing other sounds or delaying the attack.
+      if (e.batch?.at !== at || e.batch.bus !== dest) {
+        const sum = c.createGain();
+        sum.connect(dest);
+        e.batch = { at, bus: dest, sum, peak: 0 };
+      }
+      const batch = e.batch;
+      dest = batch.sum;
+      const repeated = batch.peak > 0;
+      batch.peak += peak * vol * (pan && o.pan ? 2 : 1);
+      if (repeated && batch.peak > db(-1)) dest.gain.value = db(-1) / batch.peak;
+    }
     src.connect(g);
     if (pan) {
       pan.pan.value = Math.max(-1, Math.min(1, o.pan ?? 0));
       g.connect(pan);
-      pan.connect(b[o.bus ?? 'sfx']);
-    } else g.connect(b[o.bus ?? 'sfx']);
-    // on a whole sample: a start between samples would be interpolated, a slightly different sound
-    const at = Math.ceil(nextBoundary(heard(c.currentTime), c.currentTime + 0.005, o.at ?? 'now') * c.sampleRate) / c.sampleRate;
+      pan.connect(dest);
+    } else g.connect(dest);
     if (o.fade) {
       g.gain.setValueAtTime(0, at);
       g.gain.linearRampToValueAtTime(vol, at + o.fade);
     } else g.gain.value = vol;
     src.start(at);
     let playing = true;
-    src.onended = () => (playing = false);
+    track(src, () => (playing = false));
     return {
-      duration: buf.duration,
+      duration: buf.duration / src.playbackRate.value,
       get playing() { return playing; },
       stop(fade = 0.05) {
         if (!playing) return;
@@ -876,7 +976,7 @@ export function createPlayer(opts = {}) {
       },
       set({ volume, pan: p } = {}) {
         const t = c.currentTime;
-        if (volume !== undefined) g.gain.setTargetAtTime(volume, t, 0.02);
+        if (volume !== undefined) g.gain.setTargetAtTime(unit(volume), t, 0.02);
         if (p !== undefined && pan) pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, p)), t, 0.02);
       },
     };
@@ -907,22 +1007,36 @@ export function createPlayer(opts = {}) {
     src.start(at);
     P._speaking++;
     applyVolumes(0.12);
-    const timers = [];
-    let ended = false, finish;
+    let timer, ended = false, finish;
     const done = new Promise((res) => (finish = res));
     const end = () => {
       if (ended) return;
       ended = true;
-      timers.forEach(clearTimeout);
+      clearTimeout(timer);
       P._speaking = Math.max(0, P._speaking - 1);
       applyVolumes(0.4);
       finish();
     };
-    src.onended = end;
-    if (o.onSyllable) m.syllables.forEach((sy, i) => timers.push(setTimeout(() => !ended && o.onSyllable(sy, i), Math.max(0, (at - c.currentTime + sy.t) * 1000))));
+    track(src, end);
+    if (o.onSyllable) {
+      // The context may be suspended while a tab is hidden. Never reveal text ahead of the voice.
+      let i = 0;
+      const reveal = () => {
+        while (!ended && i < m.syllables.length) {
+          const s = m.syllables[i], wait = at + s.t - c.currentTime;
+          if (wait > 0) {
+            timer = setTimeout(reveal, Math.max(8, wait * 1000));
+            return;
+          }
+          o.onSyllable(s, i++);
+        }
+      };
+      reveal();
+    }
     return {
       duration: buf.duration, syllables: m.syllables, done,
       stop(fade = 0.05) {
+        clearTimeout(timer);
         const t = c.currentTime;
         g.gain.setValueAtTime(g.gain.value, t);
         g.gain.linearRampToValueAtTime(0, t + fade);
@@ -942,12 +1056,22 @@ export function createPlayer(opts = {}) {
 
   /** Stop everything and release the workers. */
   P.dispose = () => {
+    if (R.closed) return;
     P.stop({ fade: 0 });
     clearInterval(P._timer);
     P._timer = null;
-    for (const w of [...R.pool, ...Q.pool]) w.wk.terminate();
-    R.pool = [];
-    Q.pool = [];
+    P._beats.length = P._bars.length = 0;
+    for (const old of P._fading) old.out.disconnect();
+    P._fading.clear();
+    for (const src of active) {
+      try { src.stop(); } catch { /* already ended */ }
+      src.onended();
+    }
+    for (const b of Object.values(P._buses ?? {})) b.disconnect();
+    takes.clear();
+    R.dispose();
+    Q.dispose();
+    if (!opts.context && P.ctx?.state !== 'closed') P.ctx?.close?.().catch(() => {});
   };
   return P;
 }

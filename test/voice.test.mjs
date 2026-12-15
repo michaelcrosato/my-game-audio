@@ -8,6 +8,21 @@ import { SR } from '../engine/dsp.mjs';
 
 const LINE = 'Hello there, traveller! Is that a sword? I sell the finest blades in town.';
 
+test('caption offsets survive apostrophes, accents and repeated letters', () => {
+  const text = "I can't believe Bill’s coffee, Renée!";
+  const words = syllables(text);
+  for (const s of words) assert.equal(text.slice(s.from, s.to), s.text);
+  const letters = speak(text, 'critter').syllables;
+  assert.equal(letters.map((s) => s.text).join(''), 'IcantbelieveBillscoffeeRenée');
+  letters.forEach((s, i) => {
+    assert.equal(text.slice(s.from, s.to), s.text);
+    if (i) assert.ok(s.from >= letters[i - 1].to);
+  });
+  const custom = voiceFor('Ada', { pitch: 175 });
+  assert.ok(speak("We're ready.", custom).L.every(Number.isFinite));
+  assert.throws(() => speak('Hi', { speed: 0 }), /speed/);
+});
+
 test('syllables: vowel groups with their consonants, word by word, with the punctuation after each word', () => {
   const s = syllables('Hello there, traveller! Is that a sword?');
   assert.deepEqual(s.map((x) => x.text), ['Hel', 'lo', 'there', 'tra', 'vel', 'ler', 'Is', 'that', 'a', 'sword']);

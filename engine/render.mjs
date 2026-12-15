@@ -1,5 +1,6 @@
 // render.mjs: song (text + data) -> stereo samples. Parts render one at a time into scratch buffers, run their
 // insert effects, then mix into the master and the send buses; the master is normalized to a loudness target.
+import { log10, naturalLog } from './math.mjs';
 import { SR, panGains, db } from './dsp.mjs';
 import { build } from './instruments.mjs';
 import { reverb, pingpong, chorus, compress, compressGain, limitGain, duck, limit, drive, CABS, eq, formant, dynlp, lufs } from './fx.mjs';
@@ -236,24 +237,32 @@ export function master(mL, mR, song) {
   return normDb;
 }
 
-export function renderSong(song, { log = () => {}, stems = false } = {}) {
-  song = songOf(song);
+// Both render paths use one arrangement, master and measurement. Only the mix runs differently.
+export function planSong(song, stems) {
   const t0 = now();
   const arr = arrange(song);
   if (arr.errors.length) throw new Error('score errors:\n  ' + arr.errors.join('\n  '));
   const review = critic(song, arr);
-  const tail = song.tail ?? 3;
-  const N = Math.ceil((arr.duration + tail) * SR);
-  const stemBufs = stems ? {} : null;
-  const { L: mL, R: mR, partMs } = mixParts(song, arr, N, { stems: stemBufs, log });
-  const normDb = master(mL, mR, song);
-  let peak = 0;
-  for (let i = 0; i < N; i++) peak = Math.max(peak, Math.abs(mL[i]), Math.abs(mR[i]));
-  const stats = {
-    seconds: +(N / SR).toFixed(2), lufs: +lufs(mL, mR).toFixed(2), peakDb: +(20 * Math.log10(peak)).toFixed(2),
-    renderMs: Math.round(now() - t0), partMs, normDb: +normDb.toFixed(3),
-  };
-  return { L: mL, R: mR, sr: SR, stats, review, arr, stems: stemBufs ?? {} };
+  const N = Math.ceil((arr.duration + (song.tail ?? 3)) * SR);
+  const buffers = stems ? {} : null;
+  function finish({ L, R, partMs }) {
+    const normDb = master(L, R, song);
+    let peak = 0;
+    for (let i = 0; i < N; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
+    if (!Number.isFinite(peak)) throw new Error('non-finite audio in the mix');
+    const stats = {
+      seconds: +(N / SR).toFixed(2), lufs: +lufs(L, R).toFixed(2), peakDb: +(20 * log10(peak)).toFixed(2),
+      renderMs: Math.round(now() - t0), partMs, normDb: +normDb.toFixed(3),
+    };
+    return { L, R, sr: SR, stats, review, arr, stems: buffers ?? {} };
+  }
+  return { arr, N, buffers, finish };
+}
+
+export function renderSong(song, { log = () => {}, stems = false } = {}) {
+  song = songOf(song);
+  const { arr, N, buffers, finish } = planSong(song, stems);
+  return finish(mixParts(song, arr, N, { stems: buffers, log }));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -266,16 +275,17 @@ export function renderSong(song, { log = () => {}, stems = false } = {}) {
 // Songs whose parts use compressors, ducking, drive or chorus stream approximately: see streamable().
 // ---------------------------------------------------------------------------------------------------------------
 const NONLINEAR = new Set(['comp', 'duck', 'drive', 'chorus']);
-export const streamable = (song) => Object.values(song.parts).every((p) => !(p.fx ?? []).some((f) => NONLINEAR.has(f[0])));
+export const streamable = (song) => Object.values(songOf(song).parts).every((p) => !(p.fx ?? []).some((f) => NONLINEAR.has(f[0])));
 
 const RING = { piano: 25, pluck: 8, modal: 12, perc: 12, ensemble: 8 }; // seconds a note may sound after its end (default 3)
 /** Seconds a note of this instrument may sound after its written end. */
 // a plucked string that is not left to ring is damped within four mute times of its end (engine/instruments.mjs)
 export const ringOf = (spec) => (spec.type === 'piano' ? (spec.maxLen ?? 24) + 1 : spec.type === 'pluck' && !spec.ring ? 1 : RING[spec.type] ?? 3);
 /** Seconds a bus keeps sounding after its input stops (reverb decay, delay repeats), plus a margin. */
-export const busTail = (s, bpm) => (s.type === 'reverb' ? (s.rt60 ?? 2.2) * 1.6 + (s.predelay ?? 0.02) : (Math.log(1e-4) / Math.log(s.feedback ?? 0.38)) * noteTime(s.time ?? 0.375, bpm)) + 0.3;
+export const busTail = (s, bpm) => (s.type === 'reverb' ? (s.rt60 ?? 2.2) * 1.6 + (s.predelay ?? 0.02) : (naturalLog(1e-4) / naturalLog(s.feedback ?? 0.38)) * noteTime(s.time ?? 0.375, bpm)) + 0.3;
 
 export function renderStream(song, { onChunk, first = 3, window = 8, normDb = 0, log = () => {} } = {}) {
+  if (![first, window].every((s) => Number.isFinite(s) && s * SR >= 1)) throw new Error('stream: first and window must span at least one sample');
   song = songOf(song);
   const t0 = now();
   const arr = arrange(song);
@@ -286,15 +296,16 @@ export function renderStream(song, { onChunk, first = 3, window = 8, normDb = 0,
   const M = song.master ?? {};
   const buses = Object.entries(song.buses ?? {}).map(([name, spec]) => ({ name, spec, tail: Math.round(busTail(spec, song.bpm) * SR) }));
   const parts = [];
+  let maxDur = 1;
   for (const [pname, part] of Object.entries(song.parts)) {
     const evs = arr.parts[pname].events;
     if (!evs.length) continue;
+    for (const e of evs) maxDur = Math.max(maxDur, e.dur);
     const spec = song.instruments[part.inst];
     const ring = ringOf(spec);
     const placed = part.mono || part.double ? null : stageTaps(song, part);
     parts.push({ pname, part, spec, inst: build(spec), evs: [...evs].sort((a, b) => a.t - b.t), next: 0, ring, levelAt: arr.parts[pname].levelAt, placed });
   }
-  const maxDur = Math.max(1, ...parts.flatMap((p) => p.evs.map((e) => e.dur)));
   const span = Math.ceil((PRE + Math.max(first, window) + maxDur + Math.max(3, ...parts.map((p) => p.ring)) + 0.5) * SR);
   const len = span + Math.max(0, ...buses.map((b) => b.tail));
   const wL = new Float32Array(len), wR = new Float32Array(len), sL = new Float32Array(len), sR = new Float32Array(len), zR = new Float32Array(len);

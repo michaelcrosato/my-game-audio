@@ -2,10 +2,9 @@
 // worker renders whole parts (partJob) and the caller adds them to the mix in the song's part order, which keeps
 // every sum, and so every sample, the same as a render on one thread. Any pool works: `run(job)` returns a Promise
 // of partJob(job) computed somewhere (a Web Worker, a Node worker thread, or this thread for tests).
-import { SR, hash } from './dsp.mjs';
-import { arrange, critic } from './score.mjs';
-import { renderPart, createMix, mixOrder, master, busOut, masterCueJob } from './render.mjs';
-import { lufs } from './fx.mjs';
+import { hash } from './dsp.mjs';
+import { arrange, freeze } from './score.mjs';
+import { renderPart, createMix, mixOrder, planSong, busOut, masterCueJob } from './render.mjs';
 import { songOf } from './orchestra.mjs';
 
 const now = () => (globalThis.performance ? performance.now() : Date.now());
@@ -58,6 +57,7 @@ export function partTransfer(result) {
  * bounded), each added in order as soon as it and those before it are back. Returns { L, R, partMs }.
  */
 export async function mixPartsParallel(song, arr, N, { only = null, offset = 0, range = null, stems = null, run, ahead = 8 } = {}) {
+  if (!Number.isInteger(ahead) || ahead <= 0) throw new Error('ahead must be a positive integer');
   song = songOf(song); // a preset named in place of a spec, a room in one word (orchestra.mjs)
   const names = mixOrder(song, only).filter((p) => (range ? arr.parts[p].events.some((e) => e.t >= range[0] && e.t < range[1]) : arr.parts[p].events.length));
   const text = JSON.stringify(song);
@@ -68,6 +68,8 @@ export async function mixPartsParallel(song, arr, N, { only = null, offset = 0, 
   const start = (k) => {
     const t = now();
     jobs[k] = Promise.resolve(run({ song, key, pname: names[k], N, offset, range })).then((tr) => ((partMs[names[k]] = Math.round(now() - t)), tr));
+    // We await in mix order. A later part may fail first or be cancelled with the whole pool.
+    jobs[k].catch(() => {});
   };
   let next = 0;
   for (; next < Math.min(ahead, names.length); next++) start(next);
@@ -96,23 +98,6 @@ export async function mixPartsParallel(song, arr, N, { only = null, offset = 0, 
 /** renderSong with its parts rendered in parallel by `run`: the same samples, stats and review. */
 export async function renderSongParallel(song, { run, ahead, stems = false } = {}) {
   song = songOf(song);
-  const t0 = now();
-  const arr = arrange(song);
-  if (arr.errors.length) throw new Error('score errors:\n  ' + arr.errors.join('\n  '));
-  const review = critic(song, arr);
-  const N = Math.ceil((arr.duration + (song.tail ?? 3)) * SR);
-  const stemBufs = stems ? {} : null;
-  const frozen = JSON.parse(JSON.stringify(song)); // workers get data, not functions
-  for (const [name, sec] of Object.entries(song.sections)) {
-    for (const [p, raw] of Object.entries(sec.parts ?? {})) if (typeof raw === 'function') frozen.sections[name].parts[p] = raw(song);
-  }
-  const { L: mL, R: mR, partMs } = await mixPartsParallel(frozen, arr, N, { stems: stemBufs, run, ahead });
-  const normDb = master(mL, mR, song);
-  let peak = 0;
-  for (let i = 0; i < N; i++) peak = Math.max(peak, Math.abs(mL[i]), Math.abs(mR[i]));
-  const stats = {
-    seconds: +(N / SR).toFixed(2), lufs: +lufs(mL, mR).toFixed(2), peakDb: +(20 * Math.log10(peak)).toFixed(2),
-    renderMs: Math.round(now() - t0), partMs, normDb: +normDb.toFixed(3),
-  };
-  return { L: mL, R: mR, sr: SR, stats, review, arr, stems: stemBufs ?? {} };
+  const { arr, N, buffers, finish } = planSong(song, stems);
+  return finish(await mixPartsParallel(freeze(song), arr, N, { stems: buffers, run, ahead }));
 }

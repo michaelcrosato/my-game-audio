@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SR } from '../engine/dsp.mjs';
@@ -124,4 +124,71 @@ test('the JavaScript ears agree with tools/ears.py', { skip: process.env.MGA_PYT
   assert.equal(js.key_est, py.key_est);
   assert.ok(Math.abs(js.tempo_bpm_est - py.tempo_bpm_est) < 2);
   assert.equal(js.clicks, py.clicks);
+
+  // Suffix replacement used to overwrite an upper-case .WAV with the JSON report.
+  const short = join(dir, 'silent.WAV'), silent = new Float32Array(2400);
+  const bytes = wav(silent, silent, 48000);
+  writeFileSync(short, bytes);
+  execFileSync('python3', ['tools/ears.py', short]);
+  assert.ok(readFileSync(short).equals(bytes));
+  assert.equal(JSON.parse(readFileSync(join(dir, 'silent.ears.json'))).tempo_bpm_est, null);
+});
+
+test('a bad sample in the tail fails even when the loudness blocks are clean', () => {
+  const x = tone(2, [[1000, 0.1585]]);
+  x[x.length - 1] = NaN;
+  const v = checkAudio(ears(x));
+  assert.equal(v.pass, false);
+  assert.match(v.problems.join(' '), /non-finite/);
+  assert.equal(checkAudio({ integrated_lufs: -16, clicks: 0, true_peak_dbtp: NaN }).pass, false);
+  assert.throws(() => ears(x, x.subarray(1)), /length/);
+  assert.throws(() => ears(x, x, { sr: 0 }), /rate/);
+});
+
+test('short sounds have a measured level and silence has no estimated key or tempo', () => {
+  const quiet = ears(new Float32Array(SR));
+  assert.equal(quiet.tempo_bpm_est, null);
+  assert.equal(quiet.key_est, null);
+  assert.equal(checkAudio(quiet).pass, false);
+  const m = ears(tone(0.12, [[1000, 0.1585]]));
+  assert.ok(Math.abs(m.integrated_lufs + 16) < 0.2);
+  assert.ok(m.balance_pct.mid > 99);
+  assert.equal(m.tempo_bpm_est, null);
+});
+
+test('WAV decoding handles odd chunks, padded 24-bit mono, extended float and malformed input', () => {
+  const chunk = (id, bytes) => {
+    const b = Buffer.alloc(8 + bytes.length + bytes.length % 2);
+    b.write(id); b.writeUInt32LE(bytes.length, 4); b.set(bytes, 8);
+    return b;
+  };
+  const file = (format, bits, samples) => {
+    const fmt = Buffer.alloc(format === 65534 ? 40 : 16);
+    fmt.writeUInt16LE(format); fmt.writeUInt16LE(1, 2); fmt.writeUInt32LE(48000, 4);
+    fmt.writeUInt16LE(bits / 8, 12); fmt.writeUInt16LE(bits, 14);
+    if (format === 65534) fmt.writeUInt32LE(3, 24);
+    return chunk('RIFF', Buffer.concat([Buffer.from('WAVE'), chunk('JUNK', [0]), chunk('fmt ', fmt), chunk('data', samples)]));
+  };
+  const pcm = file(1, 24, [0, 0, 64, 0, 0, 192, 0, 0, 128]);
+  const a = readWav(pcm);
+  assert.deepEqual([...a.L], [0.5, -0.5, -1]);
+  assert.deepEqual(a.R, a.L);
+  assert.equal(a.sr, 48000);
+  const f = Buffer.alloc(8);
+  f.writeFloatLE(-0.25); f.writeFloatLE(0.75, 4);
+  assert.deepEqual([...readWav(file(65534, 32, f)).L], [-0.25, 0.75]);
+  assert.throws(() => readWav(pcm.subarray(0, -2)), /truncated/);
+  assert.throws(() => readWav(file(6, 8, [0])), /unsupported/);
+  assert.throws(() => readWav(file(1, 16, [])), /empty/);
+});
+
+test('K-weighting matches the Python reference across the shelf and at different WAV rates', async () => {
+  const { lufs } = await import('../engine/fx.mjs');
+  for (const sr of [44100, 48000]) {
+    // pyloudnorm.Meter(sr), 1 s, amplitude 0.1585, sine in both channels.
+    for (const [freq, wanted] of [[100, -17.866], [1000, -16.035], [1500, -14.696], [4000, -12.764]]) {
+      const x = Float32Array.from({ length: sr }, (_, i) => 0.1585 * Math.sin(2 * Math.PI * freq * i / sr));
+      assert.ok(Math.abs(lufs(x, x, sr) - wanted) < 0.02, `${freq} Hz at ${sr}`);
+    }
+  }
 });

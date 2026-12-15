@@ -15,6 +15,7 @@ is the short path: the file to include, the player code, a songbook template, th
 
 ```sh
 npm run ears -- evening.abc                    # the import, the score's mistakes, critic notes, the sound: PASS/FAIL
+npm run ears -- evening.abc --strict --once    # check a concert piece, including import warnings and critic notes
 npm run take -- evening.abc --once             # keep this version as a take: checked, scored, and what to do next
 node tools/render.mjs evening.abc              # out/evening.wav: the piece once, start to end
 npm run ears -- out/evening.wav                # that file's loudness, peaks, balance, key and tempo
@@ -27,8 +28,13 @@ npm run check                                  # every song in songs/ parses, ar
 bar that did not add up, with its voice, part and bar); the arranger's errors, if any (the only thing that stops the
 music playing); the critic's notes; then the music, rendered and measured, PASS or FAIL. It exits 1 if anything
 failed. It plays the music as a game would, the intro once and then round its loop twice, so it hears both seams: a
-one-minute piece measures about two and a half. For a piece that plays once (a concert piece, a cutscene), add
+one-minute piece measures about two and a half. Each stinger plays once. For a piece that plays once (a concert piece, a cutscene), add
 `--once`: it is rendered start to end and measured as it is, as `node tools/render.mjs` renders it.
+
+For an automated check, `--strict` makes the exit code nonzero for import warnings or critic notes as well
+as failed audio. Balance flags remain advisory. `--cue NAME` selects one cue or stinger. Each JSON report
+under `out/` includes the whole score's import warnings and critic notes plus the selected music's verdict.
+Check the exit status before reading reports, since a score that cannot play has no fresh measurements.
 
 1. **Write** the score (below).
 2. **Fix every import warning.** A bar that does not add up is padded with rest or cut at the bar line, so the rest
@@ -565,7 +571,7 @@ document.addEventListener('pointerdown', () => player.unlock(), { once: true });
 player.volume('music', 0.1);                          // the player's default: music at 10%, sfx and voice at full
 await player.prepare(song, 'exploration');            // render while the level loads (it is cached after)
 await player.music(song, { cue: 'exploration' });     // starts at once if prepared, else streams within ~1 s
-player.cue('battle');                                 // on the next bar line
+await player.cue('battle');                           // on the next bar line
 player.layer('drums', 0, 0.5);                        // fade a layer out over half a second
 player.sting('win', { at: 'beat' });
 player.onBar((pos) => game.pulse(pos.bar));           // keep visuals in time
@@ -625,7 +631,7 @@ player.sfx('coin');
 player.sfx('step_grass', { pan: -0.3 });
 const rain = player.sfx('amb_rain', { loop: true, fade: 2 }); // later: rain.stop(2), a two-second fade
 player.define('zap', { layers: [{ type: 'tone', wave: 'square', freq: 'C6', slide: -3, d: 0.15 }], level: -18 });
-player.preload(['coin', 'jump', 'zap']);                     // render ahead in a worker, while a level loads
+await player.preload(['coin', 'jump', 'zap']);               // render ahead in a worker, while a level loads
 ```
 
 A new effect is layers of small models: `tone`, `noise`, `modal`, `boom`, `step`, `whoosh`, `crackle`, `drip`, `creak`

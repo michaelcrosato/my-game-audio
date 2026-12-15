@@ -10,10 +10,11 @@ What are you here to do?
   plays music, effects and voices, a songbook template, the command that checks your music, and the library's 232
   sound effects.
 - **Compose or check music:** [docs/AI_GUIDE.md](docs/AI_GUIDE.md) teaches it; [docs/API.md](docs/API.md) has every
-  signature. `node tools/ears.mjs music.abc` checks a score or songbook and prints PASS or FAIL.
+  signature. `node tools/ears.mjs music.abc` checks every cue and stinger. Add `--strict` to fail on import
+  warnings and critic notes. Use `--once` for a piece that plays from start to finish.
 - **Change this repository:** [CLAUDE.md](CLAUDE.md) holds the rules (no audio files, deterministic renders, golden
   hashes, tests before a pull request), and [docs/HANDOFF.md](docs/HANDOFF.md) says what exists and what to build
   next.
 
-Cloning this repository only to run its checks needs no install, and changes nothing here. The rules in CLAUDE.md are
-for work on this repository, not for the game you are building.
+The score checker needs only Node 22 or later. It writes measurements under `out/` in the working directory.
+For the repository test suite, run `npm ci` first. The rules in CLAUDE.md apply to work on this repository.

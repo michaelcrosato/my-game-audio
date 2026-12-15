@@ -38,7 +38,9 @@ else {
   const words = places.map(({ p, list, k }) => (k < 0 ? '' : `${ORD[k] ?? `#${k + 1}`} of ${CARD[list.length] ?? list.length} on ${p.short ?? p.title.split(',')[0]}`)).filter(Boolean);
   $('#finding').textContent = words.length ? `my-game-audio places ${words.join(' and ')}` : 'Sheet music in, sound out';
   const others = new Set(pieces.flatMap((p) => p.items.map((i) => i.id).filter((id) => !isMga(id)))).size;
-  $('#c-lede').textContent = `The same public-domain scores, played by my-game-audio ${C.engine} and ${CARD[others] ?? others} other renderers an agent could feed them to, cut to the same ${C.excerpt} seconds and matched in loudness. Ranked by Audiobox enjoyment, 1 to 10. Press play on any row, or take the blind test: thumbs up or down until one is left.`;
+  const complete = pieces.every((p) => p.items.every((i) => i.available));
+  $('#c-lede').textContent = `The same public-domain scores, played by my-game-audio ${C.engine} and ${CARD[others] ?? others} other renderers, cut to the same ${C.excerpt} seconds and matched in loudness. Ranked by Audiobox enjoyment, 1 to 10. ` +
+    (complete ? 'Press play on any row, or take the blind test.' : 'The scores are available here. Listening tests need a full set of clips for each piece.');
   $('#said').innerHTML = (C.finding ?? []).map((x) => `<p>${x}</p>`).join(''); // compare/README.md's own text, escaped when built
   $('#figs').innerHTML = places.map(({ p, list, k }) => {
     if (!list.length || k < 0) return '';
@@ -51,7 +53,7 @@ else {
 
   const chips = (list) => list.map(([t, w]) => `<button type="button" class="chip" data-tag="${t}" aria-pressed="false">${w}</button>`).join('');
   const crow = (p, i) => `<div class="crow${i.id === 'mga' ? ' mga' : ''}" data-id="${esc(i.id)}">
-      <button type="button" class="play" aria-label="Play ${esc(i.name)}" data-file="${esc(i.file)}">${ICON.play}</button>
+      <button type="button" class="play" aria-label="Play ${esc(i.name)}" data-file="${esc(i.file)}" ${i.available ? '' : 'disabled title="Clip unavailable in this build"'}>${ICON.play}</button>
       <div><span class="letter"></span><div class="name">${esc(i.name)}</div><div class="sub">reads ${esc(READS[i.input] ?? i.input)}; ${esc(i.sound)}${isMga(i.id) ? `; engine ${esc(i.engine ?? C.engine)}, ${esc(i.measured ?? C.date)}` : ''}</div><div class="verdict"></div></div>
       <div class="track"><div class="rule"></div>${p.recording?.audiobox ? `<div class="ref" style="left:${at(p.recording.audiobox.CE)}" title="people playing it"></div>` : ''}${i.audiobox ? `<div class="pt" style="left:${at(i.audiobox.CE)}"></div>` : ''}</div>
       <div class="num">${f2(i.audiobox?.CE)}<small>enjoy</small></div><div class="num">${f2(i.audiobox?.PQ)}<small>quality</small></div>
@@ -88,6 +90,18 @@ else {
     </section>`;
   }).join('');
 
+  for (const p of pieces) {
+    const sec = document.getElementById(`cmp-${p.id}`);
+    const count = p.items.filter((i) => i.available).length;
+    if (count === p.items.length) continue;
+    const button = $('.koB', sec);
+    button.disabled = true;
+    $('.sync', sec).disabled = count < 2;
+    const help = DATA.libraryAhead ? 'Try Listen to play the music.'
+      : ['Run ', h('code', {}, 'npm run compare'), ' with the renderers in compare/README.md, then rebuild the studio.'];
+    button.parentElement.after(h('p', { class: 'note clip-note' }, `${count} of ${p.items.length} clips available. `, help));
+  }
+
   // --- clips: one at a time, through the page's audio element --------------------------------------------------------
   let seekTo = 0;
   clipAudio.addEventListener('loadedmetadata', () => {
@@ -119,7 +133,12 @@ else {
     now.ended = false;
     $('#now-title').textContent = clip.label;
     drawRoll();
-    clipAudio.play().catch(() => stopClip());
+    clipAudio.play().catch((e) => {
+      if (clip.button !== b || e.name === 'AbortError') return;
+      stopClip();
+      now.kind = null;
+      $('#now-title').textContent = 'This clip could not be played.';
+    });
   }
 
   // --- the knockout ------------------------------------------------------------------------------------------------

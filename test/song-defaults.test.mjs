@@ -110,3 +110,18 @@ test('marks written before a note\'s length mean what they mean after it', () =>
   assert.deepEqual(before.events, after.events);
   assert.equal(before.events.length, 4);
 });
+
+test('edits invalidate the expanded presets and streamability includes preset effects', async () => {
+  const { streamable } = await import('../engine/render.mjs');
+  const s = song({ lead: 'chip_pulse', bass: 'chip_triangle', kit: 'chip_noise' });
+  assert.equal(arrange(s).duration, 4);
+  assert.equal(streamable(s), true);
+  s.bpm = 60;
+  s.parts.lead.gain = -5;
+  s.instruments.lead = 'distortion_guitar';
+  assert.equal(arrange(s).duration, 8);
+  assert.equal(streamable(s), false);
+  assert.equal(songOf(s).parts.lead.gain, PRESETS.instruments.distortion_guitar.gain - 5);
+  s.parts.lead.gain = 0;
+  assert.equal(songOf(s).parts.lead.gain, PRESETS.instruments.distortion_guitar.gain);
+});

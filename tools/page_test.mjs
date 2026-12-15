@@ -16,13 +16,14 @@
 //   6. Tune: tempo, key, an instrument, a mute and a solo change the song, a change while it plays takes it up again,
 //      and the tuned song saves as a MIDI file, from the page and from the site page's frame;
 //   7. Compare: the blind knockout, round by round, to a pick, then the names and marks it would save;
-//   8. render speed, here and at a phone-class CPU; no console errors or warnings, no page errors.
+//   8. render speed, here and at a phone-class CPU, the same golden hashes as Node, and no console or page errors.
 // usage: node tools/page_test.mjs (CHROME=/path/to/chrome to use another browser)
 import { readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { LINE } from '../test/helpers.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 execFileSync('node', ['tools/build.mjs'], { cwd: root, stdio: 'inherit' });
@@ -199,6 +200,14 @@ const buses = await within(60000, 'sfx and voice buses', async () => {
   await p1.preload(['coin']); // its first take renders in the quick worker; ready, it plays at once
   p1.sfx('coin');
   const coin = diff(await off1.startRendering(), A.renderSfx(A.SOUNDS.coin, { seed: 1 }), Math.ceil(0.005 * sr) / sr, 0.5);
+  // A single frame can contain many pickups. Isolated sound checks miss their summed peak.
+  const burst = new OfflineAudioContext(2, sr, sr);
+  const many = A.createPlayer({ context: burst });
+  await many.preload(['coin']);
+  for (let k = 0; k < 8; k++) many.sfx('coin');
+  const signal = await burst.startRendering();
+  const burstPeak = A.ears(signal.getChannelData(0), signal.getChannelData(1)).true_peak_dbtp;
+  many.dispose();
   const off2 = new OfflineAudioContext(2, sr, sr);
   const p2 = A.createPlayer({ context: off2 });
   p2.mute('sfx', true);
@@ -209,19 +218,67 @@ const buses = await within(60000, 'sfx and voice buses', async () => {
   const p3 = A.createPlayer({ context: off3 });
   await p3.say('Hello there!', 'villager');
   const voice = diff(await off3.startRendering(), A.speak('Hello there!', 'villager'), 0.02, 1);
-  return { coin, muted, voice, musicStart, sounds: Object.keys(A.SOUNDS).length };
+  return { coin, muted, voice, musicStart, burstPeak, sounds: Object.keys(A.SOUNDS).length };
 });
 check(buses.coin.d < 1e-5 && buses.coin.e > 0.05, `a sound effect plays through the sfx bus at its volume (0.5: largest difference ${buses.coin.d.toExponential(1)})`);
 check(buses.muted.e === 0, 'muting the sfx bus silences it');
+check(buses.burstPeak <= -1 && buses.burstPeak > -12, `eight coins in one frame peak at ${buses.burstPeak} dBTP`);
 check(buses.musicStart === 0.1, `music starts at 10% until a game sets it (volume('music') is ${buses.musicStart})`);
 check(buses.voice.d < 1e-5 && buses.voice.e > 0.05, `a voice plays through the voice bus (largest difference ${buses.voice.d.toExponential(1)})`);
+
+// Real workers and Web Audio, with a game-owned context. No "main" cue in this songbook.
+const game = await within(20000, 'player lifecycle', async () => {
+  const A = window.MyGameAudio, sr = A.SR;
+  const song = Object.freeze({
+    bpm: 240, meter: [2, 4], grid: 8, tail: 0.1,
+    instruments: { i: 'chip_pulse' }, parts: { p: { inst: 'i' } },
+    sections: { intro: { bars: 1, parts: { p: '| .:8 |' } }, body: { bars: 1, parts: { p: '| G4:8 |' } } },
+    loops: { play: { intro: ['intro'], body: ['body'] } }, form: ['intro', 'body'],
+  });
+  const peak = (buf, start = 0, end = buf.length) => buf.getChannelData(0).subarray(start, end).reduce((x, y) => Math.max(x, Math.abs(y)), 0);
+  const off = new OfflineAudioContext(2, sr * 2, sr);
+  const p = A.createPlayer({ context: off, cache: false });
+  let error;
+  try { await p.music({ ...song, parts: { p: { inst: 'i', fx: [['bad insert']] } } }, { loop: false }); }
+  catch (e) { error = e.message; }
+  await p.music(song, { loop: false });
+  const once = await off.startRendering();
+  const done = !p.pos.playing;
+  p.dispose();
+  const ctx = new OfflineAudioContext(2, sr, sr);
+  const q = A.createPlayer({ context: ctx, cache: false, buses: { sfx: ctx.destination } });
+  await q.music(song, { cue: 'play', intro: false });
+  const cold = await ctx.startRendering();
+  q.dispose();
+  const host = new OfflineAudioContext(2, sr, sr);
+  const r = A.createPlayer({ context: host, buses: { sfx: host.destination } });
+  await r.preload(['coin']);
+  r.mute('master', true);
+  r.sfx('coin');
+  const muted = await host.startRendering();
+  r.dispose();
+  const level = new OfflineAudioContext(2, sr, sr);
+  const s = A.createPlayer({ context: level });
+  await s.preload(['coin']);
+  s.sfx('coin', { loop: true });
+  const voice = await s.say('Hello');
+  s.dispose();
+  await voice.done;
+  const stopped = await level.startRendering();
+  return { error, done, intro: peak(once, 0, sr / 3), body: peak(once, sr / 2), cold: peak(cold, 0, sr / 3), muted: peak(muted), stopped: peak(stopped) };
+});
+check(/bad insert/.test(game.error) && game.done && game.intro === 0 && game.body > 0, 'a failed worker job rejects, then a songbook streams its form once and ends');
+check(game.cold > 0, 'intro: false skips the silent intro on a cold stream');
+check(game.muted === 0 && game.stopped === 0, 'master mute reaches the host mixer and dispose silences effects and voices on a shared context');
 
 // the sound board and the dialog box: the music ducks while a character talks, the text follows the syllables
 await page.click('nav a[data-view=sounds]');
 for (const n of ['coin', 'step_gravel', 'explosion', 'door_open', 'ui_confirm']) await page.click(`#sfx-${n}`);
 await page.click('#sfx-amb_rain');
 await page.waitForTimeout(300);
-await page.click('#sfx-amb_rain');
+check(await page.getAttribute('#sfx-amb_rain', 'aria-pressed') === 'true', 'an ambient loop stays selected while playing');
+await page.click('#stop-all');
+check(await page.getAttribute('#sfx-amb_rain', 'aria-pressed') === 'false', 'Stop also ends ambient loops');
 await page.evaluate(() => window.demo.play('chiptune'));
 await page.waitForTimeout(300);
 const talk = await within(30000, 'dialog', async () => {
@@ -312,6 +369,11 @@ for (const id of examples) {
 }
 const fmts = new Set(formats.map((f) => f.split(' ')[0]));
 check(formats.every((f) => !f.includes('ERROR')) && ['abc', 'kern', 'musicxml', 'midi', 'song'].every((f) => fmts.has(f)), `every example in Write plays, one for each format (${formats.join(', ')})`);
+await page.fill('#src', 'X:1\nT:Win\n%%stinger win\nM:4/4\nL:1/4\nQ:1/4=120\nK:C\nV:1 name="Flute"\nc e g c |]');
+check(await page.isDisabled('#w-copy') && await page.isDisabled('#w-midi') && await page.isDisabled('#w-tune'), 'editing the score disables actions on the old import');
+await page.click('#w-play');
+await page.waitForFunction(() => window.demo.score?.title === 'Win' && window.demo.score.startMs != null || window.demo.score?.error, null, { timeout: 30000 });
+check(await page.evaluate(() => window.demo.player.cur?.once && !window.demo.score.error), 'a book of only a stinger plays once without a main cue');
 
 // a library score, fetched from beside the page, read in a worker and played
 await page.click('nav a[data-view=listen]');
@@ -424,9 +486,26 @@ const mid = readFileSync(await saved.path());
 check(mid.subarray(0, 4).toString('latin1') === 'MThd' && mid.length > 1000 && saved.suggestedFilename().endsWith('.mid'),
   `"Save as MIDI" saves the tuned song as a Standard MIDI File (${saved.suggestedFilename()}, ${mid.length} bytes)`);
 await page.click('#stop-all');
+const remaining = await page.evaluate(() => {
+  const rows = document.querySelectorAll('#t-parts .grp').length;
+  for (let i = 0; i < rows; i++) {
+    const button = document.querySelectorAll('#t-parts .grp')[i].querySelector('.ms button');
+    if (button.getAttribute('aria-pressed') !== 'true') button.click();
+  }
+  return Object.keys(window.demo.tunedSong().parts).length;
+});
+check(remaining === 0, 'muting every part keeps the mix silent');
 
 // 7. Compare: the blind knockout to a pick. With no store behind this page, finishing offers the picks to copy.
 await page.click('nav a[data-view=compare]');
+const availability = await page.evaluate(() => [...document.querySelectorAll('section.piece')].map((sec) => ({
+  buttons: [...sec.querySelectorAll('button.play')].map((b) => [b.dataset.file, b.disabled]),
+  disabled: sec.querySelector('.koB').disabled, note: !!sec.querySelector('.clip-note'),
+})));
+check(availability.length > 0 && availability.every(({ buttons, disabled, note }) => {
+  const missing = buttons.some(([, off]) => off);
+  return buttons.every(([file, off]) => off === !existsSync(join(root, 'out/compare', file))) && disabled === missing && note === missing;
+}), 'Compare keeps rankings and enables only available clips and complete listening tests');
 const ko = await within(30000, 'knockout', async () => {
   const c = window.demo.compare, id = 'moonlight';
   c.start(id);
@@ -485,6 +564,31 @@ await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 const desk = await cueOf({ workers: 0 }, 'chiptune');
 console.log(`     chiptune cue (${phone.secs.toFixed(1)} s of music) on this thread: ${desk.ms} ms here, ${phone.ms} ms at a 4x CPU slowdown (phone-class)`);
 check(phone.ms > 2 * desk.ms, 'the CPU slowdown took effect');
+
+// Native math has differed even across V8 releases. Compare the bytes from the game
+// bundle with the very same reference buffers used by the Node tests.
+const golden = JSON.parse(readFileSync(join(root, 'test/golden.json')));
+const mismatches = await within(480000, 'browser render hashes', async ({ golden, line }) => {
+  const A = window.MyGameAudio, failed = [];
+  async function match(id, expected, { L, R }) {
+    const both = new Float32Array(L.length + R.length);
+    both.set(L);
+    both.set(R, L.length);
+    const hash = await crypto.subtle.digest('SHA-256', both);
+    const hex = [...new Uint8Array(hash)].map((x) => x.toString(16).padStart(2, '0')).join('');
+    if (hex !== expected) failed.push(id);
+  }
+  for (const [id, hash] of Object.entries(golden.songs)) {
+    const s = window.demo.songs[id];
+    await match(id, hash, A.renderSong({ ...s, form: s.form.slice(0, 2), tail: 1.5 }));
+  }
+  for (const [id, hash] of Object.entries(golden.sounds)) {
+    const [kind, name] = id.split(':');
+    await match(id, hash, kind === 'sfx' ? A.renderSfx(A.SOUNDS[name], { seed: 1 }) : A.speak(line, name));
+  }
+  return failed;
+}, { golden, line: LINE });
+check(!mismatches.length, `Chromium matches Node's ${Object.keys(golden.songs).length} song and ${Object.keys(golden.sounds).length} sound and voice hashes${mismatches.length ? ': different ' + mismatches.join(', ') : ''}`);
 
 // no console errors
 await page.evaluate(() => window.demo.player.stop({ fade: 0.2 }));
