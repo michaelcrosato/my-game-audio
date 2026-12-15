@@ -110,7 +110,8 @@ For crowded arrangements, the per-part stem report shows which instruments compe
 
 A one-bar flute check on a 32-thread machine used 116 MiB peak resident memory after workers began
 starting on demand, down from 539 MiB in the original checkout. That is a single local measurement.
-The classic browser bundle uses 112,621 of the 112,640 bytes allowed after gzip compression.
+The classic browser bundle measured 112,621 bytes after gzip compression, 19 bytes below the former
+hard limit. The [current policy](../benchmarks/README.md) warns at 200 KiB and compares both builds.
 
 Single-thread excerpt timings below are medians of three alternating runs after warm-up on one
 i9-13900K logical CPU, Node 22.24.0. They measure rendering, excluding playback and file I/O.

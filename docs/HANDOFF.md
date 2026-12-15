@@ -1408,6 +1408,16 @@ See [the audit](AUDIT.md) for the test conditions, affected paths and remaining 
 - [ ] Profile sustained memory and first-use latency on actual phones during long orchestral cues and
       scene changes. The automated slowdown test measures CPU time in a desktop browser.
 
+### M18. Track the cost of browser features
+
+- [x] Warn at 200 KiB gzipped on the classic script. Keep size and timing advisory.
+- [x] Record a [v0.28.0 baseline](../benchmarks/README.md) for playback, rendering, signal health and
+      capabilities. At the threshold, compare the two builds on the same GitHub runner.
+- [x] Provide an offline page for the same tests on actual hardware, including devices six or seven
+      years old.
+- [ ] Collect paired results on a current device and a 2019–2020 phone or computer. Record the hardware,
+      browser and power mode. Check the orchestral cue in particular.
+
 ## Commands that work today
 
 ```sh
@@ -1417,6 +1427,7 @@ npm run takes                                   # every piece's takes, its best;
 npm run library -- check|render|score|page      # the public-domain library: import, render and check, Audiobox, a page
 npm run sfx -- list|render|match [--try F.mjs]  # the 232 sound effects; does each sound like its description (CLAP)
 npm run compare [-- setup|inputs|render|measure|page|audits]  # my-game-audio against MuseScore, LilyPond, Tone.js...
+npm run benchmark                              # the fixed browser workloads and the offline device page (M18)
 npm run page -- --serve                         # the studio at localhost:8080: listen, write, tune, compare (M16)
 npm run page -- --site                          # the studio for another site, in out/site/ (M16)
 node my-game-audio/tools/ears.mjs music.abc     # from a game's folder: check its songbook, no install (docs/GAMES.md)

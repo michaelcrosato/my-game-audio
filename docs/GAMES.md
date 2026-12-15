@@ -61,6 +61,11 @@ call `prepare()` while a level loads. Leave the player's defaults on: they are w
 Measured on three games' first cues in headless Chromium: with `workers: 1, cache: false, stream: false`, 1.9 to 4.8 s
 from `music()` to sound on every visit; with the defaults, 0.8 to 1.5 s on the first visit and 0.07 to 0.29 s after.
 
+Check a current device and one six or seven years old with the [portable benchmark](../benchmarks/README.md).
+The orchestral excerpt fell just below real time in one slower CPU trial. Prepare expensive cues before
+they are needed, and test the first level transition with graphics and effects running. Keep an eye on
+decoded audio memory too. The demo chip cue alone holds about 28 MiB of audio buffers.
+
 For a settings menu: `player.volume(bus, v)` and `player.mute(bus, on)` for `'master'`, `'music'`, `'sfx'` and
 `'voice'`; `player.duck(true)` holds the music down under a pause screen.
 

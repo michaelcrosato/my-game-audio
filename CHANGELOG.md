@@ -4,6 +4,14 @@ All notable changes to my-game-audio. Versions follow [semantic versioning](http
 alters the rendered samples of existing songs bumps the version, says so here, and rewrites `test/golden.json`
 (`npm run golden -- --write`).
 
+## Unreleased
+
+- Replaced the hard 110 KiB limit on the classic script with a 200 KiB gzip advisory. Builds report
+  size and continue at or above the threshold. Stale generated files still fail verification.
+- Added a [browser benchmark](benchmarks/README.md) and a portable device test. GitHub Actions
+  compares the current build with the pinned v0.28.0 script when the download crosses the threshold.
+  Benchmark timings are advisory. The shipped engine and reference samples are unchanged.
+
 ## 0.28.0 (2026-12-15)
 
 ### Rendered audio

@@ -14,7 +14,8 @@ What are you here to do?
   warnings and critic notes. Use `--once` for a piece that plays from start to finish.
 - **Change this repository:** [CLAUDE.md](CLAUDE.md) holds the rules (no audio files, deterministic renders, golden
   hashes, tests before a pull request), and [docs/HANDOFF.md](docs/HANDOFF.md) says what exists and what to build
-  next.
+  next. The 200 KiB gzip threshold is advisory. Use the [browser benchmark](benchmarks/README.md) to
+  weigh any growth against improvements and performance on current and older hardware.
 
 The score checker needs only Node 22 or later. It writes measurements under `out/` in the working directory.
 For the repository test suite, run `npm ci` first. The rules in CLAUDE.md apply to work on this repository.

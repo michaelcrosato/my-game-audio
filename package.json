@@ -17,6 +17,7 @@
     "golden": "node tools/golden.mjs",
     "render": "node tools/render.mjs",
     "build": "node tools/build.mjs",
+    "benchmark": "node tools/benchmark.mjs",
     "page": "node tools/build.mjs && node web/build.mjs",
     "page:test": "node tools/page_test.mjs",
     "ears": "node tools/ears.mjs",

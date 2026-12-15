@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Game audio benchmark</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; background:#f6f7f3; color:#172e29; font:16px/1.5 system-ui,sans-serif }
+  main { max-width:860px; margin:auto; padding:clamp(20px,5vw,52px) clamp(16px,4vw,36px) }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid #bbc9c3; padding-bottom:16px; font-weight:650 }
+  h1 { font-size:clamp(30px,6vw,49px); line-height:1.1; letter-spacing:-.04em; margin:36px 0 12px }
+  h2 { font-size:22px; letter-spacing:-.02em; margin:30px 0 4px }
+  p { margin:8px 0 20px; max-width:63ch; color:#435d55 }
+  .mono,td,#size { font:14px/1.5 ui-monospace,monospace }
+  .controls { display:flex; align-items:center; flex-wrap:wrap; gap:12px }
+  select,button { color:inherit; font:inherit; border:1px solid #9aac9f; border-radius:7px; padding:10px 14px; background:white; cursor:pointer }
+  button { font-weight:650 }
+  #run { background:#07594d; color:white; border-color:#07594d }
+  button:hover { filter:brightness(.92) }
+  :disabled { opacity:.6; cursor:wait }
+  progress { width:100%; height:10px; accent-color:#087e67; display:block; margin:22px 0 6px }
+  #state { display:block; color:#36564f; font-size:14px }
+  table { width:100%; border-collapse:collapse; font-size:15px }
+  th,td { padding:10px 0 10px 10px; border-bottom:1px solid #cdd8d0; text-align:right; font-variant-numeric:tabular-nums }
+  th:first-child { font-weight:500; padding-left:0; width:55%; text-align:left }
+  thead th { color:#587066; font-size:13px }
+  .low { color:#994708; font-weight:700 }
+  #results { margin:24px 0 }
+  @media(max-width:490px) { table,td,#size { font-size:13px } th:first-child { width:auto } }
+</style>
+<main>
+  <header><span>my-game-audio</span><span id="size"></span></header>
+  <h1>Game audio benchmark</h1>
+  <p id="intro"></p>
+  <div class="controls">
+    <select id="count" aria-label="Trials per build"><option value="1">1 trial</option><option selected value="3">3 trials</option><option value="5">5 trials</option></select>
+    <button id="run">Run on this device</button>
+    <button id="save" hidden>Save results</button>
+  </div>
+  <progress id="progress" value="0" max="1"></progress>
+  <output id="state">Ready. Audio is muted and results stay on this device.</output>
+  <div id="results"></div>
+  <h2>How to compare devices</h2>
+  <p>Open this same file in an updated browser on each device. Close other busy apps, leave this tab visible and use the same power settings. Choose three or five trials to compare medians.</p>
+  <p>At 1×, a single thread renders one second of music per second. Lower speeds may call for preparing the music before play. Startup uses the normal game player and its workers.</p>
+</main>
+<script type="application/json" id="inputs">/*INPUTS*/</script>
+<script>
+'use strict';
+/*RUNNER*/
+const { builds, scores, bundles, fixtureHash, referenceCommit, labels, suite, budget } = JSON.parse(document.getElementById('inputs').textContent);
+const $ = (id) => document.getElementById(id);
+const pair = !!builds.reference;
+$('size').textContent = (bundles.current.gzip / 1024).toFixed(2) + ' KiB gzip';
+$('intro').textContent = (pair ? 'Compare the current engine with v0.28.0 on this hardware. ' : 'Measure playback and rendering on this hardware. ') +
+  'The page may pause during the five music renders. Keep it open until the results appear.';
+let data;
+function show(results) {
+  const list = pair ? [results.reference, results.current] : [results.current];
+  const table = document.createElement('table');
+  const row = (label, values, heading = false, rate = false) => {
+    const tr = heading ? table.createTHead().insertRow() : table.tBodies[0].insertRow();
+    const name = document.createElement('th');
+    name.textContent = label;
+    tr.append(name);
+    for (const v of values) {
+      const cell = document.createElement(heading ? 'th' : 'td');
+      cell.textContent = typeof v === 'number' ? v.toLocaleString(undefined, {maximumFractionDigits: 3}) : v;
+      if (rate && v < 1) cell.className = 'low';
+      tr.append(cell);
+    }
+  };
+  row('Median per build', pair ? ['v' + results.reference.version, 'Current'] : ['v' + results.current.version], true);
+  table.createTBody();
+  row('Gzip bytes', list.map((r) => r.gzip));
+  row('Music checks passed', list.map((r) => Object.values(r.audio).filter((m) => m.pass).length + ' / 5'));
+  for (const [key, label] of Object.entries(labels)) {
+    const values = list.map((r) => r.profiles.native.median[key]);
+    if (key === 'pcm') row('Cue buffers (MiB)', values.map((v) => v / 1048576));
+    else row(label, values, false, key.endsWith('Rate'));
+  }
+  $('results').replaceChildren(table);
+}
+$('run').onclick = async () => {
+  const runs = Number($('count').value), results = {}, order = Object.keys(builds);
+  const progress = $('progress');
+  progress.max = runs * order.length;
+  progress.value = 0;
+  $('run').disabled = $('count').disabled = true;
+  $('save').hidden = true;
+  $('results').replaceChildren();
+  let context;
+  try {
+    context = new (window.AudioContext || window.webkitAudioContext)();
+    await context.resume();
+    for (let i = 0; i < runs; i++) {
+      for (const name of i % 2 ? [...order].reverse() : order) {
+        const status = 'Trial ' + (i + 1) + ' of ' + runs + (pair ? ' · ' + name : '');
+        $('state').textContent = status;
+        await new Promise((r) => setTimeout(r, 50));
+        const { times, ...details } = await trial({ source: builds[name], scores, context, inspect: i === 0,
+          progress: (text) => { $('state').textContent = status + ' · ' + text; } });
+        if (i === 0) results[name] = { ...bundles[name], ...details, profiles: { native: { rate: 1, samples: [] } } };
+        const profile = results[name].profiles.native;
+        profile.samples.push(times);
+        profile.median = medians(profile.samples);
+        progress.value++;
+      }
+    }
+    data = { suite, referenceCommit, fixtureHash, budget, runs, date: new Date().toISOString(),
+      browser: navigator.userAgent, logicalCPUs: navigator.hardwareConcurrency, results };
+    show(results);
+    $('state').textContent = 'Complete. Save the JSON file to compare this device later.';
+    $('save').hidden = false;
+  } catch (err) {
+    $('state').textContent = 'Test stopped. ' + err.message;
+  } finally {
+    if (context) await context.close();
+    $('run').disabled = $('count').disabled = false;
+  }
+};
+$('save').onclick = () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'my-game-audio-' + data.results.current.version + '-' + Date.now() + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+};
+</script>
+</html>
