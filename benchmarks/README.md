@@ -3,8 +3,9 @@
 **200 KiB gzipped is a prompt to measure.** A larger script can ship. The comparison helps decide
 whether players benefit from the added code and where slower devices need help.
 
-The v0.28.0 game script is **112,621 bytes gzipped (109.98 KiB)**. That leaves **92,179 bytes
-(90.02 KiB)** before the warning. The measurement uses gzip level 9 on the exact bytes of
+The v0.28.0 reference script is **112,621 bytes gzipped (109.98 KiB)**. The
+[piano and orchestra comparison](RENDERING.md) covers the updated build, including playback on two
+efficiency cores and memory during long pieces. The measurement uses gzip level 9 on the exact bytes of
 [the classic script](../dist/my-game-audio.js), including its worker. The build also prints the ES
 module's size. A game ships either file. The studio, test page and scores are outside this download.
 

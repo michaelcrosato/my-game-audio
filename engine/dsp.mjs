@@ -185,7 +185,17 @@ export class Biquad {
     return y;
   }
   run(buf, from = 0, to = buf.length) {
-    for (let i = from; i < to; i++) buf[i] = this.tick(buf[i]);
+    // Keep the feedback in registers between samples, with the same rounding as tick().
+    const { b0, b1, b2, a1, a2 } = this;
+    let { z1, z2 } = this;
+    for (let i = from; i < to; i++) {
+      const x = buf[i], y = b0 * x + z1;
+      z1 = b1 * x - a1 * y + z2;
+      z2 = b2 * x - a2 * y;
+      buf[i] = y;
+    }
+    this.z1 = z1;
+    this.z2 = z2;
   }
 }
 

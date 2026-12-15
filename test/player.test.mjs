@@ -86,6 +86,31 @@ test('a stream that fails before its first chunk rejects and the next request ca
   assert.ok(await bounded(p.music(s, { loop: false })));
 });
 
+test('a slow first render gives the next chunk time to arrive without skipping audio', async (t) => {
+  for (const [elapsed, chunks, lead] of [[0.2, 2, 0.05], [1.2, 2, 0.25], [3, 2, 0.55], [3, 1, 0.05]]) {
+    const p = player(t);
+    let deliver;
+    p.renderer.run = (_, receive) => {
+      deliver = (start) => receive({
+        type: 'chunk', start, sr: SR, total: chunks * SR, normDb: 0,
+        L: new Float32Array(SR), R: new Float32Array(SR),
+      });
+      return { promise: Promise.resolve(), cancel() {} };
+    };
+    const pending = p.music(song(), { loop: false });
+    p.ctx.currentTime = elapsed;
+    deliver(0);
+    const inst = await pending;
+    assert.ok(Math.abs(inst.t0 - elapsed - lead) < 1e-10);
+    if (chunks > 1) {
+      p.ctx.currentTime += elapsed > 1 ? 1.2 : 0.9;
+      deliver(SR);
+      assert.equal(p.ctx.sources[1].at, inst.t0 + 1);
+      assert.equal(p.ctx.sources[1].offset, undefined);
+    }
+  }
+});
+
 test('a cold start honors intro: false and base gain before and after the loop takes over', async (t) => {
   const p = player(t), s = song();
   const stream = await p.music(s, { cue: 'calm', intro: false, layers: { base: 0 } });

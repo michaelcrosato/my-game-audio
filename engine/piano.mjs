@@ -25,6 +25,40 @@ export function stretchCents(m) {
   return d > 0 ? 0.009 * d * d : -0.0045 * d * d;
 }
 
+// Advance two partials together so the CPU can work on independent rotations
+// while each unison pair waits for its previous sample. Accumulate in pitch
+// order, exactly as if each partial traversed the whole note on its own.
+function addPair(buf, n, p, q, damp) {
+  const { c1, s1, c2, s2 } = p;
+  const { c1: c3, s1: s3, c2: c4, s2: s4 } = q;
+  let { x1, y1, x2, y2, g1, g2 } = p;
+  let { x1: x3, y1: y3, x2: x4, y2: y4, g1: g3, g2: g4 } = q;
+  const d1 = p.r1 * damp, d2 = p.r2 * damp, d3 = q.r1 * damp, d4 = q.r2 * damp;
+  for (let i = 0; i < n; i++) {
+    const u1 = x1 * c1 - y1 * s1;
+    y1 = x1 * s1 + y1 * c1;
+    x1 = u1;
+    const u2 = x2 * c2 - y2 * s2;
+    y2 = x2 * s2 + y2 * c2;
+    x2 = u2;
+    const u3 = x3 * c3 - y3 * s3;
+    y3 = x3 * s3 + y3 * c3;
+    x3 = u3;
+    const u4 = x4 * c4 - y4 * s4;
+    y4 = x4 * s4 + y4 * c4;
+    x4 = u4;
+    buf[i] += g1 * y1 + g2 * y2;
+    buf[i] += g3 * y3 + g4 * y4;
+    g1 *= d1; g2 *= d2; g3 *= d3; g4 *= d4;
+  }
+  p.x1 = x1; p.y1 = y1; p.x2 = x2; p.y2 = y2; p.g1 = g1; p.g2 = g2;
+  q.x1 = x3; q.y1 = y3; q.x2 = x4; q.y2 = y4; q.g1 = g3; q.g2 = g4;
+}
+
+function partial(c1, s1, c2, s2, r1, r2, g1, g2) {
+  return { c1, s1, c2, s2, r1, r2, g1, g2, x1: 1, y1: 0, x2: 1, y2: 0 };
+}
+
 export function piano(spec = {}) {
   const S = {
     bright: spec.bright ?? 1, // hammer brightness
@@ -44,6 +78,10 @@ export function piano(spec = {}) {
     gain: spec.gain ?? 1,
     maxLen: spec.maxLen ?? 24,
   };
+
+  // Bound scratch space even when the pedal sustains a note for many seconds.
+  const buf = new Float64Array(256);
+  const silent = partial(1, 0, 1, 0, 1, 1, 0, 0); // partner for an odd last partial
 
   function strike(out, ctx, t, m, hv, gainMul, keyUp, seed) {
     const N = out.L.length;
@@ -70,7 +108,7 @@ export function piano(spec = {}) {
     if (n <= 0) return;
     const nd = damped ? clamp(Math.round((td - t) * SR), 0, n) : n; // damper onset (sample)
     const rd = exp(-LN1000 / (dampT60 * SR));
-    const buf = new Float64Array(n);
+    const partials = [];
     const thr = 2e-6;
     for (let k = 1; k <= 72; k++) {
       const fk = k * f0 * Math.sqrt(1 + B * k * k);
@@ -88,66 +126,46 @@ export function piano(spec = {}) {
       const r2 = exp(-LN1000 / (T2k * SR));
       const w1 = (2 * Math.PI * fk * det) / SR, w2 = (2 * Math.PI * fk) / det / SR;
       const c1 = cos(w1), s1 = sin(w1), c2 = cos(w2), s2 = sin(w2);
-      let x1 = 1, y1 = 0, x2 = 1, y2 = 0;
-      let g1 = a * (1 - S.after), g2 = a * S.after;
-      let i = 0;
-      // undamped stretch
-      while (i < nd) {
-        const end = Math.min(nd, i + 256);
-        for (; i < end; i++) {
-          const u1 = x1 * c1 - y1 * s1;
-          y1 = x1 * s1 + y1 * c1;
-          x1 = u1;
-          const u2 = x2 * c2 - y2 * s2;
-          y2 = x2 * s2 + y2 * c2;
-          x2 = u2;
-          buf[i] += g1 * y1 + g2 * y2;
-          g1 *= r1;
-          g2 *= r2;
-        }
-        if (g1 + g2 < thr) break;
-      }
-      if (g1 + g2 < thr) continue;
-      // after the damper falls
-      const d1 = r1 * rd, d2 = r2 * rd;
-      while (i < n) {
-        const end = Math.min(n, i + 256);
-        for (; i < end; i++) {
-          const u1 = x1 * c1 - y1 * s1;
-          y1 = x1 * s1 + y1 * c1;
-          x1 = u1;
-          const u2 = x2 * c2 - y2 * s2;
-          y2 = x2 * s2 + y2 * c2;
-          x2 = u2;
-          buf[i] += g1 * y1 + g2 * y2;
-          g1 *= d1;
-          g2 *= d2;
-        }
-        if (g1 + g2 < thr) break;
-      }
+      partials.push(partial(c1, s1, c2, s2, r1, r2, a * (1 - S.after), a * S.after));
     }
     // hammer contact: a short rise, longer for soft blows
     const na = Math.max(2, Math.round((0.0012 + 0.0035 * (1 - hv)) * SR));
-    for (let i = 0; i < Math.min(na, n); i++) buf[i] *= 0.5 - 0.5 * cos((Math.PI * i) / na);
     // hammer and key noise: a filtered click and a low knock, both scaled with the blow
     const nh = Math.min(n, Math.round(0.03 * SR));
     const kc = 1 - exp((-2 * Math.PI * (1200 + 3200 * hv)) / SR);
     const hn = 0.035 * S.hammer * hv * (1 + Math.max(0, m - 66) / 12); // the treble is more percussive
     const wk = (2 * Math.PI * (55 + 30 * r())) / SR;
     let lp = 0;
-    for (let i = 0; i < nh; i++) {
-      lp += kc * (r() * 2 - 1 - lp);
-      const e = exp(-i / (0.0035 * SR));
-      buf[i] += hn * (lp * e + 0.6 * sin(wk * i) * exp(-i / (0.012 * SR)));
-    }
     // mix, panned by pitch
     const amp = 0.32 * hv * hv * S.gain * gainMul;
     const [gl, gr] = ctx.pan(clamp(((m - 62) / 36) * S.width, -1, 1));
     const L = out.L, R = out.R;
-    for (let i = 0; i < n; i++) {
-      const y = buf[i] * amp;
-      L[i0 + i] += y * gl;
-      R[i0 + i] += y * gr;
+    for (let pos = 0; pos < n && (partials.length || pos < nh);) {
+      // Test each partial's cutoff every 256 frames, restarting the interval
+      // at the exact sample where the damper falls.
+      const end = Math.min(pos < nd ? nd : n, pos + buf.length);
+      const damp = pos < nd ? 1 : rd;
+      buf.fill(0);
+      let live = 0;
+      for (let j = 0; j < partials.length; j += 2) {
+        const p = partials[j], q = partials[j + 1] ?? silent;
+        addPair(buf, end - pos, p, q, damp);
+        if (p.g1 + p.g2 >= thr) partials[live++] = p;
+        if (q.g1 + q.g2 >= thr) partials[live++] = q;
+      }
+      partials.length = live;
+      for (let i = pos; i < Math.min(na, end); i++) buf[i - pos] *= 0.5 - 0.5 * cos((Math.PI * i) / na);
+      for (let i = pos; i < Math.min(nh, end); i++) {
+        lp += kc * (r() * 2 - 1 - lp);
+        const e = exp(-i / (0.0035 * SR));
+        buf[i - pos] += hn * (lp * e + 0.6 * sin(wk * i) * exp(-i / (0.012 * SR)));
+      }
+      for (let i = pos; i < end; i++) {
+        const y = buf[i - pos] * amp;
+        L[i0 + i] += y * gl;
+        R[i0 + i] += y * gr;
+      }
+      pos = end;
     }
   }
 

@@ -2,7 +2,7 @@
 // Chromium also check that a complete signal comes out bit-for-bit identical.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { exp, naturalLog, sin, cos, tanh, log10 } from '../engine/math.mjs';
+import { exp, naturalLog, sin, cos, fillSin, tanh, log10 } from '../engine/math.mjs';
 import { pow, rng, db, mtof } from '../engine/dsp.mjs';
 
 test('oscillators retain their quadrant and phase over long notes', () => {
@@ -13,6 +13,23 @@ test('oscillators retain their quadrant and phase over long notes', () => {
     error = Math.max(error, Math.abs(sin(x) - Math.sin(x)), Math.abs(cos(x) - Math.cos(x)));
   }
   assert.ok(error < 1e-14, String(error));
+});
+
+test('blocked vibrato is sample-exact through quadrant crossings and across blocks', () => {
+  const buf = new Float64Array(128);
+  for (const start of [0, Math.PI / 4 - 0.01, -Math.PI / 4, 824513.654]) {
+    for (const rate of [0, 0.0007, -0.001, 0.15]) {
+      let phase = start;
+      for (let block = 0; block < 4; block++) {
+        const next = fillSin(buf, phase, rate);
+        for (const sample of buf) {
+          phase += rate;
+          assert.equal(sample, sin(phase));
+        }
+        assert.equal(next, phase);
+      }
+    }
+  }
 });
 
 test('the level, envelope and drive math stays accurate across the audio range', () => {

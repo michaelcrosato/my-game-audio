@@ -45,12 +45,14 @@ player.sfx('coin');                                  // a named sound effect: se
 player.say('Well met, traveler!', 'villager', { emotion: 'happy' });  // a gibberish voice: section 6
 ```
 
-The first play of a cue renders for a few seconds (a chiptune about 6 s on one thread, an orchestra about 35 s), so
-call `prepare()` while a level loads. Leave the player's defaults on: they are what make music start quickly.
+Call `prepare()` while a level loads if the first beat must land on a particular frame. A full orchestral
+loop can take several seconds to render. See the [playback measurements](../benchmarks/RENDERING.md).
+Keep the player's defaults for normal play.
 
 - `workers` (default 2): music renders in workers, off the page's thread, so a game drawing with WebGPU keeps its
   frames; fewer workers only make the music start later.
-- `stream` (default on): a cue not rendered yet starts within about a second and plays while it renders.
+- `stream` (default on) starts playback while the rest of the cue renders. On a slow cold start the
+  player can buffer up to half a chunk extra to avoid a gap. Time events from the player's clock.
   `stream: false` waits for the whole render.
 - `cache` (default on): rendered music, never a game's saves, kept in an IndexedDB database of the page's own
   (`my-game-audio:` and the page's path) and pruned only of its own old renders, so games that share a site never

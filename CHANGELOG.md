@@ -10,7 +10,14 @@ alters the rendered samples of existing songs bumps the version, says so here, a
   size and continue at or above the threshold. Stale generated files still fail verification.
 - Added a [browser benchmark](benchmarks/README.md) and a portable device test. GitHub Actions
   compares the current build with the pinned v0.28.0 script when the download crosses the threshold.
-  Benchmark timings are advisory. The shipped engine and reference samples are unchanged.
+  Benchmark timings are advisory.
+- Sped up piano and orchestral rendering with paired piano partials, shared dynamics calculations,
+  block vibrato and faster filtering during rests. The reference samples are unchanged.
+- Reduced memory use for long pieces. The stereo master now works in place, stage reflections keep
+  a short history and a stream can release audio after it leaves the mix window.
+- Shortened the game's loudness preview and the work needed for cue intros. When preparing the
+  first chunk takes longer than it plays, a cold start can buffer up to 490 ms extra to avoid
+  a gap. See the [measurements and playback check](benchmarks/RENDERING.md).
 
 ## 0.28.0 (2026-12-15)
 

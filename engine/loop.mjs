@@ -16,7 +16,7 @@ import { SR, db, hash } from './dsp.mjs';
 import { arrange, critic, freeze } from './score.mjs';
 import { mixParts, ringOf, busTail, masterCueJob, sumStems } from './render.mjs';
 import { mixPartsParallel } from './parallel.mjs';
-import { eq, compressGain, limitGain, lufs } from './fx.mjs';
+import { eq, compress, limitGain, lufs } from './fx.mjs';
 import { VERSION } from './version.mjs';
 import { songOf } from './orchestra.mjs';
 
@@ -191,10 +191,12 @@ function* cueSteps(song, { cue = 'main', log = () => {} } = {}) {
   const H = TI + Tw;
   const plain = arrI ? { ...song, form: [...def.body, ...def.body] } : null;
   const arrP = arrI ? checkSong(song, plain.form) : null;
+  // Every tail of the middle pass folds back into the loop. The head and
+  // entry hand over to that loop, so their buses only need the frames heard.
   const windows = names.flatMap((name) => [
     { song: full, arr, N: P + Lb + Tt, opts: { only: layers[name], offset: m0 - PRE, range: [m0 - EARLY, m0 + tB - EARLY], log } },
-    { song: full, arr, N: H, opts: { only: layers[name], range: [-1, H / SR] } },
-    ...(arrI ? [{ song: plain, arr: arrP, N: Tw, opts: { only: layers[name], range: [-1, Tw / SR] } }] : []),
+    { song: full, arr, N: H, opts: { only: layers[name], range: [-1, H / SR], take: H } },
+    ...(arrI ? [{ song: plain, arr: arrP, N: Tw, opts: { only: layers[name], range: [-1, Tw / SR], take: Tw } }] : []),
   ]);
   const mixes = yield windows;
   const per = arrI ? 3 : 2;
@@ -261,7 +263,7 @@ function masterOnce(y, M) {
       R[i] *= x;
     }
   };
-  if (M.comp) mul(compressGain(L, R, M.comp));
+  if (M.comp) compress(L, R, M.comp);
   let normDb = 0;
   for (let pass = 0; pass < (M.lufs === false ? 0 : 2); pass++) {
     const g = (M.lufs ?? -16) - lufs(L, R);
@@ -291,19 +293,12 @@ export function estimateNorm(song, { cue = 'main', seconds = 3 } = {}) {
   const offset = first >= seconds ? first - Math.min(0.1, first) : 0;
   const t1 = Math.min(arr.duration, offset + seconds);
   const N = Math.round((t1 - offset) * SR) + Math.round(0.5 * SR);
-  const y = windowMix({ ...song, form: def.body }, arr, N, { range: [offset - 1, t1], offset });
-  const L = Float32Array.from(y.L), R = Float32Array.from(y.R);
+  const { L, R } = windowMix({ ...song, form: def.body }, arr, N, { range: [offset - 1, t1], offset, take: N });
   if (M.eq) {
     eq(L, M.eq);
     eq(R, M.eq);
   }
-  if (M.comp) {
-    const g = compressGain(L, R, M.comp);
-    for (let i = 0; i < L.length; i++) {
-      L[i] *= g[i];
-      R[i] *= g[i];
-    }
-  }
+  if (M.comp) compress(L, R, M.comp);
   const cur = lufs(L, R);
   return cur <= -70 ? 0 : Math.max(-30, Math.min(30, (M.lufs ?? -16) - cur));
 }

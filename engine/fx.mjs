@@ -14,14 +14,17 @@ const ER_TAPS = [
 
 class Allpass {
   constructor(len, g) {
-    this.d = new Delay(len + 2);
-    this.len = len;
+    // A fixed delay reads the slot about to be overwritten. Keep the original
+    // four-slot wrap for a room so small the delay rounds to zero.
+    this.buf = new Float64Array(len || 4);
+    this.i = 0;
     this.g = g;
   }
   tick(x) {
-    const dl = this.d.readInt(this.len);
+    const dl = this.buf[this.i];
     const w = x + this.g * dl;
-    this.d.write(w);
+    this.buf[this.i] = w;
+    if (++this.i === this.buf.length) this.i = 0;
     return dl - this.g * w;
   }
 }
@@ -36,18 +39,22 @@ export function reverb(inL, inR, outL, outR, opts = {}) {
     rt60 = 2.2, hf = 0.45, size = 1, predelay = 0.02, er = 0.35, late = 1,
     lowCut = 150, highCut = 9000, mod = 4, diffusion = 0.62,
   } = opts;
-  const N = 16;
   const lens = FDN_LENGTHS.map((l) => Math.round(l * size));
   const lines = lens.map((l) => new Delay(l + 16));
   const fb = lens.map((m) => {
     const gdc = pow(10, (-3 * m) / (rt60 * SR));
     const gny = pow(10, (-3 * m) / (rt60 * hf * SR));
     const a = (gdc - gny) / (gdc + gny);
-    return { a, b: gdc * (1 - a), z: 0 };
+    return { a, b: gdc * (1 - a) };
   });
-  const preN = Math.max(1, Math.round(predelay * SR));
-  const erLine = [new Delay(Math.ceil(0.08 * SR * size) + 4), new Delay(Math.ceil(0.08 * SR * size) + 4)];
-  const taps = ER_TAPS.map(([ms, g, side]) => [Math.round((ms / 1000) * SR * size), g, side]);
+  // Both the pre-delay and the early reflection used to write before
+  // reading, so each has a one-frame offset. Read the immutable send
+  // directly. A zero tap wrapped around the whole early reflection buffer.
+  const preN = Math.max(1, Math.round(predelay * SR)) - 1;
+  const taps = ER_TAPS.map(([ms, g, side]) => {
+    const delay = Math.round((ms / 1000) * SR * size) || Math.ceil(0.08 * SR * size) + 6;
+    return { delay: preN + delay - 1, g, cross: 0.3 * g, side };
+  });
   const difL = [142, 107, 379, 277].map((l) => new Allpass(Math.round(l * size), diffusion));
   const difR = [151, 113, 389, 283].map((l) => new Allpass(Math.round(l * size), diffusion));
   const hpL = new Biquad('hp', lowCut, 0.7), hpR = new Biquad('hp', lowCut, 0.7);
@@ -55,31 +62,29 @@ export function reverb(inL, inR, outL, outR, opts = {}) {
   const sign = [1, -1, 1, 1, -1, 1, -1, -1, 1, -1, -1, 1, 1, 1, -1, -1];
   const lfoRate = [0.31, 0.47, 0.61, 0.83];
   const lateGain = late * 0.35;
-  void N;
-  reverbCore(inL, inR, outL, outR, { lens, lines, fb, preN, erLine, taps, difL, difR, hpL, hpR, lpL, lpR, sign, lfoRate, mod, er, lateGain });
+  const shared = (x) => x === outL || x === outR || (x.buffer && (x.buffer === outL.buffer || x.buffer === outR.buffer));
+  if (shared(inL)) inL = inL.slice();
+  if (shared(inR)) inR = inR.slice();
+  reverbCore(inL, inR, outL, outR, { lens, lines, fb, preN, taps, difL, difR, hpL, hpR, lpL, lpR, sign, lfoRate, mod, er, lateGain });
 }
 
 function reverbCore(inL, inR, outL, outR, s) {
-  const { lens, lines, fb, preN, erLine, taps, difL, difR, hpL, hpR, lpL, lpR, sign, lfoRate, mod, er, lateGain } = s;
+  const { lens, lines, fb, preN, taps, difL, difR, hpL, hpR, lpL, lpR, sign, lfoRate, mod, er, lateGain } = s;
   const N = lens.length;
-  const preL = new Delay(preN + 4), preR = new Delay(preN + 4);
   const outs = new Float64Array(N);
   const n = inL.length;
+  const varying = mod > 0 ? lfoRate.length : 0;
   const lfoPh = lfoRate.map((_, k) => k * 1.7);
   const lfoInc = lfoRate.map((r) => (TAU * r) / SR);
   for (let i = 0; i < n; i++) {
-    preL.write(inL[i]);
-    preR.write(inR[i]);
-    const pl = preL.readInt(preN);
-    const pr = preR.readInt(preN);
-    // early reflections
-    erLine[0].write(pl);
-    erLine[1].write(pr);
+    const p = i - preN;
+    const pl = p < 0 ? 0 : inL[p], pr = p < 0 ? 0 : inR[p];
     let eL = 0, eR = 0;
     for (let t = 0; t < taps.length; t++) {
-      const [d, g, side] = taps[t];
-      if (side === 0) eL += g * erLine[0].readInt(d) + 0.3 * g * erLine[1].readInt(d);
-      else eR += g * erLine[1].readInt(d) + 0.3 * g * erLine[0].readInt(d);
+      const tap = taps[t], j = i - tap.delay;
+      if (j < 0) continue;
+      if (tap.side === 0) eL += tap.g * inL[j] + tap.cross * inR[j];
+      else eR += tap.g * inR[j] + tap.cross * inL[j];
     }
     // diffuse the input to the late field
     let dl = pl * 0.6 + eL * 0.25, dr = pr * 0.6 + eR * 0.25;
@@ -87,27 +92,30 @@ function reverbCore(inL, inR, outL, outR, s) {
       dl = difL[k].tick(dl);
       dr = difR[k].tick(dr);
     }
-    // read lines (4 of them modulated), apply absorption filters
+    // The first four lines can need fractional reads. Keep the fixed delays
+    // on an integer path, with the same order for both feedback sums.
     let sum = 0;
-    for (let k = 0; k < N; k++) {
-      let v;
-      if (k < 4 && mod > 0) {
-        lfoPh[k] += lfoInc[k];
-        if (lfoPh[k] > TAU) lfoPh[k] -= TAU;
-        v = lines[k].read(lens[k] + mod * (1 + sin(lfoPh[k])));
-      } else v = lines[k].readInt(lens[k]);
+    for (let k = 0; k < varying; k++) {
+      lfoPh[k] += lfoInc[k];
+      if (lfoPh[k] > TAU) lfoPh[k] -= TAU;
+      const v = lines[k].read(lens[k] + mod * (1 + sin(lfoPh[k])));
       const f = fb[k];
-      f.z = f.b * v + f.a * f.z;
-      outs[k] = f.z;
-      sum += f.z;
+      outs[k] = f.b * v + f.a * outs[k];
+      sum += outs[k];
+    }
+    for (let k = varying; k < N; k++) {
+      const line = lines[k], f = fb[k];
+      const v = line.readInt(lens[k]);
+      outs[k] = f.b * v + f.a * outs[k];
+      sum += outs[k];
     }
     const h = (2 / N) * sum;
     let wl = 0, wr = 0;
-    for (let k = 0; k < N; k++) {
-      const inj = (k & 1) === 0 ? dl : dr;
-      lines[k].write(outs[k] - h + inj * sign[k] * 0.5);
-      if ((k & 1) === 0) wl += outs[k] * sign[k];
-      else wr += outs[k] * sign[(k + 5) % N];
+    for (let k = 0; k < N; k += 2) {
+      lines[k].write(outs[k] - h + dl * sign[k] * 0.5);
+      lines[k + 1].write(outs[k + 1] - h + dr * sign[k + 1] * 0.5);
+      wl += outs[k] * sign[k];
+      wr += outs[k + 1] * sign[(k + 6) % N];
     }
     let yl = er * eL + lateGain * wl;
     let yr = er * eR + lateGain * wr;
@@ -162,23 +170,28 @@ export function chorus(L, R, { rate = 0.45, depth = 0.0025, base = 0.012, mix = 
 // Dynamics: compressor, ducking, lookahead limiter
 // ---------------------------------------------------------------------------------------------------------------
 export function compress(L, R, opts = {}) {
-  const g = compressGain(L, R, opts);
-  for (let i = 0; i < L.length; i++) {
-    L[i] *= g[i];
-    R[i] *= g[i];
-  }
+  compressor(L, R, opts, null);
 }
 
-/** The compressor's gain for every sample of a stereo signal, without applying it (to share one curve across stems). */
-export function compressGain(L, R, { threshold = -18, ratio = 3, attack = 0.01, release = 0.15, knee = 6, makeup = 0 } = {}) {
+/** The compressor's gain for every sample, for stems sharing the same curve. */
+export function compressGain(L, R, opts = {}) {
+  const gain = new Float64Array(L.length);
+  compressor(L, R, opts, gain);
+  return gain;
+}
+
+// When mastering stereo directly the curve never needs to be stored.
+function compressor(L, R, { threshold = -18, ratio = 3, attack = 0.01, release = 0.15, knee = 6, makeup = 0 }, gain) {
   const ak = exp(-1 / (attack * SR)), rk = exp(-1 / (release * SR));
   let env = 0;
   const mk = db(makeup);
-  const out = new Float64Array(L.length);
+  // Most frames are far below the knee. Give the exact dB comparison
+  // a full decibel of margin around its lower boundary.
+  const quiet = db(threshold - knee / 2 - 1);
   for (let i = 0; i < L.length; i++) {
     const x = Math.max(Math.abs(L[i]), Math.abs(R[i]));
-    const xdb = 20 * log10(x + 1e-12);
-    let over = xdb - threshold;
+    const xdb = x + 1e-12 < quiet ? -Infinity : 20 * log10(x + 1e-12);
+    const over = xdb - threshold;
     let gr;
     if (over <= -knee / 2) gr = 0;
     else if (over >= knee / 2) gr = over * (1 - 1 / ratio);
@@ -187,9 +200,13 @@ export function compressGain(L, R, { threshold = -18, ratio = 3, attack = 0.01, 
       gr = ((1 - 1 / ratio) * o * o) / (2 * knee);
     }
     env = gr > env ? gr + (env - gr) * ak : gr + (env - gr) * rk;
-    out[i] = db(-env) * mk;
+    const g = env === 0 ? mk : db(-env) * mk;
+    if (gain) gain[i] = g;
+    else {
+      L[i] *= g;
+      R[i] *= g;
+    }
   }
-  return out;
 }
 
 /** Sidechain-style ducking from a list of trigger times (e.g. kicks). */
@@ -213,8 +230,13 @@ export function duck(L, R, times, { depth = 0.6, attack = 0.004, release = 0.22 
 
 /** Lookahead brickwall limiter: min-filter the required gain, then box-smooth it, then delay the audio to match. */
 export function limit(L, R, opts = {}) {
-  const { gain: out, delay: W } = limitGain(L, R, opts);
-  // apply with delay W
+  const { gain: out, delay: W } = limiter(L, R, opts, true);
+  if (!out) {
+    L.copyWithin(W, 0).fill(0, 0, W);
+    R.copyWithin(W, 0).fill(0, 0, W);
+    return;
+  }
+  // Very short lookahead: wait for all peak measurements before changing the input.
   for (let i = L.length - 1; i >= 0; i--) {
     const src = i - W;
     const gl = out[i];
@@ -238,13 +260,19 @@ const TP_PHASES = [0.25, 0.5, 0.75].map((t) => {
  * The limiter's gain curve without applying it: `gain[i]` multiplies the input delayed by `delay` samples (the
  * lookahead). Sample i of the input is limited by gain[i + delay], which is how a mix and its stems share one curve.
  */
-export function limitGain(L, R, { ceiling = -1.5, lookahead = 0.005, release = 0.08 } = {}) {
+export function limitGain(L, R, opts = {}) {
+  return limiter(L, R, opts, false);
+}
+
+function limiter(L, R, { ceiling = -1.5, lookahead = 0.005, release = 0.08 }, apply) {
   const c = db(ceiling);
   const W = Math.max(1, Math.round(lookahead * SR));
   const n = L.length;
-  // required gain per sample, from the true (inter-sample) peak: the signal between samples, at 1/4, 1/2 and 3/4,
-  // by a 16-tap windowed sinc (4x oversampling, as loudness meters measure it); only near the ceiling, where it matters
-  const req = new Float64Array(n);
+  // With the usual lookahead, sample i-W has left the sinc window. Apply
+  // gain there in place and shift the channels once all peaks are known.
+  const separate = L !== R && (!L.buffer || L.buffer !== R.buffer);
+  const gain = apply && W >= TP_HALF && separate ? null : new Float64Array(n).fill(1);
+  // True peak from a 16-tap windowed sinc at 1/4, 1/2 and 3/4 of a sample.
   const near = c * 0.4;
   const tp = (x, i) => {
     let m = Math.abs(x[i]);
@@ -259,35 +287,49 @@ export function limitGain(L, R, { ceiling = -1.5, lookahead = 0.005, release = 0
     }
     return m;
   };
+  // Keep only the last W+1 samples of history. The deque holds peaks in
+  // increasing gain order, so its head is the tightest constraint still in range.
+  const span = Math.min(n, W + 1);
+  const at = new Uint32Array(span), peaks = new Float64Array(span);
+  const history = new Float64Array(span).fill(1);
+  const rk = exp(-1 / (release * SR));
+  let head = 0, count = 0, slot = 0;
+  let g = 1, acc = 0, active = false;
   for (let i = 0; i < n; i++) {
     const p = Math.max(tp(L, i), tp(R, i));
-    req[i] = p > c ? c / p : 1;
+    if (!active) {
+      if (!(p > c)) continue;
+      // All earlier gains were unity.
+      acc = Math.min(i, span);
+      active = true;
+    }
+    if (count && at[head] < i - W) {
+      head = (head + 1) % span;
+      count--;
+    }
+    if (p > c) {
+      const required = c / p;
+      while (count && peaks[(head + count - 1) % span] >= required) count--;
+      const tail = (head + count) % span;
+      peaks[tail] = required;
+      at[tail] = i;
+      count++;
+    }
+    const m = count ? peaks[head] : 1;
+    g = m < g ? m : m + (g - m) * rk;
+    // Preserve the box average's original addition then subtraction order.
+    acc += g;
+    if (i > W) acc -= history[slot];
+    history[slot] = g;
+    if (++slot === span) slot = 0;
+    const value = acc / Math.min(i + 1, span);
+    if (gain) gain[i] = value;
+    else if (i >= W) {
+      L[i - W] *= value;
+      R[i - W] *= value;
+    }
   }
-  // sliding minimum over the last W+1 samples (monotonic deque)
-  const m = new Float64Array(n);
-  const dq = new Int32Array(n);
-  let h = 0, t = 0;
-  for (let i = 0; i < n; i++) {
-    while (t > h && req[dq[t - 1]] >= req[i]) t--;
-    dq[t++] = i;
-    if (dq[h] < i - W) h++;
-    m[i] = req[dq[h]];
-  }
-  // release smoothing (only lets the gain rise slowly), then box average over W+1 samples
-  const rk = exp(-1 / (release * SR));
-  let g = 1;
-  for (let i = 0; i < n; i++) {
-    g = m[i] < g ? m[i] : m[i] + (g - m[i]) * rk;
-    m[i] = g;
-  }
-  const out = new Float64Array(n);
-  let acc = 0;
-  for (let i = 0; i < n; i++) {
-    acc += m[i];
-    if (i > W) acc -= m[i - W - 1];
-    out[i] = acc / Math.min(i + 1, W + 1);
-  }
-  return { gain: out, delay: W };
+  return { gain, delay: W };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -329,8 +371,28 @@ export const CABS = {
   clean: [['hp', 70, 0.7], ['peak', 400, 1.0, -1.5], ['peak', 2200, 1.2, 2], ['lp', 7000, 0.8]],
 };
 
+// A track can rest for bars. Once both feedback terms are over 100 orders of
+// magnitude below the smallest Float32 sample, processing zero input just
+// drives them into slow subnormal arithmetic. Never skip a nonzero input.
+const FILTER_BLOCK = 1024;
+function skipRest(buf, i, filter, end = buf.length) {
+  if (buf[i] === 0 && buf instanceof Float32Array && Math.abs(filter.z1) + Math.abs(filter.z2) < 1e-150) {
+    filter.z1 = filter.z2 = 0;
+    while (i < end && buf[i] === 0) i++;
+  }
+  return i;
+}
+
 export function eq(buf, spec) {
-  for (const bq of eqChain(spec)) bq.run(buf);
+  for (const bq of eqChain(spec)) {
+    let i = 0;
+    while (i < buf.length) {
+      i = skipRest(buf, i, bq);
+      const end = Math.min(buf.length, i + FILTER_BLOCK);
+      bq.run(buf, i, end);
+      i = end;
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -410,11 +472,16 @@ export function formant(buf, voice = 'soprano', vowel = 'a', f0 = 0, tiltHz = 12
     norm = clamp(Math.sqrt((ref * (f0 / mid)) / vowelPower(voice, vowel, f0, tiltHz)), 0.25, 4);
   }
   const bands = tuned(voice, vowel, f0).map(([f, g, bw]) => ({ bq: new Biquad('bp', f, f / bw), g: db(g) }));
-  for (let i = 0; i < buf.length; i++) {
-    const x = buf[i];
-    let y = 0;
-    for (const b of bands) y += b.g * b.bq.tick(x);
-    buf[i] = y * 2.2 * norm;
+  // Process one band at a time. Keep the original order of addition in double
+  // precision and round to the track's format only after summing the bands.
+  const sum = new Float64Array(Math.min(buf.length, FILTER_BLOCK));
+  for (let i = 0; i < buf.length; i += FILTER_BLOCK) {
+    const end = Math.min(buf.length, i + FILTER_BLOCK);
+    sum.fill(0);
+    for (const { bq, g } of bands) {
+      for (let j = skipRest(buf, i, bq, end); j < end; j++) sum[j - i] += g * bq.tick(buf[j]);
+    }
+    for (let j = i; j < end; j++) buf[j] = sum[j - i] * 2.2 * norm;
   }
 }
 
@@ -454,16 +521,22 @@ export function lufs(L, R, sr = SR) {
   const n = L.length;
   if (!n) return -70;
   // For an excerpt shorter than a block measure the whole excerpt. Treating it as silence
-  // applied 54 dB of boost before limiting, twice. Store just the cumulative energy.
+  // applied 54 dB of boost before limiting, twice.
   const blk = Math.min(n, Math.max(1, Math.round(0.4 * sr))), hop = Math.max(1, Math.round(0.1 * sr));
-  const cum = new Float64Array(n + 1);
-  for (let i = 0; i < n; i++) {
-    const a = hl.tick(sl.tick(L[i]));
-    const b = hr.tick(sr2.tick(R[i]));
-    cum[i + 1] = cum[i] + (a * a + b * b);
+  // Only block boundaries need the cumulative energy. Record each start
+  // before its first sample, then replace it with the finished block's mean.
+  const blocks = new Float64Array(Math.floor((n - blk) / hop) + 1);
+  let total = 0, i = 0, start = 0;
+  for (let k = 0; k < blocks.length; k++) {
+    const end = k * hop + blk;
+    for (; i < end; i++) {
+      if (i === start * hop && start < blocks.length) blocks[start++] = total;
+      const a = hl.tick(sl.tick(L[i]));
+      const b = hr.tick(sr2.tick(R[i]));
+      total += a * a + b * b;
+    }
+    blocks[k] = (total - blocks[k]) / blk;
   }
-  const blocks = [];
-  for (let s = 0; s + blk <= n; s += hop) blocks.push((cum[s + blk] - cum[s]) / blk);
   const loud = (z) => -0.691 + 10 * log10(z + 1e-20);
   const abs = blocks.filter((z) => loud(z) > -70);
   if (!abs.length) return -70;

@@ -2,7 +2,7 @@
 // An instrument spec is plain data (see songs/*.mjs); build(spec) returns { range, render(ev, out, ctx) }.
 // ev: { t, dur, midi | drum, vel, art, seed, pan, level, next, ci, prevMidi, legato }
 // out: { L, R } part buffers. ctx: { pan(p) -> [gl, gr], levelAt(t) -> 0..1 }
-import { tanh, exp, sin, cos } from './math.mjs';
+import { tanh, exp, sin, cos, fillSin } from './math.mjs';
 import { pow, SR, TAU, rng, gauss, mtof, db, clamp, Saw, Pulse, SVF, svfG, Biquad, OnePole, ADSR, levelGain } from './dsp.mjs';
 import { piano } from './piano.mjs';
 import { formant } from './fx.mjs';
@@ -14,7 +14,7 @@ export const exp2s = (s) => {
 };
 
 export function noteLevels(ev, ctx, n) {
-  // dynamics curve sampled every 64 samples across the note (crescendo inside a held note)
+  // Sample dynamics every 64 frames. Convert to gain at that same rate once for the whole section of players.
   const blocks = Math.ceil(n / 64) + 1;
   const a = new Float64Array(blocks);
   for (let b = 0; b < blocks; b++) a[b] = ctx.levelAt(ev.t + (b * 64) / SR);
@@ -389,6 +389,8 @@ export function strings(spec) {
     players = 6, detune = 6, vib = [5.6, 0.16, 0.22], attack = 0.13, release = 0.32, noise = 0.035, spread = 0.3,
     timing = 0.018, bright = [4, 22], wobble = 0.05, gain = 1, range = [28, 105], source = 'saw', drift = 0,
   } = spec;
+  const vibrato = new Float64Array(128), pressure = new Float64Array(128);
+  const slow = drift && new Float64Array(128), fast = drift && new Float64Array(128);
   return {
     range,
     render(ev, out, ctx) {
@@ -410,7 +412,7 @@ export function strings(spec) {
       const decayT = legno ? 0.045 : spicc ? 0.07 : 0; // struck and bounced notes die away
       const onN = Math.round(durS * SR);
       const n = onN + Math.round(rel * SR * 1.15);
-      const lv = noteLevels(ev, ctx, n);
+      const lv = noteLevels(ev, ctx, n), gains = lv.map(levelGain);
       const f0 = mtof(ev.midi);
       const per = (gain / Math.sqrt(players)) * (0.55 + 0.45 * ev.vel) * (legno ? 0.7 : harmonic ? 0.8 : 1);
       const i0b = Math.round(ev.t * SR);
@@ -452,14 +454,17 @@ export function strings(spec) {
           const t = s / SR;
           let e = env.next(s < onN);
           if (decayT) e *= exp(-t / decayT);
-          const lvl = lv[s >> 6];
-          vPh += vInc;
-          let semis = base + vDepth * Math.min(1, t / vDelay) * sin(vPh);
-          if (drift) {
-            dPa += dA;
-            dPb += dB2;
-            semis += (drift / 100) * (0.65 * sin(dPa) + 0.35 * sin(dPb));
+          const j = s & 127;
+          if (j === 0) {
+            vPh = fillSin(vibrato, vPh, vInc);
+            wPh = fillSin(pressure, wPh, wRate);
+            if (drift) {
+              dPa = fillSin(slow, dPa, dA);
+              dPb = fillSin(fast, dPb, dB2);
+            }
           }
+          let semis = base + vDepth * (t >= vDelay ? 1 : t / vDelay) * vibrato[j];
+          if (drift) semis += (drift / 100) * (0.65 * slow[j] + 0.35 * fast[j]);
           if (glideT && t < glideT) {
             const x = t / glideT;
             semis += from * (port ? (1 - x) * (1 - x) : 1 - x * x * (3 - 2 * x));
@@ -467,7 +472,7 @@ export function strings(spec) {
           const dt = (f0 * exp2s(semis)) / SR;
           let y = source === 'saw' ? osc.next(dt) : 0.6 * osc.next(dt) + 0.4 * pul.next(dt, 0.3);
           if ((s & 31) === 0) {
-            const fc = harmonic ? f0 * 1.4 : f0 * (bright[0] + (bright[1] - bright[0]) * e * lvl) * brightMul;
+            const fc = harmonic ? f0 * 1.4 : f0 * (bright[0] + (bright[1] - bright[0]) * e * lv[s >> 6]) * brightMul;
             lpf.set(Math.min(16000, fc));
             if (tasto) lpf2.set(Math.min(16000, fc));
           }
@@ -475,7 +480,7 @@ export function strings(spec) {
           if (tasto) y = lpf2.lp(y); // over the fingerboard: the upper partials fall away faster
           if (pont) y = 2.2 * hpf2.hp(hpf.hp(y));
           // bow noise: more on a new stroke (none on a slur), and on every stroke of a measured tremolo
-          let scrape = leg ? 0 : 3 * Math.max(0, 1 - t / 0.05);
+          let scrape = leg || t >= 0.05 ? 0 : 3 * (1 - t / 0.05);
           let strokeAmp = 1;
           if (stroke && t > 0) {
             const ph = ((t + sOff) % stroke) / stroke, st = ph * stroke;
@@ -486,8 +491,7 @@ export function strings(spec) {
           const bow = (r() * 2 - 1) * noise * noiseMul * (e + scrape);
           y += nhp.hp(nlp.lp(bow));
           if (legno) y += click.tick((r() * 2 - 1) * exp(-t / 0.004)) * 2.5;
-          wPh += wRate;
-          let amp = e * (1 + wobble * sin(wPh)) * levelGain(lvl) * per * strokeAmp;
+          let amp = e * (1 + wobble * pressure[j]) * gains[s >> 6] * per * strokeAmp;
           if (trem) {
             tPh += tRate;
             amp *= 0.6 + 0.4 * sin(tPh);
@@ -526,7 +530,7 @@ export function brass(spec) {
       const onN = Math.round(durS * SR);
       const rel = ev.slurNext ? 0.06 : release;
       const n = onN + Math.round(rel * SR * 1.2);
-      const lv = noteLevels(ev, ctx, n);
+      const lv = noteLevels(ev, ctx, n), gains = lv.map(levelGain);
       const f0 = mtof(ev.midi);
       const k = 2 * (1 - 0.97 * res);
       const per = (gain / Math.sqrt(players)) * (0.5 + 0.5 * ev.vel);
@@ -572,7 +576,7 @@ export function brass(spec) {
           if (drive > 0.01) y = tanh(y * (1 + drive)) / tanh(1 + drive);
           y += nb.tick((r() * 2 - 1) * breath * (0.4 * e + 4 * exp(-t / 0.025)));
           y = flt.tick(y, g, k);
-          let amp = e * levelGain(lvl) * per;
+          let amp = e * gains[s >> 6] * per;
           if (ripT && t < ripT) amp *= 0.35 + 0.65 * (t / ripT);
           if (flz) {
             // flutter-tongue: the tongue rolls (about 24 times a second), chopping and roughening the tone
@@ -648,7 +652,7 @@ export function choir(spec) {
       const r = rng(ev.seed);
       const onN = Math.round(ev.dur * SR);
       const n = onN + Math.round(release * SR * 1.2);
-      const lv = noteLevels(ev, ctx, n);
+      const gains = noteLevels(ev, ctx, n).map(levelGain);
       const f0 = mtof(ev.midi);
       const per = (gain / Math.sqrt(players)) * (0.55 + 0.45 * ev.vel);
       // a syllable's consonants (with a voice type): the vowel starts sooner after a consonant, and stops for a final one
@@ -674,13 +678,12 @@ export function choir(spec) {
         for (let s = 0; s < n; s++) {
           const t = s / SR;
           const e = env.next(s < onN);
-          const lvl = lv[s >> 6];
           vPh += vInc;
           if ((s & 255) === 0) jit = jit * 0.9 + (r() - 0.5) * 0.02;
           const semis = det / 100 + jit + vDepth * Math.min(1, t / vib[2]) * sin(vPh);
           let y = tl.lp(osc.next((f0 * exp2s(semis)) / SR));
           y += (r() * 2 - 1) * breath * e;
-          y *= e * levelGain(lvl) * per;
+          y *= e * gains[s >> 6] * per;
           const i = i0 + s;
           if (i >= dst.L.length) break;
           dst.L[i] += y * gl;
@@ -692,7 +695,7 @@ export function choir(spec) {
         const th = Math.min(12000, f0 * tilt);
         formant(dst.L, voice, v, f0, th);
         formant(dst.R, voice, v, f0, th);
-        if (sy) consonants(sy, ev, dst, out, i0b, onN, span, gain * (0.55 + 0.45 * ev.vel) * levelGain(lv[0]));
+        if (sy) consonants(sy, ev, dst, out, i0b, onN, span, gain * (0.55 + 0.45 * ev.vel) * gains[0]);
         const m = Math.min(span, out.L.length - i0b);
         for (let s = 0; s < m; s++) {
           out.L[i0b + s] += dst.L[s];

@@ -73,24 +73,28 @@ export function stageTaps(song, part) {
 /** Apply a part's stage (from stageTaps) to its stereo sound, in place: the direct sound, then the reflections. */
 export function stage(L, R, { direct, taps }) {
   const n = L.length;
-  const m = new Float32Array(n);
-  for (let i = 0; i < n; i++) m[i] = 0.5 * (L[i] + R[i]);
   const tg = taps.map(([d, g, pan]) => {
     const a = ((pan + 1) * Math.PI) / 4;
-    return [d, g * cos(a) * Math.SQRT2, g * sin(a) * Math.SQRT2];
+    return { d, left: g * cos(a) * Math.SQRT2, right: g * sin(a) * Math.SQRT2 };
   });
   const maxD = Math.max(0, ...taps.map((t) => t[0]));
+  // Only the last reflection's worth of mono sound is needed. Keep the
+  // original Float32 rounding before applying any reflection's gain.
+  let size = 1;
+  while (size <= maxD) size *= 2;
+  const m = new Float32Array(size), mask = size - 1;
   let last = -Infinity; // the last sample with sound: past it plus the longest delay, the reflections have died
   for (let i = 0; i < n; i++) {
-    if (m[i] !== 0 || L[i] !== 0) last = i;
+    m[i & mask] = 0.5 * (L[i] + R[i]);
+    if (m[i & mask] !== 0 || L[i] !== 0) last = i;
     else if (i - last > maxD) continue;
     let yl = direct * L[i], yr = direct * R[i];
     for (let k = 0; k < tg.length; k++) {
-      const j = i - tg[k][0];
+      const tap = tg[k], j = i - tap.d;
       if (j < 0) continue;
-      const x = m[j];
-      yl += x * tg[k][1];
-      yr += x * tg[k][2];
+      const x = m[j & mask];
+      yl += x * tap.left;
+      yr += x * tap.right;
     }
     L[i] = yl;
     R[i] = yr;

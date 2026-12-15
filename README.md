@@ -55,6 +55,8 @@ The classic script has a **soft 200 KiB gzip budget**. At that size the build wa
 GitHub Actions posts a warning and runs a comparison when the script crosses the threshold. Keep useful
 features and review the measurements before making tradeoffs. The [benchmark guide](benchmarks/README.md)
 includes the baseline, an offline test for older devices and instructions for comparing versions.
+The [piano and orchestra results](benchmarks/RENDERING.md) cover render time, memory use and whether
+each chunk reached the game in time to play.
 
 ## Layout
 
@@ -107,6 +109,7 @@ node tools/render.mjs quest.abc                         # sheet music to out/que
 npm run build                                           # dist/my-game-audio.js and .mjs
 npm run benchmark                                       # compare the browser build with v0.28.0 in Chromium
 npm run benchmark -- --device                           # make out/benchmark/device.html to test actual hardware
+node tools/benchmark-stream.mjs --runs 5                # measure cold starts and skipped audio with workers
 npm run page                                            # build, then web/index.html: the studio
 npm run page -- --serve                                 # the same, served at http://localhost:8080 with the library and clips
 npm run page -- --publish                               # the page to publish: out/studio/, the library read ahead, a file list

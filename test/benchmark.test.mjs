@@ -40,6 +40,9 @@ test('the comparison shows new capabilities, changed signals and slow trials eve
   assert.match(md, /changed for piano/);
   assert.match(md, /chip in 1\/5 trials/);
   assert.match(md, /Cached music start/);
+  const local = report({ ...run, commit: null });
+  assert.ok(local.includes(cur.sha256));
+  assert.doesNotMatch(local, /compare\/v0\.28\.0/);
 });
 
 test('the offline device page can carry both scripts and scores with HTML-like text intact', () => {
