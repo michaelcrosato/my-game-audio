@@ -4,6 +4,7 @@
 // order). The floor is left out: the audience absorbs its grazing reflection, which would only comb-filter. Each part's own reflections follow from its place on the stage (its pan and its depth), so
 // the brass at the back sound further away than the violins at the front, and a seat in the balcony hears less
 // direct sound and an earlier first reflection than a seat in the front row. The hall bus adds the late reverb.
+import { sin, cos } from './math.mjs';
 import { SR, clamp } from './dsp.mjs';
 import PRESETS from './orchestra-presets.json' with { type: 'json' };
 
@@ -62,8 +63,8 @@ export function stageTaps(song, part) {
     const d = dist(p);
     const delay = Math.round(((d - d0) / C) * SR);
     if (delay < 1 || delay > 0.15 * SR) continue;
-    const az = Math.atan2(p.x - lis.x, lis.z - p.z);
-    taps.push([delay, early * g * (d0 / d), clamp(Math.sin(az), -1, 1)]);
+    const dx = p.x - lis.x;
+    taps.push([delay, early * g * (d0 / d), clamp(dx / (Math.hypot(dx, lis.z - p.z) || 1), -1, 1)]);
   }
   const ref = Math.hypot(1.3 - lis.y, lis.z - (S - 4));
   return { direct: ref / d0, taps };
@@ -76,7 +77,7 @@ export function stage(L, R, { direct, taps }) {
   for (let i = 0; i < n; i++) m[i] = 0.5 * (L[i] + R[i]);
   const tg = taps.map(([d, g, pan]) => {
     const a = ((pan + 1) * Math.PI) / 4;
-    return [d, g * Math.cos(a) * Math.SQRT2, g * Math.sin(a) * Math.SQRT2];
+    return [d, g * cos(a) * Math.SQRT2, g * sin(a) * Math.SQRT2];
   });
   const maxD = Math.max(0, ...taps.map((t) => t[0]));
   let last = -Infinity; // the last sample with sound: past it plus the longest delay, the reflections have died

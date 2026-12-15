@@ -127,3 +127,17 @@ test('humanize and velocity variation are seeded: the same song arranges the sam
   const c = arrange({ ...song, seed: 2 }).parts.a.events.map((e) => [e.t, e.vel]);
   assert.notDeepEqual(a, c, 'another seed humanizes differently');
 });
+
+test('unplayable timing is reported before allocating buffers, with a section and bar', async () => {
+  const { renderStream } = await import('../engine/render.mjs');
+  const s = base({ A: { bars: 1, parts: { a: '| C4:16 |' } } }, ['A']);
+  for (const bpm of [0, -1, Infinity, NaN, undefined]) {
+    const a = arrange({ ...s, bpm });
+    assert.match(a.errors[0], /A bar 1: .*bpm/);
+    assert.ok(Number.isFinite(a.duration));
+  }
+  for (const grid of [0, 0.5, -1, NaN]) assert.match(arrange({ ...s, grid }).errors[0], /A: .*grid/);
+  assert.match(arrange({ ...s, meter: [4, 0] }).errors[0], /meter/);
+  assert.match(arrange({ ...s, form: [] }).errors[0], /form/);
+  assert.throws(() => renderStream(s, { window: 0 }), /window/);
+});

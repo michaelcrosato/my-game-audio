@@ -61,7 +61,7 @@ const KEY_FIFTHS = (sig) => {
 /**
  * Read **kern into staves of notes, in ticks (TPQ to the quarter). Returns { notes: { staff: [{ on, dur, midi, name,
  * arts, grace, trill }] }, dyn: [[tick, mark]], barLen, pickup, bars (the tick of each bar line), end, order, tempo,
- * keys: [[tick, fifths]], names: { staff: instrument } }. The same reading as tools/kern.py's read().
+ * keys: [[tick, fifths]], names: { staff: instrument }, pedal: [{ off, type }] }.
  */
 export function readKern(text, listName = '') {
   const ex = kernExpand(text, listName);
@@ -69,7 +69,7 @@ export function readKern(text, listName = '') {
   let T = 0;
   const notes = {}, dyn = [], openTies = new Map(), keys = [], names = {};
   let pendGrace = new Map(), barLen = null, tempo = null;
-  const bars = [];
+  const bars = [], pedal = [];
   for (const raw of ex.text.split('\n')) {
     if (!raw || raw.startsWith('!')) continue;
     const f = raw.split('\t');
@@ -78,6 +78,13 @@ export function readKern(text, listName = '') {
       continue;
     }
     if (raw.startsWith('*')) {
+      // One damper pedal for both hands. Duplicate marks on parallel staves are one motion.
+      const press = f.includes('*ped');
+      if (press || f.includes('*Xped')) {
+        const type = press ? 'P' : 'U';
+        if (pedal.at(-1)?.off === T) pedal.at(-1).type = type;
+        else pedal.push({ off: T, type });
+      }
       if (f.some((x) => x === '*+' || x === '*x')) throw new Error(`kern: spine manipulator not supported: ${raw}`);
       if (f.some((x) => x === '*^' || x === '*v')) {
         const next = [];
@@ -165,7 +172,7 @@ export function readKern(text, listName = '') {
   let pickup = 0;
   const first = bars.filter((t) => t > 0);
   if (first.length && barLen && first[0] < barLen) pickup = first[0];
-  return { notes, dyn, barLen, pickup, bars, end: T, order: ex.order, tempo, keys, names };
+  return { notes, dyn, barLen, pickup, bars, end: T, order: ex.order, tempo, keys, names, pedal };
 }
 
 /**
@@ -186,7 +193,7 @@ export function importKern(text, opt = {}) {
   })).filter((m) => m.length > 0);
   const metros = [{ off: 0, number: opt.tempo ?? k.tempo ?? 100, referent: 1 }];
   const dyns = k.dyn.flatMap(([t, mark]) => {
-    const m = /(ppp|pp|p|mp|mf|ff|fff|f)/.exec(mark);
+    const m = /(ppp|pp|p|mp|mf|fff|ff|f)/.exec(mark);
     return m && LEVELS.has(m[1]) ? [{ off: t, value: m[1] }] : [];
   });
   // staves from the top down: Humdrum numbers them from the top (*staff1 the right hand)
@@ -221,9 +228,13 @@ export function importKern(text, opt = {}) {
     };
   });
   if (!parts.length) throw new Error('kern: no **kern spine with notes');
-  const score = { tpq: TPQ, parts, meta: { title, composer } };
+  const score = { tpq: TPQ, parts, pedal: k.pedal, meta: { title, composer } };
   const r = buildSong(score, { rooms: true, ...opt, title, fileName: opt.fileName ?? 'score.krn' }, opt.log);
   r.report.expansion = k.order;
   r.report.pickup = k.pickup / TPQ;
+  if (!k.pedal.length && r.report.parts.some((p) => p.preset === 'piano')) {
+    r.report.warnings = [r.report.pedal ? 'No pedal marks in the piano score. Pedalling follows the bass.'
+      : "No pedal marks in the piano score. Add *ped and *Xped, or use pedal: 'bass' to follow the bass."];
+  }
   return r;
 }

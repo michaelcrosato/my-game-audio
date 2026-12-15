@@ -3,7 +3,7 @@
 // the piece once, start to end, as a WAV to listen to.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync, mkdtempSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -69,4 +69,38 @@ test('npm run ears -- out/stems/<name>: who carries which band, and each part by
   assert.ok(+cello[3] > 90, 'the cellos carry the bass band');
   const secs = /^vn\s+(-[\d.]+)\s+(-[\d.]+)\s*$/m.exec(t.stdout.split('loudness by section')[1] ?? '');
   assert.ok(secs && +secs[2] - +secs[1] > 6, 'the violins rise from p to f between the sections');
+});
+
+test('ears reads the WAV clock, handles uppercase file names, and leaves the recording alone', async () => {
+  const { wav } = await import('../engine/render.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'ears-rate-'));
+  const x = Float32Array.from({ length: 48000 }, (_, i) => 0.1585 * Math.sin(2 * Math.PI * 1000 * i / 48000));
+  const f = join(dir, 'tone.WAV');
+  writeFileSync(f, wav(x, x, 48000));
+  const r = spawnSync(process.execPath, ['tools/ears.mjs', f], { cwd: root, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const m = JSON.parse(readFileSync(join(dir, 'tone.ears.json')));
+  assert.equal(m.sr, 48000);
+  assert.equal(m.seconds, 1);
+  assert.ok(Math.abs(m.integrated_lufs + 16) < 0.2);
+  assert.ok(Math.abs(m.centroid_hz - 1000) < 2);
+  assert.equal(readFileSync(f).subarray(0, 4).toString(), 'RIFF');
+});
+
+test('ears measures a stinger on its own, records score notes, and fails only on request for a repair', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ears-sting-'));
+  const f = join(dir, 'win.abc');
+  writeFileSync(f, 'X:1\nT:Win\n%%stinger win\nM:4/4\nL:1/4\nQ:1/4=120\nK:C\nV:1 name="Flute"\nc e g c | c e g c d |]\n');
+  const run = (...args) => spawnSync(process.execPath, [join(root, 'tools/ears.mjs'), f, '--workers', '1', ...args], { cwd: dir, encoding: 'utf8' });
+  const normal = run();
+  assert.equal(normal.status, 0, normal.stdout + normal.stderr);
+  assert.match(normal.stdout, /PASS win stinger win/);
+  const strict = run('--strict', '--cue', 'win');
+  assert.equal(strict.status, 1, strict.stdout + strict.stderr);
+  const report = JSON.parse(readFileSync(join(dir, 'out/win.win.ears.json')));
+  assert.match(report.score.importWarnings.join(' '), /bar 2/);
+  assert.equal(report.verdict.pass, false);
+  assert.match(report.verdict.problems[0], /strict/);
+  assert.equal(run('--cue', 'typo').status, 1);
+  assert.equal(run('--workers', '0').status, 2);
 });

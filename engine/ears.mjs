@@ -2,6 +2,7 @@
 // tempo, key, clicks, and flags for what may sound wrong. A port of tools/ears.py's measurements (same bands,
 // thresholds and key profiles), so an agent can check a render in Node or a browser. `node tools/ears.mjs` runs it on
 // WAV files or on a song's cues; `checkAudio` turns the numbers into a pass or fail.
+import { exp, sin, cos, log10 } from './math.mjs';
 import { SR } from './dsp.mjs';
 import { lufs } from './fx.mjs';
 
@@ -12,7 +13,7 @@ export const EAR_BANDS = [['sub', 20, 60], ['bass', 60, 250], ['low-mid', 250, 5
 const KEY_MAJOR = [16.8, 0.86, 12.95, 1.41, 13.49, 11.93, 1.25, 20.28, 1.8, 8.04, 0.62, 10.57];
 const KEY_MINOR = [18.16, 0.69, 12.99, 13.34, 1.07, 11.15, 1.38, 21.07, 7.49, 1.53, 0.92, 10.21];
 const NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
-const dB = (x) => 20 * Math.log10(x + 1e-12);
+const dB = (x) => 20 * log10(x + 1e-12);
 
 // an in-place radix-2 FFT of re/im (length a power of two)
 function fft(re, im) {
@@ -27,7 +28,7 @@ function fft(re, im) {
     }
   }
   for (let len = 2; len <= n; len <<= 1) {
-    const ang = (-2 * Math.PI) / len, wr = Math.cos(ang), wi = Math.sin(ang), half = len >> 1;
+    const ang = (-2 * Math.PI) / len, wr = cos(ang), wi = sin(ang), half = len >> 1;
     for (let i = 0; i < n; i += len) {
       let cr = 1, ci = 0;
       for (let k = 0; k < half; k++) {
@@ -44,10 +45,11 @@ function fft(re, im) {
     }
   }
 }
-const hann = (n) => Float64Array.from({ length: n }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n));
+const hann = (n) => Float64Array.from({ length: n }, (_, i) => 0.5 - 0.5 * cos((2 * Math.PI * i) / n));
 /** Magnitude spectra of frames of x (Hann window `n`, hop `hop`); calls each(k, mag) for frame k. */
 function frames(x, n, hop, each, pad = false) {
   const w = hann(n), re = new Float64Array(n), im = new Float64Array(n), mag = new Float64Array(n / 2 + 1);
+  if (x.length < n) pad = true;
   const off = pad ? n / 2 : 0; // centred frames, as scipy's stft pads its ends
   const count = pad ? Math.floor(x.length / hop) + 1 : Math.max(0, Math.floor((x.length - n) / hop) + 1);
   for (let k = 0; k < count; k++) {
@@ -66,7 +68,7 @@ function frames(x, n, hop, each, pad = false) {
 // the true peak: 4x oversampled with a 32-tap windowed sinc (as resample_poly and loudness meters do)
 const TP4 = [0.25, 0.5, 0.75].map((t) => Array.from({ length: 32 }, (_, j) => {
   const d = j - 15 - t;
-  return (Math.sin(Math.PI * d) / (Math.PI * d)) * (0.5 + 0.5 * Math.cos((Math.PI * d) / 16));
+  return (sin(Math.PI * d) / (Math.PI * d)) * (0.5 + 0.5 * cos((Math.PI * d) / 16));
 }));
 export function truePeak(x) {
   let m = 0;
@@ -132,6 +134,8 @@ export function bandEnergy(L, R = L, { sr = SR } = {}) {
 
 export function ears(L, R = L, { sr = SR } = {}) {
   const n = L.length;
+  if (!n || R.length !== n) throw new Error('ears: expected non-empty channels of the same length');
+  if (!Number.isInteger(sr) || sr < 1) throw new Error('ears: invalid sample rate');
   const mid = new Float64Array(n);
   let msq = 0, ssq = 0, peak = 0;
   for (let i = 0; i < n; i++) {
@@ -141,13 +145,13 @@ export function ears(L, R = L, { sr = SR } = {}) {
     ssq += s * s;
     peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
   }
-  const integrated = lufs(L, R);
+  const integrated = lufs(L, R, sr);
   const tp = dB(Math.max(truePeak(L), truePeak(R)));
   const rms = dB(Math.sqrt(msq / Math.max(1, n)));
   // short-term loudness (3 s windows, 1 s hop) for a loudness range estimate
   const st = [];
   for (let s = 0; s + 3 * sr <= n; s += sr) {
-    const v = lufs(L.subarray(s, s + 3 * sr), R.subarray(s, s + 3 * sr));
+    const v = lufs(L.subarray(s, s + 3 * sr), R.subarray(s, s + 3 * sr), sr);
     st.push(Number.isFinite(v) ? v : -70);
   }
   const valid = st.filter((v) => v > integrated - 20).sort((a, b) => a - b);
@@ -176,7 +180,7 @@ export function ears(L, R = L, { sr = SR } = {}) {
     balance[name] = Math.round((1000 * e) / (tot || 1)) / 10;
   }
   const corr = corrcoef(L, R);
-  const sideDb = 10 * Math.log10((ssq / Math.max(1, n) + 1e-20) / (msq / Math.max(1, n) + 1e-20));
+  const sideDb = 10 * log10((ssq / Math.max(1, n) + 1e-20) / (msq / Math.max(1, n) + 1e-20));
   // onsets: spectral flux of log magnitudes (2048-point frames, hop 512), normalized; peaks over 1 are onsets
   const nper = 2048, hop = 512;
   let prev = null;
@@ -204,10 +208,10 @@ export function ears(L, R = L, { sr = SR } = {}) {
     let ac = 0;
     for (let i = 0; i + lag < env.length; i++) ac += env[i] * env[i + lag];
     const bpm = (60 * fps) / lag;
-    const score = ac * Math.exp(-0.5 * Math.log2(bpm / 120) ** 2);
+    const score = ac * exp(-0.5 * Math.log2(bpm / 120) ** 2);
     if (score > best) [best, bestLag] = [score, lag];
   }
-  const tempo = (60 * fps) / bestLag;
+  const tempo = best > 0 && onsets >= 2 ? (60 * fps) / bestLag : null;
   // key: chroma from 16384-point spectra (low notes land in the right pitch class), against the key profiles
   const N2 = 16384, chroma = new Float64Array(12), eSum = new Float64Array(N2 / 2 + 1);
   frames(mid, N2, 4096, (_, mag) => {
@@ -259,8 +263,8 @@ export function ears(L, R = L, { sr = SR } = {}) {
   const out = {
     seconds: r(dur), integrated_lufs: r(integrated), true_peak_dbtp: r(tp), sample_peak_dbfs: r(dB(peak)),
     crest_db: r(dB(peak) - rms, 1), loudness_range_lu: r(lra, 1), balance_pct: balance, centroid_hz: Math.round(cen / (all || 1)),
-    stereo_corr: r(corr), side_vs_mid_db: r(sideDb, 1), onsets_per_s: r(onsets / dur), tempo_bpm_est: r(tempo, 1),
-    key_est: scores[0][1], key_conf: r(scores[0][0]), key_runner_up: scores[1][1], clicks,
+    stereo_corr: r(corr), side_vs_mid_db: r(sideDb, 1), onsets_per_s: r(onsets / dur), tempo_bpm_est: tempo == null ? null : r(tempo, 1),
+    key_est: all ? scores[0][1] : null, key_conf: all ? r(scores[0][0]) : 0, key_runner_up: all ? scores[1][1] : null, clicks,
   };
   const flags = [];
   if (tp > -1) flags.push(`true peak ${tp.toFixed(1)} dBTP is above -1 dBTP`);
@@ -284,9 +288,13 @@ export function ears(L, R = L, { sr = SR } = {}) {
  */
 export function checkAudio(m, { lufs: target = -16, tolerance = 2 } = {}) {
   const problems = [];
+  if (target === false) target = -16; // normalization disabled: still check against the game target
+  // NaN comparisons are always false. A bad sample late in a song may not affect a gated block.
+  if (![m.integrated_lufs, m.true_peak_dbtp, m.clicks, target, tolerance].every(Number.isFinite) ||
+      ('sample_peak_dbfs' in m && !Number.isFinite(m.sample_peak_dbfs))) problems.push('non-finite audio or measurement');
   if (m.clicks > 0) problems.push(`${m.clicks} clicks`);
   if (m.true_peak_dbtp > -1) problems.push(`true peak ${m.true_peak_dbtp} dBTP over -1`);
   if (Math.abs(m.integrated_lufs - target) > tolerance) problems.push(`loudness ${m.integrated_lufs} LUFS, wanted ${target} +/- ${tolerance}`);
-  const warnings = m.flags.filter((f) => !/click|true peak/.test(f));
+  const warnings = (m.flags ?? []).filter((f) => !/click|true peak/.test(f));
   return { pass: problems.length === 0, problems, warnings };
 }

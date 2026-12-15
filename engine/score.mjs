@@ -408,6 +408,20 @@ function curve(points, dflt = 0.7) {
   };
 }
 
+/**
+ * A song as plain data that can be posted to a worker, stored and hashed: part lines written as functions of the
+ * song are called and replaced by the text they return.
+ */
+export function freeze(song) {
+  const sections = {};
+  for (const [name, sec] of Object.entries(song.sections)) {
+    const parts = {};
+    for (const [p, raw] of Object.entries(sec.parts ?? {})) parts[p] = typeof raw === 'function' ? raw(song) : raw;
+    sections[name] = { ...sec, parts };
+  }
+  return JSON.parse(JSON.stringify({ ...song, sections }));
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Arrangement: sections in form order -> timed note events per part, dynamics curves, trigger lists.
 // ---------------------------------------------------------------------------------------------------------------
@@ -427,25 +441,42 @@ export function arrange(song, { strict = false } = {}) {
   const timeline = [];
   const starts = [];
   let t = 0;
-  for (const name of song.form) {
-    const sec = song.sections[name];
+  const positive = (x) => Number.isFinite(x) && x > 0;
+  const form = Array.isArray(song.form) ? song.form : [];
+  if (!form.length) errors.push('form: list at least one section');
+  if (song.tail != null && (!Number.isFinite(song.tail) || song.tail < 0)) errors.push('tail: expected non-negative seconds');
+  for (const name of form) {
+    const sec = song.sections?.[name];
     if (!sec) {
       errors.push(`form: unknown section "${name}"`);
       continue;
     }
     // a section may set its own meter (beats per bar), grid (steps per bar) and tempo line (bpm per bar)
     const spbS = sec.grid ?? spbSong, beatsS = sec.meter?.[0] ?? beats;
+    const unit = sec.meter?.[1] ?? song.meter?.[1] ?? 4;
+    if (!Number.isSafeInteger(sec.bars) || sec.bars < 1 || !Number.isSafeInteger(spbS) || spbS < 1) {
+      errors.push(`${name}: bars and grid must be positive integers`);
+      continue;
+    }
+    if (!positive(beatsS) || !positive(unit)) {
+      errors.push(`${name}: invalid meter (use [4, 4] for common time)`);
+      continue;
+    }
     let tempos = null;
     if (sec.tempo) {
       const cells = sec.tempo.split('|').map((c) => c.trim()).filter(Boolean);
       if (cells.length !== sec.bars) problem(`${name}.tempo: ${cells.length} bars, section has ${sec.bars}`, cells.length < sec.bars ? 'the last tempo carries on' : 'the rest left out');
-      let last = sec.bpm ?? song.bpm;
-      tempos = cells.map((c) => (c === '-' ? last : (last = Number(c))));
-      if (tempos.some((x) => !(x > 0))) {
-        problem(`${name}.tempo: bad tempo in "${sec.tempo}"`, 'read as the tempo before it');
-        if (lenient) tempos = tempos.reduce((a, x) => [...a, x > 0 ? x : a[a.length - 1] ?? sec.bpm ?? song.bpm], []);
-      }
-      if (lenient) while (tempos.length < sec.bars) tempos.push(tempos[tempos.length - 1] ?? sec.bpm ?? song.bpm);
+      // Even in strict mode, keep a valid timeline so we can report the other mistakes too.
+      let last = sec.bpm ?? song.bpm, bad = false;
+      tempos = cells.map((c) => {
+        if (c !== '-') {
+          if (positive(Number(c))) last = Number(c);
+          else bad = true;
+        }
+        return last;
+      });
+      if (bad) problem(`${name}.tempo: bad tempo in "${sec.tempo}"`, 'read as the tempo before it');
+      while (tempos.length < sec.bars) tempos.push(last);
     }
     // a hold line stretches steps of a bar (a fermata over a note, a caesura): '| - | 8:4*2 |' makes steps 8 to 11
     // of bar 2 last twice as long; several holds in a bar are separated by spaces
@@ -455,23 +486,32 @@ export function arrange(song, { strict = false } = {}) {
       if (cells.length !== sec.bars) problem(`${name}.hold: ${cells.length} bars, section has ${sec.bars}`, cells.length < sec.bars ? 'the rest held as written' : 'the rest left out');
       holds = cells.map((c) => (c === '-' || c === '' ? [] : c.split(/\s+/).map((h) => {
         const m = /^(\d+):(\d+)\*(\d+(?:\.\d+)?)$/.exec(h);
-        if (!m || +m[3] < 1) {
+        if (!m || +m[3] < 1 || !Number.isFinite(+m[3]) || !+m[2] || +m[1] + +m[2] > spbS) {
           problem(`${name}.hold: can't read "${h}" (step:steps*factor, e.g. 8:4*2)`, 'left out');
           return null;
         }
         return { s: +m[1], n: +m[2], f: +m[3] };
       }).filter(Boolean)));
     }
-    starts.push({ name, bar0: timeline.length, spb: spbS, beats: beatsS });
+    const bar0 = timeline.length;
     for (let b = 0; b < sec.bars; b++) {
       const bpm = tempos?.[b] ?? (sec.rit ? sec.rit[0] + ((sec.rit[1] - sec.rit[0]) * b) / Math.max(1, sec.bars - 1) : sec.bpm ?? song.bpm);
       const dur = (60 / bpm) * beatsS;
+      if (!positive(bpm) || !positive(dur)) {
+        errors.push(`${name} bar ${b + 1}: expected a positive bpm, got ${bpm}`);
+        break;
+      }
       const stepDur = dur / spbS;
       const hs = holds?.[b]?.length ? holds[b] : null;
       const extra = hs ? hs.reduce((a, h) => a + h.n * stepDur * (h.f - 1), 0) : 0;
-      const quarter = ((60 / bpm) * (sec.meter?.[1] ?? song.meter?.[1] ?? 4)) / 4; // a quarter note's length, for measured tremolo
+      const quarter = ((60 / bpm) * unit) / 4; // a quarter note's length, for measured tremolo
       timeline.push(hs ? { t0: t, t1: t + dur + extra, stepDur, spb: spbS, quarter, holds: hs } : { t0: t, t1: t + dur, stepDur: dur / spbS, spb: spbS, quarter });
       t += dur + extra;
+    }
+    if (timeline.length - bar0 === sec.bars) starts.push({ name, bar0, spb: spbS, beats: beatsS });
+    else {
+      timeline.length = bar0;
+      t = timeline.at(-1)?.t1 ?? 0;
     }
   }
   const timeAt = (barIdx, step) => {

@@ -828,6 +828,9 @@ function collectPart(part, family, tok, barOf, fermataBars, tpq, opts = {}) {
     const artStr = (s) => [...s].sort().join('');
     // mordents and turns, written out at the start of the note (a turn over a short note fills it)
     if (orn && pitched && pitches.length === 1) {
+      // Some editions mark the same ornament with a trill and a turn. The written-out
+      // notes already carry the ornament. Never emit the importer's internal "t" mark.
+      arts.delete('t');
       const main = pitches[0], up = upperNote(part, el, main), down = lowerNote(part, el, main);
       const seq = { Mordent: [main, down, main], InvertedMordent: [main, up, main], Turn: [up, main, down, main], InvertedTurn: [down, main, up, main], DelayedTurn: [main, up, main, down, main], DelayedInvertedTurn: [main, down, main, up, main] }[orn];
       const quick = Math.min(tpq / 8, Math.floor(dur / (seq.length + 1)));
@@ -841,10 +844,10 @@ function collectPart(part, family, tok, barOf, fermataBars, tpq, opts = {}) {
       });
       continue;
     }
-    if (arts.has('t') && pitched && pitches.length === 1) {
+    if (arts.has('t') && pitched && pitches.length === 1 && dur >= 2) {
       arts.delete('t');
       const up = upperNote(part, el, pitches[0]);
-      const step = tpq / 8;
+      const step = Math.min(tpq / 8, Math.floor(dur / 2));
       const n = Math.max(2, Math.floor(dur / step));
       for (let k = 0; k < n; k++) {
         const d = k < n - 1 ? step : dur - step * (n - 1);
@@ -975,9 +978,9 @@ function lanes(groups) {
   return out.map((L) => L.items);
 }
 
-// bars of tokens for one lane between tick offsets q0 and q1, `spq` steps per quarter
-function sectionTokens(items, q0, q1, barLen, spq, tpq) {
-  const spb = (barLen * spq) / tpq;
+// Bars of tokens for one lane between tick offsets q0 and q1.
+function sectionTokens(items, q0, q1, barLen, stepOf, carried) {
+  const spb = stepOf(barLen);
   const nb = (q1 - q0) / barLen;
   const bars = Array.from({ length: nb }, () => []);
   const used = new Array(nb).fill(0);
@@ -1009,12 +1012,15 @@ function sectionTokens(items, q0, q1, barLen, spq, tpq) {
   for (const g of items) {
     const a = g.on, e = g.on + g.dur;
     if (e <= q0 || a >= q1) continue;
-    let st = Math.max(0, roundHalfEven((a - q0) * spq, tpq));
-    const en = Math.min(total, roundHalfEven((Math.min(e, q1) - q0) * spq, tpq));
+    let st = Math.max(0, stepOf(a - q0));
+    const en = Math.min(total, stepOf(Math.min(e, q1) - q0));
     if (st < pos) st = pos;
     if (en <= st) continue;
     if (st > pos) rest(pos, st - pos);
-    const cont = a < q0;
+    // A note just before a bar line can round onto the next downbeat. Only write
+    // a hold if we actually emitted its attack in the preceding section.
+    const cont = carried.has(g);
+    if (e > q1) carried.add(g);
     const body = g.names.length === 1 ? g.names[0] : '[' + g.names.join(' ') + ']';
     const grace = g.grace.length && !cont ? '{' + g.grace.map((x) => (typeof x === 'number' ? midiName(x) : x)).join(' ') + '}' : '';
     const arts = g.arts + (g.vowel ? `@${g.vowel}` : '');
@@ -1323,7 +1329,7 @@ export function buildSong(score, opt = {}, log = () => {}) {
   const partDynIn = opt.dynamicsInBar ? new Map(plan.map((pl) => [pl, dynEvents(pl.marks)])) : null;
   // a section's dynamics line from those events, on its grid: '| mf:12 <:4 | f |'. Its first bar starts with the
   // level in force (a hairpin still open there starts again from the level it began at)
-  const dynLineInBar = (evs, a, b, spq) => {
+  const dynLineInBar = (evs, a, b, stepOf) => {
     let lv = 'mf', open = '';
     const apply = (e) => {
       if (e.lv) {
@@ -1336,11 +1342,11 @@ export function buildSong(score, opt = {}, log = () => {}) {
     const cells = [];
     for (let k = a; k < b; k++) {
       const [b0, l] = bars[k];
-      const n = roundHalfEven(l * spq, tpq);
+      const n = stepOf(l);
       const inBar = evs.filter((e) => e.o >= b0 && e.o < b0 + l);
       const at = new Map();
       for (const e of inBar) {
-        const st = Math.min(n - 1, Math.max(0, roundHalfEven((e.o - b0) * spq, tpq)));
+        const st = Math.min(n - 1, Math.max(0, stepOf(e.o - b0)));
         const x = at.get(st) ?? { lv: null, hair: '' };
         if (e.lv) Object.assign(x, { lv: e.lv, hair: '' });
         if (e.hair) x.hair = e.hair;
@@ -1376,6 +1382,7 @@ export function buildSong(score, opt = {}, log = () => {}) {
     i = j;
   }
   const sections = new Map(), form = [], seen = new Map();
+  const carried = new WeakSet();
   const partSections = {}; // part label -> its sections, in order (the first time it plays)
   let chunk = 0, chunkPart = undefined;
   const denOf = (ticks) => tpq / gcd(ticks, tpq);
@@ -1392,10 +1399,11 @@ export function buildSong(score, opt = {}, log = () => {}) {
       if (h.on + h.dur > q0 && h.on < q1) for (const x of [Math.max(h.on, q0) - q0, Math.min(h.on + h.dur, q1) - q0]) den = lcm(den, denOf(x));
     }
     for (const e of pedal) if (e.on >= q0 && e.on < q1) den = lcm(den, denOf(e.on - q0));
-    const spq = den <= 48 ? den : 48;
-    const lnQ = ln / tpq;
-    const meter = [Number.isInteger(lnQ) ? lnQ : lnQ, 4];
-    const sec = { bars: b - a, meter, grid: Math.trunc((ln * spq) / tpq), parts: {}, dyn: {} };
+    // A partial bar need not divide evenly at the cap of 48 steps per quarter. Round its
+    // grid once, then map *every* mark onto those same whole steps, including ties over a bar.
+    const grid = Math.max(1, roundHalfEven(ln * Math.min(den, 48), tpq));
+    const stepOf = (ticks) => roundHalfEven(ticks * grid, ln);
+    const sec = { bars: b - a, meter: [ln / tpq, 4], grid, parts: {}, dyn: {} };
     sec.tempo = '| ' + barBpm.slice(a, b).map(fmtG).join(' | ') + ' |';
     // held time (fermatas, caesuras, agogic accents): per bar, the union of the held steps, each with its factor
     const secHolds = holdsAll.filter((h) => h.on < q1 && h.on + h.dur > q0);
@@ -1403,7 +1411,7 @@ export function buildSong(score, opt = {}, log = () => {}) {
       const cells = bars.slice(a, b).map(([b0, l]) => {
         const steps = new Map();
         for (const h of secHolds) {
-          const s0 = Math.max(0, roundHalfEven((h.on - b0) * spq, tpq)), s1 = Math.min(roundHalfEven(l * spq, tpq), roundHalfEven((h.on + h.dur - b0) * spq, tpq));
+          const s0 = Math.max(0, stepOf(h.on - b0)), s1 = Math.min(grid, stepOf(h.on + h.dur - b0));
           for (let st = s0; st < s1; st++) steps.set(st, Math.max(steps.get(st) ?? 1, h.f));
         }
         const runs = [];
@@ -1420,9 +1428,9 @@ export function buildSong(score, opt = {}, log = () => {}) {
     const secPedal = pedal.filter((e) => e.on >= q0 && e.on < q1);
     if (secPedal.length) {
       sec.pedal = '| ' + bars.slice(a, b).map(([b0, l]) => {
-        const n = roundHalfEven(l * spq, tpq);
+        const n = grid;
         const at = new Map();
-        for (const e of secPedal) if (e.on >= b0 && e.on < b0 + l) at.set(Math.min(n - 1, roundHalfEven((e.on - b0) * spq, tpq)), e.type);
+        for (const e of secPedal) if (e.on >= b0 && e.on < b0 + l) at.set(Math.min(n - 1, stepOf(e.on - b0)), e.type);
         const steps = [...at.keys()].sort((x, y) => x - y);
         const len = (k) => (k > 1 ? `:${k}` : '');
         if (!steps.length) return `.${len(n)}`;
@@ -1434,8 +1442,8 @@ export function buildSong(score, opt = {}, log = () => {}) {
     // each note against the chord over it (before 0.15.0 they shared the bar evenly)
     if (harmony.length) {
       sec.chords = '| ' + bars.slice(a, b).map(([b0, l]) => {
-        const n = roundHalfEven(l * spq, tpq);
-        const inBar = harmony.filter((h) => h.on > b0 && h.on < b0 + l).map((h) => ({ sym: h.sym, st: Math.min(n - 1, roundHalfEven((h.on - b0) * spq, tpq)) }));
+        const n = grid;
+        const inBar = harmony.filter((h) => h.on > b0 && h.on < b0 + l).map((h) => ({ sym: h.sym, st: Math.min(n - 1, stepOf(h.on - b0)) }));
         const before = harmony.filter((h) => h.on <= b0).pop()?.sym;
         const all = [{ sym: before ?? inBar.shift()?.sym ?? 'C', st: 0 }, ...inBar].filter((x, k, arr) => k === 0 || x.st > arr[k - 1].st);
         // chords that share the bar evenly are written as they always were ('| G D |')
@@ -1444,11 +1452,11 @@ export function buildSong(score, opt = {}, log = () => {}) {
       }).join(' | ') + ' |';
     }
     for (const [nm, items] of laneItems) {
-      const toks = sectionTokens(items, q0, q1, ln, spq, tpq);
+      const toks = sectionTokens(items, q0, q1, ln, stepOf, carried);
       if (toks.some((tk) => /[^.\s:\d|]/.test(tk.join(' '))) && toks.some((tk) => tk.some((x) => !x.startsWith('.')))) {
         sec.parts[nm] = '| ' + toks.map((tk) => tk.join(' ')).join(' | ') + ' |';
         if (partDynIn) {
-          sec.dyn[nm] = dynLineInBar(partDynIn.get(laneInfo.get(nm)[0]), a, b, spq);
+          sec.dyn[nm] = dynLineInBar(partDynIn.get(laneInfo.get(nm)[0]), a, b, stepOf);
           continue;
         }
         const cells = partDyn.get(laneInfo.get(nm)[0]).slice(a, b);

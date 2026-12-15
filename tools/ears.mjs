@@ -1,12 +1,13 @@
-// npm run ears -- FILE.wav [...]           measure WAV files (16-bit or float, stereo or mono)
+// npm run ears -- FILE.wav [...]           measure WAV files (PCM or float, stereo or mono)
 // npm run ears -- out/stems/<name>         a folder of stems (tools/render.mjs --stems): who carries which band, and
 //                                          each part's loudness by section
 // npm run ears -- songs/<name>.mjs [--cue NAME|all] [--workers N]
+// npm run ears -- music.abc --strict         fail for import warnings and critic notes in addition to audio
 // npm run ears -- piece.abc --once           a piece that plays once: rendered start to end, not looped
 // npm run ears -- quest.abc | piece.krn | piece.mid | score.mxl   a score file: imported as importScore does, then
 //   checked as a song: the import's warnings, the arranger's errors and repairs, the critic's notes, then the cues
 //   render a song's cues (all of them by default) as a game plays them, the head then the loop twice (both seams),
-//   and measure each; prints the numbers, the flags, and PASS or FAIL (engine/ears.mjs checkAudio), and writes
+//   and each stinger once. Prints numbers, flags and PASS or FAIL (engine/ears.mjs checkAudio), and writes
 //   out/<name>.<cue>.ears.json. Exits 1 when anything fails. No Python needed; tools/ears.py stays as the deeper view.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
@@ -15,7 +16,7 @@ import { availableParallelism } from 'node:os';
 import { ears, checkAudio, bandEnergy, EAR_BANDS } from '../engine/ears.mjs';
 import { SR } from '../engine/dsp.mjs';
 import { lufs } from '../engine/fx.mjs';
-import { renderCue, renderCueParallel, cuesOf } from '../engine/loop.mjs';
+import { renderCue, renderCueParallel, renderOnce, cuesOf } from '../engine/loop.mjs';
 import { renderSong } from '../engine/render.mjs';
 import { renderSongParallel } from '../engine/parallel.mjs';
 import { arrange, critic } from '../engine/score.mjs';
@@ -25,26 +26,45 @@ import { createPool } from './workers.mjs';
 /** A WAV file's samples: { L, R, sr }. */
 export function readWav(bytes) {
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  let p = 12, fmt = null;
-  while (p + 8 <= v.byteLength) {
-    const id = String.fromCharCode(...bytes.subarray(p, p + 4)), size = v.getUint32(p + 4, true);
-    if (id === 'fmt ') fmt = { format: v.getUint16(p + 8, true), ch: v.getUint16(p + 10, true), sr: v.getUint32(p + 12, true), bits: v.getUint16(p + 22, true) };
-    if (id === 'data') {
-      const n = Math.floor(size / (fmt.ch * (fmt.bits / 8)));
-      const L = new Float32Array(n), R = new Float32Array(n);
-      for (let i = 0; i < n; i++) {
-        for (let c = 0; c < Math.min(2, fmt.ch); c++) {
-          const at = p + 8 + (i * fmt.ch + c) * (fmt.bits / 8);
-          const x = fmt.format === 3 ? v.getFloat32(at, true) : v.getInt16(at, true) / 32768;
-          (c === 0 ? L : R)[i] = x;
-        }
-        if (fmt.ch === 1) R[i] = L[i];
+  const tag = (at) => String.fromCharCode(...bytes.subarray(at, at + 4));
+  if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw new Error('expected a RIFF WAVE file');
+  let fmt;
+  for (let p = 12; p + 8 <= v.byteLength;) {
+    const id = tag(p), size = v.getUint32(p + 4, true);
+    p += 8;
+    if (p + size > v.byteLength) throw new Error(`truncated WAV ${id} chunk`);
+    if (id === 'fmt ') {
+      if (size < 16) throw new Error('short WAV format chunk');
+      let format = v.getUint16(p, true);
+      // ffmpeg often writes WAVE_FORMAT_EXTENSIBLE. Its subtype says PCM or IEEE float.
+      if (format === 0xfffe && size >= 40) format = v.getUint32(p + 24, true);
+      const ch = v.getUint16(p + 2, true), sr = v.getUint32(p + 4, true);
+      const block = v.getUint16(p + 12, true), bits = v.getUint16(p + 14, true);
+      if (![1, 2].includes(ch) || !sr || block !== ch * bits / 8) throw new Error('expected mono or stereo WAV with a valid sample rate and block size');
+      if (!(format === 1 && [8, 16, 24, 32].includes(bits)) && !(format === 3 && [32, 64].includes(bits))) {
+        throw new Error(`unsupported WAV format ${format}, ${bits} bits (use PCM or floating point)`);
       }
-      return { L, R, sr: fmt.sr };
+      fmt = { format, sr, ch, block, bits };
+    } else if (id === 'data') {
+      if (!fmt || !size || size % fmt.block) throw new Error('missing WAV format, empty audio or incomplete frame');
+      const { format, sr, ch, block, bits } = fmt;
+      const sample = (i) => {
+        if (format === 3) return bits === 32 ? v.getFloat32(i, true) : v.getFloat64(i, true);
+        if (bits === 8) return (v.getUint8(i) - 128) / 128;
+        if (bits === 16) return v.getInt16(i, true) / 32768;
+        if (bits === 24) return ((v.getInt8(i + 2) << 16) | v.getUint16(i, true)) / 8388608;
+        return v.getInt32(i, true) / 2147483648;
+      };
+      const n = size / block, L = new Float32Array(n), R = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        L[i] = sample(p + i * block);
+        R[i] = ch === 1 ? L[i] : sample(p + i * block + block / 2);
+      }
+      return { L, R, sr };
     }
-    p += 8 + size + (size & 1);
+    p += size + (size & 1);
   }
-  throw new Error('no data chunk');
+  throw new Error('no WAV data chunk');
 }
 
 /** A cue as a game hears it first: the head, then the loop twice (so both kinds of seam are measured). */
@@ -109,10 +129,11 @@ export function sectionLine(secs, max = 12) {
  */
 export function stemTable(dir, log = console.log) {
   const rows = readdirSync(dir).filter((f) => f.endsWith('.wav')).sort().map((f) => {
-    const { L, R } = readWav(readFileSync(join(dir, f)));
-    return { name: f.slice(0, -4), L, R, e: bandEnergy(L, R), lufs: lufs(L, R) };
+    const { L, R, sr } = readWav(readFileSync(join(dir, f)));
+    return { name: f.slice(0, -4), L, R, sr, e: bandEnergy(L, R, { sr }), lufs: lufs(L, R, sr) };
   });
-  if (!rows.length) return log(`no stems in ${dir}`);
+  if (!rows.length) throw new Error(`no stems in ${dir}`);
+  if (rows.some((r) => r.sr !== rows[0].sr)) throw new Error('stems must have the same sample rate');
   const tot = Object.fromEntries(EAR_BANDS.map(([n]) => [n, rows.reduce((a, r) => a + r.e[n], 0) || 1e-20]));
   const lv = (x) => (Number.isFinite(x) && x > -70 ? x.toFixed(1) : '-');
   log(`${'part'.padEnd(14)}${'LUFS'.padStart(7)}${EAR_BANDS.map(([n]) => n.padStart(10)).join('')}   (share of each band of the mix)`);
@@ -125,8 +146,8 @@ export function stemTable(dir, log = console.log) {
   log(`\nloudness by section, LUFS:\n${'part'.padEnd(14)}${shown.map((s) => s.name.slice(0, 9).padStart(10)).join('')}`);
   for (const r of rows) {
     log(`${r.name.padEnd(14)}${shown.map((s) => {
-      const a = Math.round(s.start * SR), b = Math.min(r.L.length, Math.round(s.end * SR));
-      return lv(b > a ? lufs(r.L.subarray(a, b), r.R.subarray(a, b)) : -Infinity).padStart(10);
+      const a = Math.round(s.start * r.sr), b = Math.min(r.L.length, Math.round(s.end * r.sr));
+      return lv(b > a ? lufs(r.L.subarray(a, b), r.R.subarray(a, b), r.sr) : -Infinity).padStart(10);
     }).join('')}`);
   }
   if (secs.length > shown.length) log(`... and ${secs.length - shown.length} more sections`);
@@ -191,80 +212,110 @@ export function printList(title, items, log = console.log) {
 
 const show = (name, m, verdict) => {
   const b = m.balance_pct;
-  console.log(`${verdict.pass ? 'PASS' : 'FAIL'} ${name}: ${m.seconds} s, ${m.integrated_lufs} LUFS, true peak ${m.true_peak_dbtp} dBTP, ${m.clicks} clicks; key ~ ${m.key_est}, tempo ~ ${m.tempo_bpm_est}; balance sub ${b.sub} bass ${b.bass} low-mid ${b['low-mid']} mid ${b.mid} high-mid ${b['high-mid']} air ${b.air} %`);
+  console.log(`${verdict.pass ? 'PASS' : 'FAIL'} ${name}: ${m.seconds} s, ${m.integrated_lufs} LUFS, true peak ${m.true_peak_dbtp} dBTP, ${m.clicks} clicks; key ~ ${m.key_est ?? 'unknown'}, tempo ~ ${m.tempo_bpm_est ?? 'unknown'}; balance sub ${b.sub} bass ${b.bass} low-mid ${b['low-mid']} mid ${b.mid} high-mid ${b['high-mid']} air ${b.air} %`);
   for (const p of verdict.problems) console.log(`     problem: ${p}`);
   for (const w of verdict.warnings) console.log(`     warning: ${w}`);
 };
 
+// Shared with takes: measure exactly what plays. A songbook containing only a stinger
+// used to exit successfully without making a single measurement.
+export async function* performances(song, { once = false, want = 'all', pool = null } = {}) {
+  if (once) {
+    const res = pool ? await renderSongParallel(song, { run: pool.run }) : renderSong(song);
+    yield { cue: 'once', L: res.L, R: res.R, renderMs: res.stats.renderMs, form: song.form };
+    return;
+  }
+  const loops = cuesOf(song), stings = song.stingers ?? {};
+  const names = [...Object.keys(loops), ...Object.keys(stings)];
+  if (!names.length) throw new Error('no cues or stingers to check, use --once for a piece');
+  if (want !== 'all' && !names.includes(want)) throw new Error(`no cue or stinger "${want}" (choose ${names.join(', ')})`);
+  for (const cue of want === 'all' ? names : [want]) {
+    if (/[/\\]/.test(cue)) throw new Error(`invalid cue name "${cue}"`);
+    if (Object.hasOwn(loops, cue)) {
+      if (Object.hasOwn(stings, cue)) throw new Error(`cue and stinger share the name "${cue}"`);
+      const c = pool ? await renderCueParallel(song, { cue, run: pool.run }) : renderCue(song, { cue });
+      yield { cue, ...cueAudio(c), renderMs: c.stats.renderMs, form: [...loops[cue].intro, ...loops[cue].body] };
+    } else {
+      const form = stings[cue], t = performance.now();
+      const { L, R } = renderOnce(song, form);
+      yield { cue, L, R, renderMs: performance.now() - t, form, stinger: true };
+    }
+  }
+}
+
+async function checkFile(f, options) {
+  if (existsSync(f) && statSync(f).isDirectory()) {
+    stemTable(f);
+    return 0;
+  }
+  if (/\.wav$/i.test(f)) {
+    const { L, R, sr } = readWav(readFileSync(f));
+    const m = ears(L, R, { sr });
+    const v = checkAudio(m);
+    show(basename(f), m, v);
+    writeFileSync(f.replace(/\.wav$/i, '.ears.json'), JSON.stringify({ ...m, sr, verdict: v }, null, 1));
+    return v.pass ? 0 : 1;
+  }
+  const { song, imported, name } = await loadSong(f);
+  if (imported) printImport(f, imported);
+  const arr = arrange(song);
+  if (arr.errors.length) {
+    printList('score errors (they stop it playing)', arr.errors);
+    console.log(`FAIL ${name}: the score has errors`);
+    return 1;
+  }
+  const notes = critic(song, arr).warnings;
+  if (notes.length) printList('critic notes (repairs first)', notes);
+  else console.log('critic notes: none');
+  const score = { importWarnings: imported?.report.warnings ?? [], criticNotes: notes };
+  const issues = score.importWarnings.length + notes.length;
+  let failed = 0;
+  for await (const { cue, L, R, form, renderMs, stinger } of performances(song, options)) {
+    const m = ears(L, R);
+    const v = checkAudio(m, { lufs: song.master?.lufs ?? -16 });
+    if (options.strict && issues) {
+      v.pass = false;
+      v.problems.push(`--strict: ${issues} import warning(s) or critic note(s) in the score`);
+    }
+    const label = options.once ? ', once' : ` ${stinger ? 'stinger ' : ''}${cue}`;
+    show(`${name}${label} (rendered in ${(renderMs / 1000).toFixed(1)} s)`, m, v);
+    const sections = sectionLoudness(song, L, R, form);
+    if (sectionLine(sections)) console.log(`     ${sectionLine(sections)}`);
+    writeFileSync(`out/${name}.${cue}.ears.json`, JSON.stringify({ ...m, score, sections, verdict: v }, null, 1));
+    if (!v.pass) failed++;
+  }
+  return failed;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const args = process.argv.slice(2);
-  const opt = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : null);
-  const files = args.filter((a, i) => !a.startsWith('--') && !['--cue', '--workers'].includes(args[i - 1]));
-  if (!files.length) {
-    console.error('usage: npm run ears -- FILE.wav [...] | out/stems/<name> | songs/<name>.mjs | quest.abc | piece.krn | piece.mid | score.mxl [--cue NAME|all] [--once] [--workers N]');
-    process.exit(2);
+  const args = process.argv.slice(2), files = [];
+  let nW = availableParallelism(), want, usage = false;
+  const once = args.includes('--once'), strict = args.includes('--strict');
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--workers') nW = Number(args[++i]);
+    else if (a === '--cue') {
+      want = args[++i];
+      if (!want || want.startsWith('--')) usage = true;
+    } else if (!a.startsWith('--')) files.push(a);
+    else if (a !== '--once' && a !== '--strict') usage = true;
+  }
+  if (!files.length || usage || (once && want) || !Number.isSafeInteger(nW) || nW <= 0) {
+    console.error('usage: npm run ears -- FILE.wav [...] | out/stems/<name> | songs/<name>.mjs | quest.abc | piece.krn | piece.mid | score.mxl [--cue NAME|all | --once] [--strict] [--workers N]');
+    process.exit(args.includes('--help') ? 0 : 2);
   }
   mkdirSync('out', { recursive: true });
-  let failed = 0;
-  const nW = Number(opt('--workers') ?? availableParallelism());
-  const pool = files.some((f) => !f.endsWith('.wav')) && nW > 1 ? createPool(nW) : null;
-  for (const f of files) {
-    if (existsSync(f) && statSync(f).isDirectory()) {
-      stemTable(f);
-      continue;
+  const pool = files.some((f) => !/\.wav$/i.test(f) && !(existsSync(f) && statSync(f).isDirectory())) && nW > 1 ? createPool(nW) : null;
+  try {
+    for (const f of files) {
+      try {
+        if (await checkFile(f, { once, strict, want, pool })) process.exitCode = 1;
+      } catch (err) {
+        console.error(`FAIL ${basename(f)}: ${err.message}`);
+        process.exitCode = 1;
+      }
     }
-    if (f.endsWith('.wav')) {
-      const { L, R } = readWav(readFileSync(f));
-      const m = ears(L, R);
-      const v = checkAudio(m);
-      show(basename(f), m, v);
-      writeFileSync(f.replace(/\.wav$/, '.ears.json'), JSON.stringify({ ...m, verdict: v }, null, 1));
-      failed += v.pass ? 0 : 1;
-      continue;
-    }
-    // a score file is imported first; a song module is read as it is
-    const { song, imported, name } = await loadSong(f);
-    // the score before the sound: what the import and the arranger had to fix, and the critic's notes
-    const list = (title, items) => printList(title, items);
-    if (imported) printImport(f, imported);
-    const arr = arrange(song);
-    list('score errors (they stop it playing)', arr.errors);
-    if (arr.errors.length) {
-      console.log(`FAIL ${name}: the score has errors`);
-      failed++;
-      continue;
-    }
-    const notes = critic(song, arr).warnings;
-    if (notes.length) list('critic notes (repairs first)', notes);
-    else console.log('critic notes: none');
-    // --once: a piece that plays once (a concert piece, a cutscene): rendered start to end, as tools/render.mjs does
-    if (args.includes('--once')) {
-      const res = pool ? await renderSongParallel(song, { run: pool.run }) : renderSong(song);
-      const m = ears(res.L, res.R);
-      const v = checkAudio(m, { lufs: song.master?.lufs ?? -16 });
-      show(`${name}, once (rendered in ${(res.stats.renderMs / 1000).toFixed(1)} s)`, m, v);
-      const sections = sectionLoudness(song, res.L, res.R);
-      if (sectionLine(sections)) console.log(`     ${sectionLine(sections)}`);
-      writeFileSync(`out/${name}.once.ears.json`, JSON.stringify({ ...m, sections, verdict: v }, null, 1));
-      failed += v.pass ? 0 : 1;
-      continue;
-    }
-    const want = opt('--cue') ?? 'all';
-    const cues = want === 'all' ? Object.keys(cuesOf(song)) : [want];
-    for (const cue of cues) {
-      const c = pool ? await renderCueParallel(song, { cue, run: pool.run }) : renderCue(song, { cue });
-      const a = cueAudio(c);
-      const m = ears(a.L, a.R);
-      const v = checkAudio(m, { lufs: song.master?.lufs ?? -16 });
-      show(`${name} ${cue} (rendered in ${(c.stats.renderMs / 1000).toFixed(1)} s)`, m, v);
-      // the sections of its first time through: the intro, then the body
-      const def = cuesOf(song)[cue];
-      const sections = sectionLoudness(song, a.L, a.R, [...def.intro, ...def.body]);
-      if (sectionLine(sections)) console.log(`     ${sectionLine(sections)}`);
-      writeFileSync(`out/${name}.${cue}.ears.json`, JSON.stringify({ ...m, sections, verdict: v }, null, 1));
-      failed += v.pass ? 0 : 1;
-    }
+  } finally {
+    await pool?.close();
   }
-  await pool?.close();
-  process.exit(failed ? 1 : 0);
 }

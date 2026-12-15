@@ -19,14 +19,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { ears, checkAudio } from '../engine/ears.mjs';
-import { renderCue, renderCueParallel, cuesOf } from '../engine/loop.mjs';
-import { renderSong, wav } from '../engine/render.mjs';
-import { renderSongParallel } from '../engine/parallel.mjs';
+import { wav } from '../engine/render.mjs';
 import { arrange, critic } from '../engine/score.mjs';
 import { importScore } from '../engine/importers.mjs';
 import { VERSION } from '../engine/version.mjs';
 import { createPool } from './workers.mjs';
-import { cueAudio, printImport, printList, sectionLoudness, sectionLine, voicesOf } from './ears.mjs';
+import { performances, printImport, printList, sectionLoudness, sectionLine, voicesOf } from './ears.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 /** Where the takes are kept (MGA_TAKES_DIR moves it, for tests) and where their audio goes (never committed). */
@@ -236,15 +234,8 @@ export async function measureSong(song, { imported = null, mode = 'cues', audioB
     for (const w of v.warnings) log(`     warning: ${w}`);
     if (sectionLine(sections)) log(`     ${sectionLine(sections)}`);
   };
-  if (mode === 'once') {
-    const res = pool ? await renderSongParallel(song, { run: pool.run }) : renderSong(song);
-    take('once', res.L, res.R, res.stats.renderMs, song.form);
-  } else {
-    for (const cue of Object.keys(cuesOf(song))) {
-      const c = pool ? await renderCueParallel(song, { cue, run: pool.run }) : renderCue(song, { cue });
-      const a = cueAudio(c), def = cuesOf(song)[cue];
-      take(cue, a.L, a.R, c.stats.renderMs, [...def.intro, ...def.body]);
-    }
+  for await (const { cue, L, R, renderMs, form } of performances(song, { pool, once: mode === 'once' })) {
+    take(cue, L, R, renderMs, form);
   }
   let box = null, boxError = null;
   if (score) {

@@ -330,3 +330,38 @@ test('a voice named with General MIDI\'s name plays that instrument; a named voi
   assert.equal(t.report.parts[0].preset, 'piano');
   assert.deepEqual(t.report.warnings, []);
 });
+
+test('a book keeps delay sends at each tempo and ducks under the kick of the right cue', async () => {
+  const tune = (id, tempo, gain) => `X:${id}
+T:Phase ${id}
+%%cue c${id}
+%%layer beat Drums
+M:4/4
+L:1/4
+Q:1/4=${tempo}
+K:C
+V:1 name="Synth Lead"
+%%duck 0.5
+%%delay 3/16 -6
+V:2 name="Drums"
+%%gain ${gain}
+[V:1] CDEF |
+[V:2] C,,2 C,,2 |
+`;
+  const r = importABCBook(tune(1, 120, -2) + tune(2, 150, -8));
+  assert.deepEqual(r.report.warnings, []);
+  const { parts, buses, layers } = r.song;
+  assert.deepEqual(layers.beat, ['perc', 'perc2']);
+  assert.equal(buses.delay_3_16.time, '3/16');
+  assert.equal(parts.lead.sends.delay_3_16, -6);
+  assert.ok(Math.abs(buses.delay_3_16_150.time - 0.3) < 1e-8);
+  assert.equal(parts.lead2.sends.delay_3_16_150, -6);
+  assert.deepEqual(parts.lead2.fx.find(([f]) => f === 'duck')[1].source, ['perc2']);
+  const { renderSong } = await import('../engine/render.mjs');
+  const mix = renderSong(r.song);
+  assert.ok(Math.abs(mix.stats.lufs + 16) < 1);
+  const single = await importScore(tune(1, 120, -2).replace('%%cue c1', '').replace('beat Drums', 'beat Drums, Typo'));
+  assert.deepEqual(single.song.layers, { beat: ['perc'] });
+  assert.match(single.report.warnings.join(' '), /no voice or lane named Typo/);
+  assert.match(single.text, /layers:/);
+});

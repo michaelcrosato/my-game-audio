@@ -7,7 +7,7 @@ import { renderSfx, sfxLoudness, SFX_TYPES } from '../engine/sfx.mjs';
 import { truePeak } from '../engine/ears.mjs';
 import { SOUNDS, SOUND_CATEGORIES, soundNames, nearestSounds } from '../engine/sounds.mjs';
 import { createPlayer } from '../engine/player.mjs';
-import { SR } from '../engine/dsp.mjs';
+import { SR, rng } from '../engine/dsp.mjs';
 import { createHash } from 'node:crypto';
 
 const sha = (r) => createHash('sha256').update(Buffer.from(r.L.buffer)).update(Buffer.from(r.R.buffer)).digest('hex');
@@ -56,10 +56,25 @@ for (const [name, spec] of Object.entries(SOUNDS)) {
         const first = r.L.findIndex((x, i) => Math.abs(x) > 1e-3 || Math.abs(r.R[i]) > 1e-3) / SR;
         assert.ok(first <= delay + 0.03, `first sound after ${(first * 1000).toFixed(0)} ms`);
       }
-      assert.ok(Math.abs(r.loudness - (spec.level ?? -18)) <= 1, `loudness ${r.loudness.toFixed(1)}, target ${spec.level}`);
+      const random = rng((seed * 0x9e3779b1) >>> 0);
+      random(); // pitch
+      const target = (spec.level ?? -18) + (spec.vary?.gain ?? 0) * (random() * 2 - 1);
+      assert.ok(Math.abs(r.loudness - target) <= 1, `loudness ${r.loudness.toFixed(1)}, target ${target}`);
     }
   });
 }
+
+test('gain variation survives normalization and respects the peak ceiling', () => {
+  const spec = { type: 'tone', wave: 'sine', freq: 480, s: 0.3, level: -25, vary: { gain: 5 } };
+  const levels = [1, 2, 3, 4].map((seed) => renderSfx(spec, { seed }).loudness);
+  assert.ok(levels.every((x) => x >= -30 && x <= -20));
+  assert.ok(Math.max(...levels) - Math.min(...levels) > 2, String(levels));
+  assert.equal(renderSfx(spec, { seed: 2 }).loudness, levels[1]);
+  assert.ok(renderSfx({ ...spec, level: 0 }).peakDb <= -0.999);
+  assert.throws(() => renderSfx({ freq: 'H4' }), /unknown note/);
+  assert.throws(() => renderSfx({ layers: [] }), /layer/);
+  assert.throws(() => renderSfx({ loop: -1 }), /loop length/);
+});
 
 test('seeds: the same seed gives the same take, other seeds other takes', () => {
   const a = renderSfx(SOUNDS.step_gravel, { seed: 5 }), b = renderSfx(SOUNDS.step_gravel, { seed: 5 });

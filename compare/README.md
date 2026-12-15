@@ -19,6 +19,11 @@ npm run compare -- page                           # the clips as MP3s, then the 
 npm run compare -- audits [--from FILE]           # listening rounds from the page: compare/audits.json, the section below
 ```
 
+A fresh checkout contains the scores and rankings. The studio enables each clip it finds under
+`out/compare/web/` and enables a piece's blind test once all its clips are available.
+`npm run compare -- page` encodes existing measured excerpts. To create the excerpts first, follow the
+setup, inputs, render and measure steps above. The table records the version that was measured.
+
 ## What we found
 
 <!-- compare:finding -->

@@ -1,8 +1,19 @@
 // dsp.mjs: deterministic DSP primitives. No dependencies, no Math.random, no clocks.
 // The same code runs in Node and in a browser worker, so a song renders to the same samples everywhere V8 runs it.
 
+import { naturalLog, exp, sin, cos } from './math.mjs';
 export const SR = 44100;
 export const TAU = Math.PI * 2;
+
+// V8 changed Math.pow between Node 22 and 24. DSP uses positive ratios and decay curves. Evaluate
+// those powers the same way on both, keeping squares and octave shifts exact.
+export function pow(x, y) {
+  if (y === 2) return x * x;
+  if (y === 1) return x;
+  if (y === 0) return 1;
+  if (x <= 0 || (x === 2 && Number.isInteger(y))) return x ** y;
+  return exp(y * naturalLog(x));
+}
 
 /** mulberry32: small seeded PRNG returning [0, 1). */
 export function rng(seed = 1) {
@@ -29,18 +40,18 @@ export function hash(str) {
 /** Gaussian sample from a uniform rng (Box-Muller). */
 export function gauss(r) {
   const u = Math.max(1e-12, r());
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * r());
+  return Math.sqrt(-2 * naturalLog(u)) * cos(TAU * r());
 }
 
-export const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
-export const db = (x) => Math.pow(10, x / 20);
+export const mtof = (m) => 440 * pow(2, (m - 69) / 12);
+export const db = (x) => pow(10, x / 20);
 export const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const lerp = (a, b, t) => a + (b - a) * t;
 
 /** Equal-power pan: returns [gainL, gainR] for pan in -1..1. */
 export function panGains(pan) {
   const a = ((clamp(pan, -1, 1) + 1) * Math.PI) / 4;
-  return [Math.cos(a), Math.sin(a)];
+  return [cos(a), sin(a)];
 }
 
 /** PolyBLEP residual for band-limited discontinuities. t = phase in [0,1), dt = phase increment. */
@@ -112,7 +123,10 @@ export class SVF {
     return v2;
   }
 }
-export const svfG = (fc) => Math.tan((Math.PI * clamp(fc, 10, SR * 0.45)) / SR);
+export const svfG = (fc) => {
+  const a = (Math.PI * clamp(fc, 10, SR * 0.45)) / SR;
+  return sin(a) / cos(a);
+};
 
 /** RBJ biquad (direct form II transposed). Types: lp hp bp notch peak ls hs. */
 export class Biquad {
@@ -125,9 +139,9 @@ export class Biquad {
   set(type, f, q = 0.7071, gainDb = 0) {
     const sr = this.sr;
     const w = (TAU * clamp(f, 5, sr * 0.49)) / sr;
-    const cw = Math.cos(w);
-    const sw = Math.sin(w);
-    const A = Math.pow(10, gainDb / 40);
+    const cw = cos(w);
+    const sw = sin(w);
+    const A = pow(10, gainDb / 40);
     const al = sw / (2 * q);
     let b0, b1, b2, a0, a1, a2;
     switch (type) {
@@ -190,7 +204,7 @@ export class OnePole {
     this.set(fc);
   }
   set(fc) {
-    this.a = Math.exp((-TAU * clamp(fc, 1, SR * 0.49)) / SR);
+    this.a = exp((-TAU * clamp(fc, 1, SR * 0.49)) / SR);
     return this;
   }
   lp(x) {
@@ -251,9 +265,9 @@ export class Pink {
 export class ADSR {
   constructor(a, d, s, r, curve = 'sine') {
     this.aN = Math.max(1, Math.round(a * SR));
-    this.dk = Math.exp(-6.9 / Math.max(1, d * SR));
+    this.dk = exp(-6.9 / Math.max(1, d * SR));
     this.s = s;
-    this.rk = Math.exp(-6.9 / Math.max(1, r * SR));
+    this.rk = exp(-6.9 / Math.max(1, r * SR));
     this.curve = curve;
     this.i = 0;
     this.v = 0;
@@ -263,7 +277,7 @@ export class ADSR {
     if (gate && !this.released) {
       if (this.i < this.aN) {
         const x = this.i / this.aN;
-        this.v = this.curve === 'sine' ? Math.sin((x * Math.PI) / 2) : x;
+        this.v = this.curve === 'sine' ? sin((x * Math.PI) / 2) : x;
         this.i++;
       } else {
         this.v = this.s + (this.v - this.s) * this.dk;

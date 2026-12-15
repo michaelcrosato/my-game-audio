@@ -6,7 +6,7 @@ page first; [AI_GUIDE.md](AI_GUIDE.md) teaches the music in depth, and [API.md](
 
 ## 1. Include the engine
 
-The whole engine is one file, `dist/my-game-audio.js` (about 107 KB gzipped, no dependencies). It is a classic script
+The whole engine is one file, `dist/my-game-audio.js` (about 110 KB gzipped, no dependencies). It is a classic script
 that sets `window.MyGameAudio` and carries its own render worker. `dist/my-game-audio.mjs` is the same engine as an ES
 module (`import MyGameAudio from './my-game-audio.mjs'`).
 
@@ -36,7 +36,7 @@ addEventListener('keydown', unlock, { once: true });
 
 const song = MyGameAudio.importABCBook(MUSIC).song;  // MUSIC: the songbook below, as a string
 await player.prepare(song, 'explore');               // render while the level loads
-player.music(song, { cue: 'explore' });              // its intro once, then its loop for ever
+await player.music(song, { cue: 'explore' });        // wait until scheduled before addressing this song
 player.layer('drums', 0.3, 1);                       // turn a layer down over a second
 player.sting('found', { at: 'beat' });               // a short tune over the music
 // player.cue('battle'): change to another %%cue tune of the songbook on the next bar
@@ -63,6 +63,16 @@ from `music()` to sound on every visit; with the defaults, 0.8 to 1.5 s on the f
 
 For a settings menu: `player.volume(bus, v)` and `player.mute(bus, on)` for `'master'`, `'music'`, `'sfx'` and
 `'voice'`; `player.duck(true)` holds the music down under a pause screen.
+
+For a level change, preload the likely next cue with `await player.prepare(song, 'battle')` while the
+player is exploring. When the fight starts, `await player.cue('battle')` schedules the change at the next
+bar. If the player leaves before the render finishes, a later cue request or `player.stop()` takes priority.
+Pass `intro: false` to start inside a loop. Use `layers: { drums: 0 }` for a silent layer from the first
+streamed notes. Live layer changes take effect when the separate stems are ready.
+
+Use `await player.music(song, { loop: false })` for a cutscene. The whole form plays once and
+`player.pos.playing` turns false at the end. Keep the handle of each ambient effect to stop it when
+the scene changes. Call `player.dispose()` when the game closes. It leaves a game-owned audio context open.
 
 ## 3. Write the music as sheet music
 
@@ -140,19 +150,26 @@ What the newest games' songs most often got wrong, as the checks heard them (45 
 - **Spellings of their own.** In the score format a chord is `[D3 A3]:16` and a rest `.:6`; the check names any
   token it cannot read and says how to write it.
 
+In the [0.28.0 audit](AUDIT.md), the strongest low-mid flag came from a celesta playing alone from
+D4 to A4. Those notes fall inside the measured band. For a single melody, listen in context before
+rewriting. For several parts in that range, use `node tools/render.mjs music.abc --stems` and
+`node tools/ears.mjs out/stems/music` from this repository to identify the competing parts.
+
 ## 4. Check it before it ships
 
-The checks hear the music so you don't have to. They need no install:
+The score checker runs with Node 22 or later and needs no package installation.
 
 ```sh
 git clone https://github.com/michaelcrosato/my-game-audio && git -C my-game-audio checkout TAG   # the version you pinned
 node my-game-audio/tools/ears.mjs music.abc
 ```
 
-It names the instrument each voice became, lists the bars that do not add up and the critic's notes, then renders
-every cue as the game plays it and prints PASS or FAIL with the reasons: loudness, peaks, clicks, balance, and the
-key and tempo it heard. The songbook above passes in about 4 seconds. Fix what it reports and run it again until
-every cue passes. A warning is advice; a FAIL is a fault the player will hear.
+It names the instrument each voice became, lists bars that need repairs and the critic's notes, then checks
+each cue through two loop seams and each stinger once. Fix any FAIL and rerun the check.
+Use `--cue found` to check just the stinger above. For automated review add `--strict` to reject import
+warnings and critic notes anywhere in the score. The sound checks still treat balance warnings as advice.
+Read `score.importWarnings`, `score.criticNotes`, `verdict.problems` and `verdict.warnings` in
+`out/music.explore.ears.json` and `out/music.found.ears.json`.
 
 ## 5. Sound effects: use the library's first
 
@@ -203,6 +220,11 @@ player.define('zap', zap);
 player.sfx('zap');
 ```
 
+When the same one-shot effect starts several times on the same sample and bus, the player limits
+their combined launch peaks. Eight simultaneous coins measured +2.97 dBFS before 0.28.0 and
+−1.01 dBFS after. Leave headroom when combining different effects and test the busiest scene
+through the game's final mixer.
+
 Sounds render in a worker. Played without `preload`, a sound starts when its first take is ready, 20 to 460 ms
 later (the long loops take longest), and its handle works meanwhile; preloaded, it plays at once.
 
@@ -231,7 +253,7 @@ All music, sound effects and voices are written in code with my-game-audio
 (https://github.com/michaelcrosato/my-game-audio). Follow its docs/GAMES.md:
 - pin one version tag (or commit) and paste its dist/my-game-audio.js into the game;
 - write the music as an ABC songbook, one tune per cue, and run
-  `node my-game-audio/tools/ears.mjs music.abc` until every cue passes;
+  `node my-game-audio/tools/ears.mjs music.abc` until every cue and stinger passes.
 - use the library's named sound effects first, and make your own only for what it lacks;
 - voices are Animalese/Simlish-style gibberish: player.say(text, character);
 - music plays at 10% volume, the player's default: player.volume('music', 0.1);

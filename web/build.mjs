@@ -139,7 +139,13 @@ export async function build({ out = join(ROOT, 'web', 'index.html'), published =
   for (const it of lib.list) if (it.song && !songs[it.song]) throw new Error(`library ${it.id}: no song ${it.song}`);
   // published: the library's scores come read ahead of time (librarySongs), as the claude.ai viewer serves no score
   // files. site: the same, with no comparison, whose clips are rendered audio (other renderers' among them)
-  const data = { songs, library: lib.list, libraryBytes: lib.bytes, libraryAhead: published || site, site, examples: examples(), compare: site ? null : pageData() };
+  const compare = site ? null : pageData();
+  const clips = compare?.pieces.flatMap((p) => p.items) ?? [];
+  for (const item of clips) {
+    const file = statSync(join(ROOT, 'out', 'compare', item.file), { throwIfNoEntry: false });
+    item.available = !!(file?.isFile() && file.size);
+  }
+  const data = { songs, library: lib.list, libraryBytes: lib.bytes, libraryAhead: published || site, site, examples: examples(), compare };
   const dist = read('dist/my-game-audio.js'), app = `(() => {\n'use strict';\n${read('web/studio.js')}\n${read('web/compare.js')}\n})();\n`;
   // inlined code must not end its <script> early, nor open an HTML comment the parser would track (the MusicXML
   // reader's pattern holds one): in a string or a pattern, \x3C is the same <
@@ -152,7 +158,7 @@ export async function build({ out = join(ROOT, 'web', 'index.html'), published =
     .replace('/*APP*/', () => js(app));
   if (out) writeFileSync(out, html);
   const kb = (n) => `${Math.round(n / 1024)} KB`;
-  console.log(`${out ? out.replace(ROOT, '') : 'the page'}: ${kb(html.length)} (engine ${kb(dist.length)}, songs ${kb(JSON.stringify(songs).length)}, comparison ${kb(JSON.stringify(data.compare).length)}, page scripts ${kb(app.length)}); ${Object.keys(songs).length} songs, ${lib.list.length} library pieces, ${data.examples.length} examples, ${data.compare?.pieces.reduce((n, p) => n + p.items.length, 0) ?? 0} clips`);
+  console.log(`${out ? out.replace(ROOT, '') : 'the page'}: ${kb(html.length)} (engine ${kb(dist.length)}, songs ${kb(JSON.stringify(songs).length)}, comparison ${kb(JSON.stringify(data.compare).length)}, page scripts ${kb(app.length)}); ${Object.keys(songs).length} songs, ${lib.list.length} library pieces, ${data.examples.length} examples, ${clips.filter((i) => i.available).length}/${clips.length} clips available`);
   return html;
 }
 
@@ -179,7 +185,7 @@ const SITE = join(ROOT, 'out', 'site');
 
 /** Serve the page as published: the library's scores (or, given SONGS, its scores read ahead of time) and the clips. */
 export function serve(port, html, { songs = null } = {}) {
-  const dirs = { ...(songs ? { '/library/songs/': songs } : { '/library/': join(ROOT, 'library') }), '/web/': join(ROOT, 'out', 'compare', 'web') };
+  const dirs = { ...(songs ? { '/library/songs/': resolve(songs) } : { '/library/': join(ROOT, 'library') }), '/web/': join(ROOT, 'out', 'compare', 'web') };
   return createServer((q, r) => {
     let path;
     try {

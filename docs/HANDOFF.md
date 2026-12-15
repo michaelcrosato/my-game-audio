@@ -1,5 +1,7 @@
 # my-game-audio: what exists, and what still needs to be made
 
+For the current game, audio and agent checks see [the 0.28.0 audit](AUDIT.md).
+
 The prototype in this repo came out of a research session on how LLM agents can make music written entirely as
 code. It reached a full synthesized orchestra that plays printed scores. This file is the handoff: the first half
 describes what exists and what it measures; the second half is the roadmap, in order, with acceptance checks to tick
@@ -22,7 +24,7 @@ it, and keep their own adapters.
 
 ## What exists
 
-### Engine (`engine/`, 9,852 lines of JavaScript in 25 modules at 0.27.1, no dependencies; the seed's core files, at their size then:)
+### Engine (`engine/`, 10,224 lines of JavaScript in 26 modules at 0.28.0, no dependencies; the seed's core files, at their size then:)
 
 | File | Lines | What it does |
 | --- | --- | --- |
@@ -1324,10 +1326,9 @@ everything else that turns sheet music into sound. `npm run compare` (`tools/com
       Moonlight, more than Audiobox's noise (0.1). The page's blind mode is where to hear what differs.
 - [ ] **The MusicXML route under the MIDI and ABC routes.** On both pieces my-game-audio scores 0.02 to 0.12 higher
       from MuseScore's MIDI or from the ABC than from the MusicXML it reads directly; find which marks cost it.
-- [ ] **The pedal on the Humdrum route.** Verovio's converter writes no pedal marks, and `engine/kern.mjs` reads none
-      (Humdrum writes them `*ped` and `*Xped`), so the Moonlight from the Humdrum plays dry: 6.74 against 7.13 from
-      the MusicXML. With `pedal: 'bass'` the same file scores 7.18 (measured once). Read `*ped` and `*Xped`, and say
-      in the import report when a piano part has no pedal marks at all.
+- [x] **The pedal on the Humdrum route** (0.28.0). `engine/kern.mjs` reads `*ped` and `*Xped` on either
+      staff and reports a piano score with no marks. A converter that drops the marks still needs the optional
+      `pedal: 'bass'` fallback. On the earlier Moonlight comparison it scored 7.18 versus 6.74 dry (one trial).
 - [ ] **LilyPond's balance on the orchestra.** Its MIDI on FluidR3_GM scores 7.29 on the Fifth, 0.39 above MuseScore
       3's MIDI on the same SoundFont and 0.29 above my-game-audio. The files differ in velocity (LilyPond's default
       instrument equalizer, `ly/midi-init.ly`: violins to 127, woodwinds to 60 to 70% of that) and in MuseScore's
@@ -1389,6 +1390,23 @@ and nothing loaded from other sites. `npm run page:test` walks every view, and p
       edits notes would let a person change a melody without learning the format.
 - [ ] **The knockout with people.** It has run in the page test only; the first rounds from listeners will show
       whether it asks the right question (`compare/LISTENING.md`), and how its marks sit next to paper rounds.
+
+### M17. Production and integration audit (0.28.0)
+
+See [the audit](AUDIT.md) for the test conditions, affected paths and remaining risks.
+
+- [x] Match the same 261 reference renders across Node 22 and 24 and the browser. Cover Chromium in CI.
+- [x] Correct score layout at fractional bar boundaries and combined ornaments. Require every one of the
+      100 library pieces to arrange in strict mode. Preserve songbook layers, timed echoes and ducking.
+- [x] Check stingers as well as loops, report non-finite audio, use the actual WAV clock, and give agents
+      an optional strict exit status and structured score feedback.
+- [x] Preserve live game requests during startup and cue changes. Exercise the host mixer, stop, disposal,
+      early errors and one-shot playback. Keep captions synchronized with the audio clock.
+- [x] Recheck 49 recent game songbooks as data. All 297 loops and 85 stingers passed the audio thresholds.
+- [ ] Run more blind listening rounds with multiple listeners. Include both sparse melodies and busy
+      arrangements that trigger the low-mid advisory, and record whether the listener hears masking.
+- [ ] Profile sustained memory and first-use latency on actual phones during long orchestral cues and
+      scene changes. The automated slowdown test measures CPU time in a desktop browser.
 
 ## Commands that work today
 

@@ -28,12 +28,18 @@
 // ({ pitch: ratio spread, gain: dB spread }), loop (seconds: a seamless ambient loop of that length), tail (seconds
 // rendered after the last layer ends, default 0.3, or the room's rt60), room (a reverb tail for one-shots: { mix,
 // rt60, size, predelay, hf }), desc (what it is, for people, captions and the sound-matching check).
-import { SR, TAU, rng, db, clamp, Saw, Pulse, SVF, svfG, Biquad, OnePole, Pink, panGains } from './dsp.mjs';
-import { reverb, formant } from './fx.mjs';
+import { exp, sin, cos, log10 } from './math.mjs';
+import { pow, SR, TAU, rng, db, mtof, clamp, Saw, Pulse, SVF, svfG, OnePole, Pink, panGains } from './dsp.mjs';
+import { reverb, formant, kWeight } from './fx.mjs';
 import { truePeak } from './ears.mjs';
 import { noteToMidi } from './score.mjs';
 
-const hz = (f) => (typeof f === 'string' ? 440 * Math.pow(2, (noteToMidi(f) - 69) / 12) : f);
+function hz(f) {
+  if (typeof f !== 'string') return f;
+  const midi = noteToMidi(f);
+  if (midi == null) throw new Error(`sfx: unknown note "${f}" (use a note like C6 or a frequency in Hz)`);
+  return mtof(midi);
+}
 
 // a linear attack, a sustain at 1 (raised by `punch` and falling back to 1), and a decay; `curve` > 1 bends the
 // decay into an exponential-like fall
@@ -42,7 +48,7 @@ function envelope(t, { a = 0.005, s = 0, punch = 0, d = 0.2, curve = 1 }) {
   t -= a;
   if (t < s) return 1 + punch * (1 - t / s);
   t -= s;
-  if (t < d) return Math.pow(1 - t / d, curve);
+  if (t < d) return pow(1 - t / d, curve);
   return 0;
 }
 const envLen = ({ a = 0.005, s = 0, d = 0.2 }) => a + s + d;
@@ -83,8 +89,8 @@ function tone(p, r, pitch) {
     const tr = p.repeat ? t % p.repeat : t;
     let semis = 0;
     for (const [at, st] of arp) if (tr >= at) semis = st;
-    let f = f0 * Math.pow(2, (p.slide ?? 0) * tr + 0.5 * (p.dslide ?? 0) * tr * tr + semis / 12);
-    if (vib) f *= Math.pow(2, (vib[1] * Math.sin(TAU * vib[0] * t)) / 12);
+    let f = f0 * pow(2, (p.slide ?? 0) * tr + 0.5 * (p.dslide ?? 0) * tr * tr + semis / 12);
+    if (vib) f *= pow(2, (vib[1] * sin(TAU * vib[0] * t)) / 12);
     if (p.fmin && f < p.fmin) break; // sfxr cuts the sound when the pitch falls below its floor
     f = clamp(f, 10, SR * 0.45);
     const dt = f / SR;
@@ -92,7 +98,7 @@ function tone(p, r, pitch) {
     if (wave === 'saw') x = saw.next(dt);
     else if (wave === 'sine') {
       ph = (ph + dt) % 1;
-      x = Math.sin(TAU * ph);
+      x = sin(TAU * ph);
     } else if (wave === 'triangle') {
       ph = (ph + dt) % 1;
       tri = ph < 0.5 ? 4 * ph - 1 : 3 - 4 * ph;
@@ -110,12 +116,12 @@ function tone(p, r, pitch) {
       x = pul.next(dt, duty);
     }
     if (lp) {
-      const fc = (p.lp.f ?? 4000) * Math.pow(2, (p.lp.sweep ?? 0) * t);
+      const fc = (p.lp.f ?? 4000) * pow(2, (p.lp.sweep ?? 0) * t);
       lp.tick(x, svfG(clamp(fc, 30, 18000)), 1 / q);
       x = lp.lp;
     }
     if (hp) {
-      if ((i & 31) === 0) hp.set(clamp((p.hp.f ?? 200) * Math.pow(2, (p.hp.sweep ?? 0) * t), 10, 16000));
+      if ((i & 31) === 0) hp.set(clamp((p.hp.f ?? 200) * pow(2, (p.hp.sweep ?? 0) * t), 10, 16000));
       x = hp.hp(x);
     }
     y[i] = x * envelope(t, p) * 0.5;
@@ -137,7 +143,7 @@ function noise(p, r, pitch) {
     const t = i / SR;
     let x = src();
     if (mode) {
-      const fc = f1 * Math.pow(f2 / f1, Math.min(1, t / dur));
+      const fc = f1 * pow(f2 / f1, Math.min(1, t / dur));
       svf.tick(x, svfG(fc), 1 / q);
       x = mode === 'bp' ? svf.bp * Math.sqrt(q) : mode === 'lp' ? svf.lp : svf.hp;
     }
@@ -169,10 +175,10 @@ function modal(p, r, pitch) {
     const f = f0 * ratio * (1 + (r() - 0.5) * 0.01);
     if (f > SR * 0.45) continue;
     // a harder strike excites the high modes more
-    const a = amp * Math.pow(Math.min(1, f / 1000) + 0.15, (hard - 0.5) * 1.2);
-    const w = (TAU * f) / SR, c = Math.cos(w), s = Math.sin(w);
-    const rr = Math.pow(10, -3 / (t60 * dScale * SR));
-    let x = Math.cos(r() * TAU), v = 0, g = a;
+    const a = amp * pow(Math.min(1, f / 1000) + 0.15, (hard - 0.5) * 1.2);
+    const w = (TAU * f) / SR, c = cos(w), s = sin(w);
+    const rr = pow(10, -3 / (t60 * dScale * SR));
+    let x = cos(r() * TAU), v = 0, g = a;
     const nn = Math.min(n, Math.ceil(t60 * dScale * 1.2 * SR));
     for (let i = 0; i < nn; i++) {
       const u = x * c - v * s;
@@ -185,7 +191,7 @@ function modal(p, r, pitch) {
   // the strike: a short noise click, brighter for a harder hit
   const lp = new OnePole(m.nlp * (0.4 + hard));
   const nl = Math.min(n, Math.round(0.012 * SR));
-  for (let i = 0; i < nl; i++) y[i] += lp.lp(r() * 2 - 1) * (m.noise ?? 0.5) * Math.exp(-i / (0.002 * SR));
+  for (let i = 0; i < nl; i++) y[i] += lp.lp(r() * 2 - 1) * (m.noise ?? 0.5) * exp(-i / (0.002 * SR));
   for (let i = 0; i < n; i++) y[i] *= 0.35;
   return y;
 }
@@ -201,13 +207,13 @@ function boom(p, r, pitch) {
   for (let i = 0; i < n; i++) {
     const t = i / SR;
     // the thump: a sine falling from about 120 Hz to 35 Hz
-    const f = (35 + 85 * Math.exp(-t / 0.08)) * pitch * (1.2 - 0.4 * size);
+    const f = (35 + 85 * exp(-t / 0.08)) * pitch * (1.2 - 0.4 * size);
     ph += (TAU * f) / SR;
-    const thump = Math.sin(ph) * Math.exp(-t / (0.25 + 0.3 * size));
+    const thump = sin(ph) * exp(-t / (0.25 + 0.3 * size));
     // the roar: noise through a lowpass that closes as the blast dies
-    const fc = 300 + 5000 * Math.exp(-t / (0.12 + 0.2 * size));
+    const fc = 300 + 5000 * exp(-t / (0.12 + 0.2 * size));
     lp.tick(brown() * 0.6 + white() * 0.4, svfG(fc), 1.2);
-    const roar = lp.lp * Math.min(1, t / 0.004) * Math.exp(-t / (0.35 * d));
+    const roar = lp.lp * Math.min(1, t / 0.004) * exp(-t / (0.35 * d));
     // crackle: sparse sharp clicks in the first second
     let crack = 0;
     if (t < 0.9 * d && r() < 0.0018 * (1 - t / d)) crack = (r() * 2 - 1) * 1.5;
@@ -247,8 +253,8 @@ function step(p, r, pitch) {
     const thudLen = Math.round((s.thud[1] * (1 + w)) * SR);
     for (let i = 0; i < thudLen && i0 + i < n; i++) {
       const t = i / SR;
-      ph += (TAU * s.thud[0] * pitch * (1 + 0.6 * Math.exp(-t / 0.01))) / SR;
-      y[i0 + i] += Math.sin(ph) * Math.exp(-t / (s.thud[1] * 0.4)) * g * (0.4 + w);
+      ph += (TAU * s.thud[0] * pitch * (1 + 0.6 * exp(-t / 0.01))) / SR;
+      y[i0 + i] += sin(ph) * exp(-t / (s.thud[1] * 0.4)) * g * (0.4 + w);
     }
     // the surface's grains: tiny clicks through its band, denser for heavier steps
     const bp = new SVF();
@@ -258,8 +264,8 @@ function step(p, r, pitch) {
     for (let i = 0; i < glen && i0 + i < n; i++) {
       const t = i / SR;
       if (r() < (s.grains * (0.5 + w)) / SR) env = 1;
-      env *= Math.exp(-1 / (s.gd * SR));
-      const x = (r() * 2 - 1) * env * Math.exp(-t / 0.05);
+      env *= exp(-1 / (s.gd * SR));
+      const x = (r() * 2 - 1) * env * exp(-t / 0.05);
       bp.tick(x, svfG(fc), 1.2);
       y[i0 + i] += bp.bp * s.gl * g * 1.6;
     }
@@ -287,8 +293,8 @@ function whoosh(p, r, pitch) {
     const t = i / SR, u = Math.min(1, t / d);
     // the band rises to the peak of the pass (two thirds in) and falls a little after it: air rushing by
     const k = u < 0.66 ? u / 0.66 : 1 - (u - 0.66) * 0.6;
-    svf.tick(src(), svfG(f1 * Math.pow(f2 / f1, k)), 1 / q);
-    const env = Math.pow(Math.sin(Math.PI * Math.min(1, u)), 1.5);
+    svf.tick(src(), svfG(f1 * pow(f2 / f1, k)), 1 / q);
+    const env = pow(sin(Math.PI * Math.min(1, u)), 1.5);
     y[i] = svf.bp * env * Math.sqrt(q) * 0.9;
   }
   return y;
@@ -308,7 +314,7 @@ function crackle(p, r, pitch) {
       env = 1;
       amp = 0.3 + r() * 0.7;
     }
-    env *= Math.exp(-1 / (cd * SR));
+    env *= exp(-1 / (cd * SR));
     svf.tick((r() * 2 - 1) * env * amp, svfG(lo + (hi - lo) * r()), 1.5);
     y[i] = svf.bp * 2.2;
   }
@@ -331,7 +337,7 @@ function drip(p, r, pitch) {
     for (let i = 0; i < len && i0 + i < n; i++) {
       const t = i / SR;
       ph += (TAU * f0 * (1 + 1.8 * (t / d))) / SR;
-      y[i0 + i] += Math.sin(ph) * Math.exp(-t / (d * 0.25)) * (1 - Math.exp(-t / 0.0008)) * 0.6;
+      y[i0 + i] += sin(ph) * exp(-t / (d * 0.25)) * (1 - exp(-t / 0.0008)) * 0.6;
     }
   }
   return y;
@@ -352,7 +358,7 @@ function creak(p, r, pitch) {
   for (let i = 0; i < n; i++) {
     const t = i / SR, u = Math.min(1, t / d);
     // the rate wanders a little: friction is uneven
-    const rate = (r0 + (r1 - r0) * u) * (1 + 0.15 * Math.sin(TAU * 3.1 * t + 1.3) + 0.08 * (r() - 0.5));
+    const rate = (r0 + (r1 - r0) * u) * (1 + 0.15 * sin(TAU * 3.1 * t + 1.3) + 0.08 * (r() - 0.5));
     ph += rate / SR;
     let x = 0;
     if (ph >= 1) {
@@ -390,12 +396,12 @@ function scatter(p, r, pitch) {
   } else {
     const span = p.span ?? 0.4;
     for (let j = 0; j < count; j++) {
-      const u = j === 0 ? 0 : Math.pow(r(), p.bunch ?? 1.6);
+      const u = j === 0 ? 0 : pow(r(), p.bunch ?? 1.6);
       hits.push([u * span, (1 - (p.taper ?? 0.6) * u) * (j === 0 ? 1 : 0.35 + 0.65 * r())]);
     }
   }
   const strikes = hits.map(([t, g]) => {
-    const f = lo * Math.pow(hi / lo, r());
+    const f = lo * pow(hi / lo, r());
     return [t, g, modal({ material: p.material ?? 'glass', modes: p.modes, freq: f, hardness: p.hardness ?? 0.7, d: p.d ?? 0.5 }, r, pitch)];
   });
   const n = Math.ceil(Math.max(...strikes.map(([t, , y]) => t * SR + y.length)) + 1);
@@ -415,10 +421,10 @@ function tremolo(y, trem) {
     for (let i = 0; i < y.length; i++) {
       const ph = ((i / SR) * rate) % 1;
       let g;
-      if (duty == null) g = 0.5 + 0.5 * Math.cos(TAU * ph);
+      if (duty == null) g = 0.5 + 0.5 * cos(TAU * ph);
       else if (ph >= duty) g = 0;
-      else if (ph < e) g = 0.5 - 0.5 * Math.cos((Math.PI * ph) / e);
-      else if (ph > duty - e) g = 0.5 - 0.5 * Math.cos((Math.PI * (duty - ph)) / e);
+      else if (ph < e) g = 0.5 - 0.5 * cos((Math.PI * ph) / e);
+      else if (ph > duty - e) g = 0.5 - 0.5 * cos((Math.PI * (duty - ph)) / e);
       else g = 1;
       y[i] *= 1 - depth * (1 - g);
     }
@@ -433,8 +439,7 @@ export const SFX_TYPES = Object.keys(MODELS);
 // ---------------------------------------------------------------------------------------------------------------
 /** Short-sound loudness (dB, near LUFS): K-weighted mean square over the louder part of the sound, ungated. */
 export function sfxLoudness(L, R) {
-  const kw = () => [new Biquad('hs', 1681.974450955533, 0.7071752369554196, 3.999843853973347), new Biquad('hp', 38.13547087602444, 0.5003270373238773)];
-  const [a1, a2] = kw(), [b1, b2] = kw();
+  const [a1, a2] = kWeight(), [b1, b2] = kWeight();
   const n = L.length;
   const blk = Math.max(1, Math.round(0.05 * SR));
   const e = [];
@@ -456,7 +461,7 @@ export function sfxLoudness(L, R) {
     for (let j = i; j < i + w; j++) s += e[j];
     best = Math.max(best, s / w);
   }
-  return -0.691 + 10 * Math.log10(best + 1e-20);
+  return -0.691 + 10 * log10(best + 1e-20);
 }
 
 /**
@@ -467,8 +472,10 @@ export function renderSfx(spec, { seed = 1, pitch = 1 } = {}) {
   const r = rng((seed * 0x9e3779b1) >>> 0 || 1);
   const vary = spec.vary ?? {};
   const vp = pitch * (1 + (vary.pitch ?? 0) * (r() * 2 - 1));
-  const vg = (vary.gain ?? 0) * (r() * 2 - 1);
+  // Vary the target, not the input to normalization, which would cancel the variation.
+  const target = (spec.level ?? -18) + (vary.gain ?? 0) * (r() * 2 - 1);
   const loop = spec.loop ?? 0;
+  if (!Number.isFinite(loop) || loop < 0 || (loop && loop * SR < 1)) throw new Error('sfx: invalid loop length');
   // An ambient loop's layers run steadily for the loop and X seconds more; the extra crossfades into the start at
   // equal power, so the end flows into the beginning without a click or a dip (stationary noise has no tail to
   // fold, unlike music).
@@ -489,12 +496,13 @@ export function renderSfx(spec, { seed = 1, pitch = 1 } = {}) {
       const [count, every, fall = 0] = l.rep;
       return Array.from({ length: count }, (_, k) => expand({ ...l, rep: null, at: (l.at ?? 0) + k * every, gain: (l.gain ?? 0) - k * fall })).flat();
     }
-    if (l.seq) return l.seq.map(([at, st = 0, len]) => ({ ...l, seq: null, at: (l.at ?? 0) + at, pitch: (l.pitch ?? 1) * Math.pow(2, st / 12), ...(len != null ? { s: len } : {}) }));
+    if (l.seq) return l.seq.map(([at, st = 0, len]) => ({ ...l, seq: null, at: (l.at ?? 0) + at, pitch: (l.pitch ?? 1) * pow(2, st / 12), ...(len != null ? { s: len } : {}) }));
     return [l];
   };
   const layers = (spec.layers ?? [spec]).flatMap(expand).map(steady);
+  if (!layers.length) throw new Error('sfx: expected at least one layer');
   const rendered = layers.map((l) => {
-    const model = MODELS[l.type ?? 'tone'];
+    const model = SFX_TYPES.includes(l.type ?? 'tone') && MODELS[l.type ?? 'tone'];
     if (!model) throw new Error(`sfx: unknown layer type "${l.type}" (types: ${SFX_TYPES.join(', ')})`);
     const lr = rng(Math.floor(r() * 4294967296) || 1);
     const y = model(l, lr, vp * (l.pitch ?? 1));
@@ -515,7 +523,7 @@ export function renderSfx(spec, { seed = 1, pitch = 1 } = {}) {
   const N = Math.ceil((loop ? Math.max(loop + X, end) : end + tail) * SR);
   const L = new Float32Array(N), R = new Float32Array(N);
   for (const { l, y } of rendered) {
-    const g = db((l.gain ?? 0) + vg);
+    const g = db(l.gain ?? 0);
     const [gl, gr] = panGains(l.pan ?? 0);
     const i0 = Math.round((l.at ?? 0) * SR);
     for (let i = 0; i < y.length && i0 + i < N; i++) {
@@ -547,14 +555,13 @@ export function renderSfx(spec, { seed = 1, pitch = 1 } = {}) {
         Lo[i] = L[i + x];
         Ro[i] = R[i + x];
       } else {
-        const a = Math.cos((Math.PI / 2) * (j / x)), b = Math.sin((Math.PI / 2) * (j / x));
+        const a = cos((Math.PI / 2) * (j / x)), b = sin((Math.PI / 2) * (j / x));
         Lo[i] = L[i + x] * a + L[j] * b;
         Ro[i] = R[i + x] * a + R[j] * b;
       }
     }
   }
   // bring it to its level, then keep its peak under the ceiling
-  const target = spec.level ?? -18;
   const twice = (x) => {
     const o = new Float32Array(x.length * 2);
     o.set(x);
@@ -562,6 +569,7 @@ export function renderSfx(spec, { seed = 1, pitch = 1 } = {}) {
     return o;
   };
   const cur = loop ? sfxLoudness(twice(Lo), twice(Ro)) : sfxLoudness(Lo, Ro);
+  if (!Number.isFinite(cur) || !Number.isFinite(target)) throw new Error('sfx: non-finite sound or level');
   let g = cur > -90 ? db(target - cur) : 1;
   // the ceiling holds the true peak, between the samples (a sharp transient read up to 0.35 dB over its sample peak:
   // a machine gun at -0.65 dBTP under a -1 dBFS ceiling, 0.17.0)
@@ -582,5 +590,5 @@ export function renderSfx(spec, { seed = 1, pitch = 1 } = {}) {
       outR[k] *= w;
     }
   }
-  return { L: outL, R: outR, seconds: Nl / SR, peakDb: 20 * Math.log10(peak * g + 1e-12), loudness: sfxLoudness(outL, outR) };
+  return { L: outL, R: outR, seconds: Nl / SR, peakDb: 20 * log10(peak * g + 1e-12), loudness: sfxLoudness(outL, outR) };
 }

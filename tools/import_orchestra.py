@@ -294,7 +294,7 @@ def collect_part(part, preset, family, tok, bar_of, fermata_bars, score):
                         up = nxt
             except Exception:  # noqa: BLE001
                 pass
-            step = F(1, 8)
+            step = min(F(1, 8), dur / 2)
             n = max(2, int(dur / step))
             for k in range(n):
                 d = step if k < n - 1 else dur - step * (n - 1)
@@ -346,7 +346,7 @@ def lanes(groups):
     return [L["items"] for L in out]
 
 
-def section_tokens(items, q0, q1, bar_len, spq):
+def section_tokens(items, q0, q1, bar_len, spq, carried):
     """Bars of tokens for one lane between quarter offsets q0 and q1 (whole bars of bar_len)."""
     spb = int(bar_len * spq)
     nb = int((q1 - q0) / bar_len)
@@ -391,7 +391,9 @@ def section_tokens(items, q0, q1, bar_len, spq):
             continue
         if st > pos:
             rest(pos, st - pos)
-        cont = a < q0
+        cont = id(g) in carried
+        if e > q1:
+            carried.add(id(g))
         body = g["names"][0] if len(g["names"]) == 1 else "[" + " ".join(g["names"]) + "]"
         grace = "{" + " ".join(m21.pitch.Pitch(midi=x).nameWithOctave.replace("-", "b") for x in g["grace"]) + "}" if g["grace"] and not cont else ""
         arts = g["arts"] + (f"@{g['vowel']}" if g.get("vowel") else "")
@@ -606,7 +608,7 @@ def main():
             j += 1
         secs.append((i, j))
         i = j
-    sections, form, seen = {}, [], {}
+    sections, form, seen, carried = {}, [], {}, set()
     for si, (a, b) in enumerate(secs):
         q0, ln = bars[a][0], bars[a][1]
         q1 = bars[b - 1][0] + bars[b - 1][1]
@@ -616,12 +618,13 @@ def main():
                 if g["on"] + g["dur"] > q0 and g["on"] < q1:
                     for x in (max(g["on"], q0) - q0, min(g["on"] + g["dur"], q1) - q0):
                         den = den * x.denominator // math.gcd(den, x.denominator)
-        spq = den if den <= 48 else 48
-        sec = {"bars": b - a, "meter": [float(ln) if ln.denominator != 1 else int(ln), 4], "grid": int(ln * spq), "parts": {}, "dyn": {}}
+        grid = max(1, round(ln * min(den, 48)))
+        spq = grid / ln
+        sec = {"bars": b - a, "meter": [float(ln) if ln.denominator != 1 else int(ln), 4], "grid": grid, "parts": {}, "dyn": {}}
         tempos = bar_bpm[a:b]
         sec["tempo"] = "| " + " | ".join(f"{x:g}" for x in tempos) + " |"
         for nm, items in lane_items.items():
-            toks = section_tokens(items, q0, q1, ln, spq)
+            toks = section_tokens(items, q0, q1, ln, spq, carried)
             if any(re.search(r"[^.\s:\d|]", " ".join(t)) for t in toks) and any(any(not x.startswith(".") for x in t) for t in toks):
                 sec["parts"][nm] = "| " + " | ".join(" ".join(t) for t in toks) + " |"
                 cells = part_dyn[id(lane_info[nm][0]["part"])][a:b]

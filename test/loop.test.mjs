@@ -21,6 +21,19 @@ test('layers: named groups of parts, the rest in "base"', async () => {
   assert.deepEqual(layersOf(chip), { drums: ['noise'], base: ['pulse1', 'pulse2', 'tri'] });
   assert.deepEqual(layersOf({ parts: { a: {}, b: {} } }), { base: ['a', 'b'] });
   assert.throws(() => layersOf({ parts: { a: {} }, layers: { x: ['nope'] } }), /layer x: unknown part "nope"/);
+  assert.throws(() => layersOf({ parts: { a: {} }, layers: { x: ['a'], y: ['a'] } }), /already assigned/);
+});
+
+test('a long opening rest is preserved but the preview gain uses the first notes', async () => {
+  const { estimateNorm } = await import('../engine/loop.mjs');
+  const s = {
+    bpm: 60, grid: 4, form: ['A'], instruments: { x: 'chip_pulse' },
+    parts: { p: { inst: 'x', gain: -12 } }, sections: { A: { bars: 2, parts: { p: '| .:4 | G4:4 |' } } },
+  };
+  const g = estimateNorm(s);
+  assert.ok(g > 3 && g <= 30, String(g));
+  s.sections.A.parts.p = '| .:4 |';
+  assert.equal(estimateNorm(s), 0);
 });
 
 test('the tail covers the longest ring and reverb', async () => {

@@ -9,14 +9,15 @@
 //   cent apart, so partials beat slowly while they ring. Higher partials die sooner.
 // - Hammer noise, chord voicing (top note forward), rolled chords, grace notes, and dampers that obey the score's
 //   sustain pedal (ctx.damperAt). The top strings have no dampers, as on a real piano.
-import { SR, rng, mtof, db, clamp } from './dsp.mjs';
+import { naturalLog, exp, sin, cos } from './math.mjs';
+import { pow, SR, rng, mtof, db, clamp } from './dsp.mjs';
 
-const LN1000 = Math.log(1000); // a T60 time constant -> per-sample decay factor: exp(-ln(1000) / (T60 * SR))
+const LN1000 = naturalLog(1000); // a T60 time constant -> per-sample decay factor: exp(-ln(1000) / (T60 * SR))
 
 /** Inharmonicity coefficient: smallest in the tenor, rising toward the treble (short stiff strings) and the bass. */
 export function inharmonicity(m) {
   const lg = m >= 40 ? -4 + 0.024 * (m - 40) : -4 + 0.012 * (40 - m);
-  return Math.pow(10, lg);
+  return pow(10, lg);
 }
 /** Stretch tuning in cents (a Railsback-like curve): treble sharp, bass flat, so octaves match the stiff strings. */
 export function stretchCents(m) {
@@ -49,18 +50,18 @@ export function piano(spec = {}) {
     const i0 = Math.round(t * SR);
     if (i0 >= N || m < 12 || m > 120) return;
     const r = rng(seed);
-    const f0 = mtof(m) * Math.pow(2, stretchCents(m) / 1200);
+    const f0 = mtof(m) * pow(2, stretchCents(m) / 1200);
     const B = inharmonicity(m);
     const beta = 0.112 + 0.02 * r(); // strike point as a share of the string length
-    const det = Math.pow(2, (S.detune * (0.6 + 0.8 * r())) / 2400); // half the unison spread, each way
+    const det = pow(2, (S.detune * (0.6 + 0.8 * r())) / 2400); // half the unison spread, each way
     // Calibrated against measurements of recorded grand-piano notes (tools/piano_compare.py): partial slopes,
     // the high cliff near 4.5 kHz, a fast first second (about -25 dB/s) and a quiet, slow aftersound.
-    const fc = Math.max(1.5 * f0, (S.felt[0] + S.felt[1] * Math.pow(hv, S.felt[2])) * S.bright);
+    const fc = Math.max(1.5 * f0, (S.felt[0] + S.felt[1] * pow(hv, S.felt[2])) * S.bright);
     const slope = 2.5;
     // partials fall off as k^-gam; a hard blow on a bass string sets more of its upper partials going
     const gam = 1.2 - S.bassBright * hv * hv * clamp((60 - m) / 24, 0, 1);
-    const T1 = 2.5 * S.decay * Math.pow(f0 / 262, -0.12); // prompt-sound T60 of the fundamental
-    const T2 = 24 * S.decay * Math.pow(f0 / 262, -0.45); // aftersound T60
+    const T1 = 2.5 * S.decay * pow(f0 / 262, -0.12); // prompt-sound T60 of the fundamental
+    const T2 = 24 * S.decay * pow(f0 / 262, -0.45); // aftersound T60
     const damped = m < S.undamped;
     const td = damped ? Math.max(keyUp, ctx.damperAt ? ctx.damperAt(keyUp) : keyUp) : Infinity;
     const dampT60 = S.damp * (f0 < 130 ? 2.4 : f0 < 260 ? 1.5 : 1);
@@ -68,25 +69,25 @@ export function piano(spec = {}) {
     const n = Math.min(N - i0, Math.ceil(lenSec * SR));
     if (n <= 0) return;
     const nd = damped ? clamp(Math.round((td - t) * SR), 0, n) : n; // damper onset (sample)
-    const rd = Math.exp(-LN1000 / (dampT60 * SR));
+    const rd = exp(-LN1000 / (dampT60 * SR));
     const buf = new Float64Array(n);
     const thr = 2e-6;
     for (let k = 1; k <= 72; k++) {
       const fk = k * f0 * Math.sqrt(1 + B * k * k);
       if (fk > 16000 || fk > 0.45 * SR) break;
-      let a = Math.pow(k, -gam);
-      a *= 0.12 + 0.88 * Math.abs(Math.sin(Math.PI * k * beta)); // strike-point comb
-      a /= 1 + Math.pow(fk / fc, slope); // hammer felt: opens with velocity
-      a /= 1 + Math.pow(fk / 4200, 8); // the high cliff every note shows
-      const q4 = Math.pow(fk / 120, 4);
+      let a = pow(k, -gam);
+      a *= 0.12 + 0.88 * Math.abs(sin(Math.PI * k * beta)); // strike-point comb
+      a /= 1 + pow(fk / fc, slope); // hammer felt: opens with velocity
+      a /= 1 + pow(fk / 4200, 8); // the high cliff every note shows
+      const q4 = pow(fk / 120, 4);
       a *= q4 / (1 + q4); // soundboard radiation: weak bass fundamentals
       if (a < 2e-4) continue;
-      const T1k = Math.max(0.05, (T1 * Math.pow(k, 0.2)) / (1 + Math.pow(fk / 3500, 2)));
-      const T2k = Math.max(0.1, T2 / (1 + Math.pow(fk / 4000, 2)));
-      const r1 = Math.exp(-LN1000 / (T1k * SR));
-      const r2 = Math.exp(-LN1000 / (T2k * SR));
+      const T1k = Math.max(0.05, (T1 * pow(k, 0.2)) / (1 + pow(fk / 3500, 2)));
+      const T2k = Math.max(0.1, T2 / (1 + pow(fk / 4000, 2)));
+      const r1 = exp(-LN1000 / (T1k * SR));
+      const r2 = exp(-LN1000 / (T2k * SR));
       const w1 = (2 * Math.PI * fk * det) / SR, w2 = (2 * Math.PI * fk) / det / SR;
-      const c1 = Math.cos(w1), s1 = Math.sin(w1), c2 = Math.cos(w2), s2 = Math.sin(w2);
+      const c1 = cos(w1), s1 = sin(w1), c2 = cos(w2), s2 = sin(w2);
       let x1 = 1, y1 = 0, x2 = 1, y2 = 0;
       let g1 = a * (1 - S.after), g2 = a * S.after;
       let i = 0;
@@ -127,17 +128,17 @@ export function piano(spec = {}) {
     }
     // hammer contact: a short rise, longer for soft blows
     const na = Math.max(2, Math.round((0.0012 + 0.0035 * (1 - hv)) * SR));
-    for (let i = 0; i < Math.min(na, n); i++) buf[i] *= 0.5 - 0.5 * Math.cos((Math.PI * i) / na);
+    for (let i = 0; i < Math.min(na, n); i++) buf[i] *= 0.5 - 0.5 * cos((Math.PI * i) / na);
     // hammer and key noise: a filtered click and a low knock, both scaled with the blow
     const nh = Math.min(n, Math.round(0.03 * SR));
-    const kc = 1 - Math.exp((-2 * Math.PI * (1200 + 3200 * hv)) / SR);
+    const kc = 1 - exp((-2 * Math.PI * (1200 + 3200 * hv)) / SR);
     const hn = 0.035 * S.hammer * hv * (1 + Math.max(0, m - 66) / 12); // the treble is more percussive
     const wk = (2 * Math.PI * (55 + 30 * r())) / SR;
     let lp = 0;
     for (let i = 0; i < nh; i++) {
       lp += kc * (r() * 2 - 1 - lp);
-      const e = Math.exp(-i / (0.0035 * SR));
-      buf[i] += hn * (lp * e + 0.6 * Math.sin(wk * i) * Math.exp(-i / (0.012 * SR)));
+      const e = exp(-i / (0.0035 * SR));
+      buf[i] += hn * (lp * e + 0.6 * sin(wk * i) * exp(-i / (0.012 * SR)));
     }
     // mix, panned by pitch
     const amp = 0.32 * hv * hv * S.gain * gainMul;

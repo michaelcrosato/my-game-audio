@@ -6,6 +6,7 @@
 // harp and a bass that play them.
 //
 //   const { song, text, report } = importABC(abcText, { instrument: 'flute', title, tempo });
+import { log10 } from './math.mjs';
 import { buildSong, ROOMS, mapPart, gmPreset, GM_PERC } from './musicxml.mjs';
 import { padLine, arpLine, parseChord, parseChords, midiToName } from './score.mjs';
 import PRESETS from './orchestra-presets.json' with { type: 'json' };
@@ -103,7 +104,7 @@ export function importABC(abc, opt = {}) {
       else if (midi && midi[1] === 'channel' && +midi[2] === 10) (target ?? H).drums = true;
       // a voice's level and place in the mix: %%gain +3 (dB) and %%pan -0.5 (-1 left to 1 right), or as abc2midi
       // writes them, %%MIDI control 7 (volume, 100 as it is) and %%MIDI control 10 (pan, 64 the centre)
-      else if (ctl && target && ctl[1] === '7') target.gainDb = +(40 * Math.log10(Math.max(1, +ctl[2]) / 100)).toFixed(1);
+      else if (ctl && target && ctl[1] === '7') target.gainDb = +(40 * log10(Math.max(1, +ctl[2]) / 100)).toFixed(1);
       else if (ctl && target) target.pan = clamp((+ctl[2] - 64) / 63, -1, 1);
       else if (/^gain$/i.test(d) && target && Number.isFinite(parseFloat(arg))) target.gainDb = parseFloat(arg);
       else if (/^pan$/i.test(d) && target && Number.isFinite(parseFloat(arg))) target.pan = clamp(parseFloat(arg), -1, 1);
@@ -114,7 +115,7 @@ export function importABC(abc, opt = {}) {
       // %%delay 3/16 -9: a send to a delay of that note value (default a dotted eighth) at that level in dB (default -9)
       else if (/^delay$/i.test(d) && target) {
         const [tm, sd] = arg.trim().split(/\s+/);
-        target.delay = { time: /^\d+\/\d+$/.test(tm ?? '') ? tm : '3/16', send: Number.isFinite(parseFloat(sd)) ? parseFloat(sd) : Number.isFinite(parseFloat(tm)) && !/\//.test(tm) ? parseFloat(tm) : -9 };
+        target.delay = { time: /^[1-9]\d*\/[1-9]\d*$/.test(tm ?? '') ? tm : '3/16', send: Number.isFinite(parseFloat(sd)) ? parseFloat(sd) : Number.isFinite(parseFloat(tm)) && !/\//.test(tm) ? parseFloat(tm) : -9 };
       }
       // %%double: the voice double-tracked, two takes played apart and panned to either side (0 to 1, default 0.85)
       else if (/^double$/i.test(d) && target) target.double = clamp(Number.isFinite(parseFloat(arg)) ? parseFloat(arg) : 0.85, 0.1, 1);
@@ -289,6 +290,11 @@ export function importABC(abc, opt = {}) {
   r.report.warnings = warnings;
   r.report.directives = directives;
   r.report.chordSymbols = harmony.length;
+  if (!opt.book && directives.some((d) => d.name === 'layer')) {
+    addLayers(r.song, r.report, (l) => l, warnings);
+    r.report.layers = r.song.layers;
+    r.text = songText(r.song);
+  }
   return r;
 }
 
@@ -348,6 +354,33 @@ function voicePresets(vlist, presets = {}) {
   return out;
 }
 
+// A drum voice can occupy several lanes. Resolve each requested voice independently so one
+// correct name never hides a typo in the others, and never mix a lane into two stems.
+function addLayers(song, report, lane, warnings) {
+  for (const { name, arg } of report.directives) {
+    if (name !== 'layer') continue;
+    const m = /^(\S+)\s+(.+)$/.exec(arg);
+    if (!m || Object.hasOwn(Object.prototype, m[1])) {
+      warnings.push(`bad %%layer ${arg} (use %%layer drums Drums)`);
+      continue;
+    }
+    const layer = m[1];
+    for (const who of m[2].split(',').map((x) => x.trim().replace(/^"|"$/g, '')).filter(Boolean)) {
+      const w = who.toLowerCase();
+      const i = report.parts.findIndex((p, pi) => String(p.name).toLowerCase() === w || `p${pi + 1}` === w || report.voiceIds?.[pi]?.toLowerCase() === w);
+      const lanes = i < 0 ? [who]
+        : Object.entries(report.partLanes).filter(([id]) => id === `P${i + 1}` || id.startsWith(`P${i + 1}.`)).flatMap(([, ls]) => ls);
+      const got = lanes.map(lane).filter((n) => n && Object.hasOwn(song.parts, n));
+      if (!got.length) warnings.push(`layer ${layer}: ` + (i < 0 ? `no voice or lane named ${who}` : `${who} plays no notes in this tune`));
+      for (const n of got) {
+        const other = Object.keys(song.layers ?? {}).find((k) => song.layers[k].includes(n));
+        if (other && other !== layer) warnings.push(`layer ${layer}: ${n} already plays in ${other}`);
+        else if (!other) ((song.layers ??= {})[layer] ??= []).push(n);
+      }
+    }
+  }
+}
+
 /**
  * A songbook: every tune in the ABC text becomes a cue of one song, so a game plays them with
  * `player.music(song, { cue: 'battle' })`. In each tune (its header or anywhere in it):
@@ -390,8 +423,25 @@ export function importABCBook(abc, opt = {}) {
       song.instruments[m] = spec;
       instMap[n] = m;
     }
-    for (const [n, part] of Object.entries(r.song.parts)) {
+    // A book shares its room, but each tune's echoes still follow that tune's tempo.
+    const sends = {};
+    for (const [n, bus] of Object.entries(r.song.buses)) {
+      if (bus.type !== 'delay') continue;
+      if (r.song.bpm === song.bpm) song.buses[n] = bus;
+      else {
+        const [a, b] = bus.time.split('/').map(Number);
+        sends[n] = n + '_' + r.song.bpm;
+        song.buses[sends[n]] = { ...bus, time: (240 / r.song.bpm) * a / b };
+      }
+    }
+    // Resolve kick lanes before the parts that duck under them. Lanes with the same name
+    // in different cues may have different kit, level or pan settings.
+    const ducks = ([, pt]) => pt.fx?.some((f) => f[0] === 'duck') ? 1 : 0;
+    for (const [n, part] of Object.entries(r.song.parts).sort((a, b) => ducks(a) - ducks(b))) {
       const pt = { ...part, inst: instMap[part.inst] };
+      if (Object.keys(sends).length) pt.sends = Object.fromEntries(Object.entries(pt.sends ?? {}).map(([b, v]) => [sends[b] ?? b, v]));
+      if (pt.fx?.length) pt.fx = pt.fx.map((f) => f[0] === 'duck'
+        ? ['duck', { ...f[1], source: f[1].source.map((id) => laneMap[id]) }] : f);
       // a lane is shared whatever its role: the melody in one tune may be an inner voice in the next, and the critic
       // checks it as the melody wherever a tune has chords
       const unroled = ({ role, ...rest }) => rest;
@@ -414,6 +464,7 @@ export function importABCBook(abc, opt = {}) {
     while (ni < form.length - 1 && introSecs.has(form[ni])) ni++;
     const bars = form.reduce((a, n) => a + song.sections[n].bars, 0);
     report.bars += bars;
+    addLayers(song, r.report, (l) => laneMap[l], r.report.warnings);
     const warns = r.report.warnings.map((w) => `${cue}: ${w}`);
     report.warnings.push(...warns);
     report.parts.push(...r.report.parts.map((p) => ({ ...p, cue })));
@@ -425,32 +476,12 @@ export function importABCBook(abc, opt = {}) {
       report.cues[cue] = { intro: form.slice(0, ni), body: form.slice(ni), bars, warnings: warns };
     }
     song.form.push(...form);
-    // layers: voices by name or id, or lanes by name
-    const voiceLanes = (who) => {
-      const w = who.toLowerCase();
-      const i = r.report.parts.findIndex((p, pi) => String(p.name).toLowerCase() === w || `p${pi + 1}` === w || r.report.voiceIds?.[pi]?.toLowerCase() === w);
-      if (i >= 0) return Object.entries(r.report.partLanes).filter(([id]) => id === `P${i + 1}` || id.startsWith(`P${i + 1}.`)).flatMap(([, ls]) => ls).map((l) => laneMap[l]);
-      return laneMap[who] ? [laneMap[who]] : [];
-    };
-    for (const a of dir('layer')) {
-      const m = /^(\S+)\s+(.*)$/.exec(a);
-      if (!m) continue;
-      const names = m[2].split(',').map((x) => x.trim().replace(/^"|"$/g, '')).filter(Boolean);
-      const got = names.flatMap(voiceLanes);
-      if (!got.length) {
-        // a voice of that name that plays nothing in this tune is not a missing one
-        const known = names.some((n) => r.report.parts.some((p) => String(p.name).toLowerCase() === n.toLowerCase()) || r.report.voiceIds?.some((id) => id.toLowerCase() === n.toLowerCase()));
-        report.warnings.push(known ? `${cue}: layer ${m[1]}: ${m[2]} plays no notes in this tune` : `${cue}: layer ${m[1]}: no voice or lane named ${m[2]}`);
-      }
-      const L = (song.layers ??= {})[m[1]] ??= [];
-      for (const l of got) if (!L.includes(l)) L.push(l);
-    }
   });
   // the room: the concert hall if any tune is orchestral, else the band's, the synths' or the chip's
   const room = rooms.includes('hall') ? 'hall' : rooms.every((x) => x === 'chip') ? 'chip' : rooms.includes('band') ? 'band' : 'synth';
   const R = room === 'hall' ? { style: 'Orchestra', hall: PRESETS.hall, master: PRESETS.master, stage: PRESETS.stage } : ROOMS[room];
   song.style = `${R.style}: ${starts.length > 1 ? `a songbook of ${Object.keys(song.loops).length} cues` : 'an ABC tune'}`;
-  song.buses = { hall: R.hall };
+  song.buses = { hall: R.hall, ...song.buses };
   song.master = R.master;
   if (R.stage) song.stage = R.stage;
   if (!song.stingers) delete song.stingers;

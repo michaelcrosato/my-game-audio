@@ -64,7 +64,9 @@ died more than 70 years ago, the traditional tunes are older still, and each wor
 "Checks" is the ears' verdict on the whole piece (PASS or FAIL); "Enjoyment / quality" is Audiobox Aesthetics on its
 first minute, from 1 to 10. The pieces for one instrument and Aida were measured again on 0.21.0 (their dynamics and
 the click check changed), the pieces with choirs or soloists on 0.22.0 (their voices changed); the others on 0.16.0,
-whose engine plays them the same.
+when the catalogue was assembled. These are historical measurements. The 0.28.0 audit strictly
+re-imported and arranged the full catalogue and sampled playback. Its MusicXML and loudness fixes change
+some renders. See [the audit](../docs/AUDIT.md) for the distinction between the two checks.
 
 <!-- library:index -->
 | # | Piece | Composer | Year | Played by | Length | Checks | Enjoyment / quality | Source |

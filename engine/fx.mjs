@@ -1,6 +1,7 @@
 // fx.mjs: effects as code. Every effect is a pure function of its input and its parameters (no randomness
 // except seeded modulation), so a mix renders identically every time.
-import { SR, TAU, Biquad, Delay, OnePole, db, clamp, eqChain } from './dsp.mjs';
+import { tanh, exp, sin, cos, log10 } from './math.mjs';
+import { pow, SR, TAU, Biquad, Delay, OnePole, db, clamp, eqChain } from './dsp.mjs';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Reverb: early reflections + input diffusion + 16-line feedback delay network with frequency-dependent decay.
@@ -39,8 +40,8 @@ export function reverb(inL, inR, outL, outR, opts = {}) {
   const lens = FDN_LENGTHS.map((l) => Math.round(l * size));
   const lines = lens.map((l) => new Delay(l + 16));
   const fb = lens.map((m) => {
-    const gdc = Math.pow(10, (-3 * m) / (rt60 * SR));
-    const gny = Math.pow(10, (-3 * m) / (rt60 * hf * SR));
+    const gdc = pow(10, (-3 * m) / (rt60 * SR));
+    const gny = pow(10, (-3 * m) / (rt60 * hf * SR));
     const a = (gdc - gny) / (gdc + gny);
     return { a, b: gdc * (1 - a), z: 0 };
   });
@@ -93,7 +94,7 @@ function reverbCore(inL, inR, outL, outR, s) {
       if (k < 4 && mod > 0) {
         lfoPh[k] += lfoInc[k];
         if (lfoPh[k] > TAU) lfoPh[k] -= TAU;
-        v = lines[k].read(lens[k] + mod * (1 + Math.sin(lfoPh[k])));
+        v = lines[k].read(lens[k] + mod * (1 + sin(lfoPh[k])));
       } else v = lines[k].readInt(lens[k]);
       const f = fb[k];
       f.z = f.b * v + f.a * f.z;
@@ -147,8 +148,8 @@ export function chorus(L, R, { rate = 0.45, depth = 0.0025, base = 0.012, mix = 
     let wl = 0, wr = 0;
     for (let k = 0; k < voices; k++) {
       ph[k] += inc * (1 + k * 0.13);
-      const m = (base + depth * (1 + Math.sin(ph[k]))) * SR;
-      const m2 = (base + depth * (1 + Math.cos(ph[k] * 1.07))) * SR;
+      const m = (base + depth * (1 + sin(ph[k]))) * SR;
+      const m2 = (base + depth * (1 + cos(ph[k] * 1.07))) * SR;
       wl += dL.read(m);
       wr += dR.read(m2);
     }
@@ -170,13 +171,13 @@ export function compress(L, R, opts = {}) {
 
 /** The compressor's gain for every sample of a stereo signal, without applying it (to share one curve across stems). */
 export function compressGain(L, R, { threshold = -18, ratio = 3, attack = 0.01, release = 0.15, knee = 6, makeup = 0 } = {}) {
-  const ak = Math.exp(-1 / (attack * SR)), rk = Math.exp(-1 / (release * SR));
+  const ak = exp(-1 / (attack * SR)), rk = exp(-1 / (release * SR));
   let env = 0;
   const mk = db(makeup);
   const out = new Float64Array(L.length);
   for (let i = 0; i < L.length; i++) {
     const x = Math.max(Math.abs(L[i]), Math.abs(R[i]));
-    const xdb = 20 * Math.log10(x + 1e-12);
+    const xdb = 20 * log10(x + 1e-12);
     let over = xdb - threshold;
     let gr;
     if (over <= -knee / 2) gr = 0;
@@ -203,7 +204,7 @@ export function duck(L, R, times, { depth = 0.6, attack = 0.004, release = 0.22 
     let g = 1;
     if (dt >= 0) {
       const a = dt < attack ? dt / attack : 1;
-      g = 1 - depth * a * Math.exp(-Math.max(0, dt - attack) / release);
+      g = 1 - depth * a * exp(-Math.max(0, dt - attack) / release);
     }
     L[i] *= g;
     R[i] *= g;
@@ -228,8 +229,8 @@ const TP_PHASES = [0.25, 0.5, 0.75].map((t) => {
   const k = [];
   for (let j = 0; j < TP_TAPS; j++) {
     const d = j - TP_HALF + 1 - t; // distance from the point to sample i - TP_HALF + 1 + j
-    const w = 0.5 + 0.5 * Math.cos((Math.PI * d) / TP_HALF);
-    k.push((d === 0 ? 1 : Math.sin(Math.PI * d) / (Math.PI * d)) * w);
+    const w = 0.5 + 0.5 * cos((Math.PI * d) / TP_HALF);
+    k.push((d === 0 ? 1 : sin(Math.PI * d) / (Math.PI * d)) * w);
   }
   return k;
 });
@@ -273,7 +274,7 @@ export function limitGain(L, R, { ceiling = -1.5, lookahead = 0.005, release = 0
     m[i] = req[dq[h]];
   }
   // release smoothing (only lets the gain rise slowly), then box average over W+1 samples
-  const rk = Math.exp(-1 / (release * SR));
+  const rk = exp(-1 / (release * SR));
   let g = 1;
   for (let i = 0; i < n; i++) {
     g = m[i] < g ? m[i] : m[i] + (g - m[i]) * rk;
@@ -298,7 +299,7 @@ export function drive(buf, { gain = 24, bias = 0.08, pre = [['hp', 110, 0.7], ['
   const aa1 = new Biquad('lp', 19000, 0.54, 0, SR * OS), aa2 = new Biquad('lp', 19000, 1.31, 0, SR * OS);
   const ai1 = new Biquad('lp', 19000, 0.54, 0, SR * OS), ai2 = new Biquad('lp', 19000, 1.31, 0, SR * OS);
   const g = db(gain);
-  const off = Math.tanh(bias * g);
+  const off = tanh(bias * g);
   const out = db(level);
   let prev = 0;
   for (let i = 0; i < buf.length; i++) {
@@ -310,7 +311,7 @@ export function drive(buf, { gain = 24, bias = 0.08, pre = [['hp', 110, 0.7], ['
       let s = prev + ((x - prev) * k) / OS;
       s = ai2.tick(ai1.tick(s));
       // asymmetric soft clip
-      let v = Math.tanh(g * (s + bias)) - off;
+      let v = tanh(g * (s + bias)) - off;
       v = aa2.tick(aa1.tick(v));
       if (k === OS) y = v;
     }
@@ -427,7 +428,7 @@ export function dynlp(buf, levelAt, lo = 2200, hi = 9000, q = 0.55) {
   for (let i = 0; i < buf.length; i++) {
     if ((i & 63) === 0) {
       const lv = clamp(levelAt(i / SR), 0, 1);
-      const f = lo * Math.pow(hi / lo, lv);
+      const f = lo * pow(hi / lo, lv);
       if (Math.abs(f - lastF) > 1) {
         a.set('lp', f, q);
         lastF = f;
@@ -440,23 +441,30 @@ export function dynlp(buf, levelAt, lo = 2200, hi = 9000, q = 0.55) {
 // ---------------------------------------------------------------------------------------------------------------
 // Loudness (ITU-R BS.1770-4 integrated, gated) so every song is mixed to a loudness target, not a peak.
 // ---------------------------------------------------------------------------------------------------------------
-export function lufs(L, R) {
-  const kw = () => [new Biquad('hs', 1681.974450955533, 0.7071752369554196, 3.999843853973347), new Biquad('hp', 38.13547087602444, 0.5003270373238773)];
-  const [sl, hl] = kw();
-  const [sr2, hr] = kw();
+// The RBJ shelf and high-pass used by tools/ears.py's default pyloudnorm meter. The
+// 1682 Hz setting for the other filter design under-read a 1500 Hz tone here by 0.45 LU.
+export function kWeight(sr = SR) {
+  return [new Biquad('hs', 1500, Math.SQRT1_2, 4, sr), new Biquad('hp', 38, 0.5, 0, sr)];
+}
+
+export function lufs(L, R, sr = SR) {
+  if (!Number.isInteger(sr) || sr < 1 || R.length !== L.length) throw new Error('lufs: invalid sample rate or channel lengths');
+  const [sl, hl] = kWeight(sr);
+  const [sr2, hr] = kWeight(sr);
   const n = L.length;
-  const blk = Math.round(0.4 * SR), hop = Math.round(0.1 * SR);
-  const sq = new Float64Array(n);
+  if (!n) return -70;
+  // For an excerpt shorter than a block measure the whole excerpt. Treating it as silence
+  // applied 54 dB of boost before limiting, twice. Store just the cumulative energy.
+  const blk = Math.min(n, Math.max(1, Math.round(0.4 * sr))), hop = Math.max(1, Math.round(0.1 * sr));
+  const cum = new Float64Array(n + 1);
   for (let i = 0; i < n; i++) {
     const a = hl.tick(sl.tick(L[i]));
     const b = hr.tick(sr2.tick(R[i]));
-    sq[i] = a * a + b * b;
+    cum[i + 1] = cum[i] + (a * a + b * b);
   }
-  const cum = new Float64Array(n + 1);
-  for (let i = 0; i < n; i++) cum[i + 1] = cum[i] + sq[i];
   const blocks = [];
   for (let s = 0; s + blk <= n; s += hop) blocks.push((cum[s + blk] - cum[s]) / blk);
-  const loud = (z) => -0.691 + 10 * Math.log10(z + 1e-20);
+  const loud = (z) => -0.691 + 10 * log10(z + 1e-20);
   const abs = blocks.filter((z) => loud(z) > -70);
   if (!abs.length) return -70;
   const meanAbs = abs.reduce((a, b) => a + b, 0) / abs.length;
