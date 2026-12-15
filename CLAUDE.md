@@ -40,7 +40,9 @@ what it measures and what to build next; tick its boxes as work lands, and keep 
 - ES modules, plain JavaScript, no build step for the engine itself. Comments say why, not what.
 - The public API is `engine/index.mjs`; every export has a heading in `docs/API.md` (a test checks both ways).
 - `dist/` is built, never edited: change `engine/`, run `npm run build`, and commit what it writes (a test fails
-  while `dist/` is out of date or over its size budget).
+  while `dist/` is out of date). The 200 KiB gzip budget is advisory. At that size, report the change and compare
+  the measured costs and benefits with `npm run benchmark`. Keep support for new and six- to seven-year-old devices
+  in view. See [the benchmark guide](benchmarks/README.md).
 - Docs are written for agents and people alike: concrete, short sentences, real commands, measured numbers with
   their conditions.
 - New instruments get a preset, a range, a calibrated gain (`tools/orchestra_calibrate.mjs`) and a bar in
@@ -53,6 +55,7 @@ npm test                                       # the test suite (node:test), abo
 npm run golden                                 # which songs render differently from test/golden.json
 npm run check                                  # quick health check of every song
 npm run build                                  # dist/my-game-audio.js and .mjs (commit them)
+npm run benchmark                              # compare browser costs and capabilities against v0.28.0
 npm run page                                   # build, then web/index.html: the studio (listen, write, tune, compare)
 npm run page -- --serve                        # the same, served at localhost:8080 with the library scores and clips
 npm run page -- --publish                      # the page to publish (out/studio/) and the list of files to publish

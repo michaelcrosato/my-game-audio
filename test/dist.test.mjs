@@ -1,4 +1,4 @@
-// dist/: the one-file builds are current, within their size budget, export the whole API, and render exactly what
+// dist/: the one-file builds are current, report their size, export the whole API, and render exactly what
 // the engine renders.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,9 +10,9 @@ import { sha256, loadSong, excerpt } from './helpers.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
-test('dist/ matches a fresh build and fits its size budget (npm run build)', () => {
+test('dist/ matches a fresh build and reports the advisory gzip budget (npm run build)', () => {
   const out = execFileSync('node', ['tools/build.mjs', '--check'], { cwd: root, encoding: 'utf8' });
-  assert.match(out, /my-game-audio\.js .* KB gzipped \(budget/);
+  assert.match(out, /my-game-audio\.js .* KiB gzipped \(soft budget 200 KiB/);
 });
 
 test('the ES module build exports the same API as the engine and renders the same samples', async () => {

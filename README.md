@@ -49,6 +49,13 @@ Listening tests need the separately generated clips described in [compare/README
 Other projects read from it: games built on [my-3d2dge](https://github.com/michaelcrosato/my-3d2dge) load `dist/`
 through an adapter kept in that repository.
 
+## Browser performance
+
+The classic script has a **soft 200 KiB gzip budget**. At that size the build warns and still succeeds.
+GitHub Actions posts a warning and runs a comparison when the script crosses the threshold. Keep useful
+features and review the measurements before making tradeoffs. The [benchmark guide](benchmarks/README.md)
+includes the baseline, an offline test for older devices and instructions for comparing versions.
+
 ## Layout
 
 | Path | What it is |
@@ -98,6 +105,8 @@ npm run library                                         # the library of public-
 npm run compare                                         # the same scores on MuseScore, LilyPond, Verovio, MML, Tone.js...: compare/
 node tools/render.mjs quest.abc                         # sheet music to out/quest.wav, start to end
 npm run build                                           # dist/my-game-audio.js and .mjs
+npm run benchmark                                       # compare the browser build with v0.28.0 in Chromium
+npm run benchmark -- --device                           # make out/benchmark/device.html to test actual hardware
 npm run page                                            # build, then web/index.html: the studio
 npm run page -- --serve                                 # the same, served at http://localhost:8080 with the library and clips
 npm run page -- --publish                               # the page to publish: out/studio/, the library read ahead, a file list

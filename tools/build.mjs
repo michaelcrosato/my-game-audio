@@ -7,12 +7,9 @@
 // `--check` fails if dist/ differs from a fresh build, and prints the sizes against the budget.
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { gzipSync } from 'node:zlib';
+import { SCRIPT, sizeLine, sizes, warning } from './bundle-size.mjs';
 import { VERSION } from '../engine/version.mjs';
-
-// The size budget for dist/my-game-audio.js, gzipped (what a game downloads). Raise it on purpose, in the changelog.
-// 110 KB since 0.17.0 (it was 100 KB): the library of sound effects grew from 58 to 221, with their descriptions.
-export const BUDGET_GZIP = 110 * 1024;
+export { BUDGET_GZIP } from './bundle-size.mjs';
 
 const res = await build({
   entryPoints: [new URL('../engine/browser.mjs', import.meta.url).pathname],
@@ -30,7 +27,7 @@ const api = await import('../engine/browser.mjs');
 const names = Object.keys(api).filter((k) => k !== 'default').sort();
 const esm = `${header}${factory}\nconst api=myGameAudio(false);api.setWorkerSource("("+myGameAudio.toString()+")(true);");\nexport default api;\nexport const {${names.join(',')}}=api;\n`;
 
-const out = { 'dist/my-game-audio.js': iife, 'dist/my-game-audio.mjs': esm };
+const out = { [SCRIPT]: iife, 'dist/my-game-audio.mjs': esm };
 const root = new URL('../', import.meta.url).pathname;
 const check = process.argv.includes('--check');
 let stale = 0;
@@ -45,11 +42,9 @@ for (const [p, text] of Object.entries(out)) {
     mkdirSync(root + 'dist', { recursive: true });
     writeFileSync(path, text);
   }
-  const gz = gzipSync(text, { level: 9 }).length;
-  console.log(`${p.padEnd(24)} ${(text.length / 1024).toFixed(1)} KB, ${(gz / 1024).toFixed(1)} KB gzipped${p.endsWith('.js') ? ` (budget ${BUDGET_GZIP / 1024} KB)` : ''}`);
-  if (p.endsWith('.js') && gz > BUDGET_GZIP) {
-    console.error(`${p} is over its size budget`);
-    stale++;
-  }
+  const measured = sizes(text);
+  console.log(sizeLine(p, measured));
+  const message = p === SCRIPT && warning(measured.gzip);
+  if (message) console.warn('WARNING: ' + message);
 }
 if (stale) process.exit(1);

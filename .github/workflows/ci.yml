@@ -29,15 +29,50 @@ jobs:
     # the studio (web/) in headless Chromium, on the player in dist/ (tools/page_test.mjs)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      benchmark: ${{ steps.size.outputs.benchmark }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Report the browser download size
+        id: size
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node tools/bundle-size.mjs
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run page:test
+  benchmark:
+    # Size and timing are advisory. Keep this independent of the page test's time limit.
+    needs: page
+    if: ${{ !cancelled() && needs.page.outputs.benchmark == 'true' }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run page:test
+      - run: npm run benchmark -- --compare --runs 5
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-benchmark-${{ github.sha }}
+          path: |
+            out/benchmark/results.json
+            out/benchmark/report.md
+          if-no-files-found: error
   importers:
     # the JavaScript MusicXML importer against tools/import_orchestra.py (music21) on the test scores, the JavaScript
     # kern reader and piano importer against tools/kern.py and tools/import_score.py, and the JavaScript ears against
