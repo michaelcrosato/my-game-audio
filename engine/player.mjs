@@ -574,15 +574,21 @@ export function createPlayer(opts = {}) {
     const inst = { song, songKey, d: { ...timing, cue, layers }, cue, out, layers: {}, sources: [], t0: null, intro: timing.intro, once, streaming: true };
     let resolveStart, rejectStart;
     const first = new Promise((resolve, reject) => { resolveStart = resolve; rejectStart = reject; });
+    const requestedAt = c.currentTime;
     const job = R.run({ type: 'stream', song: plan, cue: once ? 'main' : cue, form: once ? plan.form : undefined, entry, gains }, (m) => {
       if (m.type !== 'chunk') return;
       // A future transition may need another chunk before the old stream fades out.
       if (inst.stopped && inst.t0 + m.start / m.sr >= inst.stopAt) return;
       if (inst.t0 === null) {
         starting = null;
-        // start: on the old music's next beat or bar if asked, at least 50 ms from now
         const old = P.cur;
-        inst.t0 = nextBoundary(old, c.currentTime + 0.05, o.at);
+        // If preparing the first chunk took longer than it will play, give
+        // the next window a head start. Cap the extra wait at half a chunk
+        // and leave transitions and already complete pieces on their clock.
+        const now = c.currentTime, duration = m.L.length / m.sr;
+        const reserve = !old && m.L.length < m.total
+          ? Math.min(duration / 2, Math.max(0, now - requestedAt - duration)) : 0;
+        inst.t0 = nextBoundary(old, now + 0.05 + reserve, o.at);
         inst.streamNorm = m.normDb;
         if (old) {
           out.gain.setValueAtTime(0, inst.t0);

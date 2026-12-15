@@ -1415,6 +1415,9 @@ See [the audit](AUDIT.md) for the test conditions, affected paths and remaining 
       capabilities. At the threshold, compare the two builds on the same GitHub runner.
 - [x] Provide an offline page for the same tests on actual hardware, including devices six or seven
       years old.
+- [x] [Measure the piano and orchestra again](../benchmarks/RENDERING.md) after reducing synthesis,
+      reverb and preview costs. Check long pieces, memory use and late Web Audio chunks as well as
+      single-thread throughput. Keep the original audio hashes.
 - [ ] Collect paired results on a current device and a 2019–2020 phone or computer. Record the hardware,
       browser and power mode. Check the orchestral cue in particular.
 
@@ -1428,6 +1431,7 @@ npm run library -- check|render|score|page      # the public-domain library: imp
 npm run sfx -- list|render|match [--try F.mjs]  # the 232 sound effects; does each sound like its description (CLAP)
 npm run compare [-- setup|inputs|render|measure|page|audits]  # my-game-audio against MuseScore, LilyPond, Tone.js...
 npm run benchmark                              # the fixed browser workloads and the offline device page (M18)
+node tools/benchmark-stream.mjs --runs 5       # piano and orchestral cold starts and skipped audio with workers
 npm run page -- --serve                         # the studio at localhost:8080: listen, write, tune, compare (M16)
 npm run page -- --site                          # the studio for another site, in out/site/ (M16)
 node my-game-audio/tools/ears.mjs music.abc     # from a game's folder: check its songbook, no install (docs/GAMES.md)

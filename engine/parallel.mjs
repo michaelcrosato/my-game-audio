@@ -4,7 +4,7 @@
 // of partJob(job) computed somewhere (a Web Worker, a Node worker thread, or this thread for tests).
 import { hash } from './dsp.mjs';
 import { arrange, freeze } from './score.mjs';
-import { renderPart, createMix, mixOrder, planSong, busOut, masterCueJob } from './render.mjs';
+import { renderPart, createMix, mixOrder, partFrames, planSong, busOut, masterCueJob } from './render.mjs';
 import { songOf } from './orchestra.mjs';
 
 const now = () => (globalThis.performance ? performance.now() : Date.now());
@@ -56,18 +56,19 @@ export function partTransfer(result) {
  * mixParts with the parts rendered by `run`: at most `ahead` parts in flight or waiting their turn (memory stays
  * bounded), each added in order as soon as it and those before it are back. Returns { L, R, partMs }.
  */
-export async function mixPartsParallel(song, arr, N, { only = null, offset = 0, range = null, stems = null, run, ahead = 8 } = {}) {
+export async function mixPartsParallel(song, arr, N, { only = null, offset = 0, range = null, stems = null, take = N, run, ahead = 8 } = {}) {
   if (!Number.isInteger(ahead) || ahead <= 0) throw new Error('ahead must be a positive integer');
   song = songOf(song); // a preset named in place of a spec, a room in one word (orchestra.mjs)
   const names = mixOrder(song, only).filter((p) => (range ? arr.parts[p].events.some((e) => e.t >= range[0] && e.t < range[1]) : arr.parts[p].events.length));
   const text = JSON.stringify(song);
   const key = `${text.length}:${hash(text)}`;
-  const mix = createMix(song, N, { only, stems });
+  const mix = createMix(song, take, { only, stems });
   const partMs = {};
   const jobs = new Array(names.length);
   const start = (k) => {
     const t = now();
-    jobs[k] = Promise.resolve(run({ song, key, pname: names[k], N, offset, range })).then((tr) => ((partMs[names[k]] = Math.round(now() - t)), tr));
+    const n = partFrames(song, names[k], N, take);
+    jobs[k] = Promise.resolve(run({ song, key, pname: names[k], N: n, offset, range })).then((tr) => ((partMs[names[k]] = Math.round(now() - t)), tr));
     // We await in mix order. A later part may fail first or be cancelled with the whole pool.
     jobs[k].catch(() => {});
   };
@@ -77,9 +78,9 @@ export async function mixPartsParallel(song, arr, N, { only = null, offset = 0, 
     const tracks = await jobs[k];
     jobs[k] = null;
     // in slices of about 3 s, a turn of the event loop before each: every sample still sums its parts in order
-    for (let a = 0; a < N; a += SLICE) {
+    for (let a = 0; a < take; a += SLICE) {
       await breathe();
-      mix.add(names[k], tracks, a, Math.min(N, a + SLICE));
+      mix.add(names[k], tracks, a, Math.min(take, a + SLICE));
     }
     if (next < names.length) start(next++);
   }
@@ -87,9 +88,9 @@ export async function mixPartsParallel(song, arr, N, { only = null, offset = 0, 
   const tb = now();
   const wets = {};
   await Promise.all(mix.buses().map(([name, b]) => Promise.resolve(run({ bus: name, spec: b.spec, L: b.L, R: b.R, bpm: song.bpm })).then((tr) => (wets[name] = tr[0]))));
-  for (let a = 0; a < N; a += SLICE) {
+  for (let a = 0; a < take; a += SLICE) {
     await breathe();
-    mix.finish(wets, a, Math.min(N, a + SLICE));
+    mix.finish(wets, a, Math.min(take, a + SLICE));
   }
   partMs.buses = Math.round(now() - tb);
   return { L: mix.L, R: mix.R, partMs };

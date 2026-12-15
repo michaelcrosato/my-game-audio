@@ -1,0 +1,695 @@
+{
+  "reference": "16ae02d704370d28c0cefcc7c4a12d49e9e6dd70",
+  "renderSong": {
+    "orchestral": {
+      "seconds": 58.94,
+      "sha256LeftThenRight": "2b2ba2ab8acd93a4073f68135646deabe2ad87586b0c9e8c876895ba46adfacc"
+    },
+    "beethoven_moonlight": {
+      "seconds": 372,
+      "sha256LeftThenRight": "4d8599b8bdf20b59c130efb6ea3be49ef5d4d13d78c9b49b7c322bdcbe727ef7"
+    },
+    "mozart_alla_turca": {
+      "seconds": 125.9,
+      "sha256LeftThenRight": "205897688084919ee95c78a0b86515c18453003d639544ea176d7abf78343d0f"
+    },
+    "set_orchestral": {
+      "seconds": 156.84,
+      "sha256LeftThenRight": "556b0c43d03564c5d0e5126bce1c7eeefec1936cab5285bc773a5ca3cb846d09"
+    },
+    "beethoven5": {
+      "seconds": 370.26,
+      "sha256LeftThenRight": "a92bb90006930447c575d3be8de4b39b50ad021315d9c67c8f9aa10e3a617472"
+    }
+  },
+  "renderCue": {
+    "piano": {
+      "sha256HeadEntryLoop": "1343d24325301dc249f45a841ce4113bb48d173c7051b6c43b88e7ffb76ecba8"
+    },
+    "orchestra": {
+      "sha256HeadEntryLoop": "423b317557cfa83b99bd5720c082970922e08168dbe540a17a292bd1953f3eba"
+    },
+    "chip": {
+      "sha256HeadEntryLoop": "3f2b9b3855d261c645ab0d7466ca5b752e9e99b725dbec9767cd2db849a54395"
+    },
+    "band": {
+      "sha256HeadEntryLoop": "f0dbaca564c3a926a68e9b2583a0ed3e146f7b086e9e0560b83049af5ebcdc34"
+    },
+    "synth": {
+      "sha256HeadEntryLoop": "9a129060f1e3cf31c95f6c13c8de5f2a7f98775dc1bedf10c5b228afad9b4c9a"
+    }
+  },
+  "renderStream": {
+    "orchestral": {
+      "seconds": 58.94,
+      "chunks": 11,
+      "samplesPerChannel": 2599451,
+      "sha256PerChunkLeftThenRight": "043e670aad4cb6bd7ccb47ecb396b113df89b6e30c10bdb84fd0f44b2923e12b",
+      "peakRSSKiB": {
+        "reference": 172844,
+        "current": 157868
+      }
+    },
+    "beethoven_moonlight": {
+      "seconds": 372,
+      "chunks": 63,
+      "samplesPerChannel": 16405200,
+      "sha256PerChunkLeftThenRight": "aa3452ae263d4e7cdde45c843e7823ab44f5a5aa84910098e5e9898a23afb915",
+      "peakRSSKiB": {
+        "reference": 343752,
+        "current": 208164
+      }
+    }
+  },
+  "browserHashes": {
+    "webkit": {
+      "version": "26.6",
+      "renders": {
+        "orchestra": {
+          "reference": "6d33c1f6dd1f7fb332b003254ed5900de684444353e4d9052c1f4ffee6181c38",
+          "current": "6d33c1f6dd1f7fb332b003254ed5900de684444353e4d9052c1f4ffee6181c38"
+        },
+        "piano": {
+          "reference": "5fcd4473d06e7e14dfa06edfa827c774c13a20af9c776e38668e82d3b14244c0",
+          "current": "5fcd4473d06e7e14dfa06edfa827c774c13a20af9c776e38668e82d3b14244c0"
+        }
+      }
+    },
+    "firefox": {
+      "version": "155.0",
+      "renders": {
+        "orchestra": {
+          "reference": "6d33c1f6dd1f7fb332b003254ed5900de684444353e4d9052c1f4ffee6181c38",
+          "current": "6d33c1f6dd1f7fb332b003254ed5900de684444353e4d9052c1f4ffee6181c38"
+        },
+        "piano": {
+          "reference": "5fcd4473d06e7e14dfa06edfa827c774c13a20af9c776e38668e82d3b14244c0",
+          "current": "5fcd4473d06e7e14dfa06edfa827c774c13a20af9c776e38668e82d3b14244c0"
+        }
+      }
+    },
+    "chromium": {
+      "version": "153.0.8010.12",
+      "renders": {
+        "orchestra": {
+          "reference": "6d33c1f6dd1f7fb332b003254ed5900de684444353e4d9052c1f4ffee6181c38",
+          "current": "6d33c1f6dd1f7fb332b003254ed5900de684444353e4d9052c1f4ffee6181c38"
+        },
+        "piano": {
+          "reference": "5fcd4473d06e7e14dfa06edfa827c774c13a20af9c776e38668e82d3b14244c0",
+          "current": "5fcd4473d06e7e14dfa06edfa827c774c13a20af9c776e38668e82d3b14244c0"
+        }
+      }
+    }
+  },
+  "moonlight": {
+    "node": "v24.22.3",
+    "os": "linux",
+    "cpu": "13th Gen Intel(R) Core(TM) i9-13900K",
+    "rawRuns": {
+      "reference": [
+        {
+          "renderMs": 26158,
+          "peakRSSKiB": 630308
+        },
+        {
+          "renderMs": 25574,
+          "peakRSSKiB": 625336
+        },
+        {
+          "renderMs": 28282,
+          "peakRSSKiB": 627268
+        }
+      ],
+      "current": [
+        {
+          "renderMs": 19240,
+          "peakRSSKiB": 468336
+        },
+        {
+          "renderMs": 19160,
+          "peakRSSKiB": 468208
+        },
+        {
+          "renderMs": 19227,
+          "peakRSSKiB": 468260
+        }
+      ]
+    }
+  },
+  "cachedReplay": {
+    "browser": "Chromium 153.0.8010.12",
+    "pagesPerBuild": 12,
+    "repeatsPerPage": 4,
+    "current": {
+      "median": {
+        "scheduleMs": 0.4,
+        "leadMs": 50,
+        "startMs": 61.95,
+        "initMs": 14.1,
+        "firstCoinMs": 57.55
+      },
+      "samples": [
+        {
+          "initMs": 10.5,
+          "firstCoinMs": 72.5,
+          "scheduleMs": [
+            0.4,
+            0.4,
+            0.5,
+            0.5
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            46.4,
+            56.5,
+            61.6,
+            67
+          ]
+        },
+        {
+          "initMs": 14.9,
+          "firstCoinMs": 54.9,
+          "scheduleMs": [
+            0.5,
+            0.3,
+            0.5,
+            0.5
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            62.1,
+            51.3,
+            61.8,
+            87.6
+          ]
+        },
+        {
+          "initMs": 9.6,
+          "firstCoinMs": 71.4,
+          "scheduleMs": [
+            0.3,
+            0.3,
+            0.5,
+            0.4
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            62,
+            56.5,
+            61.7,
+            66.9
+          ]
+        },
+        {
+          "initMs": 9.2,
+          "firstCoinMs": 53.2,
+          "scheduleMs": [
+            0.4,
+            0.4,
+            0.6,
+            0.4
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            61.9,
+            51.3,
+            87.3,
+            66.9
+          ]
+        },
+        {
+          "initMs": 14.1,
+          "firstCoinMs": 39.8,
+          "scheduleMs": [
+            0.3,
+            0.3,
+            0.5,
+            0.5
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            47.9,
+            86.9,
+            61.8,
+            67.4
+          ]
+        },
+        {
+          "initMs": 14.1,
+          "firstCoinMs": 41.9,
+          "scheduleMs": [
+            0.3,
+            0.2,
+            0.5,
+            0.4
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            67.1,
+            66.7,
+            60.4,
+            87.5
+          ]
+        },
+        {
+          "initMs": 14.1,
+          "firstCoinMs": 63,
+          "scheduleMs": [
+            0.2,
+            0.3,
+            0.5,
+            0.3
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            66.5,
+            61.5,
+            87.3,
+            61.5
+          ]
+        },
+        {
+          "initMs": 10.3,
+          "firstCoinMs": 89.8,
+          "scheduleMs": [
+            0.4,
+            0.5,
+            0.5,
+            0.4
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            56.9,
+            61.8,
+            83.5,
+            61.8
+          ]
+        },
+        {
+          "initMs": 17.2,
+          "firstCoinMs": 71.9,
+          "scheduleMs": [
+            0.4,
+            0.5,
+            0.3,
+            0.2
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            51.4,
+            56.6,
+            87,
+            61.6
+          ]
+        },
+        {
+          "initMs": 10.6,
+          "firstCoinMs": 45.6,
+          "scheduleMs": [
+            0.3,
+            0.4,
+            0.5,
+            0.5
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            82.4,
+            62,
+            61.8,
+            87.2
+          ]
+        },
+        {
+          "initMs": 20.6,
+          "firstCoinMs": 60.2,
+          "scheduleMs": [
+            0.2,
+            1,
+            0.6,
+            0.2
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            56.2,
+            64.2,
+            87.4,
+            61.6
+          ]
+        },
+        {
+          "initMs": 16,
+          "firstCoinMs": 51.7,
+          "scheduleMs": [
+            0.4,
+            0.4,
+            0.6,
+            0.5
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            77,
+            56.6,
+            67,
+            82.1
+          ]
+        }
+      ]
+    },
+    "reference": {
+      "median": {
+        "scheduleMs": 0.4,
+        "leadMs": 50,
+        "startMs": 62.4,
+        "initMs": 12.85,
+        "firstCoinMs": 50.1
+      },
+      "samples": [
+        {
+          "initMs": 10.2,
+          "firstCoinMs": 44,
+          "scheduleMs": [
+            0.5,
+            0.5,
+            0.3,
+            0.5
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            46.3,
+            87.4,
+            61.6,
+            61.9
+          ]
+        },
+        {
+          "initMs": 17.6,
+          "firstCoinMs": 69.8,
+          "scheduleMs": [
+            0.2,
+            0.4,
+            0.5,
+            0.3
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            71.7,
+            56.5,
+            61.6,
+            87.1
+          ]
+        },
+        {
+          "initMs": 10.8,
+          "firstCoinMs": 72.4,
+          "scheduleMs": [
+            0.4,
+            0.6,
+            0.4,
+            0.5
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            46.3,
+            56.7,
+            61.7,
+            67
+          ]
+        },
+        {
+          "initMs": 12.7,
+          "firstCoinMs": 47.9,
+          "scheduleMs": [
+            0.3,
+            0.4,
+            0.6,
+            0.4
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            51.5,
+            60.2,
+            63.2,
+            63.2
+          ]
+        },
+        {
+          "initMs": 13,
+          "firstCoinMs": 36.6,
+          "scheduleMs": [
+            0.4,
+            0.3,
+            0.5,
+            0.4
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            62.4,
+            51.3,
+            62.4,
+            62
+          ]
+        },
+        {
+          "initMs": 13.9,
+          "firstCoinMs": 48.5,
+          "scheduleMs": [
+            0.2,
+            0.4,
+            0.3,
+            0.4
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            71.6,
+            61.6,
+            61.6,
+            87.1
+          ]
+        },
+        {
+          "initMs": 11.3,
+          "firstCoinMs": 40.2,
+          "scheduleMs": [
+            0.1,
+            0.5,
+            3.1,
+            0.4
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            87.3,
+            64.1,
+            64.9,
+            87.1
+          ]
+        },
+        {
+          "initMs": 17.6,
+          "firstCoinMs": 89.2,
+          "scheduleMs": [
+            0.2,
+            0.5,
+            0.5,
+            0.3
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            87,
+            61.8,
+            61.8,
+            87
+          ]
+        },
+        {
+          "initMs": 13.1,
+          "firstCoinMs": 71.5,
+          "scheduleMs": [
+            0.4,
+            0.5,
+            1.2,
+            0.3
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            56.6,
+            56.9,
+            67.6,
+            61.6
+          ]
+        },
+        {
+          "initMs": 14,
+          "firstCoinMs": 36.1,
+          "scheduleMs": [
+            0.4,
+            0.5,
+            0.3,
+            0.5
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            56.4,
+            46.4,
+            66.7,
+            82
+          ]
+        },
+        {
+          "initMs": 8.6,
+          "firstCoinMs": 68.8,
+          "scheduleMs": [
+            0.1,
+            0.6,
+            0.5,
+            0.3
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            67,
+            56.7,
+            63.3,
+            64
+          ]
+        },
+        {
+          "initMs": 8.9,
+          "firstCoinMs": 51.7,
+          "scheduleMs": [
+            0.3,
+            0.4,
+            0.5,
+            0.4
+          ],
+          "leadMs": [
+            50,
+            50,
+            50,
+            50
+          ],
+          "startMs": [
+            56.5,
+            74.8,
+            63.1,
+            62.5
+          ]
+        }
+      ]
+    }
+  }
+}

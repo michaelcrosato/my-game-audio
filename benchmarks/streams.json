@@ -1,0 +1,244 @@
+{
+  "date": "2026-12-15T20:30:57.335Z",
+  "referenceCommit": "16ae02d704370d28c0cefcc7c4a12d49e9e6dd70",
+  "fixtureHash": "cd5ef9e8a38d2ee92f9d74fc1d1aadde05b8a008fdf9e87414940f337878442f",
+  "bundles": {
+    "current": {
+      "bytes": 308421,
+      "gzip": 113940,
+      "sha256": "7c8da34e3aef3c43f04e69de837a9d007e7284699a243e5cfa5a2c474c759c78"
+    },
+    "reference": {
+      "bytes": 305879,
+      "gzip": 112621,
+      "sha256": "b22938506988907bd897eaefdd121409ae73db5bacb189d428e3c14118ce34c4"
+    }
+  },
+  "runs": 5,
+  "browser": "Chromium 153.0.8010.12",
+  "node": "v24.22.3",
+  "os": "linux",
+  "arch": "x64",
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13900K",
+  "availableCPUs": 2,
+  "loadBefore": 16.55,
+  "loadAfter": 13.42,
+  "results": {
+    "reference": {
+      "orchestra": {
+        "samples": [
+          {
+            "firstMs": 8142,
+            "startMs": 8216,
+            "renderMs": 14158,
+            "late": 1,
+            "missing": 0,
+            "skippedMs": 1036.58
+          },
+          {
+            "firstMs": 7933,
+            "startMs": 7989,
+            "renderMs": 13287,
+            "late": 1,
+            "missing": 0,
+            "skippedMs": 943.7
+          },
+          {
+            "firstMs": 7934,
+            "startMs": 7983,
+            "renderMs": 13656,
+            "late": 1,
+            "missing": 0,
+            "skippedMs": 804.38
+          },
+          {
+            "firstMs": 7740,
+            "startMs": 7793,
+            "renderMs": 13264,
+            "late": 1,
+            "missing": 0,
+            "skippedMs": 874.04
+          },
+          {
+            "firstMs": 7577,
+            "startMs": 7642,
+            "renderMs": 12916,
+            "late": 1,
+            "missing": 0,
+            "skippedMs": 990.14
+          }
+        ],
+        "median": {
+          "firstMs": 7933,
+          "startMs": 7983,
+          "renderMs": 13287,
+          "late": 1,
+          "missing": 0,
+          "skippedMs": 943.7
+        },
+        "withGaps": 5
+      },
+      "piano": {
+        "samples": [
+          {
+            "firstMs": 2991,
+            "startMs": 3054,
+            "renderMs": 7708,
+            "late": 0,
+            "missing": 0,
+            "skippedMs": 0
+          },
+          {
+            "firstMs": 2589,
+            "startMs": 2667,
+            "renderMs": 7221,
+            "late": 0,
+            "missing": 0,
+            "skippedMs": 0
+          },
+          {
+            "firstMs": 2783,
+            "startMs": 2839,
+            "renderMs": 7301,
+            "late": 0,
+            "missing": 0,
+            "skippedMs": 0
+          },
+          {
+            "firstMs": 2457,
+            "startMs": 2509,
+            "renderMs": 6986,
+            "late": 0,
+            "missing": 0,
+            "skippedMs": 0
+          },
+          {
+            "firstMs": 2690,
+            "startMs": 2738,
+            "renderMs": 7000,
+            "late": 0,
+            "missing": 0,
+            "skippedMs": 0
+          }
+        ],
+        "median": {
+          "firstMs": 2690,
+          "startMs": 2738,
+          "renderMs": 7221,
+          "late": 0,
+          "missing": 0,
+          "skippedMs": 0
+        },
+        "withGaps": 0
+      }
+    },
+    "current": {
+      "orchestra": {
+        "samples": [
+          {
+            "firstMs": 1943,
+            "startMs": 2496,
+            "renderMs": 5317,
+            "late": 0,
+            "missing": 0,
+            "skippedMs": 0
+          },
+          {
+            "firstMs": 1885,
+            "startMs": 2438,
+            "renderMs": 5122,
+            "late": 0,
+            "missing": 0,
+            "skippedMs": 0
+          },
+          {
+            "firstMs": 2001,
+            "startMs": 2555,
+            "renderMs": 5408,
+            "late": 0,
+            "missing": 0,
+            "skippedMs": 0
+          },
+          {
+            "firstMs": 1854,
+            "startMs": 2420,
+            "renderMs": 5012,
+            "late": 0,
+            "missing": 0,
+            "skippedMs": 0
+          },
+          {
+            "firstMs": 1681,
+            "startMs": 2230,
+            "renderMs": 4941,
+            "late": 0,
+            "missing": 0,
+            "skippedMs": 0
+          }
+        ],
+        "median": {
+          "firstMs": 1885,
+          "startMs": 2438,
+          "renderMs": 5122,
+          "late": 0,
+          "missing": 0,
+          "skippedMs": 0
+        },
+        "withGaps": 0
+      },
+      "piano": {
+        "samples": [
+          {
+            "firstMs": 617,
+            "startMs": 678,
+            "renderMs": 3320,
+            "late": 0,
+            "missing": 0,
+            "skippedMs": 0
+          },
+          {
+            "firstMs": 589,
+            "startMs": 649,
+            "renderMs": 3438,
+            "late": 0,
+            "missing": 0,
+            "skippedMs": 0
+          },
+          {
+            "firstMs": 562,
+            "startMs": 610,
+            "renderMs": 3068,
+            "late": 0,
+            "missing": 0,
+            "skippedMs": 0
+          },
+          {
+            "firstMs": 574,
+            "startMs": 637,
+            "renderMs": 3278,
+            "late": 0,
+            "missing": 0,
+            "skippedMs": 0
+          },
+          {
+            "firstMs": 761,
+            "startMs": 845,
+            "renderMs": 3335,
+            "late": 0,
+            "missing": 0,
+            "skippedMs": 0
+          }
+        ],
+        "median": {
+          "firstMs": 589,
+          "startMs": 649,
+          "renderMs": 3320,
+          "late": 0,
+          "missing": 0,
+          "skippedMs": 0
+        },
+        "withGaps": 0
+      }
+    }
+  }
+}

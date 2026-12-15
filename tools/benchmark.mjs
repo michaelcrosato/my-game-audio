@@ -73,7 +73,7 @@ export function report(data) {
   const position = difference === 0 ? 'right at' :
     `${Math.abs(difference).toLocaleString('en-US')} bytes ${difference > 0 ? 'above' : 'below'}`;
   const rows = ['# ' + title, '', data.date + ' · ' + data.browser + ' · ' + data.cpu + ' · ' + data.runs + (data.runs === 1 ? ' trial' : ' trials') + ' per profile', '',
-    `The v${cur.version} game script uses ${(cur.gzip / 1024).toFixed(2)} KiB gzipped, ${position} the ${data.budget / 1024} KiB advisory threshold.`, '',
+    `The current game script uses ${(cur.gzip / 1024).toFixed(2)} KiB gzipped, ${position} the ${data.budget / 1024} KiB advisory threshold.`, '',
     'Medians on this host. Lower times are faster. A render speed of 1× produces one second of audio per second.', ''];
   const table = (caption, list) => {
     rows.push('## ' + caption, '', ref ? '| Measurement | 0.28.0 | Current | Change |' : '| Measurement | Current |',
@@ -100,6 +100,7 @@ export function report(data) {
     const changed = Object.keys(cur.audio).filter((k) => cur.audio[k].fingerprint !== ref.audio[k]?.fingerprint);
     rows.push('', changed.length ? 'Audio samples changed for ' + changed.join(', ') + '.' : 'All ten reference signals matched their earlier fingerprints.');
     if (data.commit) rows.push('', 'See [changes since v0.28.0](https://github.com/michaelcrosato/my-game-audio/compare/v0.28.0...' + data.commit + ') for improvements that keep the same API.');
+    else rows.push('', 'The measured local script has SHA-256 `' + cur.sha256 + '`.');
     rows.push('');
   }
   for (const [id, profile] of Object.entries(cur.profiles)) {
@@ -170,7 +171,7 @@ async function run(input, runs) {
       }
     }
     return {
-      suite: 1, date: new Date().toISOString(), commit: revision(),
+      suite: 1, date: new Date().toISOString(), commit: revision(input.bundles.current.sha256),
       referenceCommit: REFERENCE, fixtureHash: input.fixtureHash, budget: BUDGET_GZIP, runs,
       browser: 'Chromium ' + browser.version(), node: process.version, os: process.platform, arch: process.arch,
       cpu: cpus()[0]?.model ?? 'unknown', logicalCPUs: cpus().length, memoryGiB: +(totalmem() / 2 ** 30).toFixed(1),
@@ -181,9 +182,12 @@ async function run(input, runs) {
   }
 }
 
-function revision() {
+function revision(measuredHash) {
   try {
-    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    // The working tree can have a newer build than HEAD, or change mid-run.
+    const opts = { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] };
+    const commit = execFileSync('git', ['rev-parse', 'HEAD'], opts).toString().trim();
+    return hash(execFileSync('git', ['show', commit + ':' + SCRIPT], opts)) === measuredHash ? commit : null;
   } catch {
     return null;
   }

@@ -5,11 +5,15 @@
 //
 // Use one reduction to [-pi/4, pi/4], then the sine or cosine series. Splitting the
 // quadrant size keeps the small offset accurate after many turns of an oscillator.
+const HALF_PI_HI = 1.5707963267341256, HALF_PI_LO = 6.077100506506192e-11;
 function trig(a, phase) {
   const k = Math.round(a * (2 / Math.PI));
-  const x = (a - k * 1.5707963267341256) - k * 6.077100506506192e-11;
-  const q = (k + phase) & 3, z = -x * x;
-  // Even powers through x^16 or odd through x^15, in Horner order.
+  const x = (a - k * HALF_PI_HI) - k * HALF_PI_LO;
+  return series(x, (k + phase) & 3);
+}
+// Even powers through x^16 or odd through x^15, in Horner order.
+function series(x, q) {
+  const z = -x * x;
   let y;
   if (q & 1) {
     const high = 1/3628800 + z * (1/479001600 + z * (1/87178291200 + z/20922789888000));
@@ -20,8 +24,30 @@ function trig(a, phase) {
   }
   return (q & 2) ? -y : y;
 }
+
 export const sin = (x) => trig(x, 0);
 export const cos = (x) => trig(x, 1);
+
+// Sines at successive phases of a slow oscillator. Advance by repeated
+// addition, exactly as for single samples. When both ends round to the
+// same quadrant, monotonicity lets the whole block share its reduction.
+export function fillSin(buf, phase, rate) {
+  for (let i = 0; i < buf.length; i++) {
+    phase += rate;
+    buf[i] = phase;
+  }
+  const k = Math.round(buf[0] * (2 / Math.PI));
+  if (Math.round(phase * (2 / Math.PI)) === k) {
+    const a = k * HALF_PI_HI, b = k * HALF_PI_LO;
+    for (let i = 0; i < buf.length; i++) {
+      const x = (buf[i] - a) - b;
+      buf[i] = series(x, k & 3);
+    }
+  } else {
+    for (let i = 0; i < buf.length; i++) buf[i] = sin(buf[i]);
+  }
+  return phase;
+}
 
 // DSP values are normal doubles. Decompose a positive number as m*2^k with m near 1,
 // so |(m-1)/(m+1)| <= 0.172. The atanh series then needs just ten terms.

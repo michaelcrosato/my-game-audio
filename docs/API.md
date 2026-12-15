@@ -176,6 +176,11 @@ After editing notes, the mix or tempo, call `music(song)` again. For an unchange
 start resolves to `null`. A failed initial render rejects. The last requested cue wins if two prepares race.
 For a non-looping play, `pos.playing` returns to false after the tail.
 
+When starting from silence with an uncached stream, the player measures how long the first chunk took.
+If preparation took longer than the chunk plays, it allows that overrun as extra scheduling time for the
+next chunk, up to half the first chunk (normally 490 ms). Cue changes, prepared loops and pieces that fit
+in one chunk keep the usual timing. Use the player's audio clock to synchronize gameplay.
+
 Set the starting mix with `layers` in `music()`, including `base` for unassigned parts. A streamed
 preview is a single mix. Live layer fades take effect once the separate stems are ready. Call
 `await player.prepare(song, cue)` before starting if the first bar needs interactive layers.

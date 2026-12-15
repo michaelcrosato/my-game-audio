@@ -38,7 +38,7 @@ export function wind(spec) {
       const durS = stacc ? Math.min(ev.dur * 0.55, 0.16) : ev.dur;
       const onN = Math.max(1, Math.round(durS * SR));
       const n = onN + Math.round(rel * SR * 1.25);
-      const lv = noteLevels(ev, ctx, n);
+      const lv = noteLevels(ev, ctx, n), gains = lv.map(levelGain);
       const f0 = mtof(ev.midi);
       const per = (gain / Math.sqrt(players)) * (0.55 + 0.45 * ev.vel) * (acc ? 1.15 : 1);
       const i0b = Math.round(ev.t * SR);
@@ -86,7 +86,7 @@ export function wind(spec) {
             strokeAmp = (kth ? 0.85 : 1) * (0.35 + 0.65 * Math.min(1, st / 0.012)) * (1 - 0.3 * (st / stroke));
           }
           y += nb.tick(r() * 2 - 1) * breath * (0.5 * e + chiffNow);
-          let amp = e * levelGain(lvl) * per * strokeAmp;
+          let amp = e * gains[s >> 6] * per * strokeAmp;
           if (trem) {
             fPh += fInc;
             amp *= 0.65 + 0.35 * sin(fPh);
@@ -118,7 +118,7 @@ export function organ(spec) {
       const durS = ev.art.includes('^') ? Math.min(ev.dur * 0.6, 0.2) : ev.dur;
       const onN = Math.max(1, Math.round(durS * SR));
       const n = onN + Math.round(release * SR * 1.3);
-      const lv = noteLevels(ev, ctx, n);
+      const gains = noteLevels(ev, ctx, n).map(levelGain);
       const f0 = mtof(ev.midi);
       const buf = new Float64Array(n);
       for (const [ratio, level] of ranks) {
@@ -143,7 +143,7 @@ export function organ(spec) {
       for (let s = 0; s < n; s++) {
         const i = i0 + s;
         if (i >= out.L.length) break;
-        const y = buf[s] * per * levelGain(lv[s >> 6]);
+        const y = buf[s] * per * gains[s >> 6];
         out.L[i] += y * gl;
         out.R[i] += y * gr;
       }

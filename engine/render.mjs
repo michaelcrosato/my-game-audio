@@ -67,7 +67,26 @@ export function playEvent(inst, spec, ev, out, ctx) {
   inst.render(ev, out, ctx);
 }
 
-export function renderPart(song, arr, pname, N, { offset = 0, range = null } = {}) {
+// A synchronous mix consumes one part at a time. Its longest-lived scratch
+// tracks can serve every part and then the buses. A standalone renderPart
+// or worker job must always return buffers owned by its caller.
+function channels(N, scratch, index = 0) {
+  const pair = scratch?.[index];
+  if (pair?.L.length === N) {
+    pair.L.fill(0);
+    pair.R.fill(0);
+    return pair;
+  }
+  const fresh = { L: new Float32Array(N), R: new Float32Array(N) };
+  if (scratch) scratch[index] = fresh;
+  return fresh;
+}
+
+export function renderPart(song, arr, pname, N, opts = {}) {
+  return renderTracks(song, arr, pname, N, opts);
+}
+
+function renderTracks(song, arr, pname, N, { offset = 0, range = null }, scratch) {
   song = songOf(song); // a preset named in place of a spec, a room in one word (orchestra.mjs)
   const part = song.parts[pname];
   const evs = range ? arr.parts[pname].events.filter((e) => e.t >= range[0] && e.t < range[1]) : arr.parts[pname].events;
@@ -82,10 +101,10 @@ export function renderPart(song, arr, pname, N, { offset = 0, range = null } = {
   const levelAt = offset ? (t) => arr.parts[pname].levelAt(t + offset) : arr.parts[pname].levelAt;
   const damperAt = offset && arr.damperAt ? (t) => arr.damperAt(t + offset) - offset : arr.damperAt;
   const placed = mono ? null : stageTaps(song, part); // its place on the stage (song.stage), stereo parts only
-  return tracks.map((tr) => {
+  return tracks.map((tr, index) => {
     // mono parts pan with [1, 0]: R only ever receives zeros, into a scratch buffer
-    const L = new Float32Array(N), R = new Float32Array(N);
-    const out = { L, R };
+    const out = channels(N, scratch, index);
+    const { L, R } = out;
     const ctx = { pan: mono ? () => [1, 0] : panGains, levelAt, damperAt };
     for (const ev of evs) {
       const e = { ...ev, t: ev.t - offset + tr.shift, seed: (ev.seed ^ Math.imul(tr.salt, 0x9e3779b1)) >>> 0 };
@@ -101,7 +120,7 @@ export function renderPart(song, arr, pname, N, { offset = 0, range = null } = {
  * A mix being built: add each part's tracks (from renderPart) in the song's part order, then finish() runs the
  * buses. Adding in a fixed order keeps the sums, and so the samples, the same however the parts were rendered.
  */
-export function createMix(song, N, { only = null, stems = null } = {}) {
+export function createMix(song, N, { only = null, stems = null, scratch } = {}) {
   song = songOf(song);
   const mL = new Float32Array(N), mR = new Float32Array(N);
   const buses = {};
@@ -117,7 +136,7 @@ export function createMix(song, N, { only = null, stems = null } = {}) {
       const sends = Object.entries(part.sends ?? {}).map(([b, sdb]) => {
         if (!buses[b]) throw new Error(`part ${pname}: unknown bus ${b}`);
         buses[b].used = true;
-        return [buses[b], g * db(sdb)];
+        return { bus: buses[b], sg: g * db(sdb) };
       });
       const st = stems ? (stems[pname] ??= { L: new Float32Array(N), R: new Float32Array(N) }) : null;
       for (const { L, R, pan } of tracks) {
@@ -132,7 +151,7 @@ export function createMix(song, N, { only = null, stems = null } = {}) {
               st.L[i] += x * g * gl;
               st.R[i] += x * g * gr;
             }
-            for (const [bus, sg] of sends) {
+            for (const { bus, sg } of sends) {
               bus.L[i] += x * sg * gl;
               bus.R[i] += x * sg * gr;
             }
@@ -147,7 +166,7 @@ export function createMix(song, N, { only = null, stems = null } = {}) {
               st.L[i] += xl * g;
               st.R[i] += xr * g;
             }
-            for (const [bus, sg] of sends) {
+            for (const { bus, sg } of sends) {
               bus.L[i] += xl * sg;
               bus.R[i] += xr * sg;
             }
@@ -164,7 +183,7 @@ export function createMix(song, N, { only = null, stems = null } = {}) {
      *  a worker, by busOut); the sums are the same either way. */
     finish(wets = null, i0 = 0, i1 = N) {
       for (const [name, bus] of this.buses()) {
-        const w = wets?.[name] ?? busOut(name, bus.spec, bus.L, bus.R, song.bpm);
+        const w = wets?.[name] ?? busOut(name, bus.spec, bus.L, bus.R, song.bpm, scratch);
         for (let i = i0; i < i1; i++) {
           mL[i] += w.L[i];
           mR[i] += w.R[i];
@@ -176,8 +195,8 @@ export function createMix(song, N, { only = null, stems = null } = {}) {
 }
 
 /** A bus's output (its wet signal alone) for its input: a reverb or a ping-pong delay. */
-export function busOut(name, spec, L, R, bpm) {
-  const out = { L: new Float32Array(L.length), R: new Float32Array(L.length) };
+export function busOut(name, spec, L, R, bpm, scratch) {
+  const out = channels(L.length, scratch);
   if (spec.type === 'reverb') reverb(L, R, out.L, out.R, spec);
   else if (spec.type === 'delay') pingpong(L, R, out.L, out.R, { ...spec, time: noteTime(spec.time, bpm) });
   else throw new Error(`bus ${name}: unknown type ${spec.type}`);
@@ -187,21 +206,31 @@ export function busOut(name, spec, L, R, bpm) {
 /** The parts a mix renders, in the order it adds them. */
 export const mixOrder = (song, only = null) => Object.keys(song.parts).filter((p) => !only || only.includes(p));
 
+// A preview, head or entry only consumes a prefix. Each piano strike has
+// its own seed, so its discarded decay can stop there. Other instruments
+// can share a random stream across players and need the full note span.
+export function partFrames(song, pname, span, take) {
+  return take < span && song.instruments[song.parts[pname].inst].type === 'piano' ? take : span;
+}
+
 /**
  * Render parts of an arranged song into a pre-master stereo mix of N samples: each part through its insert effects,
  * gain and pan, plus its sends through the song's buses. `only` limits it to some parts (a layer's), `offset` moves
  * every event (and the curves notes read) earlier by that many seconds (negative: later, to leave a pre-roll).
  * `stems` collects each part's dry contribution. `range: [t0, t1]` renders only the notes that start in it (each
  * with its whole tail), which is how a window of one long arrangement renders with every note's neighbours known.
+ * `take` mixes only the first samples requested, including on the causal send buses.
  * `tracks` (a Map from part name to renderPart's result) supplies parts rendered elsewhere, in parallel workers.
  */
-export function mixParts(song, arr, N, { only = null, offset = 0, stems = null, range = null, tracks = null, log = () => {} } = {}) {
+export function mixParts(song, arr, N, { only = null, offset = 0, stems = null, range = null, tracks = null, take = N, log = () => {} } = {}) {
   song = songOf(song);
-  const mix = createMix(song, N, { only, stems });
+  const scratch = [];
+  const mix = createMix(song, take, { only, stems, scratch });
   const partMs = {};
   for (const pname of mixOrder(song, only)) {
     const tp = now();
-    const tr = tracks?.has(pname) ? tracks.get(pname) : renderPart(song, arr, pname, N, { offset, range });
+    const n = partFrames(song, pname, N, take);
+    const tr = tracks?.has(pname) ? tracks.get(pname) : renderTracks(song, arr, pname, n, { offset, range }, scratch);
     mix.add(pname, tr);
     if (!tr) continue;
     partMs[pname] = Math.round(now() - tp);
@@ -292,7 +321,6 @@ export function renderStream(song, { onChunk, first = 3, window = 8, normDb = 0,
   if (arr.errors.length) throw new Error('score errors:\n  ' + arr.errors.join('\n  '));
   const PRE = 1; // seconds of room before a window: grace notes, rolls and humanized notes start early
   const N = Math.ceil((arr.duration + (song.tail ?? 3)) * SR);
-  const mL = new Float32Array(N), mR = new Float32Array(N);
   const M = song.master ?? {};
   const buses = Object.entries(song.buses ?? {}).map(([name, spec]) => ({ name, spec, tail: Math.round(busTail(spec, song.bpm) * SR) }));
   const parts = [];
@@ -315,13 +343,32 @@ export function renderStream(song, { onChunk, first = 3, window = 8, normDb = 0,
   }
   const G = db(M.lufs === false ? 0 : normDb);
   const CTX = Math.round(1.5 * SR), LOOK = Math.round(0.02 * SR);
+  // The next window starts LOOK frames beyond the last chunk and can
+  // contribute at most len frames, including held notes and bus tails.
+  // Retain the compressor's raw history too, independent of song duration.
+  const capacity = Math.min(N, CTX + LOOK + len);
+  const mL = new Float32Array(capacity), mR = new Float32Array(capacity);
   let done = 0;
   const finish = (upTo) => {
     upTo = Math.min(N, upTo);
     if (upTo <= done) return;
     // the compressor and limiter see 1.5 s of audio already sent, so their state carries over between chunks
     const c0 = Math.max(0, done - CTX), c1 = Math.min(N, upTo + LOOK);
-    const L = mL.slice(c0, c1), R = mR.slice(c0, c1);
+    const read = (mix) => {
+      if (capacity === N) return mix.slice(c0, c1);
+      const start = c0 % capacity, count = c1 - c0;
+      const out = new Float32Array(count);
+      const first = Math.min(count, capacity - start);
+      out.set(mix.subarray(start, start + first));
+      // A final, unusually long song tail can extend past all live audio.
+      if (count > first) out.set(mix.subarray(0, Math.min(start, count - first)), first);
+      // Clear only frames that are too old to affect the next chunk.
+      const drop = Math.max(0, upTo - CTX) - c0;
+      mix.fill(0, start, start + drop);
+      if (start + drop > capacity) mix.fill(0, 0, start + drop - capacity);
+      return out;
+    };
+    const L = read(mL), R = read(mR);
     if (M.comp) compress(L, R, M.comp);
     for (let i = 0; i < L.length; i++) {
       L[i] *= G;
@@ -380,7 +427,7 @@ export function renderStream(song, { onChunk, first = 3, window = 8, normDb = 0,
           bus.L.fill(0, bus.end, end);
           bus.R.fill(0, bus.end, end);
           bus.end = Math.max(bus.end, end);
-          return [bus, g * db(sdb)];
+          return { bus, sg: g * db(sdb) };
         });
         if (end > mixEnd) {
           wL.fill(0, mixEnd, end);
@@ -393,7 +440,7 @@ export function renderStream(song, { onChunk, first = 3, window = 8, normDb = 0,
           if (xl === 0 && xr === 0) continue;
           wL[i] += xl * g * gl;
           wR[i] += xr * g * gr;
-          for (const [bus, sg] of sends) {
+          for (const { bus, sg } of sends) {
             bus.L[i] += xl * sg * gl;
             bus.R[i] += xr * sg * gr;
           }
@@ -419,10 +466,12 @@ export function renderStream(song, { onChunk, first = 3, window = 8, normDb = 0,
         eq(wL.subarray(0, mixEnd), M.eq);
         eq(wR.subarray(0, mixEnd), M.eq);
       }
-      const i0 = Math.round(off * SR);
-      for (let i = Math.max(0, -i0); i < mixEnd && i0 + i < N; i++) {
-        mL[i0 + i] += wL[i];
-        mR[i0 + i] += wR[i];
+      const i0 = Math.round(off * SR), start = Math.max(0, -i0);
+      let j = (i0 + start) % capacity;
+      for (let i = start; i < mixEnd && i0 + i < N; i++) {
+        mL[j] += wL[i];
+        mR[j] += wR[i];
+        if (++j === capacity) j = 0;
       }
     }
     log(`  window ${k + 1}: ${w0.toFixed(1)}-${w1.toFixed(1)} s, ${Math.round(now() - t0)} ms`);
