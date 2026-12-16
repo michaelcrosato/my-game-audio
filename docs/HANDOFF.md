@@ -1421,6 +1421,17 @@ See [the audit](AUDIT.md) for the test conditions, affected paths and remaining 
 - [ ] Collect paired results on a current device and a 2019–2020 phone or computer. Record the hardware,
       browser and power mode. Check the orchestral cue in particular.
 
+### M19. Start with public-domain music
+
+- [x] Export any of the 100 catalogued pieces as a standalone game score with its provenance.
+      [Night Run and Pit Lane](../arrangements/README.md) reuse Beethoven and Bach for different
+      scenes. Both have a controllable layer and pass the audio checks with it on and off.
+- [x] Offer concert piano and short bow strokes in Tune and in instrument specs. Keep the
+      previous sounds available. [Listening notes](../arrangements/LISTENING.md) cover the
+      matched comparisons and cases where preferences varied.
+- [ ] Try both loops with real vehicle sounds during play. Compare the base mix, the extra
+      layer and music off. Include people who rely on engine pitch to shift.
+
 ## Commands that work today
 
 ```sh

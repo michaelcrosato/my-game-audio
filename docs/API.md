@@ -528,6 +528,19 @@ Every note name in `line` moved by `semitones`.
 
 The instrument a spec describes: `{ range, render(event, out, ctx) }`. Mostly used by the renderer.
 
+Two optional playing styles work on raw instrument specs and on presets with overrides.
+
+- `{ preset: 'piano', tone: 'concert' }` varies the harmonic balance and decay by register
+  with a repeatable response per key. It also changes hammer contact, width and chord voicing.
+  Explicit settings such as `decay`, `detune` and `width` take precedence. Omit `tone` for the
+  standard piano. Use `{ type: 'piano', tone: 'concert' }` for a raw spec.
+- `{ preset: 'violins', shortBows: true }` separates unmarked notes shorter than 350 ms.
+  The lift increases as the notes get faster. Written articulations, slurs and longer notes
+  keep their ordinary envelopes. This works for instruments of type `strings`.
+
+Both keep the score's notes and beat positions. The studio's Tune view lets you audition
+each choice and reset it. See the [arrangements](../arrangements/README.md) for complete examples.
+
 ### `BUILDERS`
 
 Instrument type to builder function.

@@ -1,5 +1,9 @@
 # my-game-audio
 
+**Choosing music for a game?** Start with the [100 public-domain scores](library/README.md)
+and [ready-to-play arrangements](arrangements/README.md). Try `npm run arrange -- night-run pit-lane`
+for a Beethoven race loop and a Bach garage loop. Compare each scene with the music off.
+
 Music written by LLM agents the way composers always have: as sheet music. An agent writes a score, an ABC file
 with one voice per instrument (or MusicXML, Humdrum, MIDI, or the text score the importers write), and about 10,200
 lines of dependency-free JavaScript (ES modules) play it: a synthesized orchestra and band, a piano and a chip
@@ -16,7 +20,7 @@ node tools/render.mjs quartet.abc    # out/quartet.wav, the piece start to end, 
 music, sound effects and voices, a songbook template, the command that checks your music, and the 232 named sounds.
 
 Games can play the same music, and sound effects (232: from coins and footsteps to thunder, crowds and jingles) and voices
-besides. They load one file, `dist/my-game-audio.js` (110 KB gzipped, no dependencies), and play music that loops
+besides. They load one file, `dist/my-game-audio.js` (about 112 KiB gzipped, no dependencies), and play music that loops
 seamlessly, changes section on the next bar, brings layers in and out and fires stingers, through music, sfx and
 voice buses:
 
@@ -103,6 +107,8 @@ npm test                                                # the test suite, about 
 npm run check                                           # about 2 minutes: parse, arrange and short renders of every song
 npm run ears -- quest.abc --strict                      # every cue and stinger, including import and critic checks
 npm run take -- quest.abc                               # keep this version in takes/: checked, scored; five takes at most
+npm run arrange -- --list                               # choose a score or a scene-specific arrangement
+npm run arrange -- --concert debussy-clair-de-lune       # export a concert piano performance
 npm run library                                         # the library of public-domain pieces; render, score, page
 npm run compare                                         # the same scores on MuseScore, LilyPond, Verovio, MML, Tone.js...: compare/
 node tools/render.mjs quest.abc                         # sheet music to out/quest.wav, start to end

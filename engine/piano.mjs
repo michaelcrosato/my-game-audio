@@ -55,21 +55,23 @@ function addPair(buf, n, p, q, damp) {
   q.x1 = x3; q.y1 = y3; q.x2 = x4; q.y2 = y4; q.g1 = g3; q.g2 = g4;
 }
 
-function partial(c1, s1, c2, s2, r1, r2, g1, g2) {
-  return { c1, s1, c2, s2, r1, r2, g1, g2, x1: 1, y1: 0, x2: 1, y2: 0 };
+function partial(c1, s1, c2, s2, r1, r2, g1, g2, phase = 0) {
+  const x = phase ? cos(phase) : 1, y = phase ? sin(phase) : 0;
+  return { c1, s1, c2, s2, r1, r2, g1, g2, x1: x, y1: y, x2: x, y2: y };
 }
 
 export function piano(spec = {}) {
+  const concert = spec.tone === 'concert';
   const S = {
     bright: spec.bright ?? 1, // hammer brightness
     felt: spec.felt ?? [500, 4400, 1.8], // the felt's cutoff: lo + hi * velocity^p Hz (soft blows are darker)
     bassBright: spec.bassBright ?? 0, // how much a hard blow brightens a bass note (its partials' fall-off eases)
-    decay: spec.decay ?? 1, // scales every decay time
-    detune: spec.detune ?? 1.0, // cents between unison strings
-    after: spec.after ?? 0.13, // aftersound level relative to the prompt sound (about -18 dB)
-    hammer: spec.hammer ?? 1, // hammer and key noise
-    width: spec.width ?? 0.5, // stereo spread by pitch (player's view: bass left)
-    voicing: spec.voicing ?? [2, -1.5, 0.5], // dB for the top, inner and bottom notes of a chord
+    decay: spec.decay ?? (concert ? 1.12 : 1), // scales every decay time
+    detune: spec.detune ?? (concert ? 1.95 : 1), // cents between unison strings
+    after: spec.after ?? (concert ? 0.115 : 0.13), // aftersound level relative to the prompt sound
+    hammer: spec.hammer ?? (concert ? 1.5 : 1), // hammer and key noise
+    width: spec.width ?? (concert ? 0.74 : 0.5), // stereo spread by pitch (player's view: bass left)
+    voicing: spec.voicing ?? (concert ? [1.2, -1.8, -1] : [2, -1.5, 0.5]), // dB for top, inner and bottom notes
     damp: spec.damp ?? 0.2, // damper T60 in seconds, mid range
     undamped: spec.undamped ?? 90, // MIDI note from which strings have no dampers
     roll: spec.roll ?? 0.028, // seconds between the notes of a rolled chord (~)
@@ -110,26 +112,43 @@ export function piano(spec = {}) {
     const rd = exp(-LN1000 / (dampT60 * SR));
     const partials = [];
     const thr = 2e-6;
+    // On the concert piano the same key has the same soundboard response on
+    // every strike. Keep this separate from the performer's varying touch.
+    const board = concert ? rng(Math.imul(Math.round(m * 4), 0x9e3779b1)) : null;
+    const treble = clamp((m - 51) / 21, 0, 1), bass = clamp((54 - m) / 18, 0, 1);
+    const slopeK = concert ? gam + 0.95 * treble - 0.35 * bass : gam;
     for (let k = 1; k <= 72; k++) {
       const fk = k * f0 * Math.sqrt(1 + B * k * k);
       if (fk > 16000 || fk > 0.45 * SR) break;
-      let a = pow(k, -gam);
+      let a = pow(k, -slopeK);
       a *= 0.12 + 0.88 * Math.abs(sin(Math.PI * k * beta)); // strike-point comb
       a /= 1 + pow(fk / fc, slope); // hammer felt: opens with velocity
       a /= 1 + pow(fk / 4200, 8); // the high cliff every note shows
       const q4 = pow(fk / 120, 4);
       a *= q4 / (1 + q4); // soundboard radiation: weak bass fundamentals
+      let phase = 0, spread = det, prompt = 1, ring = 1;
+      if (board) {
+        // Bass strings carry more upper partials for longer. In the treble
+        // the fundamental stands out and the bright part of the attack dies early.
+        a *= (1 + (2 * board() - 1) * (k === 1 ? 0.17 : 0.48)) * (1 + 0.35 * treble) / (1 + 0.75 * bass * bass);
+        a *= 1 + 0.2 / (k * k);
+        phase = (2 * board() - 1) * Math.PI;
+        spread *= 1 + (2 * board() - 1) * 0.000225 * S.detune;
+        const high = (k - 1) / 4;
+        prompt = (1 + 0.45 * high) * (1 + 0.5 * treble - 0.25 * bass) * (0.64 + 0.72 * board());
+        ring = 1 + 0.7 * high;
+      }
       if (a < 2e-4) continue;
       const T1k = Math.max(0.05, (T1 * pow(k, 0.2)) / (1 + pow(fk / 3500, 2)));
       const T2k = Math.max(0.1, T2 / (1 + pow(fk / 4000, 2)));
-      const r1 = exp(-LN1000 / (T1k * SR));
-      const r2 = exp(-LN1000 / (T2k * SR));
-      const w1 = (2 * Math.PI * fk * det) / SR, w2 = (2 * Math.PI * fk) / det / SR;
+      const r1 = exp(-LN1000 / (T1k * SR) * prompt);
+      const r2 = exp(-LN1000 / (T2k * SR) * ring);
+      const w1 = (2 * Math.PI * fk * spread) / SR, w2 = (2 * Math.PI * fk) / spread / SR;
       const c1 = cos(w1), s1 = sin(w1), c2 = cos(w2), s2 = sin(w2);
-      partials.push(partial(c1, s1, c2, s2, r1, r2, a * (1 - S.after), a * S.after));
+      partials.push(partial(c1, s1, c2, s2, r1, r2, a * (1 - S.after), a * S.after, phase));
     }
     // hammer contact: a short rise, longer for soft blows
-    const na = Math.max(2, Math.round((0.0012 + 0.0035 * (1 - hv)) * SR));
+    const na = Math.max(2, Math.round(((concert ? 0.008 : 0.0012) + 0.0035 * (1 - hv)) * SR));
     // hammer and key noise: a filtered click and a low knock, both scaled with the blow
     const nh = Math.min(n, Math.round(0.03 * SR));
     const kc = 1 - exp((-2 * Math.PI * (1200 + 3200 * hv)) / SR);

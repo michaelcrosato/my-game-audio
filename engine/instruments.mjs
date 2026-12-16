@@ -405,10 +405,19 @@ export function strings(spec) {
       const stroke = measured ? ((ev.quarter ?? 0.5) * 4) / Number(measured.slice(4)) : 0;
       // the bow turns between unslurred notes that join: a quicker start than from silence
       const bowChange = !leg && ev.legato && !stacc && !spicc && !legno;
-      const att = legno ? 0.002 : spicc ? 0.006 : stacc ? 0.025 : acc ? 0.04 : leg ? 0.03 : bowChange ? 0.06 : attack;
+      let att = legno ? 0.002 : spicc ? 0.006 : stacc ? 0.025 : acc ? 0.04 : leg ? 0.03 : bowChange ? 0.06 : attack;
       // a note the next one is slurred to hands over quickly (one bow, one sound)
-      const rel = legno || spicc ? 0.05 : stacc ? 0.08 : ev.slurNext ? 0.07 : release;
-      const durS = legno ? Math.min(ev.dur, 0.1) : spicc ? Math.min(ev.dur * 0.5, 0.13) : stacc ? Math.min(ev.dur * 0.6, 0.2) : ev.dur;
+      let rel = legno || spicc ? 0.05 : stacc ? 0.08 : ev.slurNext ? 0.07 : release;
+      let durS = legno ? Math.min(ev.dur, 0.1) : spicc ? Math.min(ev.dur * 0.5, 0.13) : stacc ? Math.min(ev.dur * 0.6, 0.2) : ev.dur;
+      // In fast, separately bowed passages the normal attack can last an
+      // entire sixteenth. Leave room for the next bow, preserving written
+      // articulations, both ends of a slur and the full duration of the bar.
+      if (spec.shortBows && !a && !tech.length && !ev.slurNext && ev.dur < 0.35) {
+        const lift = Math.min(1, (0.35 - ev.dur) / 0.18);
+        att = (1 - lift) * att + lift * Math.min(att, ev.dur * 0.18);
+        rel = (1 - lift) * rel + lift * Math.min(rel, ev.dur * 1.55);
+        durS *= 1 - 0.29 * lift;
+      }
       const decayT = legno ? 0.045 : spicc ? 0.07 : 0; // struck and bounced notes die away
       const onN = Math.round(durS * SR);
       const n = onN + Math.round(rel * SR * 1.15);

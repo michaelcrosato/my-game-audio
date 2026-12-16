@@ -6,6 +6,11 @@ alters the rendered samples of existing songs bumps the version, says so here, a
 
 ## Unreleased
 
+- Added [public-domain arrangements](arrangements/README.md) for racing, the garage and two
+  concert performances. `npm run arrange -- --list` shows the four editions and 100 source scores.
+  Exports include source credits and work with the existing player and audio checks.
+- Added optional concert piano and short bow strokes to instrument specs and the studio's Tune
+  controls. Existing scores keep their original sound.
 - Replaced the hard 110 KiB limit on the classic script with a 200 KiB gzip advisory. Builds report
   size and continue at or above the threshold. Stale generated files still fail verification.
 - Added a [browser benchmark](benchmarks/README.md) and a portable device test. GitHub Actions

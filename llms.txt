@@ -4,6 +4,7 @@
 
 ## Start here
 
+- [Choose and adapt public-domain music](https://github.com/michaelcrosato/my-game-audio/blob/main/arrangements/README.md) first. Use `node tools/arrange.mjs --list` for the catalogue. Compare the cue in its scene with music off, keep source credits and use original composition when the brief calls for it.
 - [Using it in a game](https://github.com/michaelcrosato/my-game-audio/blob/main/docs/GAMES.md): the file to include, the player code, a songbook template, the check command, the sound effects, the voices, and a brief to give an agent
 - [The engine](https://raw.githubusercontent.com/michaelcrosato/my-game-audio/main/dist/my-game-audio.js): one classic script that sets window.MyGameAudio; pin a version tag (the newest v0.x.y) or a commit in place of main
 
