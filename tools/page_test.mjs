@@ -496,6 +496,27 @@ const remaining = await page.evaluate(() => {
 });
 check(remaining === 0, 'muting every part keeps the mix silent');
 
+// Alternate performances are ordinary editable scores. Changing the tone in
+// Tune must leave both the score on the Listen card and its source alone.
+await page.selectOption('#t-pick', 'song:beethoven_moonlight');
+await page.selectOption('#t-piano', 'concert');
+check(await page.evaluate(() => {
+  const demo = window.demo;
+  return demo.tunedSong().instruments.piano.tone === 'concert' &&
+    !demo.songs.beethoven_moonlight.instruments.piano.tone && document.querySelector('#t-bows-l').hidden;
+}), 'Tune offers concert piano for an existing score without changing the original');
+await page.click('#t-reset');
+check(await page.evaluate(() => !window.demo.tunedSong().instruments.piano.tone), 'reset restores the original piano');
+await page.selectOption('#t-pick', 'song:summer-bows');
+await page.selectOption('#t-bows', 'standard');
+check(await page.evaluate(() => {
+  const demo = window.demo;
+  return demo.songs['summer-bows'].instruments.violins.shortBows &&
+    !demo.tunedSong().instruments.violins.shortBows && document.querySelector('#t-piano-l').hidden &&
+    demo.songs['moonlight-phrased'].credit.id === 'beethoven-moonlight-i' &&
+    demo.songs['night-run'].layers.push.includes('guitar') && demo.songs['pit-lane'].layers.groove.includes('beat');
+}), 'the new arrangements have their source and layers, and short bows can be switched off');
+
 // 7. Compare: the blind knockout to a pick. With no store behind this page, finishing offers the picks to copy.
 await page.click('nav a[data-view=compare]');
 const availability = await page.evaluate(() => [...document.querySelectorAll('section.piece')].map((sec) => ({

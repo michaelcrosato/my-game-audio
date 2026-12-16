@@ -956,6 +956,9 @@ function swapInstrument(song, lane, preset) {
   // Keep the kick-driven volume changes written in the score when replacing the tone.
   if (p.fx) p.fx = p.fx.filter(([type]) => type === 'duck');
 }
+// Keep preset references so the renderer still applies their calibrated
+// levels and effects. A baked instrument already carries its own settings.
+const instrumentType = (ins) => ins?.type ?? PRESET[presetName(ins)]?.spec.type;
 function tunedSong() {
   const b = tune.base, s = tune.s, song = structuredClone(b);
   const f = s.tempo / 100;
@@ -999,6 +1002,14 @@ function tunedSong() {
     if (song.buses?.[k]?.type === 'reverb' || (song.room && k === 'hall')) p.sends[k] = r2(p.sends[k] + s.reverb);
   }
   if (s.dynamics !== (b.dynamics ?? 1)) song.dynamics = s.dynamics;
+  if (s.piano || s.bows) {
+    for (const key of new Set(Object.values(song.parts).map((p) => p.inst))) {
+      const ins = song.instruments[key], type = instrumentType(ins);
+      const spec = typeof ins === 'string' ? { preset: ins } : ins;
+      if (type === 'piano' && s.piano) song.instruments[key] = { ...spec, tone: s.piano };
+      if (type === 'strings' && s.bows) song.instruments[key] = { ...spec, shortBows: s.bows === 'short' };
+    }
+  }
   song.seed = s.seed;
   if (s.seat && song.stage) song.stage = { ...song.stage, seat: s.seat };
   return song;
@@ -1074,6 +1085,14 @@ const PRESET_OPTIONS = (() => {
 })();
 function paintParts() {
   const box = $('#t-parts'), b = tune.base, s = tune.s;
+  const types = new Set(tune.groups.flatMap(({ id, lanes }) => lanes.map((lane) =>
+    instrumentType(s.groups[id]?.preset ?? instOf(b, lane)))));
+  for (const [name, type] of [['piano', 'piano'], ['bows', 'strings']]) {
+    const show = types.has(type);
+    $(`#t-${name}-l`).hidden = !show;
+    if (!show) delete s[name];
+    $(`#t-${name}`).value = s[name] ?? '';
+  }
   box.replaceChildren(...tune.groups.map((grp) => {
     const gs = s.groups[grp.id] ?? {}, lane = grp.lanes[0], drum = unpitched(b, lane), fam = PRESET[gs.preset]?.family ?? familyOf(b, lane);
     const cur = presetName(instOf(b, lane)), pan = gs.pan ?? b.parts[lane].pan ?? 0;
@@ -1119,6 +1138,10 @@ $('#t-seat').addEventListener('change', (e) => {
   tune.s.seat = e.target.value;
   tuneChanged();
 });
+for (const name of ['piano', 'bows']) $(`#t-${name}`).addEventListener('change', (e) => {
+  tune.s[name] = e.target.value;
+  tuneChanged();
+});
 $('#t-seed').addEventListener('click', () => {
   tune.s.seed = (tune.s.seed % 9999) + 1;
   paintKnobs();
@@ -1138,6 +1161,8 @@ function changesOf() {
   if (s.dynamics !== (b.dynamics ?? 1)) out.push(`Dynamics ${s.dynamics.toFixed(1)}× as far apart`);
   if (s.seed !== (b.seed ?? 1)) out.push(`Take ${s.seed} (the humanizing and noise seed)`);
   if (s.seat && s.seat !== b.stage?.seat) out.push(`Seat: ${s.seat}`);
+  if (s.piano) out.push(s.piano === 'concert' ? 'Concert piano' : 'Standard piano');
+  if (s.bows) out.push(s.bows === 'short' ? 'Short bows for fast notes' : 'Standard bowing');
   for (const grp of tune.groups) {
     const gs = s.groups[grp.id];
     if (!gs) continue;

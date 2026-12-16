@@ -4,9 +4,25 @@ This page is for an agent building a game, and for the person writing its brief.
 voices are all code here: the player's browser renders them from text, so the game ships no audio files. Read this
 page first; [AI_GUIDE.md](AI_GUIDE.md) teaches the music in depth, and [API.md](API.md) has every signature.
 
+**Choose the music per scene.** Try the [public-domain arrangements](../arrangements/README.md)
+before writing a new tune. A garage can take a relaxed keyboard pattern. An intense lap needs
+space for revs, shifting and tires, and can work best with music off. Compare the candidates
+against silence at game volume. A passing audio check says nothing about that choice.
+
+From a checkout of this repo, run the following to export and check two complete loops.
+
+```sh
+node tools/arrange.mjs night-run pit-lane
+node tools/ears.mjs out/arrangements/night-run.mjs out/arrangements/pit-lane.mjs --strict
+```
+
+Use the matching engine build and copy the selected score with its credit. Each exported module
+is standalone. The [arrangement guide](../arrangements/README.md) shows how to play these loops,
+add a last-lap layer, and use any of the 100 full pieces in a cutscene.
+
 ## 1. Include the engine
 
-The whole engine is one file, `dist/my-game-audio.js` (about 110 KB gzipped, no dependencies). It is a classic script
+The whole engine is one file, `dist/my-game-audio.js` (about 112 KiB gzipped, no dependencies). It is a classic script
 that sets `window.MyGameAudio` and carries its own render worker. `dist/my-game-audio.mjs` is the same engine as an ES
 module (`import MyGameAudio from './my-game-audio.mjs'`).
 
@@ -81,9 +97,9 @@ Use `await player.music(song, { loop: false })` for a cutscene. The whole form p
 `player.pos.playing` turns false at the end. Keep the handle of each ambient effect to stop it when
 the scene changes. Call `player.dispose()` when the game closes. It leaves a game-owned audio context open.
 
-## 3. Write the music as sheet music
+## 3. Writing a new score or a variation
 
-A game's music is a songbook in ABC notation: one tune per cue, each part a voice named after its instrument. A tune
+For a new score or variation, use an ABC songbook with one tune per cue and a voice for each instrument. A tune
 marked `%%cue` loops (its Intro part plays once first); `%%stinger` makes a short tune that plays over the music;
 `%%layer` turns voices into a layer the game can fade. This one is complete:
 
@@ -259,8 +275,10 @@ Paste this into a game's brief, or adapt it:
 All music, sound effects and voices are written in code with my-game-audio
 (https://github.com/michaelcrosato/my-game-audio). Follow its docs/GAMES.md:
 - pin one version tag (or commit) and paste its dist/my-game-audio.js into the game;
-- write the music as an ABC songbook, one tune per cue, and run
-  `node my-game-audio/tools/ears.mjs music.abc` until every cue and stinger passes.
+- start with public-domain scores and credited variations from arrangements/README.md.
+  Audition each scene with its effects, including a music-off pass. Keep silence when it wins.
+- use ABC for new material and run `node my-game-audio/tools/ears.mjs` on the chosen
+  .mjs or .abc score. Check every cue and stinger. Use --once for a one-shot piece.
 - use the library's named sound effects first, and make your own only for what it lacks;
 - voices are Animalese/Simlish-style gibberish: player.say(text, character);
 - music plays at 10% volume, the player's default: player.volume('music', 0.1);

@@ -6,6 +6,10 @@ are no audio files.
 
 What are you here to do?
 
+- **Choose game music.** Start with the [public-domain arrangements](arrangements/README.md) and
+  `node tools/arrange.mjs --list`. Prefer an existing score or a credited adaptation unless the brief
+  calls for original music. Try each scene with effects and with music off. Keep silence when it works
+  better. Check the menu, gameplay and result separately.
 - **Build a game that uses it:** read [docs/GAMES.md](docs/GAMES.md). It covers the file to include, the code that
   plays music, effects and voices, a songbook template, the command that checks your music, and the library's 232
   sound effects.

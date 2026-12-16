@@ -1,5 +1,12 @@
 # Composing music with my-game-audio: a guide for agents
 
+**For game music, try the public-domain library first.** Start by naming the scene, what the player
+is doing, and which sounds must stay clear. Use `node tools/arrange.mjs --list` to find candidates.
+Prefer an existing performance or [adapt a phrase](../arrangements/README.md) and keep its credit.
+Listen through two repeats with the effects running, then compare with music off. Leave music out if
+it makes the action harder to follow. When the brief calls for new music, the ABC workflow below
+also works for writing an accompaniment around a public-domain theme.
+
 Write music the way composers always have: as sheet music. One staff per instrument, notes and rests between bar
 lines, dynamics, articulations and chord symbols on them. This library plays it on a synthesized orchestra, band,
 piano or chip, with no audio files. Its tools tell you what to fix without ears: what each voice became, every bar

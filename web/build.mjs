@@ -24,6 +24,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { freeze } from '../engine/loop.mjs';
 import { importScore } from '../engine/importers.mjs';
 import { pageData } from '../tools/compare.mjs';
+import { editions, prepareScore } from '../tools/arrange.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -132,6 +133,12 @@ export async function build({ out = join(ROOT, 'web', 'index.html'), published =
   const songs = {};
   for (const [name, info] of Object.entries(SONGS)) {
     songs[name] = { ...freeze((await import(pathToFileURL(join(ROOT, 'songs', `${name}.mjs`)).href)).default), ...info };
+  }
+  // Build the arrangements from their credited scores once. They work offline
+  // in the studio and don't add any music to the engine a game downloads.
+  for (const { id, group, note } of editions) {
+    const { song } = await prepareScore(id);
+    songs[id] = { ...song, group, note, by: song.credit.composer };
   }
   const missing = readdirSync(join(ROOT, 'songs')).filter((f) => f.endsWith('.mjs') && !SONGS[f.slice(0, -4)]);
   if (missing.length) console.warn(`web/build.mjs: songs/ has songs the page leaves out: ${missing.join(', ')}`);
