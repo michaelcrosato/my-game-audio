@@ -1,11 +1,15 @@
-# Composing music with my-game-audio: a guide for agents
+# Music-team guide
 
-**For game music, try the public-domain library first.** Start by naming the scene, what the player
-is doing, and which sounds must stay clear. Use `node tools/arrange.mjs --list` to find candidates.
-Prefer an existing performance or [adapt a phrase](../arrangements/README.md) and keep its credit.
-Listen through two repeats with the effects running, then compare with music off. Leave music out if
-it makes the action harder to follow. When the brief calls for new music, the ABC workflow below
-also works for writing an accompaniment around a public-domain theme.
+**Building a game? [Choose a finished ID](../catalogue/README.md)** and follow the
+[game handoff](GAMES.md). Run `node tools/arrange.mjs --inline pit-lane night-run` with
+your chosen IDs. Paste `out/arrangements/music.html` once. From an offline pack use
+`pack/README.md`. Never compose, arrange, transcribe or edit music as part of a game task.
+
+## Authoring for a separate music-team assignment
+
+Start with the [source library](../library/README.md). Keep new takes and variations in the
+studio until the [music-team review](../arrangements/README.md) approves a distinct ID.
+The examples here teach the engine. Their notes, cues and stingers are outside the game list.
 
 Write music the way composers always have: as sheet music. One staff per instrument, notes and rests between bar
 lines, dynamics, articulations and chord symbols on them. This library plays it on a synthesized orchestra, band,
@@ -16,7 +20,7 @@ Write in ABC notation (below). MusicXML, Humdrum **kern and MIDI files are read 
 becomes the text score format ("A song in one screen"), which you can also write directly. Games play the same
 music, with sound effects and voices besides: that is the second half of this guide. The exact signatures are in
 [API.md](API.md); [HANDOFF.md](HANDOFF.md) has what the library measures today. Building a game? [GAMES.md](GAMES.md)
-is the short path: the file to include, the player code, a songbook template, the check, and the sounds.
+is the short path: the file to include, the player code, the selected scores, checks and sounds.
 
 ## The loop: write, check, listen, fix
 
@@ -56,7 +60,7 @@ Check the exit status before reading reports, since a score that cannot play has
      on a dark sound: strings, piano and brass put little above 6 kHz (the library's pieces under 0.5% score higher
      on Audiobox than the rest, and brightening the games' 16 darkest cues lowered theirs a little). In the games,
      bass-heavy came from a synth bass alone under a sparse tune and from kits of their own, muddy mostly from a
-     warm keyboard tune between middle C and B4 (GAMES.md, section 3, gives each fix). The balance
+     warm keyboard tune between middle C and B4 (the studio exercise below gives each fix). The balance
      line reports the air all the same: a bright style wants hats, a shaker or a brighter instrument there; for an
      orchestra the top band comes from high violins, flute or piccolo, cymbals, the triangle, trills and tremolo.
    - **Use the key and tempo it hears** as a sanity check. A piece written in E minor should be heard in E minor; a
@@ -263,10 +267,10 @@ voices already carry the harmony (`test/guide.test.mjs` checks all of this).
 - Band, synth and chip scores get a room and a master voiced for them. One orchestral instrument puts the whole
   score in the concert hall.
 
-### A game's music: a songbook of cues
+### Studio songbook of cues
 
-A game needs cues, not one piece: music that loops while the player explores, changes for a battle, and a stinger for
-a find. `importABCBook` reads a file of ABC tunes and makes one song of them, each tune a cue.
+A commissioned cue set may include separate exploration and battle loops and a short stinger.
+`importABCBook` reads those ABC tunes into one studio song.
 `songs/lantern_road.mjs` is a five-cue orchestral score written this way.
 
 ```js
@@ -677,8 +681,7 @@ keep them in `scores/`, which is ignored.
 
 ## Checklist before shipping a cue
 
-A game outside this repository checks its own songbook from a clone of it, with nothing to install:
-`node my-game-audio/tools/ears.mjs music.abc` ([GAMES.md](GAMES.md), "Check it before it ships").
+Check a studio songbook from this checkout with `node tools/ears.mjs music.abc`.
 
 - [ ] `arrange(song).errors` is empty and `critic(song, arr).warnings` is empty, or every warning is understood.
 - [ ] `npm run check` passes.
@@ -704,3 +707,97 @@ A cue renders once, then plays from memory and from IndexedDB on later visits.
 
 So call `prepare()` while a level loads. Music that is not ready streams within about a second, at an estimated
 loudness.
+
+## Studio exercise for the music team
+
+This workshop example is outside the approved game list. Only a music-team assignment can adapt it.
+
+For a new score or variation, use an ABC songbook with one tune per cue and a voice for each instrument. A tune
+marked `%%cue` loops (its Intro part plays once first); `%%stinger` makes a short tune that plays over the music;
+`%%layer` turns voices into a layer the game can fade. This one is complete:
+
+```abc
+X:1
+T:Meadow
+%%cue explore
+%%layer drums Drums
+M:4/4
+L:1/8
+Q:1/4=112
+K:G
+V:1 name="Electric Piano"
+V:2 name="Electric Bass"
+V:3 name="Drums"
+P:Intro
+[V:1] z8 | z6 !mf! D2 |
+[V:2] !mf! G,,4 z4 | D,4 z4 |
+[V:3] !mf! C,,2 ^F,,2 D,,2 ^F,,2 | C,,2 ^F,,2 D,,2 D,,D,, |
+P:A
+[V:1] "G"G2 B2 d2 B2 | "C"c2 e2 g4 | "Em"B2 G2 E2 G2 | "D"A6 D2 |
+[V:2] G,,2 z G,, D,2 z2 | C,2 z C, G,,2 z2 | E,,2 z E,, B,,2 z2 | D,2 z D, A,,2 z2 |
+[V:3] C,,2 ^F,,2 D,,2 ^F,,2 | C,,2 ^F,,2 D,,2 ^F,,2 | C,,2 ^F,,2 D,,2 ^F,,2 | C,,2 ^F,,2 D,,2 D,,D,, |
+
+X:2
+T:Found It
+%%stinger found
+M:4/4
+L:1/8
+Q:1/4=112
+K:G
+V:1 name="Electric Piano"
+V:2 name="Electric Bass"
+[V:1] !f! G2 B2 d2 g2 | !fermata![Bdg]8 |]
+[V:2] !f! G,,2 D,2 G,2 D,2 | !fermata!G,,8 |]
+```
+
+ABC picks each voice's calibrated instrument from its name and gives the song a room to play in. Name each voice
+after its instrument (`V:2 name="Electric Bass"`): a name that matches no instrument plays the piano, and the check
+prints a warning that says so. A song written
+directly as data (the text score format, "A song in one screen" in the guide) gets the same when it names its
+instruments by preset and its room in one word: each preset's tone, range, calibrated level and effects, a part's
+`gain` counting from that level (since 0.26.0):
+
+```js
+instruments: { lead: 'synth_lead', bass: 'electric_bass', horn: 'trumpet', kit: 'drum_kit' },
+room: 'band',                                        // or 'synth', 'chip', 'hall'
+```
+
+Raw specs such as `{ type: 'brass' }` with no room sound dry and dull: the same notes on presets, in a room, scored
+6.13 against 5.35 for enjoyment on Audiobox (median of 15 games, 0.17.0), and with each preset at its calibrated level
+(0.26.0) 6.29 against 6.02 (mean of 25 games' first cues). Leave `master.lufs` at its -16, so every
+game's music sits at the same level and `player.volume('music', 0.1)` means the same thing everywhere.
+
+What the newest games' songs most often got wrong, as the checks heard them (45 games, `docs/HANDOFF.md` M13):
+
+- **A bass alone under a sparse tune.** A synth bass held in octave 2 under a few notes of melody carried most of
+  a cue's energy: bass-heavy in 17 cues. Give it company an octave above middle C, softly: a pad playing the
+  song's own chords between C5 and C6, 10 dB under the other parts, took six such songs' 23 cues from bass-heavy 19
+  to 6 and raised their enjoyment by 0.30 (quality -0.05). Voiced between C4 and C5 it traded them for 14 muddy
+  ones. Moving the bass line up an octave cleared 5 and raised enjoyment by 0.06.
+- **A drum kit of its own.** The games' own kicks, with long low tails, made 8 cues bass-heavy. The band kit
+  (`kit: 'drum_kit'`, or an ABC voice named "Drums") in their place cleared half, enjoyment unchanged.
+- **A warm keyboard tune.** An electric piano, piano or clarinet carrying the tune between middle C and B4 reads
+  as muddy. Leave it: it scores no lower, and moving the tune up an octave cleared 16 of 17 such cues but lowered
+  their enjoyment by 0.24 (one clarinet tune by 1.04).
+- **Spellings of their own.** In the score format a chord is `[D3 A3]:16` and a rest `.:6`; the check names any
+  token it cannot read and says how to write it.
+
+In the [0.28.0 audit](AUDIT.md), the strongest low-mid flag came from a celesta playing alone from
+D4 to A4. Those notes fall inside the measured band. For a single melody, listen in context before
+rewriting. For several parts in that range, use `node tools/render.mjs music.abc --stems` and
+`node tools/ears.mjs out/stems/music` from this repository to identify the competing parts.
+
+### Check a proposed score
+
+The score checker runs with Node 22 or later and needs no package installation.
+
+```sh
+node tools/ears.mjs music.abc
+```
+
+It names the instrument each voice became, lists bars that need repairs and the critic's notes, then checks
+each cue through two loop seams and each stinger once. Fix any FAIL and rerun the check.
+Use `--cue found` to check just the stinger above. For automated review add `--strict` to reject import
+warnings and critic notes anywhere in the score. The sound checks still treat balance warnings as advice.
+Read `score.importWarnings`, `score.criticNotes`, `verdict.problems` and `verdict.warnings` in
+`out/music.explore.ears.json` and `out/music.found.ears.json`.

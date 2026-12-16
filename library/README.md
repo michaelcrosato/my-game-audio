@@ -1,5 +1,8 @@
 # Library: famous public-domain music, played from its sheet music
 
+**For games use the [approved list](../catalogue/README.md) and [offline handoff](../docs/GAMES.md).**
+This page documents source scores for the music team.
+
 Well-known music that is free to use, fed to the engine as the sheet music it was written in: symphonies, piano
 pieces, arias, marches, folk songs and carols. Nothing here is composed for the repository. The work is done ahead of
 time: each score is chosen, imported, rendered and checked once, so a game or a person can play any of them now.

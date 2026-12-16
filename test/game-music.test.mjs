@@ -1,0 +1,137 @@
+// The trust root is the reviewed list in this checkout. Neither a plan nor a
+// game gets to supply a replacement catalogue, engine or expected hash.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { LICENCES, readLibrary, sha256 } from '../tools/library.mjs';
+import { editions } from '../tools/score-export.mjs';
+import { generate, inlineJSON, listFiles, selection, trustedList } from '../tools/game-list.mjs';
+import { binding, engineBlock, heading, inline, scoreBlock, separator } from '../tools/music-pack.mjs';
+import { check, checkHTML, checkPack, checkPlan } from '../tools/check-music.mjs';
+import { cuesOf, layersOf } from '../engine/index.mjs';
+
+const list = trustedList();
+const command = fileURLToPath(new URL('../tools/arrange.mjs', import.meta.url));
+const music = binding(list);
+const single = `${music}\n\n${heading}\n${separator}\n| Farewell | auld-lang-syne | #end | A reflective parting. |`;
+const drive = `${music}\n\n${heading}\n${separator}
+| Garage | pit-lane | #bay groove=0.2 prepare=night-run | Car setup. |
+| Signal | off | #line fade=0 | Hear the start. |
+| Race | night-run | key:Space ready push=0 | Room for revs. |
+| Finish | night-run | wait:2 push=0.8 fade=0.65 | Lift on the last lap. |`;
+const gap = music + '\n\nMUSIC GAP: Spoken clues occupy the entire game.';
+const temp = (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'mga-plan-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+};
+
+test('every approved export has current provenance, controls, bytes and digest, including a second independent pack build', async (t) => {
+  const cwd = temp(t);
+  const run = (...args) => execFileSync(process.execPath, [command, ...args], { cwd, encoding: 'utf8', stdio: 'pipe' });
+  const pack = join(cwd, run('--pack').trim());
+  checkPack(pack);
+  const contents = (file) => readFileSync(join(pack, file), 'utf8');
+  const expected = await generate((row, song) => {
+    const { id, credit } = row;
+    assert.ok(LICENCES.includes(credit.source.licence));
+    assert.equal(credit.arrangement ?? credit.id, id);
+    assert.equal(row.sha256, sha256(JSON.stringify(song)));
+    assert.equal(row.bytes, Buffer.byteLength(JSON.stringify(song)));
+    assert.deepEqual(row.layers, Object.keys(layersOf(song)));
+    assert.deepEqual(row.cues, Object.keys(cuesOf(song)));
+    assert.deepEqual(row.stingers, []);
+    assert.equal(row.entry, 'start');
+    assert.equal(row.skipIntro, false);
+    assert.equal(contents(`scores/${id}.html.txt`), scoreBlock(row, song));
+  });
+  assert.deepEqual(list, expected);
+  const source = [...readLibrary().pieces, ...editions];
+  assert.equal(list.tracks.length, 104);
+  assert.ok(list.tracks.every((t) => source.some((p) => p.id === t.id)));
+  assert.deepEqual(list.tracks.filter((t) => t.mode === 'loop').map((t) => t.id), ['night-run', 'pit-lane']);
+  assert.ok(list.scenes.racing.shortlist.length >= 4);
+  for (const [file, bytes] of Object.entries(listFiles(list))) {
+    assert.equal(bytes, readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
+    assert.equal(contents(file), bytes);
+    assert.equal(run('--list', ...(file.endsWith('json') ? ['--json'] : [])), bytes);
+  }
+  const handoff = contents('HANDOFF.md').slice(contents('HANDOFF.md').indexOf('## Music'));
+  assert.deepEqual(checkPlan(handoff).ids, ['pit-lane', 'night-run']);
+  const fragment = join(cwd, run('--inline', 'pit-lane', 'night-run').trim());
+  const html = readFileSync(fragment, 'utf8');
+  const files = ['engine.html.txt', 'scores/pit-lane.html.txt', 'scores/night-run.html.txt', 'player.html.txt'];
+  assert.ok(html.startsWith(files.map(contents).join('')));
+  checkHTML(html, checkPlan(drive));
+  assert.equal(html, await inline(['pit-lane', 'night-run']));
+  for (const args of [['--inline', 'night-run', '--concert'], ['--pack', '--concert'], ['--inline'], ['--json'],
+    ['--inline', 'unapproved'], ['--inline', 'night-run', 'night-run'], ['--inline', '--seek', '2']]) {
+    assert.throws(() => run(...args));
+  }
+  assert.equal(readFileSync(fragment, 'utf8'), html, 'a bad command must not replace the last valid export');
+  const game = join(cwd, 'game.html'), translated = join(cwd, 'translated.html');
+  const runCheck = (plan, ...flags) => {
+    const file = join(cwd, 'PLAN.md');
+    writeFileSync(file, plan);
+    return execFileSync(process.execPath, [join(command, '..', 'check-music.mjs'), file, '--pack', pack, ...flags], { cwd, encoding: 'utf8', stdio: 'pipe' });
+  };
+  writeFileSync(game, '<title>Race</title>' + html);
+  writeFileSync(translated, '<title>Course</title>' + html);
+  const flags = ['--game', game, '--translated', translated];
+  assert.equal(JSON.parse(runCheck(drive, ...flags)).status, 'static only');
+  assert.throws(() => runCheck(gap), (err) => err.status === 2 && /MUSIC GAP/.test(err.stdout));
+  writeFileSync(translated, html.replace('| . B2 E3 G3', '| . B2 F3 G3'));
+  assert.throws(() => runCheck(drive, ...flags), (err) => err.status === 1 && /translated.*Changed score/.test(err.stderr));
+  writeFileSync(join(pack, 'scores/night-run.html.txt'), 'bad');
+  await assert.rejects(check({ source: gap, pack }), /Malformed JSON/, 'missing data beats a claimed gap');
+  assert.throws(() => checkPack(join(cwd, 'missing')), /Stage the complete/);
+});
+
+test('the four-column plan gates dispatch and routes uncertainty to review', () => {
+  assert.deepEqual(checkPlan(drive).rows[2].layers, { push: 0 });
+  assert.deepEqual(checkPlan(single).review, []);
+  assert.deepEqual(checkPlan(`Create a score counter and write the high score. Make a music toggle. Play the original score unchanged.\n${single}`).review, []);
+  assert.match(checkPlan(gap).review[0], /MUSIC GAP/);
+  assert.equal(checkPlan(`Compose a new theme.\n${drive}`).review.length, 1);
+  assert.deepEqual(checkPlan(`Never write new themes.\n${drive}\n## Sound\nGenerate engine noise, voices and button effects.`).review, []);
+  for (const source of [
+    'No music', gap.replace(/GAP:.*/, 'GAP: missing pack'), gap.replace(/GAP:.*/, 'GAP:'), single + '\n' + single, single.replace(list.revision, 'main'),
+    single.replace('pack/', '../other/'), single.replace('auld-lang-syne', 'off'), single.replace('auld-lang-syne', 'my-song'),
+    single.replace('#end', '#end loop=true'), single.replace('#end', '#end intro=false'), single.replace('#end', 'wait:1'),
+    single.replace('A reflective parting.', ''), single.replace('A reflective parting.', 'Compose an original arrangement.'),
+    drive.replace('prepare=night-run', ''), drive.replace('push=0 ', 'push=5 '), drive.replace('groove=', 'drums='),
+    drive.replace('push=0 ', 'base=0 '), drive.replace('push=0 ', 'push=0 push=1 '), drive + '\nCompose a custom tune.',
+  ]) assert.throws(() => checkPlan(source), undefined, source.slice(-105));
+});
+
+test('parse inert HTML as data. Match one engine and exactly the planned scores in meaningful order', async () => {
+  const plan = checkPlan(single);
+  const html = await inline(plan.ids);
+  const block = html.match(/<script type="application\/json".*?<\/script>/s)[0];
+  const data = block.slice(block.indexOf('>') + 1, -9);
+  const song = JSON.parse(data);
+  const changed = (fn) => {
+    const copy = structuredClone(song);
+    fn(copy);
+    return html.replace(data, () => inlineJSON(copy));
+  };
+  checkHTML(`<title>Adiós</title>${html}`, plan);
+  checkHTML(html.replace(data, () => '\n' + JSON.stringify(song, null, 1).replace('Auld', '\\u0041uld') + '\n'), plan);
+  assert.equal(inlineJSON({ text: '</script><script>alert(1)' }).indexOf('<'), -1);
+  for (const bad of [
+    changed((s) => { s.sections.m1.parts.pno = '| D4 |'; }),
+    changed((s) => { s.credit.composer = 'Someone else'; }),
+    changed((s) => { s.parts = Object.fromEntries(Object.entries(s.parts).reverse()); }),
+    html + block, html + engineBlock(list), html.replace(list.revision, 'main'), html.replace('/*!', '/*?'),
+    html + '<audio src="other.mp3"></audio>', html.replace('MIT License', 'No notice'),
+    html.replace(block, () => '<!--' + block + '-->'), html.replace(block, () => '<template>' + block + '</template>'),
+    html.replace('data-mode="once"', 'data-mode="loop"'), html.replace('application/json', 'text/javascript'),
+    html + '<div id="mga-score-auld-lang-syne"></div>', html + '<script src="my-game-audio.js"></script>',
+    html + `<script type="application/json">${data}</script>`, await inline([...plan.ids, 'night-run']),
+  ]) assert.throws(() => checkHTML(bad, plan));
+  assert.throws(() => selection(list, '../songs/chiptune'), /unapproved/);
+});

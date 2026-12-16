@@ -48,6 +48,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run page:test
+      - run: npm run music:test
   benchmark:
     # Size and timing are advisory. Keep this independent of the page test's time limit.
     needs: page

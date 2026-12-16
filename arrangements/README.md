@@ -1,8 +1,24 @@
-# Choosing music for a game
+# Music-team editions and approval
 
-Start with the [100 public-domain scores](../library/README.md). A game can take one piece,
-change its performance, or build a new cue from a phrase. Keep the source with the score.
-The [studio](../README.md) plays these four arrangements alongside the original pieces.
+**Game builders [choose an approved ID](../catalogue/README.md)** and follow
+[the game guide](../docs/GAMES.md). Run `node tools/arrange.mjs --inline pit-lane night-run`
+with the chosen IDs or use `pack/README.md`. Game agents keep the score and credit unchanged.
+The rest of this page is for the music team.
+
+## Approve a new selection
+
+1. Work separately from the game task. Start with a [source score](../library/README.md) when
+   suitable. Record the work, encoding, licence, source revision and every change. Use a new ID
+   for each in-house edition, named entry or variant. Preserve earlier approved exports.
+2. Register a reviewed source or performance in `tools/score-export.mjs` or the library.
+   Studio overrides and arbitrary files under `songs/` never qualify on their own.
+3. Render and listen to the opening, ending, each layer and any loop seams with effects at game volume.
+   Record intended use, what to avoid, readiness and fallback. A named later entry must carry its
+   own timing, pickups, tie and pedal state, ringing notes and tail through the ending.
+4. Obtain the music owner's listening decision. Only then add the ID to the explicit allowlist in
+   `catalogue/choices.mjs` and supply any scene recommendations. Run `npm run catalogue`,
+   review both generated files and verify the pack and browser tests. A changed revision needs a
+   new pinned handoff. Publication and Matrix activation are separate decisions.
 
 ## Choose for the scene
 
@@ -18,9 +34,9 @@ These are audition choices. For each scene, name the action and the sounds the p
 Compare a candidate at game volume with the same passage of gameplay with music off. For loops,
 listen across both joins and through at least two repeats. Try a small speaker too. Listen for
 anything that masks a warning, implies the wrong mood, or gets irritating on repeat. Keep the
-quieter layer, another passage or silence if that works better. Leave a music volume control.
+quieter layer, another approved choice or silence if that works better. Leave a music volume control.
 
-## Take one score
+## Audition a studio export
 
 From this checkout with Node 22 or later, find a piece and export it. This uses the scores already
 here and needs no download, model, or API key.
@@ -34,43 +50,9 @@ node tools/ears.mjs out/arrangements/night-run.mjs out/arrangements/pit-lane.mjs
 node tools/ears.mjs out/arrangements/debussy-clair-de-lune-concert.mjs --once
 ```
 
-Use either the standalone `.mjs` module or its `.json` twin in `out/arrangements/`. For a single
-HTML file paste the JSON as the song object. Only the chosen song and the matching engine build
-need to go into the game. Pin a revision that contains the options you use. The original
-v0.28.0 tag predates these arrangements and tone options.
-
-```js
-import { createPlayer } from './dist/my-game-audio.mjs';
-import race from './out/arrangements/night-run.mjs';
-import garage from './out/arrangements/pit-lane.mjs';
-
-const player = createPlayer();
-let racingWithMusic = false;
-async function openGarage() {              // call from a click or tap
-  await player.unlock();
-  racingWithMusic = false;
-  await player.music(garage, { layers: { groove: 0.35 } });
-  void player.prepare(race).catch(console.warn);
-}
-async function startRace() {
-  if (!player.ready(race)) return quiet(); // keep the engine and tires, start on time
-  racingWithMusic = !!await player.music(race, { layers: { push: 0 }, fade: 0.35 });
-}
-function finalLap() {
-  if (racingWithMusic) player.layer('push', 0.8, 0.65);
-}
-function quiet() {
-  racingWithMusic = false;
-  player.stop({ fade: 0.35 });
-}
-```
-
-Call `openGarage()` as soon as audio is allowed. In this example an early launch gets an
-engine-only race. Honor the player's music setting before calling `startRace()`. Wait for
-preparation when the first bar needs independent layer controls. A stream initially plays
-a single mix. For a full library performance use `await player.music(piece, { loop: false })`.
-A concert ending will rarely lead back to the first note gracefully. Use the game arrangements
-above or choose a musical return point and test it. See [game integration](../docs/GAMES.md).
+Studio auditions can use `.mjs` or `.json` from `out/arrangements/`. The `--concert` flag
+is a studio-only change. Do not send that override to a game. The original v0.28.0 tag
+predates the editions. Use the [pinned handoff](../docs/GAMES.md) for game deliveries.
 
 ## Make a variation
 

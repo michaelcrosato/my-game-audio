@@ -24,7 +24,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { freeze } from '../engine/loop.mjs';
 import { importScore } from '../engine/importers.mjs';
 import { pageData } from '../tools/compare.mjs';
-import { editions, prepareScore } from '../tools/arrange.mjs';
+import { editions, prepareScore } from '../tools/score-export.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -52,7 +52,7 @@ const SONGS = {
 };
 
 // The Write view's examples, one for each format. The Ode to Joy tune is the public-domain theme (Beethoven, 1824),
-// written out here; Meadow is docs/GAMES.md's songbook; the kern study and the MusicXML are test/scores/'s (CC0);
+// written out here; Meadow is docs/AI_GUIDE.md's songbook; the kern study and the MusicXML are test/scores/'s (CC0);
 // the Traumerei MIDI is the library's (Mutopia Project, public domain).
 const ODE = `X:1
 T:Ode to Joy
@@ -103,8 +103,8 @@ export default {
 };
 `;
 function examples() {
-  const games = read('docs/GAMES.md'), meadow = /```abc\n(X:1\nT:Meadow\n[\s\S]*?)```/.exec(games);
-  if (!meadow) throw new Error('docs/GAMES.md has no Meadow songbook');
+  const guide = read('docs/AI_GUIDE.md'), meadow = /```abc\n(X:1\nT:Meadow\n[\s\S]*?)```/.exec(guide);
+  if (!meadow) throw new Error('docs/AI_GUIDE.md has no Meadow songbook');
   return [
     { id: 'ode', label: 'ABC: Ode to Joy, a tune with chord symbols', file: 'ode-to-joy.abc', text: ODE },
     { id: 'meadow', label: 'ABC: Meadow, a game songbook (a cue, a layer, a stinger)', file: 'meadow.abc', text: meadow[1] },

@@ -1,12 +1,14 @@
-# my-game-audio: rules for agents
+# my-game-audio repository rules
 
-These rules are for work on this repository. Building a game that uses it? Read `docs/GAMES.md`; cloning this
-repository to run its checks changes nothing here.
+**Game agents [choose finished music by ID](catalogue/README.md).** Follow
+[the game handoff](docs/GAMES.md). Run `node tools/arrange.mjs --inline pit-lane night-run`
+with the chosen IDs. Paste `out/arrangements/music.html` once or follow `pack/README.md`.
+Play at least one fitting score unchanged. Silence per scene is allowed. Whole-game gaps go
+to review. Never write or adapt game music, including stingers or melodies via effects.
 
-The north star: an LLM agent writes music the way composers always have, as sheet music (ABC, or MusicXML,
-Humdrum, MIDI, or the text score format), and gets good music from it, rendered by code and checked without ears.
-Games are one place that music plays; the sound effects and voices are extras. `docs/HANDOFF.md` says what exists,
-what it measures and what to build next; tick its boxes as work lands, and keep its numbers true.
+Only a separate [music-team assignment](arrangements/README.md) can compose, make variations
+or approve new IDs. The studio turns sheet music into synthesized performances. Keep the
+[handoff](docs/HANDOFF.md) current and record measured results and listening limits.
 
 ## Scope: this repository only
 
