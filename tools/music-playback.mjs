@@ -5,7 +5,7 @@ import { sha256 } from './library.mjs';
 import { selection } from './game-list.mjs';
 
 export async function offlinePage(html, run, { init, timeout = 180000 } = {}) {
-  const browser = await chromium.launch({ chromiumSandbox: true });
+  const browser = await chromium.launch({ channel: process.env.MGA_BROWSER_CHANNEL || undefined, chromiumSandbox: true });
   const url = 'http://127.0.0.1:47893/game.html';
   const policy = "default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; img-src data: blob:; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
   const problems = [];

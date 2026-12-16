@@ -120,7 +120,9 @@ Stop ambient loops when their scene ends. A player leaves a host-owned audio con
 ## 4. Check before dispatch and after packaging
 
 The trusted host runs `npm ci` and installs Playwright Chromium with `npx playwright install chromium`.
-Use an isolated worker with Chromium sandbox support for executing games. In the audio checkout,
+Use an isolated worker with Chromium sandbox support for executing games. If the host only permits
+the sandbox for the installed Chrome package, set `MGA_BROWSER_CHANNEL=chrome`. Playwright uses a
+fresh temporary profile and keeps the sandbox enabled. In the audio checkout,
 set `WORK` to the staged game's directory. Use the same commands for a one-shot task and a repair.
 
 ```sh
