@@ -4,8 +4,11 @@ All notable changes to my-game-audio. Versions follow [semantic versioning](http
 alters the rendered samples of existing songs bumps the version, says so here, and rewrites `test/golden.json`
 (`npm run golden -- --write`).
 
-## Unreleased
+## 0.29.0 (2026-12-16)
 
+- Game agents can [choose by ID](catalogue/README.md) from 104 finished selections and embed only
+  the selected scores with one engine. The [handoff](docs/GAMES.md) covers offline packs, pre-build
+  checks and verifying actual playback after packaging and translation. No audio hashes changed.
 - Added [public-domain arrangements](arrangements/README.md) for racing, the garage and two
   concert performances. `npm run arrange -- --list` shows the four editions and 100 source scores.
   Exports include source credits and work with the existing player and audio checks.

@@ -1,7 +1,7 @@
 {
   "name": "my-game-audio",
-  "version": "0.28.0",
-  "description": "Music composed by LLM agents as sheet music (ABC, MusicXML, Humdrum, MIDI or a text score) and rendered by code: a synthesized orchestra, band, piano and chip, checks an agent can read, and a player for games. No audio files.",
+  "version": "0.29.0",
+  "description": "Choose finished game music by ID, render approved scores in code and play sound effects and voices offline. A separate music studio supports sheet music and performance checks.",
   "type": "module",
   "private": true,
   "license": "MIT",
@@ -26,10 +26,14 @@
     "library": "node tools/library.mjs",
     "arrange": "node tools/arrange.mjs",
     "sfx": "node tools/sfx.mjs",
-    "compare": "node tools/compare.mjs"
+    "compare": "node tools/compare.mjs",
+    "catalogue": "node tools/game-list.mjs",
+    "music:check": "node tools/check-music.mjs",
+    "music:test": "node --test test/music-browser.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
+    "parse5": "7.3.0",
     "playwright": "1.63.0"
   }
 }

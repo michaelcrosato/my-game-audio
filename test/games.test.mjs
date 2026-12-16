@@ -1,4 +1,4 @@
-// docs/GAMES.md, the page a game's agent reads first, stays true: its songbook imports with no warnings, errors or
+// docs/GAMES.md, the page a game's agent reads first, stays true: the separate studio exercise imports with no warnings, errors or
 // critic notes and passes the ears; every sound, voice, emotion and player method it names exists; its counts match
 // the library; its links resolve.
 import { test } from 'node:test';
@@ -16,8 +16,10 @@ import { cueAudio } from '../tools/ears.mjs';
 const page = readFileSync(new URL('../docs/GAMES.md', import.meta.url), 'utf8');
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen'];
 
-test('the songbook: no warnings, errors or critic notes, and its cue passes the ears', () => {
-  const abc = page.match(/```abc\n([\s\S]*?)```/)[1];
+test('the studio exercise: no warnings, errors or critic notes, and its cue passes the ears', () => {
+  assert.doesNotMatch(page, /```abc|importABCBook/);
+  const guide = readFileSync(new URL('../docs/AI_GUIDE.md', import.meta.url), 'utf8');
+  const abc = guide.slice(guide.indexOf('## Studio exercise')).match(/```abc\n([\s\S]*?)```/)[1];
   const r = importABCBook(abc);
   assert.deepEqual(r.report.warnings, []);
   const song = r.song;

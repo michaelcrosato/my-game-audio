@@ -1,50 +1,51 @@
 # my-game-audio
 
-**Choosing music for a game?** Start with the [100 public-domain scores](library/README.md)
-and [ready-to-play arrangements](arrangements/README.md). Try `npm run arrange -- night-run pit-lane`
-for a Beethoven race loop and a Bach garage loop. Compare each scene with the music off.
+**[Choose finished music by ID](catalogue/README.md)** · [JSON list](catalogue/index.json) · [Game handoff and verification](docs/GAMES.md)
 
-Music written by LLM agents the way composers always have: as sheet music. An agent writes a score, an ABC file
-with one voice per instrument (or MusicXML, Humdrum, MIDI, or the text score the importers write), and about 10,200
-lines of dependency-free JavaScript (ES modules) play it: a synthesized orchestra and band, a piano and a chip
-synth, deterministically, in Node or a browser. No samples, no audio files. The tools check the score and the sound
-without ears, so the agent can fix what it wrote:
+[Download the v0.29.0 pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.29.0/my-game-audio-0.29.0-pack.zip) · [Play the two offline demos](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.29.0/my-game-audio-0.29.0-demos.zip) · [Playback checks](docs/AGENT_MUSIC_RESULTS.md)
+
+For a racing game, try `pit-lane` in the garage and `night-run` on track. Keep revs clear.
+Let the engine carry the race if the loop is late. These two scores loop. The other 102 stream once.
 
 ```sh
-npm run ears -- quartet.abc          # each voice's instrument, the score's mistakes and critic notes, the sound: PASS or FAIL
-npm run ears -- quartet.abc --strict --once   # one performance, fail on score warnings too
-node tools/render.mjs quartet.abc    # out/quartet.wav, the piece start to end, to listen to
+node tools/arrange.mjs --list                      # six shortlists, then every approved ID
+node tools/arrange.mjs --inline pit-lane night-run # substitute the chosen IDs
 ```
 
-**Building a game with it?** Start at [docs/GAMES.md](docs/GAMES.md): the one file to include, the code that plays
-music, sound effects and voices, a songbook template, the command that checks your music, and the 232 named sounds.
+Paste `out/arrangements/music.html` once inside the game. It includes one matching engine, the selected
+scores with their credits and a player. In the next classic script, connect real game actions.
 
-Games can play the same music, and sound effects (232: from coins and footsteps to thunder, crowds and jingles) and voices
-besides. They load one file, `dist/my-game-audio.js` (about 112 KiB gzipped, no dependencies), and play music that loops
-seamlessly, changes section on the next bar, brings layers in and out and fires stingers, through music, sfx and
-voice buses:
-
-```html
-<script src="dist/my-game-audio.js"></script>
-<script>
-  const player = MyGameAudio.createPlayer();
-  const song = { /* a score: see below and docs/API.md */ };
-  addEventListener('pointerdown', async () => {
-    await player.unlock();
-    await player.music(song, { fade: 1 });         // the intro, then the loop forever; renders in a worker, then cached
-    player.onBar((pos) => console.log('bar', pos.bar));
-  }, { once: true });
-  // later: player.cue('battle', { at: 'bar' }); player.layer('drums', 0, 2); player.sting('win', { at: 'beat' });
-</script>
+```js
+function openGarage() {                         // call on a click or key
+  gameAudio.unlock().catch(console.error);
+  gameAudio.music(gameScores['pit-lane'], { layers: { groove: 0.35 } }).catch(console.error);
+  gameAudio.prepare(gameScores['night-run']).catch(console.error);
+}
+function go() {
+  const race = gameScores['night-run'];
+  if (gameAudio.ready(race)) gameAudio.music(race, { layers: { push: 0 } }).catch(console.error);
+  else gameAudio.stop();
+}
 ```
 
-Version 0.28.0. [Audio audit and measurements](docs/AUDIT.md). Agents start with [docs/AI_GUIDE.md](docs/AI_GUIDE.md): how to compose music as sheet
-music and check it. [docs/HANDOFF.md](docs/HANDOFF.md) says what exists, what it measures, and what still needs to
-be made; [CLAUDE.md](CLAUDE.md) holds the rules for agents, among them that work on it stays in this repository.
-Every version of a piece an agent composes is kept in [takes/](takes/README.md), the weak ones too, so people can
-listen and learn whether the scores track what they hear. [library/](library/README.md) holds famous public-domain
-music as the sheet music it was written in, imported, rendered and checked ahead of time, with a page to listen to
-it all.
+**Offline builder?** The host runs `node tools/arrange.mjs --pack` and stages the printed `pack/`
+folder next to the plan. Use `pack/catalogue/README.md` and `pack/README.md`. No Node, download or checkout
+needed to build the game. Ship only chosen blocks. Use `--list --json` for the machine-readable list.
+
+**Game agents select.** Play at least one suitable ID unchanged. Compare each scene with music off.
+No composition, arrangement, score edits, arbitrary starts or extra music through effects. A scene can
+be silent. Submit a whole-game **MUSIC GAP** with a reason for review. Repair technical failures.
+Use [the game guide](docs/GAMES.md) for host controls, the 232 sound effects and character voices.
+
+## Music studio and repository
+
+The [music team](arrangements/README.md) reviews new compositions, public-domain derivatives and named
+entries separately. [AI_GUIDE.md](docs/AI_GUIDE.md) teaches score authoring. The engine reads ABC, MusicXML,
+Humdrum, MIDI and text scores. Its orchestra, band, piano and chip synth render deterministically without
+samples or audio files. The classic browser build has no runtime dependencies.
+
+[Version 0.28.0 audit](docs/AUDIT.md) · [Roadmap](docs/HANDOFF.md) · [Repository rules](CLAUDE.md) · [Studio takes](takes/README.md) · [Source library](library/README.md)
+
 The studio (`npm run page -- --serve`, or the published page) does it all in a browser. It plays every song, cue,
 layer and sound effect. It takes sheet music in each format the engine reads: a dropped file or pasted text, with
 an example of each. It tunes a score after it is in: tempo, key, instruments, mute and solo, while it plays. It
@@ -90,6 +91,8 @@ each chunk reached the game in time to play.
 | `tools/stream_test.mjs`, `tools/bar_loudness.py` | Streamed against whole renders; loudness per bar |
 | `tools/check.mjs` | `npm run check`: every song parses and arranges, and short renders are finite, in range and deterministic |
 | `tools/takes.mjs`, `takes/` | `npm run take -- piece.abc`: keep a version of a piece as a take, checked and scored, five at most; `npm run takes`: every piece's takes, its best, listening and rescoring. `takes/` keeps every take of every piece agents composed, low scores too |
+| `catalogue/`, `tools/arrange.mjs` | Approved game music, compact inline export and portable pack |
+| `tools/check-music.mjs` | Host checks before a build and on packaged or translated HTML |
 | `tools/library.mjs`, `library/` | `npm run library`: famous public-domain music as its sheet music (OpenScore, PDMX's CC0 scores, Mutopia), each score with its source and licence; `render` checks and scores every piece, `page` makes a page to listen to them |
 | `engine/sfx.mjs`, `engine/sounds.mjs`, `tools/sfx.mjs` | Sound effects as data: ten layer models and 232 named sounds in twelve categories, each with a description; `npm run sfx` lists and renders them, and `match` asks a CLAP model whether each sounds like its description |
 | `tools/page_test.mjs` | `npm run page:test`: the studio in headless Chromium (start time, loop seams, layers, cues, every Write example, Tune, the knockout, no console errors) |
@@ -99,16 +102,18 @@ each chunk reached the game in time to play.
 | `docs/API.md`, `CHANGELOG.md` | The public functions; what changed in each version |
 | `web/page.html`, `web/studio.js`, `web/compare.js`, `web/build.mjs` | The studio: Listen, Sounds, Write, Tune and Compare in one page, built on `dist/` by `npm run page` into `web/index.html` |
 
-## Run
+## Repository and music studio commands
 
 ```sh
-npm ci                                                  # dev tools only (esbuild, Playwright); the engine has no dependencies
+npm ci                                                  # dev tools only (esbuild, parse5, Playwright); the engine has no dependencies
 npm test                                                # the test suite, about 4.6 minutes on four cores
 npm run check                                           # about 2 minutes: parse, arrange and short renders of every song
 npm run ears -- quest.abc --strict                      # every cue and stinger, including import and critic checks
 npm run take -- quest.abc                               # keep this version in takes/: checked, scored; five takes at most
 npm run arrange -- --list                               # choose a score or a scene-specific arrangement
-npm run arrange -- --concert debussy-clair-de-lune       # export a concert piano performance
+npm run arrange -- --concert debussy-clair-de-lune       # studio audition only
+npm run catalogue -- --check                            # verify both game lists
+npm run music:test                                      # controlled browser checks
 npm run library                                         # the library of public-domain pieces; render, score, page
 npm run compare                                         # the same scores on MuseScore, LilyPond, Verovio, MML, Tone.js...: compare/
 node tools/render.mjs quest.abc                         # sheet music to out/quest.wav, start to end

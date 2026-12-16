@@ -19,7 +19,8 @@ const res = await build({
 });
 const body = res.outputFiles[0].text.trim();
 const header = `/*! my-game-audio ${VERSION} | MIT licence | https://github.com/michaelcrosato/my-game-audio
- * Game music, sound effects and voices written as code: no audio files. Docs: docs/API.md, docs/AI_GUIDE.md.
+ * Game music: choose a finished ID at https://github.com/michaelcrosato/my-game-audio/tree/main/catalogue
+ * Use the same revision for engine and scores. node tools/arrange.mjs --inline pit-lane night-run
  * Built from engine/ by tools/build.mjs; edit the sources, not this file. */\n`;
 const factory = `function myGameAudio(asWorker){${body}\nif(asWorker)__mga.startWorker(self);return __mga}`;
 const iife = `${header}(function(root){${factory}\nvar api=myGameAudio(false);api.setWorkerSource("("+myGameAudio.toString()+")(true);");root.MyGameAudio=api})(typeof globalThis!=="undefined"?globalThis:this);\n`;

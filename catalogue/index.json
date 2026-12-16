@@ -1,0 +1,5486 @@
+{
+  "revision": "d8aa4e5e8c62a5e165985e08d96193f19b8cf308df82810b32f1cec5af27d21d",
+  "schema": 1,
+  "engine": {
+    "version": "0.29.0",
+    "sha256": "54cd44b25a1781818bdad95b93add5bb3f505be82ee8ee17008747651fd6a1b7"
+  },
+  "scenes": {
+    "racing": {
+      "label": "Race",
+      "guidance": "Keep revs and tire slip clear. Use engine only before readiness or when driving by ear.",
+      "shortlist": [
+        "night-run",
+        "beethoven-moonlight-iii",
+        "chopin-revolutionary-etude",
+        "summer-bows"
+      ]
+    },
+    "menu": {
+      "label": "Garage / menu",
+      "guidance": "Leave space for clicks, previews and instructions.",
+      "shortlist": [
+        "pit-lane",
+        "bach-minuet-in-g",
+        "satie-gymnopedie-1",
+        "joplin-maple-leaf-rag"
+      ]
+    },
+    "fight": {
+      "label": "Fight",
+      "guidance": "Use a one-shot for an entrance or set piece. There is no continuous fight loop yet.",
+      "shortlist": [
+        "beethoven-moonlight-iii",
+        "chopin-revolutionary-etude",
+        "summer-bows",
+        "beethoven-symphony-5-i",
+        "mozart-requiem-dies-irae"
+      ]
+    },
+    "exploration": {
+      "label": "Exploration",
+      "guidance": "Leave stretches of ambience between performances.",
+      "shortlist": [
+        "bach-cello-suite-1",
+        "greensleeves",
+        "moonlight-phrased"
+      ]
+    },
+    "puzzle": {
+      "label": "Puzzle",
+      "guidance": "Try a whole solve with music off before keeping a persistent pulse.",
+      "shortlist": [
+        "bach-minuet-in-g",
+        "tchaikovsky-sugar-plum-fairy",
+        "mozart-sonata-k545-i"
+      ]
+    },
+    "results": {
+      "label": "Results",
+      "guidance": "Match the outcome. Leave announcements and short finish calls clear.",
+      "shortlist": [
+        "satie-gymnopedie-1",
+        "moonlight-phrased",
+        "joplin-maple-leaf-rag",
+        "strauss-radetzky-march",
+        "elgar-nimrod"
+      ]
+    }
+  },
+  "tracks": [
+    {
+      "id": "night-run",
+      "title": "Night Run",
+      "credit": {
+        "id": "beethoven-moonlight-iii",
+        "composer": "Ludwig van Beethoven",
+        "title": "Moonlight Sonata, III. Presto agitato",
+        "year": "1801",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/3/7/Qmd8nfVoRXZckQi5XMygRbKDmLRSa4PZif38hSyGCFif7X.mxl",
+          "title": "3rd Mov. Op.27 No.2, Sonate No.14, Moonlight, Beethoven",
+          "musescore": "https://musescore.com/user/29404695/scores/5221671",
+          "transcriber": "Chugun",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "06:25"
+        },
+        "file": "scores/beethoven-moonlight-iii.mxl",
+        "sha256": "728a1a049bba9febcbed5805589861488b49ded499e75fcdf654dede62635546",
+        "arrangement": "night-run"
+      },
+      "mode": "loop",
+      "seconds": 23.133,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "push",
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 286,
+        "instruments": [
+          "rhythm",
+          "sting",
+          "bottom",
+          "kit",
+          "strings",
+          "guitar"
+        ]
+      },
+      "suggestion": {
+        "scenes": [
+          "racing"
+        ],
+        "energy": "high",
+        "feel": "Rising runs over a breakbeat",
+        "caution": "Leave push down until a late surge. Engine only if late."
+      },
+      "preparation": "prepare during loading and check ready, otherwise keep effects only",
+      "cost": "desktop proxy tested, device cost unknown",
+      "bytes": 9670,
+      "sha256": "be61a030d24360e541a9d57de3b5e931735b04a77e5317ae487a6ce0f8ec0f5f"
+    },
+    {
+      "id": "pit-lane",
+      "title": "Pit Lane",
+      "credit": {
+        "id": "bach-prelude-and-fugue-c",
+        "composer": "Johann Sebastian Bach",
+        "title": "The Well-Tempered Clavier: Prelude and Fugue in C major",
+        "year": "1722",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/17/28/QmZkzoT5d8K6ccxJsPEQCxG9DaUEnQsdRBP2iPB2aDpBG4.mxl",
+          "title": "Prelude and Fugue 1 - OpenWTC",
+          "musescore": "https://musescore.com/opengoldberg/scores/719631",
+          "transcriber": "OpenGoldberg",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:55"
+        },
+        "file": "scores/bach-prelude-and-fugue-c.mxl",
+        "sha256": "1d7b5d81143ba8ba03d99ba95250b28195c382a2834e72a444ef2cba78cf8f48",
+        "arrangement": "pit-lane"
+      },
+      "mode": "loop",
+      "seconds": 52.048,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "groove",
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 85,
+        "instruments": [
+          "piano",
+          "bass",
+          "pad",
+          "kit"
+        ]
+      },
+      "suggestion": {
+        "scenes": [
+          "menu"
+        ],
+        "energy": "medium",
+        "feel": "Relaxed piano and soft bass",
+        "caution": "Lower groove for spoken setup instructions."
+      },
+      "preparation": "prepare during loading and check ready, otherwise keep effects only",
+      "cost": "desktop proxy tested, device cost unknown",
+      "bytes": 6631,
+      "sha256": "bd3f42245ef0eb629053423bdbc8726c19699fa9c8d27394b64299028cbb94c8"
+    },
+    {
+      "id": "moonlight-phrased",
+      "title": "Moonlight Sonata, I · Concert piano",
+      "credit": {
+        "id": "beethoven-moonlight-i",
+        "composer": "Ludwig van Beethoven",
+        "title": "Moonlight Sonata, I. Adagio sostenuto",
+        "year": "1801",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mid/4/46/QmeuK3Unr7ybzDCvVVbU4Eu878nUjDhRJpZMyzzMY5EQyr.mid",
+          "title": "Moonlight Sonata 1st movement",
+          "licence": "CC0-1.0",
+          "note": "imported to songs/beethoven_moonlight.mjs, which records its source"
+        },
+        "module": "songs/beethoven_moonlight.mjs",
+        "arrangement": "moonlight-phrased"
+      },
+      "mode": "once",
+      "seconds": 373.838,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 22,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [
+          "exploration",
+          "results"
+        ],
+        "energy": "low",
+        "feel": "Dark, measured piano triplets",
+        "caution": "A long reflective scene. Leave the quiet ending intact."
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 14812,
+      "sha256": "7f14c337596800ad9490fcff434bbd18933c27aabb322c0f9bf9fb899577bb1b"
+    },
+    {
+      "id": "summer-bows",
+      "title": "Summer, III · Short bows",
+      "credit": {
+        "id": "vivaldi-summer-iii",
+        "composer": "Antonio Vivaldi",
+        "title": "The Four Seasons: Summer, III. Presto",
+        "year": "1725",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/13/16/QmVDn4WjT9xHpjcVf7wdgX8R6Urh1cPXnjw3gFMq667an8.mxl",
+          "title": "Vivaldi - The Four Seasons - Summer 3rd movement",
+          "musescore": "https://musescore.com/bach2practice/scores/5573287",
+          "transcriber": "bach2practice",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:47"
+        },
+        "file": "scores/vivaldi-summer-iii.mxl",
+        "sha256": "112a0b39f767c204f251e6c01b23fb3089c7547cb9506cc3a5d2119189782ddb",
+        "arrangement": "summer-bows"
+      },
+      "mode": "once",
+      "seconds": 167.143,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 300,
+        "instruments": [
+          "violins",
+          "violas",
+          "cellos"
+        ]
+      },
+      "suggestion": {
+        "scenes": [
+          "racing",
+          "fight"
+        ],
+        "energy": "high",
+        "feel": "Rapid, separately bowed strings",
+        "caution": "Storm chase or showdown. The theatrical sound may distract in a simulation."
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 32328,
+      "sha256": "05411e11bdb20f60ecb7b171872bd8acbb45cf511838a12f9db15c2f780d68ac"
+    },
+    {
+      "id": "beethoven-symphony-5-i",
+      "title": "Symphony No. 5 in C minor, I. Allegro con brio",
+      "credit": {
+        "id": "beethoven-symphony-5-i",
+        "composer": "Ludwig van Beethoven",
+        "title": "Symphony No. 5 in C minor, I. Allegro con brio",
+        "year": "1808",
+        "source": {
+          "corpus": "OpenScore Orchestra",
+          "url": "https://github.com/MarkGotham/Hauptstimme",
+          "path": "data/Beethoven,_Ludwig_van/Symphony_No.5,_Op.67/1/Beethoven_Op.67_1.mxl",
+          "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+          "licence": "CC0-1.0"
+        },
+        "file": "scores/beethoven-symphony-5-i.mxl",
+        "sha256": "62b72bb1ab6ea50f6ed6ba4be990164722f720b85b7148e033f754a8b34906e2"
+      },
+      "mode": "once",
+      "seconds": 366.263,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 88,
+        "instruments": [
+          "clarinet",
+          "bassoon",
+          "violins",
+          "violas",
+          "cellos",
+          "basses"
+        ]
+      },
+      "suggestion": {
+        "scenes": [
+          "fight"
+        ],
+        "energy": "high",
+        "feel": "A sudden orchestral motif with long holds",
+        "caution": "Better for a dramatic entrance than continuous combat."
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 162073,
+      "sha256": "48a63a3f906b737a06d2b1ed2b835bc71ad678639bc7959a8e3fabd70d29ae0f"
+    },
+    {
+      "id": "beethoven-symphony-9-iv",
+      "title": "Symphony No. 9 in D minor, IV. Ode to Joy",
+      "credit": {
+        "id": "beethoven-symphony-9-iv",
+        "composer": "Ludwig van Beethoven",
+        "title": "Symphony No. 9 in D minor, IV. Ode to Joy",
+        "year": "1824",
+        "source": {
+          "corpus": "OpenScore Orchestra",
+          "url": "https://github.com/MarkGotham/Hauptstimme",
+          "path": "data/Beethoven,_Ludwig_van/Symphony_No.9,_Op.125/4/Beethoven_Op.125_4.mxl",
+          "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+          "licence": "CC0-1.0"
+        },
+        "file": "scores/beethoven-symphony-9-iv.mxl",
+        "sha256": "42ee9e7ec4f863b84f6b3ec62c377f18e0ba80fec49affbf0edc94cc0ccd3fe7"
+      },
+      "mode": "once",
+      "seconds": 1359.4,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 514,
+        "instruments": [
+          "flute",
+          "oboe",
+          "clarinet",
+          "bassoon",
+          "contrabassoon",
+          "horn",
+          "trumpet",
+          "timpani",
+          "cellos",
+          "basses"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 509184,
+      "sha256": "c1c3d048caaddf3e5471396b734c7c1334b7dea7f76752bb26c5f5947bf99458"
+    },
+    {
+      "id": "beethoven-symphony-7-ii",
+      "title": "Symphony No. 7 in A major, II. Allegretto",
+      "credit": {
+        "id": "beethoven-symphony-7-ii",
+        "composer": "Ludwig van Beethoven",
+        "title": "Symphony No. 7 in A major, II. Allegretto",
+        "year": "1812",
+        "source": {
+          "corpus": "OpenScore Orchestra",
+          "url": "https://github.com/MarkGotham/Hauptstimme",
+          "path": "data/Beethoven,_Ludwig_van/Symphony_No.7,_Op.92/2/Beethoven_Op.92_2.mxl",
+          "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+          "licence": "CC0-1.0"
+        },
+        "file": "scores/beethoven-symphony-7-ii.mxl",
+        "sha256": "b96058897fc65bf40286683dbac937a2c7dcff76cca8085e44be6728648bbf18"
+      },
+      "mode": "once",
+      "seconds": 438.947,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 44,
+        "instruments": [
+          "oboe",
+          "clarinet",
+          "bassoon",
+          "horn",
+          "violas",
+          "cellos",
+          "basses"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 96288,
+      "sha256": "6bff7ffa109e230da10e487005948a16c941fe26fb5e48a7869d5c2aba30b67f"
+    },
+    {
+      "id": "beethoven-symphony-6-i",
+      "title": "Symphony No. 6 \"Pastoral\", I. Allegro ma non troppo",
+      "credit": {
+        "id": "beethoven-symphony-6-i",
+        "composer": "Ludwig van Beethoven",
+        "title": "Symphony No. 6 \"Pastoral\", I. Allegro ma non troppo",
+        "year": "1808",
+        "source": {
+          "corpus": "OpenScore Orchestra",
+          "url": "https://github.com/MarkGotham/Hauptstimme",
+          "path": "data/Beethoven,_Ludwig_van/Symphony_No.6,_Op.68/1/Beethoven_Op.68_1.mxl",
+          "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+          "licence": "CC0-1.0"
+        },
+        "file": "scores/beethoven-symphony-6-i.mxl",
+        "sha256": "d8ed168e7e504d3df7842c7657c1067cf17cac099550a44cb8d092380049e61a"
+      },
+      "mode": "once",
+      "seconds": 593.636,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 53,
+        "instruments": [
+          "violins",
+          "violas",
+          "cellos"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 193370,
+      "sha256": "8092ca6845f6847ead4c7a26805fe113e6499b27f6f4398f0fafcd90df435839"
+    },
+    {
+      "id": "beethoven-symphony-3-i",
+      "title": "Symphony No. 3 \"Eroica\", I. Allegro con brio",
+      "credit": {
+        "id": "beethoven-symphony-3-i",
+        "composer": "Ludwig van Beethoven",
+        "title": "Symphony No. 3 \"Eroica\", I. Allegro con brio",
+        "year": "1804",
+        "source": {
+          "corpus": "OpenScore Orchestra",
+          "url": "https://github.com/MarkGotham/Hauptstimme",
+          "path": "data/Beethoven,_Ludwig_van/Symphony_No.3,_Op.55/1/Beethoven_Op.55_1.mxl",
+          "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+          "licence": "CC0-1.0"
+        },
+        "file": "scores/beethoven-symphony-3-i.mxl",
+        "sha256": "0ccd03a36b5a37e7affe1eb0d6ad9b5e8cc26159a7a3e7a20e63f4af70ae50eb"
+      },
+      "mode": "once",
+      "seconds": 842,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 140,
+        "instruments": [
+          "flute",
+          "oboe",
+          "clarinet",
+          "bassoon",
+          "horn",
+          "trumpet",
+          "timpani",
+          "violins",
+          "violas",
+          "cellos",
+          "basses"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 539235,
+      "sha256": "b84d453f4fed38c6b0f346a45a32f8f5bc6f205cfa959aa58dd398e1d333968a"
+    },
+    {
+      "id": "beethoven-symphony-9-ii",
+      "title": "Symphony No. 9 in D minor, II. Molto vivace",
+      "credit": {
+        "id": "beethoven-symphony-9-ii",
+        "composer": "Ludwig van Beethoven",
+        "title": "Symphony No. 9 in D minor, II. Molto vivace",
+        "year": "1824",
+        "source": {
+          "corpus": "OpenScore Orchestra",
+          "url": "https://github.com/MarkGotham/Hauptstimme",
+          "path": "data/Beethoven,_Ludwig_van/Symphony_No.9,_Op.125/2/Beethoven_Op.125_2.mxl",
+          "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+          "licence": "CC0-1.0"
+        },
+        "file": "scores/beethoven-symphony-9-ii.mxl",
+        "sha256": "ebc7f1d8a65f0c9c0abc319781f3fd013d5e64a5c51d864e111b4ffef3795234"
+      },
+      "mode": "once",
+      "seconds": 759.82,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 136,
+        "instruments": [
+          "flute",
+          "oboe",
+          "clarinet",
+          "bassoon",
+          "horn",
+          "trumpet",
+          "timpani",
+          "violins",
+          "violas",
+          "cellos",
+          "basses"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 452455,
+      "sha256": "a9df0bafaf460eee51ceb0bd5c946673097fbcdbc8e13048cf9e24f06c6ffca6"
+    },
+    {
+      "id": "brahms-symphony-1-iv",
+      "title": "Symphony No. 1 in C minor, IV",
+      "credit": {
+        "id": "brahms-symphony-1-iv",
+        "composer": "Johannes Brahms",
+        "title": "Symphony No. 1 in C minor, IV",
+        "year": "1876",
+        "source": {
+          "corpus": "OpenScore Orchestra",
+          "url": "https://github.com/MarkGotham/Hauptstimme",
+          "path": "data/Brahms,_Johannes/Symphony_No.1,_Op.68/4/Brahms_Op.68_4.mxl",
+          "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+          "licence": "CC0-1.0"
+        },
+        "file": "scores/brahms-symphony-1-iv.mxl",
+        "sha256": "aabe18fb068c6f87e1f73815383da181df194082177bdd75c49f425d436762fb"
+      },
+      "mode": "once",
+      "seconds": 1251.614,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 70,
+        "instruments": [
+          "flute",
+          "oboe",
+          "bassoon",
+          "contrabassoon",
+          "horn",
+          "timpani",
+          "violins",
+          "violas",
+          "cellos",
+          "basses"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 267886,
+      "sha256": "cc28816374a7c50e35057fa4487dd14fb5c0eeb662be4124067b44d9a3cd2f57"
+    },
+    {
+      "id": "bach-brandenburg-3-i",
+      "title": "Brandenburg Concerto No. 3, I",
+      "credit": {
+        "id": "bach-brandenburg-3-i",
+        "composer": "Johann Sebastian Bach",
+        "title": "Brandenburg Concerto No. 3, I",
+        "year": "1721",
+        "source": {
+          "corpus": "OpenScore Orchestra",
+          "url": "https://github.com/MarkGotham/Hauptstimme",
+          "path": "data/Bach,_Johann_Sebastian/Brandenburg_Concerto_No.3,_BWV.1048/1/Bach_BWV.1048_1.mxl",
+          "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+          "licence": "CC0-1.0"
+        },
+        "file": "scores/bach-brandenburg-3-i.mxl",
+        "sha256": "750e8897580a243732415b3d452bf42872b2a52d739007efeb6108f7904b0c8f"
+      },
+      "mode": "once",
+      "seconds": 292.433,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 413,
+        "instruments": [
+          "violins",
+          "violas",
+          "cellos",
+          "basses",
+          "harpsichord"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 83188,
+      "sha256": "7288109da45ee00e4365b4614684d49621d42278d86b21c120e052e996b648eb"
+    },
+    {
+      "id": "mozart-eine-kleine-nachtmusik",
+      "title": "Eine kleine Nachtmusik, I. Allegro",
+      "credit": {
+        "id": "mozart-eine-kleine-nachtmusik",
+        "composer": "Wolfgang Amadeus Mozart",
+        "title": "Eine kleine Nachtmusik, I. Allegro",
+        "year": "1787",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/9/18/QmREUfD1MVJK7bwQ4kxA1CdPCf8iZQW1WU69eKmDUAqdwz.mxl",
+          "title": "Eine Kleine Nachtmusik K.525 1.mvt Allegro",
+          "musescore": "https://musescore.com/user/1817676/scores/2225101",
+          "transcriber": "madmax82",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "06:24"
+        },
+        "file": "scores/mozart-eine-kleine-nachtmusik.mxl",
+        "sha256": "29f7cd3b4a57fc48106a445a77c2f29f30e8d148780acdf4e6eb864fa3a2212e"
+      },
+      "mode": "once",
+      "seconds": 384,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 79,
+        "instruments": [
+          "violins",
+          "violas",
+          "cellos"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 45231,
+      "sha256": "6c37737c420972d780c07b97172dc896d8dfa2100afa1b5acc24ce96ca756acf"
+    },
+    {
+      "id": "mozart-symphony-40-i",
+      "title": "Symphony No. 40 in G minor, I. Molto allegro",
+      "credit": {
+        "id": "mozart-symphony-40-i",
+        "composer": "Wolfgang Amadeus Mozart",
+        "title": "Symphony No. 40 in G minor, I. Molto allegro",
+        "year": "1788",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/6/42/QmNsmhXwgGBZiCRTBFVa4VdAbiwuHQcY6SZxUT3WZaBnq3.mxl",
+          "title": "Mozart: Symphony No. 40 in G Minor, K. 550: I. \"Molto Allegro\"",
+          "musescore": "https://musescore.com/user/6725176/scores/3291171",
+          "transcriber": "Samuel Ricke",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "08:57"
+        },
+        "file": "scores/mozart-symphony-40-i.mxl",
+        "sha256": "d497d9219006e6773270d8e07058363d1e9700c87b9e1cffcd5cdaf22e5556c4"
+      },
+      "mode": "once",
+      "seconds": 505.885,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 176,
+        "instruments": [
+          "violins",
+          "violas",
+          "cellos",
+          "basses"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 112709,
+      "sha256": "6990cb03918d9a7f2d8630692aa1a2ac474340976c9c9442be3035cc69e89a7f"
+    },
+    {
+      "id": "mozart-figaro-overture",
+      "title": "The Marriage of Figaro: Overture",
+      "credit": {
+        "id": "mozart-figaro-overture",
+        "composer": "Wolfgang Amadeus Mozart",
+        "title": "The Marriage of Figaro: Overture",
+        "year": "1786",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/16/16/QmYD2mrB7GVuUcc2z5AWdRZJYfT75rE3mktEbAYrBCFiv5.mxl",
+          "title": "The Marriage of Figaro Overture",
+          "musescore": "https://musescore.com/user/6105546/scores/2590306",
+          "transcriber": "mike320",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "05:53"
+        },
+        "file": "scores/mozart-figaro-overture.mxl",
+        "sha256": "86b550f23a0eece45f3506adfc036080300d90f5df18fa9b564bf24d08b89083"
+      },
+      "mode": "once",
+      "seconds": 352.8,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 306,
+        "instruments": [
+          "bassoon",
+          "violins",
+          "violas",
+          "cellos",
+          "basses"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 117834,
+      "sha256": "b3fed261927f578fa5ad3c2f57e8b3689d20d91f1e57d7c131dcd821b3747c8a"
+    },
+    {
+      "id": "mozart-requiem-dies-irae",
+      "title": "Requiem: Dies irae",
+      "credit": {
+        "id": "mozart-requiem-dies-irae",
+        "composer": "Wolfgang Amadeus Mozart",
+        "title": "Requiem: Dies irae",
+        "year": "1791",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/3/32/QmdMJZk6TkfyHb4ed9HcUqubFsy1ZgEBdWs7HmfaXX9uek.mxl",
+          "title": "Mozart: Requiem - III. Dies Irae",
+          "musescore": "https://musescore.com/user/6725176/scores/2733156",
+          "transcriber": "Samuel Ricke",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "01:50"
+        },
+        "file": "scores/mozart-requiem-dies-irae.mxl",
+        "sha256": "8a0f7a44ff0d07fbfca8420edd189af63f9134da50376099f0cb2348266f0280"
+      },
+      "mode": "once",
+      "seconds": 111.02,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 448,
+        "instruments": [
+          "horn",
+          "bassoon",
+          "trumpet",
+          "timpani",
+          "trombone",
+          "bass_trombone",
+          "violins",
+          "violas",
+          "soprano_choir",
+          "alto_choir",
+          "tenor_choir",
+          "bass_choir",
+          "cellos",
+          "organ"
+        ]
+      },
+      "suggestion": {
+        "scenes": [
+          "fight"
+        ],
+        "energy": "high",
+        "feel": "Massed voices and urgent orchestral attacks",
+        "caution": "Heavy, ominous and likely to mask dialogue."
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 58606,
+      "sha256": "cfe3111442021b7c905b1fd20072e78bb7426c8042bbce15c6b857418265193d"
+    },
+    {
+      "id": "mozart-requiem-lacrimosa",
+      "title": "Requiem: Lacrimosa",
+      "credit": {
+        "id": "mozart-requiem-lacrimosa",
+        "composer": "Wolfgang Amadeus Mozart",
+        "title": "Requiem: Lacrimosa",
+        "year": "1791",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/5/0/Qmf1caPaw7tTatP43DGHsTEruJhAfSC6p8tKPTecfDkk3J.mxl",
+          "title": "Mozart Lacrymosa from \"Requiem\" (SATB with piano)",
+          "musescore": "https://musescore.com/user/24069/scores/218111",
+          "transcriber": "hmscomp",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "03:02"
+        },
+        "file": "scores/mozart-requiem-lacrimosa.mxl",
+        "sha256": "98924e44530976b28da147a07b97c1d49137e751290c79ce0adf2f19a76a2df4"
+      },
+      "mode": "once",
+      "seconds": 189,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 23,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 12744,
+      "sha256": "f2a38a74c94bec327a7edb00624882b01a0c6db075a026abfaf579ea8a678ec1"
+    },
+    {
+      "id": "mozart-piano-concerto-21-ii",
+      "title": "Piano Concerto No. 21, II. Andante",
+      "credit": {
+        "id": "mozart-piano-concerto-21-ii",
+        "composer": "Wolfgang Amadeus Mozart",
+        "title": "Piano Concerto No. 21, II. Andante",
+        "year": "1785",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/16/35/QmYoSb5q8XUyPXGaizifu1QRsVLToY1aCQV5gDrMUa99vw.mxl",
+          "title": "Mozart: Piano Concerto No. 21 in C Major, K. 467 - II. Andante",
+          "musescore": "https://musescore.com/user/23407441/scores/5173092",
+          "transcriber": "Yiako187",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "06:36"
+        },
+        "file": "scores/mozart-piano-concerto-21-ii.mxl",
+        "sha256": "17f303a05c98f1c937d7279dcb55e9234a3121545163266d35fc60dbe04cb5df"
+      },
+      "mode": "once",
+      "seconds": 396.19,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 82,
+        "instruments": [
+          "violins",
+          "violas",
+          "cellos_pizz",
+          "basses_pizz"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 60786,
+      "sha256": "50e4c28c3adc6ce91448e56fa6c5d64efe3fc2a049b915b30045d17f8b9c016d"
+    },
+    {
+      "id": "vivaldi-winter",
+      "title": "The Four Seasons: Winter",
+      "credit": {
+        "id": "vivaldi-winter",
+        "composer": "Antonio Vivaldi",
+        "title": "The Four Seasons: Winter",
+        "year": "1725",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/4/37/QmePwKwUbh1PxmhH31XZNTybE6LrL9RWKtvK4ASwNmBmWb.mxl",
+          "title": "\"L'Inverno\" (Winter) by Antonio Vivaldi",
+          "musescore": "https://musescore.com/user/1971441/scores/4586066",
+          "transcriber": "TheOperaNut",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "09:15"
+        },
+        "file": "scores/vivaldi-winter.mxl",
+        "sha256": "102f8aa889ee194e21e0b5eba2bd61d46adc739227b8297630750112bfd7ec22"
+      },
+      "mode": "once",
+      "seconds": 656.389,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 67,
+        "instruments": [
+          "violins",
+          "violas",
+          "cellos",
+          "harpsichord"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 87925,
+      "sha256": "cc56692f24bdb8b874aa77b3b3b57e62c968afd0a7307c09d2260a36105a518d"
+    },
+    {
+      "id": "vivaldi-summer-iii",
+      "title": "The Four Seasons: Summer, III. Presto",
+      "credit": {
+        "id": "vivaldi-summer-iii",
+        "composer": "Antonio Vivaldi",
+        "title": "The Four Seasons: Summer, III. Presto",
+        "year": "1725",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/13/16/QmVDn4WjT9xHpjcVf7wdgX8R6Urh1cPXnjw3gFMq667an8.mxl",
+          "title": "Vivaldi - The Four Seasons - Summer 3rd movement",
+          "musescore": "https://musescore.com/bach2practice/scores/5573287",
+          "transcriber": "bach2practice",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:47"
+        },
+        "file": "scores/vivaldi-summer-iii.mxl",
+        "sha256": "112a0b39f767c204f251e6c01b23fb3089c7547cb9506cc3a5d2119189782ddb"
+      },
+      "mode": "once",
+      "seconds": 167.143,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 300,
+        "instruments": [
+          "violins",
+          "violas",
+          "cellos"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 32063,
+      "sha256": "74e923fa5914008f73908758fa6556f716f742bd12f38b9871b52016cfb15a4a"
+    },
+    {
+      "id": "pachelbel-canon",
+      "title": "Canon in D",
+      "credit": {
+        "id": "pachelbel-canon",
+        "composer": "Johann Pachelbel",
+        "title": "Canon in D",
+        "year": "c. 1690",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/8/51/QmQWCXxYeM6GBdPYN2KcjU1QreL2f8jNBx7DpG2DXEon1j.mxl",
+          "title": "Canon In D Major, P.37 – Pachelbel",
+          "musescore": "https://musescore.com/user/1836451/scores/1632191",
+          "transcriber": "patzly",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "04:04"
+        },
+        "file": "scores/pachelbel-canon.mxl",
+        "sha256": "df0fd7a28cef1de9683694aafcec2e0dabb89d8686e749d4805dfb398d8a43fc"
+      },
+      "mode": "once",
+      "seconds": 342,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 44,
+        "instruments": [
+          "cellos",
+          "harpsichord"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 20782,
+      "sha256": "c6d2fb4fe29c604d62d7ed395807ed2eba841ca7cedbc2d49057452bcad77777"
+    },
+    {
+      "id": "bach-air-on-the-g-string",
+      "title": "Orchestral Suite No. 3: Air",
+      "credit": {
+        "id": "bach-air-on-the-g-string",
+        "composer": "Johann Sebastian Bach",
+        "title": "Orchestral Suite No. 3: Air",
+        "year": "c. 1730",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/1/54/QmbyR9Gxk1jZ4mXd5dqdZhjUzYNq7HgA82EhEeG7YLeqao.mxl",
+          "title": "Orchestal Suite no. 3, II. Aria – Johann Sebastian Bach",
+          "musescore": "https://musescore.com/user/6956301/scores/4013426",
+          "transcriber": "Jyel",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "04:48"
+        },
+        "file": "scores/bach-air-on-the-g-string.mxl",
+        "sha256": "976675c29d0794d1b4b58977505f45ae375e728b83079b04c0a264785d68677f"
+      },
+      "mode": "once",
+      "seconds": 288,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 13,
+        "instruments": [
+          "violins",
+          "violas",
+          "cellos"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 8906,
+      "sha256": "d997d994d7683e882dc1390124a83598c03871e78c8f94ffc162e60a79737f59"
+    },
+    {
+      "id": "bach-jesu-joy",
+      "title": "Jesu, Joy of Man's Desiring",
+      "credit": {
+        "id": "bach-jesu-joy",
+        "composer": "Johann Sebastian Bach",
+        "title": "Jesu, Joy of Man's Desiring",
+        "year": "1723",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/16/49/QmYV4yToavXs9xjfWuGUdQEfKpNsvsb4XWMFWhSxaVqdAt.mxl",
+          "title": "Jesu, Joy of Man's Desiring",
+          "musescore": "https://musescore.com/user/6653256/scores/5908885",
+          "transcriber": "Adeides Dos Santos",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "06:34"
+        },
+        "file": "scores/bach-jesu-joy.mxl",
+        "sha256": "1a89253d6a5de0eede2b91661598e748c44e0e96eea74f2f6ee348687db2b91d"
+      },
+      "mode": "once",
+      "seconds": 399.214,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 55,
+        "instruments": [
+          "violins",
+          "violas",
+          "cellos"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 21523,
+      "sha256": "2f63f4b119766b4290ef224d193d24f1c80af3b2bc8bb04257bfb9a1cb224d13"
+    },
+    {
+      "id": "handel-hallelujah",
+      "title": "Messiah: Hallelujah",
+      "credit": {
+        "id": "handel-hallelujah",
+        "composer": "George Frideric Handel",
+        "title": "Messiah: Hallelujah",
+        "year": "1741",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/7/7/QmP8VeXLGAKxBsxmYhKTrDqJbDuYQ8qzHER9w18GunG4sB.mxl",
+          "title": "Handel Messiah HWV 56 Part II. Hallelujah Chorus",
+          "musescore": "https://musescore.com/user/14945326/scores/5331752",
+          "transcriber": "jrhansf",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "03:58"
+        },
+        "file": "scores/handel-hallelujah.mxl",
+        "sha256": "0533c9cb365c48494653f29c8f0eb0f256d09956cd37ab27283aa1b4c30e711f"
+      },
+      "mode": "once",
+      "seconds": 236.99,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 212,
+        "instruments": [
+          "soprano_choir",
+          "oboe",
+          "bassoon",
+          "violins",
+          "violas",
+          "alto_choir",
+          "tenor_choir",
+          "bass_choir",
+          "harpsichord",
+          "basses",
+          "organ"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 79710,
+      "sha256": "9d47cd44609352226f83fe00ba7bc32dee7f1ee75ed5db0c177f6842757ac7d9"
+    },
+    {
+      "id": "handel-ombra-mai-fu",
+      "title": "Serse: Ombra mai fù (Largo)",
+      "credit": {
+        "id": "handel-ombra-mai-fu",
+        "composer": "George Frideric Handel",
+        "title": "Serse: Ombra mai fù (Largo)",
+        "year": "1738",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/16/31/QmYmr8jte3jnVBmH9si9HXGvnLYKJHfdzgmbqHRc6DKsdA.mxl",
+          "title": "Aria \"Ombra mai fu\" from HWV 40 \"Xerxes\" by G. F. Handel",
+          "musescore": "https://musescore.com/user/13172/scores/2002091",
+          "transcriber": "verits99",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:22"
+        },
+        "file": "scores/handel-ombra-mai-fu.mxl",
+        "sha256": "fa5d0ea00eebc396a4dff5ac43e50024cac0dc75942dfcb5c506014bcdf7f6d9"
+      },
+      "mode": "once",
+      "seconds": 144.545,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 28,
+        "instruments": [
+          "violins",
+          "violas",
+          "basses"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 10833,
+      "sha256": "981b7409277700ac6fa2f4a3c7a19c1b6638905e924fa947224fa5b255016e69"
+    },
+    {
+      "id": "rossini-william-tell-overture",
+      "title": "William Tell: Overture",
+      "credit": {
+        "id": "rossini-william-tell-overture",
+        "composer": "Gioachino Rossini",
+        "title": "William Tell: Overture",
+        "year": "1829",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/12/6/QmU7w88CbWwWirfa2fBPmK4AvtWUp7YxE4ZQdDvyME6o43.mxl",
+          "title": "William Tell Overture",
+          "musescore": "https://musescore.com/user/6105546/scores/2522981",
+          "transcriber": "mike320",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "10:11"
+        },
+        "file": "scores/rossini-william-tell-overture.mxl",
+        "sha256": "1ca18aba5f8441cccda713685c785756413a9042d1eebb49104958cece7a25da"
+      },
+      "mode": "once",
+      "seconds": 611.342,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 19,
+        "instruments": [
+          "cellos"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "low",
+        "feel": "Slow orchestral introduction",
+        "caution": "The famous gallop arrives much later. No approved jump to it."
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 297685,
+      "sha256": "ed6dd3fa98b1a90d75294ab7c214a241b349f3c0e7cdc7dece158a9875b4f240"
+    },
+    {
+      "id": "saint-saens-danse-macabre",
+      "title": "Danse macabre",
+      "credit": {
+        "id": "saint-saens-danse-macabre",
+        "composer": "Camille Saint-Saëns",
+        "title": "Danse macabre",
+        "year": "1874",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/15/7/QmX8oVe72VH9p23s5CgRA7cKpFHFLrWrzxnbtxQENvvDNN.mxl",
+          "title": "Saint-Saëns - Danse Macabre, Op. 40",
+          "musescore": "https://musescore.com/user/31647742/scores/5917154",
+          "transcriber": "16achatterjee1",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "07:16"
+        },
+        "file": "scores/saint-saens-danse-macabre.mxl",
+        "sha256": "461df8ae34946485fc50d2600d3f4bbaae0875aefe97b70817088995685e9bad"
+      },
+      "mode": "once",
+      "seconds": 437.189,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 14,
+        "instruments": [
+          "horn",
+          "harp",
+          "violins"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 187083,
+      "sha256": "b960540adf890b0b0afda6c13ec41e6d1a01e7d115791fd2bfb8f32f9db84b59"
+    },
+    {
+      "id": "saint-saens-the-swan",
+      "title": "The Carnival of the Animals: The Swan",
+      "credit": {
+        "id": "saint-saens-the-swan",
+        "composer": "Camille Saint-Saëns",
+        "title": "The Carnival of the Animals: The Swan",
+        "year": "1886",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/14/13/QmWcCzfn3WgUTS7GN9xQn4utZwtpzEw9K4toXxRhEbTDEF.mxl",
+          "title": "The Swan",
+          "musescore": "https://musescore.com/mooing/scores/1752116",
+          "transcriber": "mooing",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:56"
+        },
+        "file": "scores/saint-saens-the-swan.mxl",
+        "sha256": "5dd43901addc16c3f3e385dcfc5d9f08e2becbbcb411144d50089834a5dc964a"
+      },
+      "mode": "once",
+      "seconds": 174.923,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 67,
+        "instruments": [
+          "cellos",
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 10244,
+      "sha256": "27de0b9b158dc9d14b5f04d51eda2d754709dcbc38426a156821372d5f81a0ad"
+    },
+    {
+      "id": "dukas-sorcerers-apprentice",
+      "title": "The Sorcerer's Apprentice",
+      "credit": {
+        "id": "dukas-sorcerers-apprentice",
+        "composer": "Paul Dukas",
+        "title": "The Sorcerer's Apprentice",
+        "year": "1897",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/16/18/QmYEUTyaWuqUooBSHZXZBzdkAqqJt9zt3s7qiQutLdLuSm.mxl",
+          "title": "El aprendiz de brujo, L'Apprenti sorcier, The Sorcerer's Apprentice",
+          "musescore": "https://musescore.com/user/11187041/scores/5206979",
+          "transcriber": "Sinesio Madrona Rodenas",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "10:04"
+        },
+        "file": "scores/dukas-sorcerers-apprentice.mxl",
+        "sha256": "45fcb9e60cb1ca89d5c733dae8b231e2fe100e84ec3544ff42de866e4014df0c"
+      },
+      "mode": "once",
+      "seconds": 805.211,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 38,
+        "instruments": [
+          "piccolo",
+          "flute",
+          "violins_pizz",
+          "violins",
+          "violas",
+          "cellos"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 418349,
+      "sha256": "fb80f759b3ca7268d9a2134643f048d093bd54c52d0a7332eaee2237aebed177"
+    },
+    {
+      "id": "sousa-stars-and-stripes",
+      "title": "The Stars and Stripes Forever",
+      "credit": {
+        "id": "sousa-stars-and-stripes",
+        "composer": "John Philip Sousa",
+        "title": "The Stars and Stripes Forever",
+        "year": "1896",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/10/55/QmSYFNwdr4BLSh5e1VzpTwRh3u162GV6QNrKVgF6UuYkbh.mxl",
+          "title": "John Philip Sousa - The Stars And Stripes Forever",
+          "musescore": "https://musescore.com/pukalo/scores/1506861",
+          "transcriber": "pukalo",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "03:32"
+        },
+        "file": "scores/sousa-stars-and-stripes.mxl",
+        "sha256": "b98350470b15cf210f5d3ea86bc4c53a0846f7a9648b4feda613ceab06338f9a"
+      },
+      "mode": "once",
+      "seconds": 140.111,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 898,
+        "instruments": [
+          "piccolo",
+          "flute",
+          "oboe",
+          "clarinet",
+          "bass_clarinet",
+          "basses",
+          "bassoon",
+          "contrabassoon",
+          "alto_sax",
+          "soprano_sax",
+          "tenor_sax",
+          "baritone_sax",
+          "cornet",
+          "horn",
+          "trombone",
+          "euphonium",
+          "tuba",
+          "glockenspiel",
+          "percussion"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 145860,
+      "sha256": "1d5349e88ab8d0506cb6e1d9d231a2c9a3a009a0ecd9077ef1363378cb22caef"
+    },
+    {
+      "id": "fucik-entry-of-the-gladiators",
+      "title": "Entry of the Gladiators",
+      "credit": {
+        "id": "fucik-entry-of-the-gladiators",
+        "composer": "Julius Fučík",
+        "title": "Entry of the Gladiators",
+        "year": "1897",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/13/2/QmV3vwygFLBkNf96956GkB6YtTuXAuqfj5XJWVvvCUSbcn.mxl",
+          "title": "Entry of the Gladiators- Stands Tune",
+          "musescore": "https://musescore.com/user/34335505/scores/5733627",
+          "transcriber": "imwoaheric",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "00:50"
+        },
+        "file": "scores/fucik-entry-of-the-gladiators.mxl",
+        "sha256": "22c96f70b6fde29af67a447caa30f1ddb6cc731b17fbdb1545b9331417bdaa7e"
+      },
+      "mode": "once",
+      "seconds": 50.182,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 521,
+        "instruments": [
+          "piccolo",
+          "flute",
+          "clarinet",
+          "alto_sax",
+          "tenor_sax",
+          "trumpet",
+          "horn",
+          "trombone",
+          "euphonium",
+          "tuba",
+          "percussion"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 38029,
+      "sha256": "8e63ee21663ed50a5d534e03ab484de9c705c4ad78081a395c8123c6634388cd"
+    },
+    {
+      "id": "ponchielli-dance-of-the-hours",
+      "title": "La Gioconda: Dance of the Hours",
+      "credit": {
+        "id": "ponchielli-dance-of-the-hours",
+        "composer": "Amilcare Ponchielli",
+        "title": "La Gioconda: Dance of the Hours",
+        "year": "1876",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/12/9/QmUaCMpveEvjKVEeEvQvhzKF4HPbd4xDB4taiBPkLQagZ6.mxl",
+          "title": "La Gioconda - Danza delle ore",
+          "musescore": "https://musescore.com/user/15377981/scores/5903108",
+          "transcriber": "MikeStokesberry",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "03:34"
+        },
+        "file": "scores/ponchielli-dance-of-the-hours.mxl",
+        "sha256": "7e52943dd078de4e56ecbde8294e6d7a40fd6979e2bce28675467a2ecf5da7e7"
+      },
+      "mode": "once",
+      "seconds": 214.286,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 168,
+        "instruments": [
+          "flute",
+          "glockenspiel",
+          "violins",
+          "violas"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 55283,
+      "sha256": "778415c7a3a5efd9647074e7419a4c1cfd1b6ebd23257779d1c6ca4143980190"
+    },
+    {
+      "id": "verdi-aida-triumphal-march",
+      "title": "Aida: Triumphal March",
+      "credit": {
+        "id": "verdi-aida-triumphal-march",
+        "composer": "Giuseppe Verdi",
+        "title": "Aida: Triumphal March",
+        "year": "1871",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/7/40/QmPrj6gpedhMZTcTxomc7B5CeTAmPmRXZQwttvZ85P59tM.mxl",
+          "title": "\"Gloria all'Egitto, ad Iside\" (Triumphal March from Aïda)",
+          "musescore": "https://musescore.com/user/1680641/scores/6031714",
+          "transcriber": "chiefyblues",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "12:02"
+        },
+        "file": "scores/verdi-aida-triumphal-march.mxl",
+        "sha256": "1015ea4f24017d61ce57e070616de1f5b1d005092cfea7b3f8093013f85c8f6f"
+      },
+      "mode": "once",
+      "seconds": 719.013,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 54,
+        "instruments": [
+          "trumpet"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 350472,
+      "sha256": "e0887b481c21fef17ccbc591850b36cd8eeb5287b3f4013d91572cddad014246"
+    },
+    {
+      "id": "verdi-la-donna-e-mobile",
+      "title": "Rigoletto: La donna è mobile",
+      "credit": {
+        "id": "verdi-la-donna-e-mobile",
+        "composer": "Giuseppe Verdi",
+        "title": "Rigoletto: La donna è mobile",
+        "year": "1851",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/1/53/QmbXaT71ssoLQkPReLykDxBvDUCZQpXb3F4quooE14pCN4.mxl",
+          "title": "La Donna e Mobile in C Major",
+          "musescore": "https://musescore.com/user/205762/scores/194358",
+          "transcriber": "The Jaze Master",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:23"
+        },
+        "file": "scores/verdi-la-donna-e-mobile.mxl",
+        "sha256": "b311bb86bdcf466fd4ec293e63adfd9cc95f113dd50038563763bcd6aea19833"
+      },
+      "mode": "once",
+      "seconds": 142.615,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 55,
+        "instruments": [
+          "violins",
+          "violas",
+          "basses"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 16072,
+      "sha256": "b443e7889b68adebe4196f826ceec4737bc88dc4f2829f629eaff9170a1f9357"
+    },
+    {
+      "id": "puccini-nessun-dorma",
+      "title": "Turandot: Nessun dorma",
+      "credit": {
+        "id": "puccini-nessun-dorma",
+        "composer": "Giacomo Puccini",
+        "title": "Turandot: Nessun dorma",
+        "year": "1926",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/15/38/QmXqHXmJDdF5kZ96iMHNQZesZiSPSevVEHbGQZ6EbLGA15.mxl",
+          "title": "\"Nessun dorma\" (from Turandot)",
+          "musescore": "https://musescore.com/user/1680641/scores/6322749",
+          "transcriber": "chiefyblues",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:48"
+        },
+        "file": "scores/puccini-nessun-dorma.mxl",
+        "sha256": "3670b4cf2beb6c3e042d5b839830c8c68f7fafc6f1803d5d2d8db0ee588d7f40"
+      },
+      "mode": "once",
+      "seconds": 194.135,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 41,
+        "instruments": [
+          "flute",
+          "oboe",
+          "clarinet",
+          "bass_clarinet",
+          "bassoon",
+          "horn",
+          "trumpet",
+          "trombone",
+          "english_horn",
+          "violins",
+          "violas",
+          "cellos",
+          "basses"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 39217,
+      "sha256": "b5f3a6ebc9d32b45b73ff7f7c6db735ee22195baae2fd8b97e904c7656f6fd60"
+    },
+    {
+      "id": "delibes-flower-duet",
+      "title": "Lakmé: Flower Duet",
+      "credit": {
+        "id": "delibes-flower-duet",
+        "composer": "Léo Delibes",
+        "title": "Lakmé: Flower Duet",
+        "year": "1883",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/10/5/QmS6VgzDPx1RhuMczfn2UAkbdb4mTpMT7x9FhzYU4ydcny.mxl",
+          "title": "\"Viens, Mallika...Sous le dôme épais\" (Flower Duet from Lakmé)",
+          "musescore": "https://musescore.com/user/1680641/scores/5642661",
+          "transcriber": "chiefyblues",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "04:45"
+        },
+        "file": "scores/delibes-flower-duet.mxl",
+        "sha256": "97215c33cbb1157f0a529702c51ea9632239b7ad7423f5a6ab6094d3678f0b5a"
+      },
+      "mode": "once",
+      "seconds": 284.808,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 92,
+        "instruments": [
+          "oboe",
+          "clarinet"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 56335,
+      "sha256": "bd5a30a28989e6321c3e99507bb65b1ae2f57498b9582f48275e9e3b0af9e4f9"
+    },
+    {
+      "id": "boccherini-minuet",
+      "title": "String Quintet in E major: Minuet",
+      "credit": {
+        "id": "boccherini-minuet",
+        "composer": "Luigi Boccherini",
+        "title": "String Quintet in E major: Minuet",
+        "year": "1771",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/10/14/QmSCZhjvhuKgwUxKEFujW11yZDFyz9KegGjyLJahh6Cjxk.mxl",
+          "title": "Menuett and Trio",
+          "musescore": "https://musescore.com/user/9019046/scores/5956699",
+          "transcriber": "jwberns",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:36"
+        },
+        "file": "scores/boccherini-minuet.mxl",
+        "sha256": "0ac987ae32ca20a85ee976217c404b160bd4d0fceb4af315d80e6669221a6c93"
+      },
+      "mode": "once",
+      "seconds": 240,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 71,
+        "instruments": [
+          "violins",
+          "violas",
+          "cellos"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 18423,
+      "sha256": "0a5745716a4d18ce37a0fda26b595345adfeddd16444ff452df917ea758bdd11"
+    },
+    {
+      "id": "strauss-radetzky-march",
+      "title": "Radetzky March",
+      "credit": {
+        "id": "strauss-radetzky-march",
+        "composer": "Johann Strauss I",
+        "title": "Radetzky March",
+        "year": "1848",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/3/37/QmdPyeLgh7LAnjn9F3PATUGBnn2So5vF81iMSLZFEK2cDJ.mxl",
+          "title": "Radetzky March",
+          "musescore": "https://musescore.com/user/47480/scores/153800",
+          "transcriber": "solar",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "01:47"
+        },
+        "file": "scores/strauss-radetzky-march.mxl",
+        "sha256": "14ebfd7f81344933ffcfb9602e6166944fa9ff6d248d3d718148816aab74287b"
+      },
+      "mode": "once",
+      "seconds": 138,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 155,
+        "instruments": [
+          "flute",
+          "clarinet",
+          "alto_sax",
+          "euphonium",
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [
+          "results"
+        ],
+        "energy": "high",
+        "feel": "Bold, clipped march chords",
+        "caution": "Try for a parade or victory lap. Too assertive under speech."
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 19006,
+      "sha256": "a9b2d43c85760e501f0e40ce79baca0400bea697c28c95306468a08385b61546"
+    },
+    {
+      "id": "schubert-unfinished-i",
+      "title": "Symphony No. 8 \"Unfinished\", I. Allegro moderato",
+      "credit": {
+        "id": "schubert-unfinished-i",
+        "composer": "Franz Schubert",
+        "title": "Symphony No. 8 \"Unfinished\", I. Allegro moderato",
+        "year": "1822",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/11/38/QmTq3bKr49pDFmUytpNXrhZYMzRvEFhpKbAtpRSdLkj24m.mxl",
+          "title": "Schubert - Symphony No.8. Mvt.1. D.759. {Professional production full score.} Unfinished.",
+          "musescore": "https://musescore.com/tsar_mandelstamdavid_is_a_retarded_cuck/scores/5126660",
+          "transcriber": "Mandelstamdavid is a retarded cuck",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "16:34"
+        },
+        "file": "scores/schubert-unfinished-i.mxl",
+        "sha256": "6c286f9ca3fe2c8ff306c42bcb7e65bd70484bfbaf5e13ecdd34dd38937f9d09"
+      },
+      "mode": "once",
+      "seconds": 990.206,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 8,
+        "instruments": [
+          "cellos",
+          "basses"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 171956,
+      "sha256": "d9b0a923341e2b174dc22d9c1bf35579b629e68bdf0323f2069a6b08a0d87873"
+    },
+    {
+      "id": "dvorak-new-world-largo",
+      "title": "Symphony No. 9 \"From the New World\", II. Largo",
+      "credit": {
+        "id": "dvorak-new-world-largo",
+        "composer": "Antonín Dvořák",
+        "title": "Symphony No. 9 \"From the New World\", II. Largo",
+        "year": "1893",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/17/18/QmZEPy1a3SznXMiDDgxx71K8UifCgZYDDf8GaT4X8Yv6JN.mxl",
+          "title": "New World Symphony Movement 2",
+          "musescore": "https://musescore.com/julian9284/scores/4285886",
+          "transcriber": "julian9284",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "12:39"
+        },
+        "file": "scores/dvorak-new-world-largo.mxl",
+        "sha256": "7c5829598b4b5c13bf0741feb1a2424c575e6bd2db6d7dd404a062dd068fb7c2"
+      },
+      "mode": "once",
+      "seconds": 759,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 29,
+        "instruments": [
+          "clarinet",
+          "bassoon",
+          "horn",
+          "trumpet",
+          "trombone",
+          "tuba"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 52042,
+      "sha256": "fce4fa5e1aad0d384c34ff1749336f3052aaf302d2a740fcad8b840a1d3683a8"
+    },
+    {
+      "id": "gounod-ave-maria",
+      "title": "Ave Maria (after Bach)",
+      "credit": {
+        "id": "gounod-ave-maria",
+        "composer": "Charles Gounod",
+        "title": "Ave Maria (after Bach)",
+        "year": "1853",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/12/47/QmUUavJXng3rDeW6XVAF9sfq17N3pZ2TY6GoN4ppKuHxoe.mxl",
+          "title": "Ave Maria (Bach/Gounod) for violin and piano",
+          "musescore": "https://musescore.com/user/27560846/scores/5290059",
+          "transcriber": "Jaime Arturo ",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:17"
+        },
+        "file": "scores/gounod-ave-maria.mxl",
+        "sha256": "cc82c949d063f09ce7d81565882038b0d4703407bc5115b85a6355c6ccfc347b"
+      },
+      "mode": "once",
+      "seconds": 140.571,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 38,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 7976,
+      "sha256": "3fe9311e437ea50571abdf37505dd8eb07d190f06ee306fdf5a244e986ebcd08"
+    },
+    {
+      "id": "schubert-ave-maria",
+      "title": "Ave Maria (Ellens dritter Gesang)",
+      "credit": {
+        "id": "schubert-ave-maria",
+        "composer": "Franz Schubert",
+        "title": "Ave Maria (Ellens dritter Gesang)",
+        "year": "1825",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/1/0/Qmb17FGEp1ncbesjvZ2a71HNGEDPxr7YewCeispRvdfmqa.mxl",
+          "title": "Franz Schubert - Ave Maria, Op. 52, No. 6, D 839  (Ellens Gesang. III. Hymne an die Jungfrau - Ellen's song, III. Hymn to the Virgin) or (Ellens dritter Gesang - Ellen's third song))",
+          "musescore": "https://musescore.com/user/33131263/scores/5766926",
+          "transcriber": "John__Smith",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "04:37"
+        },
+        "file": "scores/schubert-ave-maria.mxl",
+        "sha256": "c7da486cf10abfcf222b664f2b5744c93b9f987f13b078911037d346f92ec94c"
+      },
+      "mode": "once",
+      "seconds": 276.923,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 42,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 13208,
+      "sha256": "25d441c9aff00a7ef8c93ccf843fd5c0bb3a7d5159974c4dbffb7f27f387def0"
+    },
+    {
+      "id": "joy-to-the-world",
+      "title": "Joy to the World",
+      "credit": {
+        "id": "joy-to-the-world",
+        "composer": "Lowell Mason, after Handel",
+        "title": "Joy to the World",
+        "year": "1839",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/0/9/Qmaa5MsDvohPTUHZ2eh36ur8kF6xmdyCsMA7KEwK8shJDm.mxl",
+          "title": "Joy to the World (SATB and Boys' Choirs) with orchestra",
+          "musescore": "https://musescore.com/hmscomp/scores/145294",
+          "transcriber": "hmscomp",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "03:21"
+        },
+        "file": "scores/joy-to-the-world.mxl",
+        "sha256": "50c6b568d3cf610db782499904c243b3fd144db0c64ebc9095413f6870465e08"
+      },
+      "mode": "once",
+      "seconds": 200.93,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 113,
+        "instruments": [
+          "tubular_bells",
+          "horn",
+          "euphonium",
+          "violins",
+          "cellos",
+          "basses"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 49203,
+      "sha256": "e459627d7e12cafee2b24d487ee15ea8f4af20aa16777b84ef2bb4bb34e89cac"
+    },
+    {
+      "id": "o-come-all-ye-faithful",
+      "title": "O Come, All Ye Faithful (Adeste Fideles)",
+      "credit": {
+        "id": "o-come-all-ye-faithful",
+        "composer": "John Francis Wade",
+        "title": "O Come, All Ye Faithful (Adeste Fideles)",
+        "year": "c. 1743",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/13/35/QmVoKy7Vir5yLvnpdpB1KpPQeCkaFuRw6cV2NruanAKz6u.mxl",
+          "title": "O Come, All Ye Faithful (SATB with orchestra)",
+          "musescore": "https://musescore.com/hmscomp/scores/3104756",
+          "transcriber": "hmscomp",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "01:28"
+        },
+        "file": "scores/o-come-all-ye-faithful.mxl",
+        "sha256": "fdb12c2f9c6f7fc09feaa5f4076153b51f901815de34f83fb0d8be0f27572d07"
+      },
+      "mode": "once",
+      "seconds": 86.559,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 197,
+        "instruments": [
+          "soprano_choir",
+          "tenor_choir",
+          "trumpet",
+          "euphonium",
+          "tuba",
+          "violins",
+          "cellos",
+          "basses",
+          "organ"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 23739,
+      "sha256": "03028888d85aaf12c889758f710dfe8daec80bcb981b6b8dcce844ae1e094f49"
+    },
+    {
+      "id": "deck-the-halls",
+      "title": "Deck the Halls",
+      "credit": {
+        "id": "deck-the-halls",
+        "composer": "Traditional Welsh",
+        "title": "Deck the Halls",
+        "year": "18th century",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/16/56/QmYz9DjpWH2KNfn6x68QT85Zo3bHZv4BBvz7ZusfFyf33e.mxl",
+          "title": "Deck The Hall",
+          "musescore": "https://musescore.com/user/10235441/scores/5375837",
+          "transcriber": "albertoz",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "01:56"
+        },
+        "file": "scores/deck-the-halls.mxl",
+        "sha256": "33eaeec6abcb6185539dbbb71064e67fc49abd820b72c8ff4543613b8233f825"
+      },
+      "mode": "once",
+      "seconds": 115.829,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 350,
+        "instruments": [
+          "flute",
+          "clarinet",
+          "soprano_sax",
+          "alto_sax",
+          "trumpet",
+          "tenor_sax",
+          "horn",
+          "trombone",
+          "euphonium",
+          "baritone_sax",
+          "tuba",
+          "glockenspiel",
+          "percussion"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 48586,
+      "sha256": "f9c17e3f848deee1296d47b71e04c51c6d81064777e706e921c9f1a1f97adc57"
+    },
+    {
+      "id": "jingle-bells",
+      "title": "Jingle Bells",
+      "credit": {
+        "id": "jingle-bells",
+        "composer": "James Lord Pierpont",
+        "title": "Jingle Bells",
+        "year": "1857",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/6/52/QmNxCGqKNmWr5Sh35zNp1BsNo7qs6DE8ZsM2i1q2ugZEg8.mxl",
+          "title": "JINGLE BELLS string quartet",
+          "musescore": "https://musescore.com/user/30861402/scores/5866840",
+          "transcriber": "Nico Hartama Purba Tambak",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:16"
+        },
+        "file": "scores/jingle-bells.mxl",
+        "sha256": "34b1514e1649544cd3b326b3470ba910166071059a2e904be6c599729621c57b"
+      },
+      "mode": "once",
+      "seconds": 114.667,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 33,
+        "instruments": [
+          "violins",
+          "cellos"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 9653,
+      "sha256": "b87db44b3537411680e0e97c34a061a082db3fe153f9df598da65b82a9f282d2"
+    },
+    {
+      "id": "brahms-hungarian-dance-5-piano",
+      "title": "Hungarian Dance No. 5",
+      "credit": {
+        "id": "brahms-hungarian-dance-5-piano",
+        "composer": "Johannes Brahms",
+        "title": "Hungarian Dance No. 5",
+        "year": "1869",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/5/34/QmfNdH4KtqmK36J8E3oQ6n38Y12apY6bmgaYUC3QDwfXgs.mxl",
+          "title": "Hungarian Dance No. 5 in F# minor",
+          "musescore": "https://musescore.com/user/163132/scores/4712421",
+          "transcriber": "Swotboy2000",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:03"
+        },
+        "file": "scores/brahms-hungarian-dance-5-piano.mxl",
+        "sha256": "ffced005a97edec30766d7f0026fa924e74ca0ea725dc1d2e9abb05a911cf2e3"
+      },
+      "mode": "once",
+      "seconds": 119.892,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 105,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 17476,
+      "sha256": "fe63e575091d5c9aaa84de6d1f6d554cd785a8d871916a3ccafc6f97a863e75c"
+    },
+    {
+      "id": "bach-cello-suite-1",
+      "title": "Cello Suite No. 1: Prelude",
+      "credit": {
+        "id": "bach-cello-suite-1",
+        "composer": "Johann Sebastian Bach",
+        "title": "Cello Suite No. 1: Prelude",
+        "year": "c. 1720",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/9/26/QmRjAwwqN7VPrNm8pNkYFP7U8Avho9eUqVsHqjL3gyYxd5.mxl",
+          "title": "Bach - Suite Nº 1, in G major, for Cello Solo",
+          "musescore": "https://musescore.com/user/37309/scores/1031651",
+          "transcriber": "jotape1960",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:26"
+        },
+        "file": "scores/bach-cello-suite-1.mxl",
+        "sha256": "47571fab4773e2c02b2caaf5c4325bfdb48090486db93777e3f7c8be61f02c6c"
+      },
+      "mode": "once",
+      "seconds": 144.857,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 38,
+        "instruments": [
+          "cello_solo"
+        ]
+      },
+      "suggestion": {
+        "scenes": [
+          "exploration"
+        ],
+        "energy": "medium",
+        "feel": "Rolling solo cello figure",
+        "caution": "Try for steady movement. The exposed line is prominent."
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 5321,
+      "sha256": "d48f3445f0f3c3ba882a08d8deb9e8d9badc2646692aee56d2531539520fb5ae"
+    },
+    {
+      "id": "beethoven-fur-elise",
+      "title": "Für Elise",
+      "credit": {
+        "id": "beethoven-fur-elise",
+        "composer": "Ludwig van Beethoven",
+        "title": "Für Elise",
+        "year": "1810",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/3/53/QmdXWkWbF5xQQnBwYR2LFiiSDjY7kWswUocDNAwKbeviFe.mxl",
+          "title": "Für Elise / Bagatelle für Klavier (a-Moll) WoO 59",
+          "musescore": "https://musescore.com/dominik_karadeniz/scores/3232771",
+          "transcriber": "Dominik Karadeniz",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:36"
+        },
+        "file": "scores/beethoven-fur-elise.mxl",
+        "sha256": "ed2f9ef51fb2010c8c36d4587b4110198652d37204823b6b622b9f2f1fd7b859"
+      },
+      "mode": "once",
+      "seconds": 138.75,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 44,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 10932,
+      "sha256": "706e532d67093c076a82b4bc5e9b87d40d6512d95e086200525f566b7451b828"
+    },
+    {
+      "id": "beethoven-moonlight-i",
+      "title": "Moonlight Sonata, I. Adagio sostenuto",
+      "credit": {
+        "id": "beethoven-moonlight-i",
+        "composer": "Ludwig van Beethoven",
+        "title": "Moonlight Sonata, I. Adagio sostenuto",
+        "year": "1801",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mid/4/46/QmeuK3Unr7ybzDCvVVbU4Eu878nUjDhRJpZMyzzMY5EQyr.mid",
+          "title": "Moonlight Sonata 1st movement",
+          "licence": "CC0-1.0",
+          "note": "imported to songs/beethoven_moonlight.mjs, which records its source"
+        },
+        "module": "songs/beethoven_moonlight.mjs"
+      },
+      "mode": "once",
+      "seconds": 368,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 23,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 14519,
+      "sha256": "fb72ba7f7aa96cca5d2d06be1b1f96091c5336172991f9859b4014f2ad16121c"
+    },
+    {
+      "id": "beethoven-moonlight-iii",
+      "title": "Moonlight Sonata, III. Presto agitato",
+      "credit": {
+        "id": "beethoven-moonlight-iii",
+        "composer": "Ludwig van Beethoven",
+        "title": "Moonlight Sonata, III. Presto agitato",
+        "year": "1801",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/3/7/Qmd8nfVoRXZckQi5XMygRbKDmLRSa4PZif38hSyGCFif7X.mxl",
+          "title": "3rd Mov. Op.27 No.2, Sonate No.14, Moonlight, Beethoven",
+          "musescore": "https://musescore.com/user/29404695/scores/5221671",
+          "transcriber": "Chugun",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "06:25"
+        },
+        "file": "scores/beethoven-moonlight-iii.mxl",
+        "sha256": "728a1a049bba9febcbed5805589861488b49ded499e75fcdf654dede62635546"
+      },
+      "mode": "once",
+      "seconds": 381.289,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 156,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [
+          "racing",
+          "fight"
+        ],
+        "energy": "high",
+        "feel": "Fast climbing piano and sharp accents",
+        "caution": "Try for qualifying. The piano demands attention."
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 39022,
+      "sha256": "8d8ed9ea825caca51fe69a9103e1277908d3f4abd5834e114bff960bcd1c9f7a"
+    },
+    {
+      "id": "mozart-rondo-alla-turca",
+      "title": "Rondo alla Turca",
+      "credit": {
+        "id": "mozart-rondo-alla-turca",
+        "composer": "Wolfgang Amadeus Mozart",
+        "title": "Rondo alla Turca",
+        "year": "1783",
+        "source": {
+          "corpus": "Mutopia Project",
+          "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=108",
+          "version": "Mutopia-2015/08/13-108",
+          "file": "KV331_3_RondoAllaTurca.mid",
+          "licence": "Public Domain",
+          "note": "imported to songs/mozart_alla_turca.mjs, which records its source"
+        },
+        "module": "songs/mozart_alla_turca.mjs"
+      },
+      "mode": "once",
+      "seconds": 121.905,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 104,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 13591,
+      "sha256": "720f9805bdf59b30fd3529243976f2b241872a9c328d2837c02b64b4a874efb4"
+    },
+    {
+      "id": "mozart-sonata-k545-i",
+      "title": "Piano Sonata No. 16 in C major, I. Allegro",
+      "credit": {
+        "id": "mozart-sonata-k545-i",
+        "composer": "Wolfgang Amadeus Mozart",
+        "title": "Piano Sonata No. 16 in C major, I. Allegro",
+        "year": "1788",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/15/9/QmXaLndsVZvGL5n1saWern2cbW1Ze1kEKpeUofRBBmhT1D.mxl",
+          "title": "Mozart - Piano Sonata No. 16 - Allegro",
+          "musescore": "https://musescore.com/nicolas/scores/539",
+          "transcriber": "Nicolas",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "04:01"
+        },
+        "file": "scores/mozart-sonata-k545-i.mxl",
+        "sha256": "c624e13b3944d9439628cee5608085562d29a66e2a8a43d8d14a679fe9a3f64b"
+      },
+      "mode": "once",
+      "seconds": 265.455,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 57,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [
+          "puzzle"
+        ],
+        "energy": "medium",
+        "feel": "Bright melody over moving piano figures",
+        "caution": "Active problem-solving. Try silence for reading."
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 17169,
+      "sha256": "eba65c5b4263bb6931f0ed536da2e614f6fbbc115f7ca7d7f4bcaa58753b5579"
+    },
+    {
+      "id": "mozart-twinkle-variations",
+      "title": "Twelve Variations on \"Ah vous dirai-je, Maman\"",
+      "credit": {
+        "id": "mozart-twinkle-variations",
+        "composer": "Wolfgang Amadeus Mozart",
+        "title": "Twelve Variations on \"Ah vous dirai-je, Maman\"",
+        "year": "1781",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/12/38/QmUqaahB3zqMV62SVXpC8dZFzGSCN2aUpx9y3Ut4FYo9Ca.mxl",
+          "title": "Mozart K.256 (Twelve Variations on \"Ah vous dirai-je, Maman\")",
+          "musescore": "https://musescore.com/user/31002713/scores/5848442",
+          "transcriber": "ìì½ì´ì£¼ë ë¨ì",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "11:38"
+        },
+        "file": "scores/mozart-twinkle-variations.mxl",
+        "sha256": "f2a85ea6c03ecfe954b1b0e7382923b854496cbd8cb45ea51c89a976efd52e54"
+      },
+      "mode": "once",
+      "seconds": 699.311,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 32,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 38989,
+      "sha256": "88fc47e267e7b591f0cc253b2fcbc7c375543c4b692fd15767cdfa25715b6ca3"
+    },
+    {
+      "id": "bach-prelude-and-fugue-c",
+      "title": "The Well-Tempered Clavier: Prelude and Fugue in C major",
+      "credit": {
+        "id": "bach-prelude-and-fugue-c",
+        "composer": "Johann Sebastian Bach",
+        "title": "The Well-Tempered Clavier: Prelude and Fugue in C major",
+        "year": "1722",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/17/28/QmZkzoT5d8K6ccxJsPEQCxG9DaUEnQsdRBP2iPB2aDpBG4.mxl",
+          "title": "Prelude and Fugue 1 - OpenWTC",
+          "musescore": "https://musescore.com/opengoldberg/scores/719631",
+          "transcriber": "OpenGoldberg",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:55"
+        },
+        "file": "scores/bach-prelude-and-fugue-c.mxl",
+        "sha256": "1d7b5d81143ba8ba03d99ba95250b28195c382a2834e72a444ef2cba78cf8f48"
+      },
+      "mode": "once",
+      "seconds": 169.091,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 47,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 9475,
+      "sha256": "285f41f73b3c729ab88a957f0a5d1ce25d7cf74a2a5c0f476626fe3aba2f4e95"
+    },
+    {
+      "id": "bach-toccata-and-fugue",
+      "title": "Toccata and Fugue in D minor",
+      "credit": {
+        "id": "bach-toccata-and-fugue",
+        "composer": "Johann Sebastian Bach",
+        "title": "Toccata and Fugue in D minor",
+        "year": "c. 1704",
+        "source": {
+          "corpus": "Mutopia Project",
+          "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1780",
+          "version": "Mutopia-2011/09/11-1780",
+          "file": "ToccataFugue.mid",
+          "edition": "Bach-Gesellschaft Ausgabe, 1867",
+          "licence": "Public Domain"
+        },
+        "file": "scores/bach-toccata-and-fugue.mid",
+        "sha256": "1aabd00967aded08d6633482c211af46f679d97f01cfeaca43c83a59dfeeeb6b"
+      },
+      "mode": "once",
+      "seconds": 572,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 45,
+        "instruments": [
+          "organ"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 28249,
+      "sha256": "20658346178015b66842ad155a9a7da64d97d7ca746439954578f772c17b5763"
+    },
+    {
+      "id": "bach-minuet-in-g",
+      "title": "Minuet in G major",
+      "credit": {
+        "id": "bach-minuet-in-g",
+        "composer": "Christian Petzold",
+        "title": "Minuet in G major",
+        "year": "1725",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/10/28/QmSkKQMSEfTSmGsKKnEPUnudrFj5fbqyqGVckkjbGxzh3q.mxl",
+          "title": "Minuet in G major (BWV Anh.114)",
+          "musescore": "https://musescore.com/user/806406/scores/5643101",
+          "transcriber": "StarBrilliant",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02"
+        },
+        "file": "scores/bach-minuet-in-g.mxl",
+        "sha256": "145c7d66a09a1c279227c1a48c8362fde8d8c26533a4beedf939489add092075"
+      },
+      "mode": "once",
+      "seconds": 120,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 25,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [
+          "menu",
+          "puzzle"
+        ],
+        "energy": "medium",
+        "feel": "Measured, lilting keyboard melody",
+        "caution": "Better for a calm selection screen than a high-stakes timer."
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 4386,
+      "sha256": "c130df79a0acae6ad031082cfe373fb05ec9904d4b9487beaf1bf6030552eaf4"
+    },
+    {
+      "id": "chopin-nocturne-op9-2",
+      "title": "Nocturne in E-flat major, Op. 9 No. 2",
+      "credit": {
+        "id": "chopin-nocturne-op9-2",
+        "composer": "Frédéric Chopin",
+        "title": "Nocturne in E-flat major, Op. 9 No. 2",
+        "year": "1832",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/3/30/QmdLc2evqhNAmuyUBAVJMLDiaCgJ3SoyXv6yvkd1wC7JPd.mxl",
+          "title": "Chopin - Nocturne, Op. 9, No. 2",
+          "musescore": "https://musescore.com/user/16112556/scores/4338241",
+          "transcriber": "Hyeon Kim",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "03:42"
+        },
+        "file": "scores/chopin-nocturne-op9-2.mxl",
+        "sha256": "b0f38cd5925955663eef5bf2a8af3c4852cb0d1e7ae785129eeb02dd0596ac18"
+      },
+      "mode": "once",
+      "seconds": 226,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 10,
+        "instruments": [
+          "flute",
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 12437,
+      "sha256": "de7df5b86d1750a46b97f07c6d1b5723748fefb6c6068be2204aa0f255c30f5f"
+    },
+    {
+      "id": "chopin-minute-waltz",
+      "title": "Minute Waltz",
+      "credit": {
+        "id": "chopin-minute-waltz",
+        "composer": "Frédéric Chopin",
+        "title": "Minute Waltz",
+        "year": "1847",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/17/24/QmZHPYkrrioRqc9fR6j9PotC9qhoacwS3DR3m1jMvTosu2.mxl",
+          "title": "Waltz Op.64 No.1 \"Valse Du Petit Chien\" \"Minute Waltz\"",
+          "musescore": "https://musescore.com/user/18424101/scores/5305991",
+          "transcriber": "RF2006",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "01:44"
+        },
+        "file": "scores/chopin-minute-waltz.mxl",
+        "sha256": "dd09bd65c4c08bb46f25c2ccbb15af666975754a179154ef789326c633a67487"
+      },
+      "mode": "once",
+      "seconds": 103.456,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 114,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 12944,
+      "sha256": "ed652aa31520c96171c7adba75568f4077c82a1fb11ea9d67b2307a6ceb1b785"
+    },
+    {
+      "id": "chopin-fantaisie-impromptu",
+      "title": "Fantaisie-Impromptu",
+      "credit": {
+        "id": "chopin-fantaisie-impromptu",
+        "composer": "Frédéric Chopin",
+        "title": "Fantaisie-Impromptu",
+        "year": "1834",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/17/13/QmZcUwdJEKU3DXk6fWYRkzTJ1UCC3JUxpgHymdEa2bYtpW.mxl",
+          "title": "Frédéric Chopin: Fantaisie-impromptu in C-sharp minor, Op.66",
+          "musescore": "https://musescore.com/user/33306646/scores/6219891",
+          "transcriber": "venson72150",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "05:06"
+        },
+        "file": "scores/chopin-fantaisie-impromptu.mxl",
+        "sha256": "38bb31a6309ed1924d3e82385cc6fc8442bf83cdc03a091e75dfe01fe44b6123"
+      },
+      "mode": "once",
+      "seconds": 292.131,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 62,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 27028,
+      "sha256": "25c80f68d9fadbdb6d4ef8a41b8d0b05a1c4db243918389989b11fe9f6b8bb68"
+    },
+    {
+      "id": "chopin-prelude-e-minor",
+      "title": "Prelude in E minor, Op. 28 No. 4",
+      "credit": {
+        "id": "chopin-prelude-e-minor",
+        "composer": "Frédéric Chopin",
+        "title": "Prelude in E minor, Op. 28 No. 4",
+        "year": "1839",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/0/33/QmanzCS7875c3wuXfewZKx3qARMdn6GvcwJfQ15QGmxQ6n.mxl",
+          "title": "Frédéric Chopin: Prelude in E minor, Op.28 No.4",
+          "musescore": "https://musescore.com/user/33306646/scores/6261482",
+          "transcriber": "venson72150",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:04"
+        },
+        "file": "scores/chopin-prelude-e-minor.mxl",
+        "sha256": "3400078c566dc0fbf089cca7241932324f39749ed4ee19998132a10cda1e51b3"
+      },
+      "mode": "once",
+      "seconds": 127.645,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 41,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 5836,
+      "sha256": "8eaf878f24202db0f84a25dd462b1294de99657ff49d8d0712caf3a188274cb7"
+    },
+    {
+      "id": "chopin-heroic-polonaise",
+      "title": "Polonaise in A-flat major \"Heroic\"",
+      "credit": {
+        "id": "chopin-heroic-polonaise",
+        "composer": "Frédéric Chopin",
+        "title": "Polonaise in A-flat major \"Heroic\"",
+        "year": "1842",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/14/16/QmWD5Ak7VTNVzgRfbFqQ1HphGo93zhyPWFuTzXtaSJ4DTA.mxl",
+          "title": "F. Chopin, Polonaise in A-flat major, Op. 53. \"Heroic\"",
+          "musescore": "https://musescore.com/user/119691/scores/1800506",
+          "transcriber": "Hishaism",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "06:12"
+        },
+        "file": "scores/chopin-heroic-polonaise.mxl",
+        "sha256": "a8060338b52e2962705cd29cffbf470096f4889faa6ed886b99215e31b1f5f7f"
+      },
+      "mode": "once",
+      "seconds": 372.295,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 110,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 46603,
+      "sha256": "d8b435b653bd28c76c8d05c1dd1ea18271ff5ebe15269521ce1072fa79ee9921"
+    },
+    {
+      "id": "chopin-ballade-1",
+      "title": "Ballade No. 1 in G minor",
+      "credit": {
+        "id": "chopin-ballade-1",
+        "composer": "Frédéric Chopin",
+        "title": "Ballade No. 1 in G minor",
+        "year": "1835",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/11/10/QmTAKD3Srv4x1ukkkJQDy5nkbpmP7aQKDbn2GoDdff76Hs.mxl",
+          "title": "Chopin - Ballade no. 1 in G minor Op. 23",
+          "musescore": "https://musescore.com/user/3177366/scores/2182146",
+          "transcriber": "Psamtik",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "08:57"
+        },
+        "file": "scores/chopin-ballade-1.mxl",
+        "sha256": "afce413d2e28016b74062457c46e5569516817f4628f576faaa2d327e4949611"
+      },
+      "mode": "once",
+      "seconds": 535.31,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 36,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 49620,
+      "sha256": "bfd0cc73314f742f53df3d236035df08baea389dcff2a8e0c3b45bfdf1b62fce"
+    },
+    {
+      "id": "chopin-revolutionary-etude",
+      "title": "Revolutionary Étude",
+      "credit": {
+        "id": "chopin-revolutionary-etude",
+        "composer": "Frédéric Chopin",
+        "title": "Revolutionary Étude",
+        "year": "1831",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/4/33/QmengDUW7oQwxtxWJ7BqhuXxp9UU5rKPscy9PNeDD4SfDc.mxl",
+          "title": "Frédéric Chopin: Étude in C minor, Op.10 No.12, \"Revolutionary\"",
+          "musescore": "https://musescore.com/user/33306646/scores/5807005",
+          "transcriber": "venson72150",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:18"
+        },
+        "file": "scores/chopin-revolutionary-etude.mxl",
+        "sha256": "9293af50c05253357ea9d528fc799cd4ce43560748ae24d1774243efb0c833ac"
+      },
+      "mode": "once",
+      "seconds": 126.682,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 126,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [
+          "racing",
+          "fight"
+        ],
+        "energy": "high",
+        "feel": "Forceful chords and cascading piano",
+        "caution": "Rival reveal or tense montage. The accents can cover a countdown."
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 15620,
+      "sha256": "bfdcdd5c7b747887d0147a300a809529e23d0125d5f663535e1aff0b16647551"
+    },
+    {
+      "id": "chopin-funeral-march",
+      "title": "Piano Sonata No. 2: Funeral March",
+      "credit": {
+        "id": "chopin-funeral-march",
+        "composer": "Frédéric Chopin",
+        "title": "Piano Sonata No. 2: Funeral March",
+        "year": "1837",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/6/36/QmNpeCoTD31owiERoqLHH5WkVv6GyJESZ15HrYuhevfJHV.mxl",
+          "title": "Frederic chopin piano sonata 2 op35 3 funeral march",
+          "musescore": "https://musescore.com/user/24343231/scores/4527441",
+          "transcriber": "Mariano Azubel",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "04:03"
+        },
+        "file": "scores/chopin-funeral-march.mxl",
+        "sha256": "2c4c484fc3bbe009f82625954c6f189ae6aec0d72e9195681c8c80888a0b0763"
+      },
+      "mode": "once",
+      "seconds": 244.375,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 83,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 20310,
+      "sha256": "2b630ee02fb976810bf1cf47447847c0b92239ee835474619dbe5d4cb6121f85"
+    },
+    {
+      "id": "debussy-clair-de-lune",
+      "title": "Suite bergamasque: Clair de lune",
+      "credit": {
+        "id": "debussy-clair-de-lune",
+        "composer": "Claude Debussy",
+        "title": "Suite bergamasque: Clair de lune",
+        "year": "1905",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/2/43/QmcS9UechTguCFmdiscHgNk2DwrEBy5hxeR5wP5uoTW95e.mxl",
+          "title": "III. Clair de Lune",
+          "musescore": "https://musescore.com/mooing/scores/1419021",
+          "transcriber": "mooing",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "03:59"
+        },
+        "file": "scores/debussy-clair-de-lune.mxl",
+        "sha256": "34d433b6fa11d0e087807c8f95d3a78eb3c0656434b44c1a7d8225bb6d827e95"
+      },
+      "mode": "once",
+      "seconds": 238.5,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 34,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 15521,
+      "sha256": "85270e8da8171306cd5503d85207a050960dcb01c3a75aa44fa5780f402bd234"
+    },
+    {
+      "id": "debussy-arabesque-1",
+      "title": "Arabesque No. 1",
+      "credit": {
+        "id": "debussy-arabesque-1",
+        "composer": "Claude Debussy",
+        "title": "Arabesque No. 1",
+        "year": "1891",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/10/25/QmSiufNxXsLotuQDJMEjTj3AbLr5H4K3mfB4LbjeB6UwTm.mxl",
+          "title": "Debussy Première Arabesque, L. 66, No. 1",
+          "musescore": "https://musescore.com/user/24069/scores/5077352",
+          "transcriber": "hmscomp",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "03:51"
+        },
+        "file": "scores/debussy-arabesque-1.mxl",
+        "sha256": "68f15a64881e9fa8afada1716a48ac530cd2c9b08ea5eb74670c4952def1e2fe"
+      },
+      "mode": "once",
+      "seconds": 228.987,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 63,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 17835,
+      "sha256": "645392174a929b98e1db8dfc76a6ca3f7815fda2505d42e6c54c10f40ad373b6"
+    },
+    {
+      "id": "debussy-flaxen-hair",
+      "title": "The Girl with the Flaxen Hair",
+      "credit": {
+        "id": "debussy-flaxen-hair",
+        "composer": "Claude Debussy",
+        "title": "The Girl with the Flaxen Hair",
+        "year": "1910",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/15/25/QmXiANoF15wqxY1T8hka5xUpgtC7ZNWWHciJ5qJe9mEgXf.mxl",
+          "title": "Debussy - La fille aux cheveux de lin",
+          "musescore": "https://musescore.com/user/339551/scores/5125937",
+          "transcriber": "Mitocondria",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:05"
+        },
+        "file": "scores/debussy-flaxen-hair.mxl",
+        "sha256": "00d8d2918c814fedeb81c3182c7b17e3d334a369cdf25544d797e8439e8d6247"
+      },
+      "mode": "once",
+      "seconds": 125.357,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 27,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 7506,
+      "sha256": "43cd36a6b98dfdd65df75a755d5cc63a41e16eec11ec7ce575d2e6eb090ec8c8"
+    },
+    {
+      "id": "satie-gymnopedie-1",
+      "title": "Gymnopédie No. 1",
+      "credit": {
+        "id": "satie-gymnopedie-1",
+        "composer": "Erik Satie",
+        "title": "Gymnopédie No. 1",
+        "year": "1888",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/1/45/QmbTsuiYPT15CJGqjv82tUPrrJczJ3YgS8twXdrjwwZ6Bu.mxl",
+          "title": "Gymnopédie 1",
+          "musescore": "https://musescore.com/user/11183436/scores/5534546",
+          "transcriber": "tandeitnik",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:56"
+        },
+        "file": "scores/satie-gymnopedie-1.mxl",
+        "sha256": "56d381ab6262333e8142365118831e8d3e71e159f3235cd0b0cff74e79818ba6"
+      },
+      "mode": "once",
+      "seconds": 175.5,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 16,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [
+          "menu",
+          "results"
+        ],
+        "energy": "low",
+        "feel": "Spacious piano chords",
+        "caution": "Reflective results. May drain energy after a win."
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 7779,
+      "sha256": "a1891a45a265dd0dd1c1f9f207108431b9018536f29b2a0ffdb77345695bc2eb"
+    },
+    {
+      "id": "satie-gnossienne-1",
+      "title": "Gnossienne No. 1",
+      "credit": {
+        "id": "satie-gnossienne-1",
+        "composer": "Erik Satie",
+        "title": "Gnossienne No. 1",
+        "year": "1890",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/3/49/QmdV4EjTYTsxUQ5av9jmmFj7Yes4a9oHVCmYQo5YsUyRyt.mxl",
+          "title": "Erik Satie - Gnossienne n°1",
+          "musescore": "https://musescore.com/user/22713506/scores/5179301",
+          "transcriber": "Didier RAZON",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:32"
+        },
+        "file": "scores/satie-gnossienne-1.mxl",
+        "sha256": "1c4165eb4d570a4af0f53b109ecaab4ab0641b10346c4b75fb88f0b85ac22521"
+      },
+      "mode": "once",
+      "seconds": 152.471,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 25,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 5418,
+      "sha256": "d277319c217a03a2e0527cfc282c6921e969117255ba6728ec247ecc3a206bb2"
+    },
+    {
+      "id": "joplin-the-entertainer",
+      "title": "The Entertainer",
+      "credit": {
+        "id": "joplin-the-entertainer",
+        "composer": "Scott Joplin",
+        "title": "The Entertainer",
+        "year": "1902",
+        "source": {
+          "corpus": "Mutopia Project",
+          "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=263",
+          "version": "Mutopia-2016/11/25-263",
+          "file": "entertainer.mid",
+          "licence": "Public Domain",
+          "note": "imported to songs/joplin_entertainer.mjs, which records its source"
+        },
+        "module": "songs/joplin_entertainer.mjs"
+      },
+      "mode": "once",
+      "seconds": 253.333,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 64,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 12485,
+      "sha256": "b2b313f29cadf88c622a59a8f3ea7a2f9a24fa6008b2209f0a7cf3cb0964d9f4"
+    },
+    {
+      "id": "joplin-maple-leaf-rag",
+      "title": "Maple Leaf Rag",
+      "credit": {
+        "id": "joplin-maple-leaf-rag",
+        "composer": "Scott Joplin",
+        "title": "Maple Leaf Rag",
+        "year": "1899",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/17/0/QmZ1HBbp1HNyKAzEQbKALxQCLPxNA5rXC4fbYVVNx43zDa.mxl",
+          "title": "Maple Leaf Rag (QRS #7308)",
+          "musescore": "https://musescore.com/user/19465036/scores/5879968",
+          "transcriber": "mlololoer",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:29"
+        },
+        "file": "scores/joplin-maple-leaf-rag.mxl",
+        "sha256": "67ff82924bad879a8dadfb37060268a44a790397a4510b4ac35b4888bae34b06"
+      },
+      "mode": "once",
+      "seconds": 148.8,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 132,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [
+          "results",
+          "menu"
+        ],
+        "energy": "high",
+        "feel": "Syncopated ragtime piano",
+        "caution": "Playful score tally. Can clash with serious results."
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 18628,
+      "sha256": "834479b290e652fc6f6435caeaf1965b9015ebffb1fd1d65161cf662a41f9bf4"
+    },
+    {
+      "id": "schumann-traumerei",
+      "title": "Kinderszenen: Träumerei",
+      "credit": {
+        "id": "schumann-traumerei",
+        "composer": "Robert Schumann",
+        "title": "Kinderszenen: Träumerei",
+        "year": "1838",
+        "source": {
+          "corpus": "Mutopia Project",
+          "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=504",
+          "version": "Mutopia-2005/12/27-504",
+          "file": "SchumannOp15No07.mid",
+          "edition": "Leichte Stucke, 1900",
+          "licence": "Public Domain"
+        },
+        "file": "scores/schumann-traumerei.mid",
+        "sha256": "6e0045d5783ff28dedcf05813074fe407ca3846e5e2a7246f2793ac5614e4851"
+      },
+      "mode": "once",
+      "seconds": 121.724,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 17,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 6213,
+      "sha256": "b2c2a33e578fae33eedef1ea9d2fb8bed37f8e553ed64023aea889db07b3552f"
+    },
+    {
+      "id": "liszt-liebestraum-3",
+      "title": "Liebestraum No. 3",
+      "credit": {
+        "id": "liszt-liebestraum-3",
+        "composer": "Franz Liszt",
+        "title": "Liebestraum No. 3",
+        "year": "1850",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/0/10/QmaAG3NLLT2ifXM5xTxJDTZYrzF7ZMUnxkuUikVLLb6VyR.mxl",
+          "title": "Liebesträume No. 3",
+          "musescore": "https://musescore.com/mooing/scores/1578986",
+          "transcriber": "mooing",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "03:52"
+        },
+        "file": "scores/liszt-liebestraum-3.mxl",
+        "sha256": "58bef41f26d21e689d1f2c1b17bcc07748fee79d3029e34beac517fb617a9694"
+      },
+      "mode": "once",
+      "seconds": 242.879,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 44,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 17768,
+      "sha256": "ff3c6ac246dab53d92f94eaab6f2372ebd44c1bd1fcd0b2df4ad94fbbaf9db57"
+    },
+    {
+      "id": "liszt-la-campanella",
+      "title": "La campanella",
+      "credit": {
+        "id": "liszt-la-campanella",
+        "composer": "Franz Liszt",
+        "title": "La campanella",
+        "year": "1851",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/7/7/QmP8Ko6ikJcRsyjuZbf9pVsMFUktLng8vZ5VuBijCgUEUf.mxl",
+          "title": "Franz Liszt: Grandes études de Paganini, No.3 in G-sharp minor, \"La Campanella\"",
+          "musescore": "https://musescore.com/user/33306646/scores/6225893",
+          "transcriber": "venson72150",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "04:17"
+        },
+        "file": "scores/liszt-la-campanella.mxl",
+        "sha256": "d00b260e152fc7b19f88565804144fbfad0a2377cf69b24b0fb1fd128ad72884"
+      },
+      "mode": "once",
+      "seconds": 254.53,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 69,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 35453,
+      "sha256": "e5d80549b9ca8e192316bbfc32ec83ca79236ecd58c03e430277de253e3a4959"
+    },
+    {
+      "id": "rachmaninoff-prelude-c-sharp-minor",
+      "title": "Prelude in C-sharp minor",
+      "credit": {
+        "id": "rachmaninoff-prelude-c-sharp-minor",
+        "composer": "Sergei Rachmaninoff",
+        "title": "Prelude in C-sharp minor",
+        "year": "1892",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/10/47/QmSUDHGgsU29t731Aar6xWBZnkp2QLrs6mPQWMk8uPsiNh.mxl",
+          "title": "Sergei Rachmaninoff: Prelude Op.3 No.2 in C-sharp minor",
+          "musescore": "https://musescore.com/user/33306646/scores/6177451",
+          "transcriber": "venson72150",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "03:16"
+        },
+        "file": "scores/rachmaninoff-prelude-c-sharp-minor.mxl",
+        "sha256": "5ab9681ec2974b431812c78a24361c48f4f6d23ed58b24f4e463cf152d1b5d81"
+      },
+      "mode": "once",
+      "seconds": 188.48,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 17,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 15813,
+      "sha256": "b7aac52b72cd310db02c4de7b9a47768d8eebaa73e8bfde0a923311b7a3b6a32"
+    },
+    {
+      "id": "grieg-hall-of-the-mountain-king",
+      "title": "Peer Gynt: In the Hall of the Mountain King",
+      "credit": {
+        "id": "grieg-hall-of-the-mountain-king",
+        "composer": "Edvard Grieg",
+        "title": "Peer Gynt: In the Hall of the Mountain King",
+        "year": "1875",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/15/53/QmXXdTmXQW5jKbHEHgHuZFuW57wNrtApiba8WidW76APCp.mxl",
+          "title": "In the Hall of the Mountain King",
+          "musescore": "https://musescore.com/user/1580161/scores/4836471",
+          "transcriber": "ÐÑÐ·ÑÐºÐ°Ð½Ñ",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:35"
+        },
+        "file": "scores/grieg-hall-of-the-mountain-king.mxl",
+        "sha256": "00f878ace8acf2145f2597763b97b1dbca3e4beb81cf548aa886684c40a0cf29"
+      },
+      "mode": "once",
+      "seconds": 157.925,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 9,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "low",
+        "feel": "Very sparse low opening",
+        "caution": "Builds gradually. Unsuitable for immediate impact."
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 16091,
+      "sha256": "ccafcc42af286373f1fe898594f08d4540f8232105d622fe62ba21314273080d"
+    },
+    {
+      "id": "tchaikovsky-sugar-plum-fairy",
+      "title": "The Nutcracker: Dance of the Sugar Plum Fairy",
+      "credit": {
+        "id": "tchaikovsky-sugar-plum-fairy",
+        "composer": "Pyotr Ilyich Tchaikovsky",
+        "title": "The Nutcracker: Dance of the Sugar Plum Fairy",
+        "year": "1892",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/5/30/QmfLr5XkZSpsyJxRqHZbh4zgh7qc3rnX6ppiWT1wijr4pd.mxl",
+          "title": "Dance of the Sugar Plum Fairy (Ð¢Ð°Ð½ÐµÑ ÑÐµÐ¸ ÐÑÐ°Ð¶Ðµ)",
+          "musescore": "https://musescore.com/user/25652811/scores/4667306",
+          "transcriber": "Sheykhnur",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "01:47"
+        },
+        "file": "scores/tchaikovsky-sugar-plum-fairy.mxl",
+        "sha256": "114c4464fc7f7bda1cd9cb27c23b9356d0698d6ef957bce339513cd462faaee3"
+      },
+      "mode": "once",
+      "seconds": 107.07,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 64,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [
+          "puzzle"
+        ],
+        "energy": "low",
+        "feel": "Spare, tiptoeing piano chords",
+        "caution": "Good for curiosity. Avoid competing with pitched clues."
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 11978,
+      "sha256": "17dd44a4de1d9e84932312023e9b7574c132b5f565513057618c12155f96a32b"
+    },
+    {
+      "id": "tchaikovsky-waltz-of-the-flowers",
+      "title": "The Nutcracker: Waltz of the Flowers",
+      "credit": {
+        "id": "tchaikovsky-waltz-of-the-flowers",
+        "composer": "Pyotr Ilyich Tchaikovsky",
+        "title": "The Nutcracker: Waltz of the Flowers",
+        "year": "1892",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/0/12/QmaBEqUAYrb8T967PxcF6T2fDMvEfhqjxPGrZf86mH4czy.mxl",
+          "title": "Tchaikovsky Waltz of the Flowers from The Nutcracker (Piano 4 hands)",
+          "musescore": "https://musescore.com/user/24069/scores/1460071",
+          "transcriber": "hmscomp",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "07:40"
+        },
+        "file": "scores/tchaikovsky-waltz-of-the-flowers.mxl",
+        "sha256": "249dbb42ff872ebee14b6d095af6e0150ef1c5c16e22a2fb1e49df6618e9a509"
+      },
+      "mode": "once",
+      "seconds": 409.143,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 129,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 56374,
+      "sha256": "38788f0fdc0b42c56b51c857b7a7078dc465a7c15b9a9ce9879c8fd6432b168e"
+    },
+    {
+      "id": "tchaikovsky-swan-lake",
+      "title": "Swan Lake: Theme",
+      "credit": {
+        "id": "tchaikovsky-swan-lake",
+        "composer": "Pyotr Ilyich Tchaikovsky",
+        "title": "Swan Lake: Theme",
+        "year": "1876",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/7/21/QmPgMNcBd5ozzUrUffL8ocPSzTA68EPU2UNqG38zbsfY4L.mxl",
+          "title": "Swan Lake Theme - Tchaikovsky",
+          "musescore": "https://musescore.com/willdsc/scores/5964065",
+          "transcriber": "willdsc",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "01:17"
+        },
+        "file": "scores/tchaikovsky-swan-lake.mxl",
+        "sha256": "74ff725cb7fb406ad3f2ee81a772049e473937a3264a55ee5b4b637b0f484ee5"
+      },
+      "mode": "once",
+      "seconds": 76.8,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 33,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 4223,
+      "sha256": "b02652da79f0bb5c9432a9027f6310fcd8be03b3786b0da5d85d31d84c58d31d"
+    },
+    {
+      "id": "offenbach-can-can",
+      "title": "Orpheus in the Underworld: Can-can",
+      "credit": {
+        "id": "offenbach-can-can",
+        "composer": "Jacques Offenbach",
+        "title": "Orpheus in the Underworld: Can-can",
+        "year": "1858",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/15/25/QmXimg3N725CEV233qDrFP8FDeri6NSd73rG94WN7T9jBG.mxl",
+          "title": "Cancan - Offenbach",
+          "musescore": "https://musescore.com/gabriel_j_young/scores/5262237",
+          "transcriber": "gabriel_j_young",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:11"
+        },
+        "file": "scores/offenbach-can-can.mxl",
+        "sha256": "d16e100ccc756359e3d538809e37dae33e761b53ac98d3d282808d904c6af770"
+      },
+      "mode": "once",
+      "seconds": 101.393,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 42,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 13333,
+      "sha256": "dc7f3e7ac8862c321d6905579262130d4d57dbdcecf84ad14ccd26fb919978a2"
+    },
+    {
+      "id": "wagner-ride-of-the-valkyries",
+      "title": "Die Walküre: Ride of the Valkyries",
+      "credit": {
+        "id": "wagner-ride-of-the-valkyries",
+        "composer": "Richard Wagner",
+        "title": "Die Walküre: Ride of the Valkyries",
+        "year": "1856",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/6/48/QmNvwJ9vARcx8XgrVn7ev45WSt3Rj2Qyx7AvqSUSrGLRRw.mxl",
+          "title": "Wagner Ride of the Valkyries (Piano solo)",
+          "musescore": "https://musescore.com/hmscomp/scores/944826",
+          "transcriber": "hmscomp",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "05:25"
+        },
+        "file": "scores/wagner-ride-of-the-valkyries.mxl",
+        "sha256": "8a88c216e2e675ce0d0908e83228361c24cb275c99b11650d5d11f3d37414739"
+      },
+      "mode": "once",
+      "seconds": 324.601,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 92,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 48472,
+      "sha256": "956f6ff6398573ccc05baa1e9ac953b4556b17662aa2e6fb27f0f5f05e697eb7"
+    },
+    {
+      "id": "mendelssohn-wedding-march",
+      "title": "A Midsummer Night's Dream: Wedding March",
+      "credit": {
+        "id": "mendelssohn-wedding-march",
+        "composer": "Felix Mendelssohn",
+        "title": "A Midsummer Night's Dream: Wedding March",
+        "year": "1842",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/0/6/Qma77qqWqEbxmUmx6qkwevfLLo56u5T1ZGUqZqjrfkiHCF.mxl",
+          "title": "Wedding March (Mendelssohn) - Piano",
+          "musescore": "https://musescore.com/user/31201244/scores/6038688",
+          "transcriber": "Mattiuz",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "04:55"
+        },
+        "file": "scores/mendelssohn-wedding-march.mxl",
+        "sha256": "56d488153ae820fd49a397587650d138ea2b120739e4957bcce7096bbee2e722"
+      },
+      "mode": "once",
+      "seconds": 282,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 64,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 21194,
+      "sha256": "c22f38d50e00a935c27c4912a7d72cf042a7ca0492eb38805a69293f266e44fa"
+    },
+    {
+      "id": "elgar-pomp-and-circumstance",
+      "title": "Pomp and Circumstance March No. 1",
+      "credit": {
+        "id": "elgar-pomp-and-circumstance",
+        "composer": "Edward Elgar",
+        "title": "Pomp and Circumstance March No. 1",
+        "year": "1901",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/17/2/QmZ3N6yxphkmVUyKA5UzacKGxnmJgi7m3y2hDFUas5UH72.mxl",
+          "title": "Elgar Pomp and Circumstance March No. 1 (Piano solo with choral finale)",
+          "musescore": "https://musescore.com/hmscomp/scores/151163",
+          "transcriber": "hmscomp",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "06:43"
+        },
+        "file": "scores/elgar-pomp-and-circumstance.mxl",
+        "sha256": "39d105fab3289d46abfa850a0d0653de8ef5726a11645792f95ac30b87148bbf"
+      },
+      "mode": "once",
+      "seconds": 405.035,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 113,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 39241,
+      "sha256": "a208bbeb6cf94c3923135dfe36382ca4a959ef78f2d743a1ba21434ebdb2d631"
+    },
+    {
+      "id": "elgar-nimrod",
+      "title": "Enigma Variations: Nimrod",
+      "credit": {
+        "id": "elgar-nimrod",
+        "composer": "Edward Elgar",
+        "title": "Enigma Variations: Nimrod",
+        "year": "1899",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/9/6/QmR7hknmXF7kVWhWN1oFmom5w7AnrgCimtuXfXWwajnXpk.mxl",
+          "title": "Elgar -  Enigma Variations - XI. Nimrod",
+          "musescore": "https://musescore.com/user/879881/scores/5062595",
+          "transcriber": "Eloge",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:32"
+        },
+        "file": "scores/elgar-nimrod.mxl",
+        "sha256": "08c394ff969da9c98dfc3906d116b176a301e211199288c678ceeaa3ef9dde78"
+      },
+      "mode": "once",
+      "seconds": 156.74,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 41,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [
+          "results"
+        ],
+        "energy": "low",
+        "feel": "Soft chords and a gradual rise",
+        "caution": "Reflective ceremony. Give it time to develop."
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 8378,
+      "sha256": "73648ab1b459ce89da0f60ea2e4d853c2725df6469ebf22de65d0913b55a2beb"
+    },
+    {
+      "id": "strauss-blue-danube",
+      "title": "The Blue Danube",
+      "credit": {
+        "id": "strauss-blue-danube",
+        "composer": "Johann Strauss II",
+        "title": "The Blue Danube",
+        "year": "1866",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/13/37/QmVP1bWsb3eeeCPemR1NWeWrNU9ZLuumU4diM9RT7by77A.mxl",
+          "title": "On the Beautiful Blue Danube (Piano solo)",
+          "musescore": "https://musescore.com/hmscomp/scores/114435",
+          "transcriber": "hmscomp",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "13:27"
+        },
+        "file": "scores/strauss-blue-danube.mxl",
+        "sha256": "763d611bce8777ad4ce27d503b3400caf8e54dc486038580180a8881a9afa1dd"
+      },
+      "mode": "once",
+      "seconds": 641.665,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 103,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 51090,
+      "sha256": "0641cf40e1087bf404d644fbef536510b890758b059c0e33ea03cbca06735a36"
+    },
+    {
+      "id": "bizet-carmen-overture",
+      "title": "Carmen: Overture",
+      "credit": {
+        "id": "bizet-carmen-overture",
+        "composer": "Georges Bizet",
+        "title": "Carmen: Overture",
+        "year": "1875",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/4/37/QmePMZG99vKwzeFiQY5vD1JSohQk3ypPqNY8jSkU2cHTa1.mxl",
+          "title": "Overture to Carmen for piano solo (By Georges Bizet)",
+          "musescore": "https://musescore.com/user/171844/scores/5141531",
+          "transcriber": "ArmandoTinajero",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:21"
+        },
+        "file": "scores/bizet-carmen-overture.mxl",
+        "sha256": "ee7748e441a4385315b55b4656ed0e49ed9ee8587f58f5122f8467188aaac9e0"
+      },
+      "mode": "once",
+      "seconds": 140.69,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 138,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 15019,
+      "sha256": "c160c7f3aa0fcaaee695f4b218a9df5c01a4a0e991bb8e7bd1b2be19d5936291"
+    },
+    {
+      "id": "rimsky-korsakov-bumblebee",
+      "title": "Flight of the Bumblebee",
+      "credit": {
+        "id": "rimsky-korsakov-bumblebee",
+        "composer": "Nikolai Rimsky-Korsakov",
+        "title": "Flight of the Bumblebee",
+        "year": "1900",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/13/7/QmV8YfpRMCUBaBakcZXZNuwVP2EGshngii93p9eV9QaGBx.mxl",
+          "title": "The Flight of the BumbleBee (Hummelflug)",
+          "musescore": "https://musescore.com/user/23708136/scores/4413561",
+          "transcriber": "AirComposer",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "01:24"
+        },
+        "file": "scores/rimsky-korsakov-bumblebee.mxl",
+        "sha256": "ceab4c9fa3f0e530fa62c6efed51d0956d9e684468e174fa6fead6838087f15c"
+      },
+      "mode": "once",
+      "seconds": 84.167,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 93,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 11629,
+      "sha256": "caed9ed597787691cb7f89f3f33f57c163375f7a45d17085d78ed6ebe143788c"
+    },
+    {
+      "id": "schubert-standchen",
+      "title": "Ständchen (Serenade), arranged by Liszt",
+      "credit": {
+        "id": "schubert-standchen",
+        "composer": "Franz Schubert",
+        "title": "Ständchen (Serenade), arranged by Liszt",
+        "year": "1828",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/11/18/QmTEDu1sV1CPr6k7kopsCAyjw4uEv7iT6PoaJDsNEyoGTB.mxl",
+          "title": "Schubert/Liszt - Ständchen",
+          "musescore": "https://musescore.com/user/22249306/scores/4907304",
+          "transcriber": "tonic64",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "05:12"
+        },
+        "file": "scores/schubert-standchen.mxl",
+        "sha256": "36bedd8c2370e3ea85dea70092fd40e3271f5023d8bc47c83144fb028ee9dc9f"
+      },
+      "mode": "once",
+      "seconds": 314.139,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 38,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 23809,
+      "sha256": "fdf8d86530ff164570b579d218b04736e48cb861b7a2d349953f02e1d387bac7"
+    },
+    {
+      "id": "puccini-o-mio-babbino-caro",
+      "title": "Gianni Schicchi: O mio babbino caro",
+      "credit": {
+        "id": "puccini-o-mio-babbino-caro",
+        "composer": "Giacomo Puccini",
+        "title": "Gianni Schicchi: O mio babbino caro",
+        "year": "1918",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/4/35/QmeojS1gXmjbde5ZiNC3TJgfuLThubRg8YiE8YTxzQ3Zr4.mxl",
+          "title": "O Mio Babbino Caro for solo piano",
+          "musescore": "https://musescore.com/user/20208436/scores/4416311",
+          "transcriber": "jeronjoseph",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:33"
+        },
+        "file": "scores/puccini-o-mio-babbino-caro.mxl",
+        "sha256": "45b6d80ae8065a6f0e0c4b12ee1266134c91a7d8573a92e85db616fc101a01b0"
+      },
+      "mode": "once",
+      "seconds": 153.309,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 30,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 8563,
+      "sha256": "7880d8fe6711a26babba12fe6a3283482ea57781b302cb5f871a41ba7a73d0ad"
+    },
+    {
+      "id": "smetana-the-moldau",
+      "title": "Má vlast: The Moldau",
+      "credit": {
+        "id": "smetana-the-moldau",
+        "composer": "Bedřich Smetana",
+        "title": "Má vlast: The Moldau",
+        "year": "1874",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/8/13/QmQc85SetmUNibpbdJC7DnMt36D4ps2a5oiB4gmrdkotsr.mxl",
+          "title": "The Moldau",
+          "musescore": "https://musescore.com/user/32746368/scores/5911315",
+          "transcriber": "martinmosch12",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "04:38"
+        },
+        "file": "scores/smetana-the-moldau.mxl",
+        "sha256": "4ad27b197bf27bd702edb4786aba0dd2f5c4c8578d96ba61455a30fdca8a03c7"
+      },
+      "mode": "once",
+      "seconds": 281.739,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 63,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 15846,
+      "sha256": "a974bf44a4a8c1dbe66d6722c289e323b3d03151f858604b9fc4655a97bd2ec7"
+    },
+    {
+      "id": "greensleeves",
+      "title": "Greensleeves",
+      "credit": {
+        "id": "greensleeves",
+        "composer": "Traditional English",
+        "title": "Greensleeves",
+        "year": "16th century",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/5/22/QmfGeVT4jLbe1Xydt7wAxwtThUL9RUPd9JGvXqWVtRPPHW.mxl",
+          "title": "Greensleeves Piano Duet",
+          "musescore": "https://musescore.com/user/20943631/scores/5880990",
+          "transcriber": "Fresh Bread",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "03:31"
+        },
+        "file": "scores/greensleeves.mxl",
+        "sha256": "d4170ba33fb3e0160020a794387a61c72eeb894f9add027469192c1fe2ba3fb8"
+      },
+      "mode": "once",
+      "seconds": 209.725,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 36,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [
+          "exploration"
+        ],
+        "energy": "low",
+        "feel": "Light, ringing melody",
+        "caution": "Try for a town or pastoral scene. Avoid tense pursuit."
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 37054,
+      "sha256": "7b36a0235b603ac7c25cbadee011e60e4346df5c31588b26023d2724faa11675"
+    },
+    {
+      "id": "amazing-grace",
+      "title": "Amazing Grace",
+      "credit": {
+        "id": "amazing-grace",
+        "composer": "Traditional American",
+        "title": "Amazing Grace",
+        "year": "1835",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/1/52/QmbxzES4fnA6B1ruzrEEcpA2vYuSytvuC3zYzMciswGyRs.mxl",
+          "title": "Amazing Grace in G major for Piano - BreezePiano",
+          "musescore": "https://musescore.com/user/11652586/scores/4460386",
+          "transcriber": "BreezePiano",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:59"
+        },
+        "file": "scores/amazing-grace.mxl",
+        "sha256": "0dd78b481ccc93856ddfc9ee76160c4d6619738469d5dd9a7f1323a2f6376bd5"
+      },
+      "mode": "once",
+      "seconds": 165.807,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 23,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 10357,
+      "sha256": "5bbcbb016a74e6e25f3faa33d72a6f72dcbcc082094a0695d76b3d12f96c22d4"
+    },
+    {
+      "id": "scarborough-fair",
+      "title": "Scarborough Fair",
+      "credit": {
+        "id": "scarborough-fair",
+        "composer": "Traditional English",
+        "title": "Scarborough Fair",
+        "year": "medieval",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/2/56/QmczrVBCXLWp4njUygUtPaMz8gtCZetE9UyUD8NXdcTPnt.mxl",
+          "title": "Scarborough fair piano solo",
+          "musescore": "https://musescore.com/user/19130036/scores/4816658",
+          "transcriber": "_Orpheus_",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:30"
+        },
+        "file": "scores/scarborough-fair.mxl",
+        "sha256": "fe784cac1fe2a10319172aac50e19f61e918b8fdecab68c6b63e68b2f30a45ae"
+      },
+      "mode": "once",
+      "seconds": 150.909,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 51,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 12083,
+      "sha256": "2a398951bffe14139c78cd6ceaa613cd8fbf36d4413a6265efcb6b411c9560bb"
+    },
+    {
+      "id": "danny-boy",
+      "title": "Londonderry Air (Danny Boy)",
+      "credit": {
+        "id": "danny-boy",
+        "composer": "Traditional Irish",
+        "title": "Londonderry Air (Danny Boy)",
+        "year": "1855",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/7/18/QmPEb1HrBCEgRMjkS8TwYXXz1zNv4RuGUVMb2eTyxiym8S.mxl",
+          "title": "Londonderry Air (O' Danny Boy) Piano solo",
+          "musescore": "https://musescore.com/user/24069/scores/118124",
+          "transcriber": "hmscomp",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "01:37"
+        },
+        "file": "scores/danny-boy.mxl",
+        "sha256": "fb0f8b020c36c5d2f7b1addfa0c148f463c9695520126ce8f4b143e8161d153b"
+      },
+      "mode": "once",
+      "seconds": 68.042,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 40,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 5059,
+      "sha256": "2603460a4d895acce5f43150ae172257d3b077e9449400d3b7a66d9ce4794979"
+    },
+    {
+      "id": "auld-lang-syne",
+      "title": "Auld Lang Syne",
+      "credit": {
+        "id": "auld-lang-syne",
+        "composer": "Traditional Scottish",
+        "title": "Auld Lang Syne",
+        "year": "1788",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/1/49/QmbVdgkLoTrsnb4M7QRrAowzcgiHsdAGFK6NhqYiWVcQvQ.mxl",
+          "title": "Auld Lang Syne",
+          "musescore": "https://musescore.com/nicolas/scores/4512",
+          "transcriber": "Nicolas",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "00:32"
+        },
+        "file": "scores/auld-lang-syne.mxl",
+        "sha256": "3d90f73a9c6df2cca16b09cef76599466858a44bd70ef324f8ffacc987b1471c"
+      },
+      "mode": "once",
+      "seconds": 32,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 53,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 3719,
+      "sha256": "f6a92e2375907f5a5bcbbc488cd5b606d3b1de4be6fc7d9dc59b545a5cef9a8e"
+    },
+    {
+      "id": "when-the-saints",
+      "title": "When the Saints Go Marching In",
+      "credit": {
+        "id": "when-the-saints",
+        "composer": "Traditional American",
+        "title": "When the Saints Go Marching In",
+        "year": "c. 1900",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/9/57/QmRZfLDycQLh5u4FLK1XGxwtB1jex222YJbaRJw9YD4yuk.mxl",
+          "title": "Oh when the Saints",
+          "musescore": "https://musescore.com/leonard_engelmann/scores/2142431",
+          "transcriber": "Leonard Engelmann",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "00:41"
+        },
+        "file": "scores/when-the-saints.mxl",
+        "sha256": "e73a968dba4e903ee06aeabe71abb461f1d49f0b392813778a7b1776933d7063"
+      },
+      "mode": "once",
+      "seconds": 38.4,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 49,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 3303,
+      "sha256": "5e1c48846c94afd1c1cea7a70e5fb9783b6c543a525f7de852acb0d1aedc4b12"
+    },
+    {
+      "id": "silent-night",
+      "title": "Silent Night",
+      "credit": {
+        "id": "silent-night",
+        "composer": "Franz Xaver Gruber",
+        "title": "Silent Night",
+        "year": "1818",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/5/55/QmfYhywhYp5v5dLCaVTVfzUNyAMLArwCXovZgaVTSEPDaN.mxl",
+          "title": "Silent night",
+          "musescore": "https://musescore.com/ig_lukas_ondrus/scores/5863192",
+          "transcriber": "lukondr071",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "01:16"
+        },
+        "file": "scores/silent-night.mxl",
+        "sha256": "b0f989a41849f80203726a4d76e953a1bd4d44c2549623c5df710499bdde1047"
+      },
+      "mode": "once",
+      "seconds": 81.127,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 48,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 4599,
+      "sha256": "8480d202019884293d12da45a7b5ba05b20cb5b002f85e761a2ae25ef5edeffd"
+    },
+    {
+      "id": "we-wish-you-a-merry-christmas",
+      "title": "We Wish You a Merry Christmas",
+      "credit": {
+        "id": "we-wish-you-a-merry-christmas",
+        "composer": "Traditional English",
+        "title": "We Wish You a Merry Christmas",
+        "year": "16th century",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/0/48/Qmavwniavih7ELK7Z2pDwpCXoiKPhieynVrY8muxBtuf64.mxl",
+          "title": "We Wish You a Merry Christmas",
+          "musescore": "https://musescore.com/user/17034876/scores/5306782",
+          "transcriber": "Minh-Kha",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "01:07"
+        },
+        "file": "scores/we-wish-you-a-merry-christmas.mxl",
+        "sha256": "514252c24fad3a332e814ccf835908c1ab73acf6b518864d63ee690406a54593"
+      },
+      "mode": "once",
+      "seconds": 66.297,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 44,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 7752,
+      "sha256": "2a2a5c47842a9423edcbba9c053cc22e0b2a8226979382f282b32abe3c467510"
+    },
+    {
+      "id": "o-holy-night",
+      "title": "O Holy Night",
+      "credit": {
+        "id": "o-holy-night",
+        "composer": "Adolphe Adam",
+        "title": "O Holy Night",
+        "year": "1847",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/17/2/QmZ31v5ggoN6i7BuE9UwK7aiovN1bxAWaePNCfBLnqher8.mxl",
+          "title": "O Holy Night - Piano Solo",
+          "musescore": "https://musescore.com/user/12309856/scores/5904841",
+          "transcriber": "Tornado Hunter",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "04:06"
+        },
+        "file": "scores/o-holy-night.mxl",
+        "sha256": "e659dad8740112d798dbf07eab244d9730b343c2fe65585e35ec897235b02a39"
+      },
+      "mode": "once",
+      "seconds": 246,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 26,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 10869,
+      "sha256": "a65bb661813ecf4fd83b3ce483184034dfb64f6fdf22b9cd2bccfefdde760ed8"
+    },
+    {
+      "id": "the-first-noel",
+      "title": "The First Noel",
+      "credit": {
+        "id": "the-first-noel",
+        "composer": "Traditional English",
+        "title": "The First Noel",
+        "year": "1823",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/3/16/QmdDx3BZAJHuqpGjuEmP16TQVEr1H4NC5cqyzvUiWxyP3i.mxl",
+          "title": "The First Noel",
+          "musescore": "https://musescore.com/user/7074011/scores/4862281",
+          "transcriber": "Locogenius50",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "01:51"
+        },
+        "file": "scores/the-first-noel.mxl",
+        "sha256": "fc09dce6b80b1519fe19d0badce5d3a877580fac6823ee3735ac42dab33e8ab1"
+      },
+      "mode": "once",
+      "seconds": 110.773,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 33,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 6654,
+      "sha256": "e898ef937945a50e454fe3e89be7f7d4f10297abf0ce0c57bd2fd0373881f32b"
+    },
+    {
+      "id": "o-sole-mio",
+      "title": "'O sole mio",
+      "credit": {
+        "id": "o-sole-mio",
+        "composer": "Eduardo di Capua",
+        "title": "'O sole mio",
+        "year": "1898",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/14/2/QmW3NzBK5GDNyZWd76vhwvoC3psCERnZPNXek16ADM3pDw.mxl",
+          "title": "O Sole Mio 2016",
+          "musescore": "https://musescore.com/user/3099636/scores/1968771",
+          "transcriber": "sangerforum",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "02:17"
+        },
+        "file": "scores/o-sole-mio.mxl",
+        "sha256": "87de94eff73748ed131e7497b4e95ea9911604dc78b03b376849655cf6c3cb12"
+      },
+      "mode": "once",
+      "seconds": 132.643,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 36,
+        "instruments": [
+          "piano"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 13435,
+      "sha256": "3f8ef5cf74676c473c0811b02a28713d9ba58a51828dc6027996fcdd2ecf88bc"
+    },
+    {
+      "id": "drunken-sailor",
+      "title": "What Shall We Do with the Drunken Sailor",
+      "credit": {
+        "id": "drunken-sailor",
+        "composer": "Traditional sea shanty",
+        "title": "What Shall We Do with the Drunken Sailor",
+        "year": "19th century",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/4/32/QmeMvx4UE6ttS83QpsLydMXxfoVvjCddcWufU2t4uxFFtQ.mxl",
+          "title": "What Shall We Do With The Drunken Sailor",
+          "musescore": "https://musescore.com/user/33493543/scores/5951004",
+          "transcriber": "egepins",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "00:58"
+        },
+        "file": "scores/drunken-sailor.mxl",
+        "sha256": "5d9026028888886187492a6602214e44f2358f1ac38e745a3718fad7221822f2"
+      },
+      "mode": "once",
+      "seconds": 57.6,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 76,
+        "instruments": [
+          "tenor_choir",
+          "bass_choir"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 9962,
+      "sha256": "0d249f2f15603970d2d987985527d8ac64f11079604ba2457d4a59187528a277"
+    },
+    {
+      "id": "korobeiniki",
+      "title": "Korobeiniki",
+      "credit": {
+        "id": "korobeiniki",
+        "composer": "Traditional Russian",
+        "title": "Korobeiniki",
+        "year": "1861",
+        "source": {
+          "corpus": "PDMX",
+          "url": "https://zenodo.org/records/15571083",
+          "path": "mxl/0/13/QmacW6FKZoh1QZbMsTvE2Hn4G8Ha9JZgNTRSyx3wDuUhtT.mxl",
+          "title": "Korobuschka",
+          "musescore": "https://musescore.com/user/6310561/scores/1524406",
+          "transcriber": "AlexYZ",
+          "licence": "CC0-1.0",
+          "museScoreDuration": "01:03"
+        },
+        "file": "scores/korobeiniki.mxl",
+        "sha256": "7b1394e736941ffdbb1bc40a94bc85ded29f8a72c5462bed4c8df0ce8f6494a5"
+      },
+      "mode": "once",
+      "seconds": 63,
+      "entry": "start",
+      "cues": [
+        "main"
+      ],
+      "skipIntro": false,
+      "layers": [
+        "base"
+      ],
+      "stingers": [],
+      "opening": {
+        "seconds": 8,
+        "starts": 80,
+        "instruments": [
+          "clarinet",
+          "organ"
+        ]
+      },
+      "suggestion": {
+        "scenes": [],
+        "energy": "untested",
+        "feel": "untested",
+        "caution": "untested"
+      },
+      "preparation": "stream once on gesture, never wait to start play",
+      "cost": "untested",
+      "bytes": 5061,
+      "sha256": "b07022f74429fb74231f6e2f7fc20643d0e675491e5b213edc779f3e05355a52"
+    }
+  ]
+}

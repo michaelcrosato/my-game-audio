@@ -1,20 +1,20 @@
 # my-game-audio
 
-> Music, sound effects and voices for games, written as code and rendered in the browser by one dependency-free JavaScript file (dist/my-game-audio.js), with no audio files. Agents write the music as sheet music (ABC songbooks of cues), use 232 named sound effects, give characters gibberish voices, and check the music with tools that need no ears.
+> Game agents choose finished music by ID. Keep each listed score and credit intact. The browser renders it with one dependency-free engine. No audio files.
 
-## Start here
+## Start here for a game
 
-- [Choose and adapt public-domain music](https://github.com/michaelcrosato/my-game-audio/blob/main/arrangements/README.md) first. Use `node tools/arrange.mjs --list` for the catalogue. Compare the cue in its scene with music off, keep source credits and use original composition when the brief calls for it.
-- [Using it in a game](https://github.com/michaelcrosato/my-game-audio/blob/main/docs/GAMES.md): the file to include, the player code, a songbook template, the check command, the sound effects, the voices, and a brief to give an agent
-- [The engine](https://raw.githubusercontent.com/michaelcrosato/my-game-audio/main/dist/my-game-audio.js): one classic script that sets window.MyGameAudio; pin a version tag (the newest v0.x.y) or a commit in place of main
+- [Download the v0.29.0 pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.29.0/my-game-audio-0.29.0-pack.zip) for offline use.
+- [Approved game list](https://github.com/michaelcrosato/my-game-audio/blob/main/catalogue/README.md) and [JSON](https://github.com/michaelcrosato/my-game-audio/blob/main/catalogue/index.json) give shortlists, opening feel, credits, modes and actual layers. Use the copy in the pinned pack.
+- Run `node tools/arrange.mjs --inline pit-lane night-run` with your chosen IDs. Paste `out/arrangements/music.html` once. Offline, copy from `pack/` following `pack/README.md`.
+- [Planning, playback and verification](https://github.com/michaelcrosato/my-game-audio/blob/main/docs/GAMES.md) covers the four-column plan, 232 sounds, gibberish voices, host volume and tests after translation.
+- Play at least one fitting selection. Other scenes may be off. Stream once with `loop: false` except for `pit-lane` and `night-run`. Compare with music off.
+- Never compose, transcribe, change, rearrange or slice music in a game, even via effects. A whole-game **MUSIC GAP** needs a reason and review. Fix missing assets or broken playback.
 
-## Docs
+## Reference
 
-- [AI guide](https://github.com/michaelcrosato/my-game-audio/blob/main/docs/AI_GUIDE.md): composing as sheet music, instruments, recipes, cues, layers and stingers, every sound effect by name, voices, and the checklist before shipping
-- [API](https://github.com/michaelcrosato/my-game-audio/blob/main/docs/API.md): every export, the player's methods, the sound-effect format
-- [Agents](https://github.com/michaelcrosato/my-game-audio/blob/main/AGENTS.md): which document to read for which job
-
-## Optional
-
-- [Handoff](https://github.com/michaelcrosato/my-game-audio/blob/main/docs/HANDOFF.md): what exists, what it measures, what is next
+- [API](https://github.com/michaelcrosato/my-game-audio/blob/main/docs/API.md) documents the player and effects.
+- [Agents](https://github.com/michaelcrosato/my-game-audio/blob/main/AGENTS.md) explains the roles and checks.
+- [Studio](https://github.com/michaelcrosato/my-game-audio/blob/main/docs/AI_GUIDE.md) covers composition only for separate music-team assignments.
+- [Handoff](https://github.com/michaelcrosato/my-game-audio/blob/main/docs/HANDOFF.md) records completed work and priorities.
 - [Changelog](https://github.com/michaelcrosato/my-game-audio/blob/main/CHANGELOG.md)

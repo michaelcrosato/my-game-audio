@@ -1,6 +1,7 @@
 # my-game-audio: what exists, and what still needs to be made
 
-For the current game, audio and agent checks see [the 0.28.0 audit](AUDIT.md).
+Game agents start at the [approved list](../catalogue/README.md) and [handoff](GAMES.md).
+See [the local selection checks](AGENT_MUSIC_RESULTS.md) and [the 0.28.0 audit](AUDIT.md).
 
 The prototype in this repo came out of a research session on how LLM agents can make music written entirely as
 code. It reached a full synthesized orchestra that plays printed scores. This file is the handoff: the first half
@@ -880,9 +881,8 @@ connector if those were needed). The evidence came from the games already using 
 - [x] **`docs/GAMES.md`**: one page for a game's agent and for whoever writes its brief:
       - the file to include and how to pin it;
       - the player code;
-      - a songbook template;
-      - the check, which needs no install (`node my-game-audio/tools/ears.mjs music.abc` from a clone; the
-        template passes in about 4 s);
+      - a songbook exercise, moved to the music-team guide in M20;
+      - the game plan, pack and playback checks (M20);
       - a table from the names games use to the library's sounds;
       - voices, including a cast of one's own;
       - a brief to paste.
@@ -1432,6 +1432,16 @@ See [the audit](AUDIT.md) for the test conditions, affected paths and remaining 
 - [ ] Try both loops with real vehicle sounds during play. Compare the base mix, the extra
       layer and music off. Include people who rely on engine pitch to shift.
 
+### M20. Game agents select finished music
+
+- [x] Publish one [chooser](../catalogue/README.md) and [JSON list](../catalogue/index.json)
+      for 100 original scores and four editions. Only two loop. The music team approves new entries.
+- [x] Export selected inline blocks or a pinned offline folder. Validate the
+      [four-column handoff](GAMES.md), packaged scores and controlled browser playback.
+      Check translations, stale plans, decoys, silence, mute and slow preparation independently.
+- [x] Verify two fresh builds from only the plan and pack. See [results and limitations](AGENT_MUSIC_RESULTS.md).
+- [ ] Collect target-device and human listening feedback. Keep gaps and unverified routes in review.
+
 ## Commands that work today
 
 ```sh
@@ -1445,7 +1455,9 @@ npm run benchmark                              # the fixed browser workloads and
 node tools/benchmark-stream.mjs --runs 5       # piano and orchestral cold starts and skipped audio with workers
 npm run page -- --serve                         # the studio at localhost:8080: listen, write, tune, compare (M16)
 npm run page -- --site                          # the studio for another site, in out/site/ (M16)
-node my-game-audio/tools/ears.mjs music.abc     # from a game's folder: check its songbook, no install (docs/GAMES.md)
+node tools/arrange.mjs --inline pit-lane night-run # one engine and two ready-to-use scores
+node tools/arrange.mjs --pack                  # print the portable directory for offline builders
+npm run music:test                             # gesture, music integrity and fallback checks in Chromium
 node tools/render.mjs quest.abc [--stems]       # sheet music to out/quest.wav, start to end
 npm run ears -- out/stems/quest                 # who carries which band, each part's level by section
 node tools/import.mjs SCORE.mxl songs/name.mjs [--bars 1-40]   # MusicXML to a song, no Python
