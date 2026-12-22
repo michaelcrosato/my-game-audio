@@ -50,6 +50,11 @@ node tools/ears.mjs out/arrangements/night-run.mjs out/arrangements/pit-lane.mjs
 node tools/ears.mjs out/arrangements/debussy-clair-de-lune-concert.mjs --once
 ```
 
+`node tools/arrange.mjs --pianist chopin-prelude-e-minor` goes further than `--concert`. It reads the score's MusicXML
+again with its written voices apart, plays the tune over its accompaniment, lets the bars breathe and uses the grand
+tone. `moonlight-grand` adds hand markings to that. It waits for the music owner's listening decision, so it is
+registered as an audition and the game catalogue does not list it. See [the experiment](../experiments/moonlight/README.md).
+
 Studio auditions can use `.mjs` or `.json` from `out/arrangements/`. The `--concert` flag
 is a studio-only change. Do not send that override to a game. The original v0.28.0 tag
 predates the editions. Use the [pinned handoff](../docs/GAMES.md) for game deliveries.

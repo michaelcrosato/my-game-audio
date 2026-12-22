@@ -4,6 +4,24 @@ All notable changes to my-game-audio. Versions follow [semantic versioning](http
 alters the rendered samples of existing songs bumps the version, says so here, and rewrites `test/golden.json`
 (`npm run golden -- --write`).
 
+## Unreleased
+
+- **A blind rewrite against an improved engine**, on the Moonlight Sonata's first movement. They tie on this piece. The
+  rewrite showed that the performance was the weak part, not the piano. [Results, limits and how to run
+  both](experiments/moonlight/README.md).
+- `importMusicXML(..., { voices: true })` keeps a keyboard part's written voices on lanes of their own, strikes a key
+  that two voices share once, holds tied chords (the default import strikes them again), and places dynamics where
+  they are written, those in words included ("sempre pp").
+- Optional `tone: 'grand'` for the piano: each partial has its own level and phase at each ear, three stages of decay
+  and a slow beat, fixed per key and fitted to 73 recorded notes. Left and right correlate at about 0.4 dry (0.96 for
+  the other tones). Also in the studio's Tune view.
+- `node tools/arrange.mjs --pianist ID` auditions any library piano score that has its MusicXML with both, a tune
+  played over its accompaniment and bars that breathe. On ten pieces Audiobox enjoyment rose 0.18 on average.
+- `moonlight-grand`, an audition edition for the owner to judge. It also corrects one note of the transcription, in
+  bar 48. It is not in the game catalogue.
+- No existing audio changed: the golden hashes and all 104 approved scores are the same. The catalogue's revision moves
+  with the engine bundle.
+
 ## 0.29.0 (2026-12-16)
 
 - Game agents can [choose by ID](catalogue/README.md) from 104 finished selections and embed only

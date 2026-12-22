@@ -1324,6 +1324,9 @@ everything else that turns sheet music into sound. `npm run compare` (`tools/com
       read as a measure; then what the listeners' Better rows share that my-game-audio's lack, in their words.
 - [ ] **The piano next to sampled grands.** The four leading sampled pianos score 0.31 to 0.44 above ours on the
       Moonlight, more than Audiobox's noise (0.1). The page's blind mode is where to hear what differs.
+      *Mostly the performance, not the piano (M21): with one performance in one hall, recorded Salamander notes score
+      7.56 and the engine's tones 7.54 to 7.65. `moonlight-grand` scores 7.68 on the first minute. It waits for a
+      listener.*
 - [ ] **The MusicXML route under the MIDI and ABC routes.** On both pieces my-game-audio scores 0.02 to 0.12 higher
       from MuseScore's MIDI or from the ABC than from the MusicXML it reads directly; find which marks cost it.
 - [x] **The pedal on the Humdrum route** (0.28.0). `engine/kern.mjs` reads `*ped` and `*Xped` on either
@@ -1441,6 +1444,25 @@ See [the audit](AUDIT.md) for the test conditions, affected paths and remaining 
       Check translations, stale plans, decoys, silence, mute and slow preparation independently.
 - [x] Verify two fresh builds from only the plan and pack. See [results and limitations](AGENT_MUSIC_RESULTS.md).
 - [ ] Collect target-device and human listening feedback. Keep gaps and unverified routes in review.
+
+### M21. Rewrite or improve (22 December 2026)
+
+The owner asked whether a blind rewrite or improving the engine is the better way forward, on the Moonlight Sonata.
+[The experiment](../experiments/moonlight/README.md) has both, the measurements and their limits.
+
+- [x] A blind rewrite of the first movement (`experiments/moonlight/scratch/`): no engine code, a physical piano, played
+      live in a browser. It ties with the improved engine on this piece.
+- [x] Importer option `voices: true`, piano `tone: 'grand'`, and the pianist rules
+      (`arrangements/performances.mjs`). On ten library pieces, no work per piece: Audiobox enjoyment 7.07 to 7.25,
+      nearest-match to real recordings (CLAP) 0.879 to 0.928.
+- [x] `moonlight-grand`, an audition edition. Approved scores and golden hashes are unchanged.
+- [ ] The owner's blind round. If the rewrite is clearly first, move its string, hammer and soundboard model into the
+      engine as another optional tone.
+- [ ] Decide on tied chords. The default MusicXML import strikes them again: about 4,400 notes in 60 of the library's
+      95 MusicXML scores. Holding them changes approved scores, so the catalogue needs a new revision and a listen.
+- [ ] Decide on `songs/beethoven_moonlight.mjs`: a wrong note in bar 48 (F sharp for E), 24 keys struck twice at once,
+      and mf where the score says "sempre pp".
+- [ ] With the owner's approval, offer the pianist treatment for the library's other piano pieces.
 
 ## Commands that work today
 

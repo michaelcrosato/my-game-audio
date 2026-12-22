@@ -78,6 +78,7 @@ each chunk reached the game in time to play.
 | `engine/player.mjs`, `engine/worker.mjs` | The browser player (`createPlayer`) and its render worker |
 | `dist/my-game-audio.js`, `.mjs` | The whole engine and player in one file (script and ES module), built by `npm run build` |
 | `engine/piano.mjs` | The piano (see below) |
+| `experiments/moonlight/` | A blind rewrite of the Moonlight Sonata against the improved engine: both versions, the measurements and the verdict |
 | `engine/orchestra.mjs` | Woodwinds and saxophones, organ, player ensembles, orchestral percussion; loads the presets |
 | `engine/orchestra-presets.json` | 64 instrument presets (53 for the orchestra, 11 band, synth and chip ones) and 12 percussion sounds: synthesis settings, ranges, seating, hall sends, measured gains, and the names, MusicXML sound IDs and MIDI programs they answer to |
 | `songs/*.mjs` | The demo scores: four styles, two Beethoven symphony movements and the orchestra roll call (three piano pieces are generated locally, see below) |
@@ -202,7 +203,8 @@ brightens with velocity (`felt: [lo, hi, p]`, the cutoff `lo + hi * velocity^p` 
 `bassBright: 0.5` brightens bass notes struck hard, as recorded notes measure), a two-stage decay from coupled unison strings, hammer noise, voicing, rolled chords, grace
 notes, and dampers that follow the pedal line. Its envelopes and spectra were calibrated with
 `tools/piano_compare.py` and `tools/piano_note.mjs` against measurements of recorded grand-piano notes, which are
-not included here.
+not included here. `tone: 'concert'` and `tone: 'grand'` are optional voicings of it. The grand is heard by two
+microphones, each partial in a place of its own.
 
 ## The orchestra
 

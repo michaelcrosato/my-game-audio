@@ -4,10 +4,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { arrange, freeze } from '../engine/score.mjs';
+import { importMusicXML } from '../engine/musicxml.mjs';
 import { LICENCES, loadPiece, readLibrary, sha256 } from './library.mjs';
 import { nightRun } from '../arrangements/night-run.mjs';
 import { pitLane } from '../arrangements/pit-lane.mjs';
-import { concertPiano, moonlight, summer } from '../arrangements/performances.mjs';
+import { concertPiano, moonlight, moonlightGrand, pianist, summer } from '../arrangements/performances.mjs';
 
 const dir = fileURLToPath(new URL('../library/', import.meta.url));
 export const editions = [
@@ -27,18 +28,33 @@ export const editions = [
     id: 'summer-bows', from: 'vivaldi-summer-iii', play: summer, group: 'concert',
     note: 'Storm or dramatic chase. Shorter bow strokes separate the fast repeated notes in Vivaldi’s Presto.',
   },
+  {
+    // For the owner's ears. Not in catalogue/choices.mjs, so no game can pick it.
+    id: 'moonlight-grand', from: 'moonlight', play: moonlightGrand, group: 'audition',
+    note: 'The first movement with its written voices kept apart, a pianist’s touch and timing, and the grand tone.',
+  },
 ];
 
+// A piano score as a pianist needs it: each written voice on a lane of its own, dynamics where they are written.
+async function withVoices(piece, file) {
+  if (!/\.(mxl|musicxml|xml)$/.test(file)) throw new Error(`${piece.id} has no MusicXML score, so its voices cannot be told apart`);
+  const bytes = readFileSync(fileURLToPath(new URL(`../${file}`, import.meta.url)));
+  if (sha256(bytes) !== piece.sha256) throw new Error(`Source changed for ${piece.id}`);
+  const { song } = await importMusicXML(bytes, { fileName: file, title: piece.title, ...piece.import, voices: true });
+  return freeze({ ...song, ...piece.adjust });
+}
+
 /** Return an independent score, its source credit and suggested playback mode. */
-export async function prepareScore(id, { concert = false } = {}) {
-  const edition = editions.find((e) => e.id === id);
-  const piece = readLibrary(dir).pieces.find((p) => p.id === (edition?.from ?? id));
+export async function prepareScore(id, { concert = false, pianist: seat = false } = {}) {
+  const edition = editions.find((e) => e.id === id), audition = edition?.group === 'audition';
+  const from = audition ? JSON.parse(readFileSync(new URL('../compare/pieces.json', import.meta.url), 'utf8')) : readLibrary(dir);
+  const piece = from.pieces.find((p) => p.id === (edition?.from ?? id));
   if (!piece) throw new Error(`Unknown score "${id}". Run node tools/arrange.mjs --list for the available IDs.`);
   if (!LICENCES.includes(piece.source.licence)) throw new Error(`Check the source licence of ${piece.id}`);
   if (piece.file && sha256(readFileSync(join(dir, piece.file))) !== piece.sha256) throw new Error(`Source changed for ${piece.id}`);
-  const { song: original } = await loadPiece(piece, dir);
-  const score = freeze(original);
-  const song = edition ? edition.play(score) : score;
+  if (seat && edition) throw new Error('--pianist takes a library score, not an edition');
+  const score = audition || seat ? await withVoices(piece, piece.score ?? `library/${piece.file}`) : freeze((await loadPiece(piece, dir)).song);
+  const song = edition ? edition.play(score) : seat ? pianist(score) : score;
   if (concert) concertPiano(song);
   if (!edition) song.title = piece.title;
   const source = piece.source;
@@ -46,8 +62,8 @@ export async function prepareScore(id, { concert = false } = {}) {
   // copying just the exported data into another project.
   song.credit = {
     id: piece.id, composer: piece.composer, title: piece.title, year: piece.year,
-    source, ...(piece.file ? { file: piece.file, sha256: piece.sha256 } : { module: `songs/${piece.song}.mjs` }),
-    ...(edition ? { arrangement: edition.id } : {}), ...(concert ? { concert: true } : {}),
+    source, ...(piece.file || piece.score ? { file: piece.file ?? piece.score, sha256: piece.sha256 } : { module: `songs/${piece.song}.mjs` }),
+    ...(edition ? { arrangement: edition.id } : {}), ...(concert ? { concert: true } : {}), ...(seat ? { pianist: true } : {}),
   };
   if (edition) {
     const credit = `${piece.composer}, ${piece.title} (${piece.year}). ${source.corpus}, ${source.licence}. ${source.musescore ?? source.url}`;
