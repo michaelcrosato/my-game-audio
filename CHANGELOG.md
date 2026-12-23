@@ -6,8 +6,9 @@ alters the rendered samples of existing songs bumps the version, says so here, a
 
 ## Unreleased
 
-- **A blind rewrite against an improved engine**, on the Moonlight Sonata's first movement. They tie on this piece. The
-  rewrite showed that the performance was the weak part, not the piano. [Results, limits and how to run
+- **A blind rewrite against an improved engine**, on the Moonlight Sonata's first movement. They tie on this piece, in
+  the measurements and in the owner's blind round, and the owner chose the improved engine. The rewrite showed that the
+  performance was the weak part, not the piano. [Results, limits and how to run
   both](experiments/moonlight/README.md).
 - `importMusicXML(..., { voices: true })` keeps a keyboard part's written voices on lanes of their own, strikes a key
   that two voices share once, holds tied chords (the default import strikes them again), and places dynamics where
@@ -17,8 +18,8 @@ alters the rendered samples of existing songs bumps the version, says so here, a
   the other tones). Also in the studio's Tune view.
 - `node tools/arrange.mjs --pianist ID` auditions any library piano score that has its MusicXML with both, a tune
   played over its accompaniment and bars that breathe. On ten pieces Audiobox enjoyment rose 0.18 on average.
-- `moonlight-grand`, an audition edition for the owner to judge. It also corrects one note of the transcription, in
-  bar 48. It is not in the game catalogue.
+- `moonlight-grand`, an audition edition. The owner's blind round put it ahead of both Moonlights in the game
+  catalogue. It also corrects one note of the transcription, in bar 48. It is not in the catalogue itself.
 - No existing audio changed: the golden hashes and all 104 approved scores are the same. The catalogue's revision moves
   with the engine bundle.
 

@@ -1,11 +1,12 @@
 # Rewrite or improve? The Moonlight Sonata, both ways
 
-22 December 2026 · Engine 0.29.0 · [Listen blind](https://claude.ai/artifact/6L6FUsbMJgpbv5sjVfLxiU) (private to the owner)
+22 December 2026 · Engine 0.29.0 · [The blind page](https://claude.ai/artifact/Hai19zgrNxSztNdYQE8YnX) (private to the owner)
 
 The owner's question: is a blind rewrite better, or improving what we have? Both were done for the same piece,
 Beethoven's Op. 27 No. 2, first movement, by the same model in one session, and measured the same way.
 
-**Verdict: improve. On this piece the two tie. The rewrite's use was to show what was wrong.**
+**Verdict: improve. On this piece the two tie, in the measurements and to the owner's ears, and the owner chose the
+improved engine. The rewrite's use was to show what was wrong.**
 
 ## The two versions
 
@@ -40,6 +41,29 @@ node tools/arrange.mjs --pianist chopin-prelude-e-minor            # the same tr
 Audiobox differences under 0.1 are noise. The real recordings are CC0 or public-domain solo piano (Kimiko Ishizaka's
 Open Goldberg Variations, Paul Pitman's Schubert). They were used for analysis only and are not here.
 
+## The owner's blind round (23 December 2026)
+
+Three passages, each in all four versions. The letters were shuffled again for every passage, the clips matched at
+-22 LUFS, and a switch carried on from about the same place in the music. One mark for the best, then notes in words.
+
+| Passage | Marked best | Order, from the notes |
+| --- | --- | --- |
+| Opening, bars 1 to 10 | Rewrite | Rewrite and improved equal, then concert, then shipped |
+| Return of the tune, bars 42 to 50 | Rewrite | Rewrite and improved equal, then the other two |
+| Ending, bars 60 to 69 | Rewrite | Probably the rewrite, or the improved; shipped probably last |
+
+- **Both new versions came ahead of both versions in the game catalogue, in every passage.** Audiobox put the four in
+  the same order on the first minute, with the same tie at the top.
+- **Between the two new ones it is a lean, not a win.** The rewrite took all three marks, but the notes call the two
+  equal twice. If they were equal, one of them would still take all three marks one time in four. The rule written
+  before the round was "clearly first", so the rewrite's piano stays out of the engine. The owner agreed.
+- **The shipped version changes between passages.** The owner matched the improved engine's opening to its return, and
+  could not match the shipped one's to any clip. That fits what it plays: mf at the opening and pp at the return, 12 dB
+  apart before the clips were matched (-13.8 and -26.0 LUFS), and a piano's tone changes with the force of the blow.
+- **Limits.** One listener, one round, one piece, 43 to 61 seconds a clip, MP3 at 192 kbit/s, speakers or headphones not
+  noted. Matching the clips also hid how each version's level moves from passage to passage. A second listener's round
+  is planned.
+
 ## What it showed
 
 1. **The performance was the problem, not the piano.** One performance in one hall, bars 5 to 15, on five pianos:
@@ -65,9 +89,10 @@ Open Goldberg Variations, Paul Pitman's Schubert). They were used for analysis o
   above put the same floor (45 dB down) under every clip and every reference.
 - `laion/larger_clap_music` returned collapsed embeddings here (a sine and white noise 95% alike). The numbers use
   `laion/clap-htsat-unfused`.
-- No person has compared the versions yet. The blind page is for that. The approved catalogue is unchanged.
+- One person has compared the versions, once (above). The approved catalogue is unchanged.
 
-## If the owner's ears prefer the rewrite
+## What becomes of the rewrite
 
-Move its string, hammer and soundboard model (`scratch/piano.mjs`) into the engine as one more optional tone. Everything
-around it (importers, 64 presets, loops, streaming, the player, the checks) is worth keeping either way.
+It stays here as a reference: the owner asked to keep it. If more listeners put it clearly first, its string, hammer
+and soundboard model (`scratch/piano.mjs`) can become one more optional tone. Everything around it (importers, 64
+presets, loops, streaming, the player, the checks) is worth keeping either way.

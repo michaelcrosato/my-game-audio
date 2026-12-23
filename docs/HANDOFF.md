@@ -1325,8 +1325,8 @@ everything else that turns sheet music into sound. `npm run compare` (`tools/com
 - [ ] **The piano next to sampled grands.** The four leading sampled pianos score 0.31 to 0.44 above ours on the
       Moonlight, more than Audiobox's noise (0.1). The page's blind mode is where to hear what differs.
       *Mostly the performance, not the piano (M21): with one performance in one hall, recorded Salamander notes score
-      7.56 and the engine's tones 7.54 to 7.65. `moonlight-grand` scores 7.68 on the first minute. It waits for a
-      listener.*
+      7.56 and the engine's tones 7.54 to 7.65. `moonlight-grand` scores 7.68 on the first minute, and the owner's blind
+      round put it ahead of both Moonlights in the catalogue. No one has heard it next to the sampled pianos yet.*
 - [ ] **The MusicXML route under the MIDI and ABC routes.** On both pieces my-game-audio scores 0.02 to 0.12 higher
       from MuseScore's MIDI or from the ABC than from the MusicXML it reads directly; find which marks cost it.
 - [x] **The pedal on the Humdrum route** (0.28.0). `engine/kern.mjs` reads `*ped` and `*Xped` on either
@@ -1456,8 +1456,14 @@ The owner asked whether a blind rewrite or improving the engine is the better wa
       (`arrangements/performances.mjs`). On ten library pieces, no work per piece: Audiobox enjoyment 7.07 to 7.25,
       nearest-match to real recordings (CLAP) 0.879 to 0.928.
 - [x] `moonlight-grand`, an audition edition. Approved scores and golden hashes are unchanged.
-- [ ] The owner's blind round. If the rewrite is clearly first, move its string, hammer and soundboard model into the
-      engine as another optional tone.
+- [x] The owner's blind round (23 December 2026). Both new versions came ahead of both catalogue versions in all three
+      passages. The rewrite took the three marks for best, but the notes call the two equal twice: not clearly first, so
+      its piano stays out of the engine. **The owner chose the improved engine**, and asked to keep the rewrite in
+      `experiments/` for reference.
+- [ ] A second listener's blind round on the same page, which the owner is arranging. If it also puts the rewrite first,
+      weigh its piano as an optional tone again.
+- [ ] Decide whether `moonlight-grand` joins the game catalogue, and whether it replaces `moonlight-phrased` or
+      `beethoven-moonlight-i` there. Until then it is an audition and no game can pick it.
 - [ ] Decide on tied chords. The default MusicXML import strikes them again: about 4,400 notes in 60 of the library's
       95 MusicXML scores. Holding them changes approved scores, so the catalogue needs a new revision and a listen.
 - [ ] Decide on `songs/beethoven_moonlight.mjs`: a wrong note in bar 48 (F sharp for E), 24 keys struck twice at once,
