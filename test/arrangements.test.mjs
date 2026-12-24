@@ -49,7 +49,8 @@ test('the race figures are transposed from Beethoven and the garage harmony come
 });
 
 test('concert editions keep every written note, dynamic, pedal and repeat', async () => {
-  for (const edition of editions.filter((e) => e.group === 'concert')) {
+  // an edition with its written voices apart has another source and its own markings: test/grand.test.mjs
+  for (const edition of editions.filter((e) => e.group === 'concert' && !e.voices)) {
     const { song, loop } = await prepareScore(edition.id);
     const { song: orig } = await prepareScore(edition.from);
     assert.equal(loop, false);

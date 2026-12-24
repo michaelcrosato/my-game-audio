@@ -19,6 +19,8 @@ The rest of this page is for the music team.
    `catalogue/choices.mjs` and supply any scene recommendations. Run `npm run catalogue`,
    review both generated files and verify the pack and browser tests. A changed revision needs a
    new pinned handoff. Publication and Matrix activation are separate decisions.
+5. To take an ID off the list, move it to `replaced` in the same file, with the ID to play instead.
+   Keep its export for the studio. A test fails if a library piece or edition is in neither place.
 
 ## Choose for the scene
 
@@ -27,7 +29,7 @@ The rest of this page is for the music team.
 | Garage, car selection, setup | `pit-lane` | Bach’s Prelude in C. A 52-second loop at 83 BPM. Lower the `groove` layer for a quieter menu. |
 | Fast arcade racing | `night-run` | The rising figures from Beethoven’s Moonlight, III, in a 23-second loop at 166 BPM. Start with the base and fade in `push` for a short burst. |
 | Driving by engine sound, spoken instructions | Music off | Check whether changes in revs, loss of grip and spoken calls are easier to hear. |
-| Reflective scene or credits | `moonlight-phrased` | Beethoven’s complete first movement, with restrained timing changes and the triplets behind the melody. |
+| Reflective scene or credits | `moonlight-grand` | Beethoven’s complete first movement, with the melody in front of the triplets and bars that breathe. It opens very softly. Play it once. |
 | Storm or dramatic pursuit | `summer-bows` | Vivaldi’s Summer, III. The fast string notes have more separation. Play it once. |
 
 These are audition choices. For each scene, name the action and the sounds the player relies on.
@@ -44,7 +46,7 @@ here and needs no download, model, or API key.
 ```sh
 node tools/arrange.mjs --list
 node tools/arrange.mjs pit-lane night-run
-node tools/arrange.mjs moonlight-phrased summer-bows
+node tools/arrange.mjs moonlight-grand summer-bows
 node tools/arrange.mjs --concert debussy-clair-de-lune
 node tools/ears.mjs out/arrangements/night-run.mjs out/arrangements/pit-lane.mjs --strict
 node tools/ears.mjs out/arrangements/debussy-clair-de-lune-concert.mjs --once
@@ -52,9 +54,8 @@ node tools/ears.mjs out/arrangements/debussy-clair-de-lune-concert.mjs --once
 
 `node tools/arrange.mjs --pianist chopin-prelude-e-minor` goes further than `--concert`. It reads the score's MusicXML
 again with its written voices apart, plays the tune over its accompaniment, lets the bars breathe and uses the grand
-tone. `moonlight-grand` adds hand markings to that. The owner's blind round put it ahead of both Moonlights in the game
-catalogue. It is still registered as an audition, and the catalogue does not list it, until the owner approves it for
-games. See [the experiment](../experiments/moonlight/README.md).
+tone. `moonlight-grand` adds hand markings to that. The owner's blind round put it ahead of the two first movements that
+games could pick then, and it has replaced both on the list. See [the experiment](../experiments/moonlight/README.md).
 
 Studio auditions can use `.mjs` or `.json` from `out/arrangements/`. The `--concert` flag
 is a studio-only change. Do not send that override to a game. The original v0.28.0 tag

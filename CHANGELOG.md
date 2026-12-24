@@ -18,10 +18,12 @@ alters the rendered samples of existing songs bumps the version, says so here, a
   the other tones). Also in the studio's Tune view.
 - `node tools/arrange.mjs --pianist ID` auditions any library piano score that has its MusicXML with both, a tune
   played over its accompaniment and bars that breathe. On ten pieces Audiobox enjoyment rose 0.18 on average.
-- `moonlight-grand`, an audition edition. The owner's blind round put it ahead of both Moonlights in the game
-  catalogue. It also corrects one note of the transcription, in bar 48. It is not in the catalogue itself.
-- No existing audio changed: the golden hashes and all 104 approved scores are the same. The catalogue's revision moves
-  with the engine bundle.
+- **`moonlight-grand` is the Moonlight's first movement for games.** It replaces `moonlight-phrased` and
+  `beethoven-moonlight-i` on the [list](catalogue/README.md), by the owner's decision after the blind round. It keeps
+  each written voice apart, corrects one note of the transcription in bar 48, and opens about 10 dB softer than they
+  did. The list has 103 scores. The two older exports stay in the studio.
+- No existing audio changed: the golden hashes and the other 102 approved scores are the same. The catalogue's revision
+  moves with the list and the engine bundle.
 
 ## 0.29.0 (2026-12-16)
 

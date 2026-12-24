@@ -9,7 +9,7 @@ Every other ID streams once with `loop: false`. Switch songs with `music()`. Sta
 Offline pack → join `engine.html.txt`, one `scores/ID.html.txt` per choice, then `player.html.txt` inside the game.
 Checkout → `node tools/arrange.mjs --inline pit-lane night-run` writes `out/arrangements/music.html`. Replace the IDs with your picks.
 
-Revision `6fc19c3bb9d3effb3dc2f04c0b735449f0a85897ec4a7c75e1e6f0c8ab8ac5ad` · [JSON, full credits, controls and SHA-256](index.json)
+Revision `0975b031937b2317f0680d53f7aa2d9ea018ba2c7b6580c24591d530bd671fad` · [JSON, full credits, controls and SHA-256](index.json)
 
 ## Race
 
@@ -53,7 +53,7 @@ Leave stretches of ambience between performances.
 | --- | --- | --- | --- |
 | `bach-cello-suite-1` | once · 2:25 | medium · Rolling solo cello figure | Try for steady movement. The exposed line is prominent. |
 | `greensleeves` | once · 3:30 | low · Light, ringing melody | Try for a town or pastoral scene. Avoid tense pursuit. |
-| `moonlight-phrased` | once · 6:14 | low · Dark, measured piano triplets | A long reflective scene. Leave the quiet ending intact. |
+| `moonlight-grand` | once · 5:34 | low · Dark, measured piano triplets | A long reflective scene. It opens very softly, so effects can hide it. Leave the quiet ending intact. |
 
 ## Puzzle
 
@@ -72,12 +72,12 @@ Match the outcome. Leave announcements and short finish calls clear.
 | ID | Mode · time · layer | Opening | When to use or hold back |
 | --- | --- | --- | --- |
 | `satie-gymnopedie-1` | once · 2:56 | low · Spacious piano chords | Reflective results. May drain energy after a win. |
-| `moonlight-phrased` | once · 6:14 | low · Dark, measured piano triplets | A long reflective scene. Leave the quiet ending intact. |
+| `moonlight-grand` | once · 5:34 | low · Dark, measured piano triplets | A long reflective scene. It opens very softly, so effects can hide it. Leave the quiet ending intact. |
 | `joplin-maple-leaf-rag` | once · 2:29 | high · Syncopated ragtime piano | Playful score tally. Can clash with serious results. |
 | `strauss-radetzky-march` | once · 2:18 | high · Bold, clipped march chords | Try for a parade or victory lap. Too assertive under speech. |
 | `elgar-nimrod` | once · 2:37 | low · Soft chords and a gradual rise | Reflective ceremony. Give it time to develop. |
 
-## All 104 approved scores
+## All 103 approved scores
 
 Times cover the written form before tails. Opening counts include chord tones and drums in the first eight seconds.
 Energy, scene fit and cautions are suggestions. Untested means there is no recommendation or device measurement here.
@@ -128,8 +128,7 @@ Leave the base layer alone. Named layers take levels from 0 to 1. Test against t
 | `handel-hallelujah` | [Messiah: Hallelujah](https://musescore.com/user/14945326/scores/5331752) · George Frideric Handel | once · 3:57 | soprano_choir, oboe, bassoon… · 212 | untested | 79710 |
 | `bach-minuet-in-g` | [Minuet in G major](https://musescore.com/user/806406/scores/5643101) · Christian Petzold | once · 2:00 | Measured, lilting keyboard melody · 25 | menu · puzzle · medium | 4386 |
 | `chopin-minute-waltz` | [Minute Waltz](https://musescore.com/user/18424101/scores/5305991) · Frédéric Chopin | once · 1:43 | piano · 114 | untested | 12944 |
-| `moonlight-phrased` | [Moonlight Sonata, I · Concert piano (Moonlight Sonata, I. Adagio sostenuto)](https://zenodo.org/records/15571083) · Ludwig van Beethoven | once · 6:14 | Dark, measured piano triplets · 22 | exploration · results · low | 14812 |
-| `beethoven-moonlight-i` | [Moonlight Sonata, I. Adagio sostenuto](https://zenodo.org/records/15571083) · Ludwig van Beethoven | once · 6:08 | piano · 23 | untested | 14519 |
+| `moonlight-grand` | [Moonlight Sonata, I · Grand (Moonlight Sonata, I. Adagio sostenuto)](https://musescore.com/user/7408361/scores/5300478) · Ludwig van Beethoven | once · 5:34 | Dark, measured piano triplets · 24 | exploration · results · low | 16178 |
 | `beethoven-moonlight-iii` | [Moonlight Sonata, III. Presto agitato](https://musescore.com/user/29404695/scores/5221671) · Ludwig van Beethoven | once · 6:21 | Fast climbing piano and sharp accents · 156 | racing · fight · high | 39022 |
 | `smetana-the-moldau` | [Má vlast: The Moldau](https://musescore.com/user/32746368/scores/5911315) · Bedřich Smetana | once · 4:42 | piano · 63 | untested | 15846 |
 | `chopin-nocturne-op9-2` | [Nocturne in E-flat major, Op. 9 No. 2](https://musescore.com/user/16112556/scores/4338241) · Frédéric Chopin | once · 3:46 | flute, piano · 10 | untested | 12437 |

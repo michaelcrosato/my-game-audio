@@ -29,9 +29,9 @@ export const editions = [
     note: 'Storm or dramatic chase. Shorter bow strokes separate the fast repeated notes in Vivaldi’s Presto.',
   },
   {
-    // For the owner's ears. Not in catalogue/choices.mjs, so no game can pick it.
-    id: 'moonlight-grand', from: 'moonlight', play: moonlightGrand, group: 'audition',
-    note: 'The first movement with its written voices kept apart, a pianist’s touch and timing, and the grand tone.',
+    // From the MusicXML in compare/pieces.json. The library has this transcription's MIDI file, which lost the voices.
+    id: 'moonlight-grand', from: 'moonlight', voices: true, play: moonlightGrand, group: 'concert',
+    note: 'Quiet scene. The first movement with its written voices kept apart, a pianist’s touch and timing, and the grand tone. It opens very softly.',
   },
 ];
 
@@ -46,14 +46,14 @@ async function withVoices(piece, file) {
 
 /** Return an independent score, its source credit and suggested playback mode. */
 export async function prepareScore(id, { concert = false, pianist: seat = false } = {}) {
-  const edition = editions.find((e) => e.id === id), audition = edition?.group === 'audition';
-  const from = audition ? JSON.parse(readFileSync(new URL('../compare/pieces.json', import.meta.url), 'utf8')) : readLibrary(dir);
+  const edition = editions.find((e) => e.id === id);
+  const from = edition?.voices ? JSON.parse(readFileSync(new URL('../compare/pieces.json', import.meta.url), 'utf8')) : readLibrary(dir);
   const piece = from.pieces.find((p) => p.id === (edition?.from ?? id));
   if (!piece) throw new Error(`Unknown score "${id}". Run node tools/arrange.mjs --list for the available IDs.`);
   if (!LICENCES.includes(piece.source.licence)) throw new Error(`Check the source licence of ${piece.id}`);
   if (piece.file && sha256(readFileSync(join(dir, piece.file))) !== piece.sha256) throw new Error(`Source changed for ${piece.id}`);
   if (seat && edition) throw new Error('--pianist takes a library score, not an edition');
-  const score = audition || seat ? await withVoices(piece, piece.score ?? `library/${piece.file}`) : freeze((await loadPiece(piece, dir)).song);
+  const score = edition?.voices || seat ? await withVoices(piece, piece.score ?? `library/${piece.file}`) : freeze((await loadPiece(piece, dir)).song);
   const song = edition ? edition.play(score) : seat ? pianist(score) : score;
   if (concert) concertPiano(song);
   if (!edition) song.title = piece.title;

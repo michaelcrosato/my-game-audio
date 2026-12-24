@@ -1438,7 +1438,8 @@ See [the audit](AUDIT.md) for the test conditions, affected paths and remaining 
 ### M20. Game agents select finished music
 
 - [x] Publish one [chooser](../catalogue/README.md) and [JSON list](../catalogue/index.json)
-      for 100 original scores and four editions. Only two loop. The music team approves new entries.
+      for 99 original scores and four editions (M21 changed the Moonlight). Only two loop. The music team approves new
+      entries.
 - [x] Export selected inline blocks or a pinned offline folder. Validate the
       [four-column handoff](GAMES.md), packaged scores and controlled browser playback.
       Check translations, stale plans, decoys, silence, mute and slow preparation independently.
@@ -1455,19 +1456,24 @@ The owner asked whether a blind rewrite or improving the engine is the better wa
 - [x] Importer option `voices: true`, piano `tone: 'grand'`, and the pianist rules
       (`arrangements/performances.mjs`). On ten library pieces, no work per piece: Audiobox enjoyment 7.07 to 7.25,
       nearest-match to real recordings (CLAP) 0.879 to 0.928.
-- [x] `moonlight-grand`, an audition edition. Approved scores and golden hashes are unchanged.
-- [x] The owner's blind round (23 December 2026). Both new versions came ahead of both catalogue versions in all three
-      passages. The rewrite took the three marks for best, but the notes call the two equal twice: not clearly first, so
-      its piano stays out of the engine. **The owner chose the improved engine**, and asked to keep the rewrite in
-      `experiments/` for reference.
+- [x] `moonlight-grand`, the edition that uses all three. The golden hashes are unchanged.
+- [x] The owner's blind round (23 December 2026). Both new versions came ahead of both versions games could pick, in all
+      three passages. The rewrite took the three marks for best, but the notes call the two equal twice: not clearly
+      first, so its piano stays out of the engine. **The owner chose the improved engine**, and asked to keep the
+      rewrite in `experiments/` for reference.
 - [ ] A second listener's blind round on the same page, which the owner is arranging. If it also puts the rewrite first,
       weigh its piano as an optional tone again.
-- [ ] Decide whether `moonlight-grand` joins the game catalogue, and whether it replaces `moonlight-phrased` or
-      `beethoven-moonlight-i` there. Until then it is an audition and no game can pick it.
+- [x] **The owner approved `moonlight-grand` for games and had the two older first movements taken off the list** (24
+      December 2026). `catalogue/choices.mjs` names those under `replaced`. The studio keeps them. The other 102 scores
+      are the same. The new one opens about 10 dB softer than the older two (-23.5 LUFS against -12.7 and -14.0), which
+      the blind round's matched clips hid. Other quiet pieces on the list open at -23 to -26 LUFS. Pasted into a page in
+      headless Chromium on two cores, it sounds 0.7 s after the click and renders at 13.7 times real time (the concert
+      edition: 17.8), with no late chunks. Not tried on a phone or an older computer.
+- [ ] Release it. The guide for games still points to the v0.29.0 pack, which has the two older ones.
 - [ ] Decide on tied chords. The default MusicXML import strikes them again: about 4,400 notes in 60 of the library's
       95 MusicXML scores. Holding them changes approved scores, so the catalogue needs a new revision and a listen.
 - [ ] Decide on `songs/beethoven_moonlight.mjs`: a wrong note in bar 48 (F sharp for E), 24 keys struck twice at once,
-      and mf where the score says "sempre pp".
+      and mf where the score says "sempre pp". No game can pick it now, but the studio and the library play it.
 - [ ] With the owner's approval, offer the pianist treatment for the library's other piano pieces.
 
 ## Commands that work today

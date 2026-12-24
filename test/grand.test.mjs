@@ -10,7 +10,7 @@ import { importMusicXML } from '../engine/musicxml.mjs';
 import { renderSong, renderStream } from '../engine/render.mjs';
 import { diffDb } from './helpers.mjs';
 import { pianist, roles } from '../arrangements/performances.mjs';
-import { editions, prepareScore } from '../tools/score-export.mjs';
+import { prepareScore } from '../tools/score-export.mjs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url));
 const MOONLIGHT = '../compare/scores/beethoven-moonlight-i.mxl';
@@ -124,16 +124,20 @@ test('the pianist brings the tune out and keeps the bars in time', async () => {
   assert.ok(played.parts.pno_v1.shift < 0);
 });
 
-test('Moonlight on the grand waits for the owner: exported on request, never in the game catalogue', async () => {
+test('Moonlight on the grand is the first movement games can pick: every written note, but for a wrong one put right', async () => {
   const { song, loop } = await prepareScore('moonlight-grand');
   assert.equal(loop, false);
   assert.equal(song.credit.source.licence, 'CC0-1.0');
   assert.equal(song.credit.sha256.length, 64);
-  // bar 48: E, not the transcription's F sharp
-  const cells = song.sections.m45.parts.pno_v1.split('|').map((c) => c.trim()).filter(Boolean);
-  assert.ok(cells[3].endsWith('C#4:4 E4:4 G#4:4'));
+  const { song: written } = await importMusicXML(read(MOONLIGHT), { voices: true });
+  assert.deepEqual(song.form, written.form);
+  for (const [name, { parts }] of Object.entries(written.sections)) {
+    // bar 48: E, not the transcription's F sharp
+    if (name === 'm45') parts.pno_v1 = parts.pno_v1.replace(/C#4:4 F#4:4 G#4:4 \|$/, 'C#4:4 E4:4 G#4:4 |');
+    assert.deepEqual(song.sections[name].parts, parts, name);
+  }
   const listed = JSON.parse(read('../catalogue/index.json')).tracks.map((t) => t.id);
-  for (const e of editions) assert.equal(listed.includes(e.id), e.group !== 'audition', e.id);
+  assert.deepEqual(listed.filter((id) => id.includes('moonlight')), ['moonlight-grand', 'beethoven-moonlight-iii']);
 });
 
 test('any library piano score with its MusicXML can be auditioned with the pianist', async () => {

@@ -1,5 +1,5 @@
 {
-  "revision": "6fc19c3bb9d3effb3dc2f04c0b735449f0a85897ec4a7c75e1e6f0c8ab8ac5ad",
+  "revision": "0975b031937b2317f0680d53f7aa2d9ea018ba2c7b6580c24591d530bd671fad",
   "schema": 1,
   "engine": {
     "version": "0.29.0",
@@ -43,7 +43,7 @@
       "shortlist": [
         "bach-cello-suite-1",
         "greensleeves",
-        "moonlight-phrased"
+        "moonlight-grand"
       ]
     },
     "puzzle": {
@@ -60,7 +60,7 @@
       "guidance": "Match the outcome. Leave announcements and short finish calls clear.",
       "shortlist": [
         "satie-gymnopedie-1",
-        "moonlight-phrased",
+        "moonlight-grand",
         "joplin-maple-leaf-rag",
         "strauss-radetzky-march",
         "elgar-nimrod"
@@ -185,26 +185,29 @@
       "sha256": "bd3f42245ef0eb629053423bdbc8726c19699fa9c8d27394b64299028cbb94c8"
     },
     {
-      "id": "moonlight-phrased",
-      "title": "Moonlight Sonata, I · Concert piano",
+      "id": "moonlight-grand",
+      "title": "Moonlight Sonata, I · Grand",
       "credit": {
-        "id": "beethoven-moonlight-i",
+        "id": "moonlight",
         "composer": "Ludwig van Beethoven",
         "title": "Moonlight Sonata, I. Adagio sostenuto",
         "year": "1801",
         "source": {
           "corpus": "PDMX",
           "url": "https://zenodo.org/records/15571083",
-          "path": "mid/4/46/QmeuK3Unr7ybzDCvVVbU4Eu878nUjDhRJpZMyzzMY5EQyr.mid",
+          "path": "mxl/4/46/QmeuK3Unr7ybzDCvVVbU4Eu878nUjDhRJpZMyzzMY5EQyr.mxl",
           "title": "Moonlight Sonata 1st movement",
+          "musescore": "https://musescore.com/user/7408361/scores/5300478",
+          "transcriber": "Timbo101",
           "licence": "CC0-1.0",
-          "note": "imported to songs/beethoven_moonlight.mjs, which records its source"
+          "note": "The same transcription whose MIDI file songs/beethoven_moonlight.mjs was imported from. Exported by MuseScore 3.6.2; its first tempo mark sounds at 450 before the printed quarter = 45."
         },
-        "module": "songs/beethoven_moonlight.mjs",
-        "arrangement": "moonlight-phrased"
+        "file": "compare/scores/beethoven-moonlight-i.mxl",
+        "sha256": "1879989cc8ecb3d4cbeb1fc3585b3b96902f1e3024dc242b29c6a1648f25583f",
+        "arrangement": "moonlight-grand"
       },
       "mode": "once",
-      "seconds": 373.838,
+      "seconds": 334.238,
       "entry": "start",
       "cues": [
         "main"
@@ -216,7 +219,7 @@
       "stingers": [],
       "opening": {
         "seconds": 8,
-        "starts": 22,
+        "starts": 24,
         "instruments": [
           "piano"
         ]
@@ -228,12 +231,12 @@
         ],
         "energy": "low",
         "feel": "Dark, measured piano triplets",
-        "caution": "A long reflective scene. Leave the quiet ending intact."
+        "caution": "A long reflective scene. It opens very softly, so effects can hide it. Leave the quiet ending intact."
       },
       "preparation": "stream once on gesture, never wait to start play",
       "cost": "untested",
-      "bytes": 14812,
-      "sha256": "7f14c337596800ad9490fcff434bbd18933c27aabb322c0f9bf9fb899577bb1b"
+      "bytes": 16178,
+      "sha256": "9eaa181f87a47106c4a2e4ab60a6ba6b70e278e6cce7150dd4bad7aef707ec1c"
     },
     {
       "id": "summer-bows",
@@ -2718,53 +2721,6 @@
       "cost": "untested",
       "bytes": 10932,
       "sha256": "706e532d67093c076a82b4bc5e9b87d40d6512d95e086200525f566b7451b828"
-    },
-    {
-      "id": "beethoven-moonlight-i",
-      "title": "Moonlight Sonata, I. Adagio sostenuto",
-      "credit": {
-        "id": "beethoven-moonlight-i",
-        "composer": "Ludwig van Beethoven",
-        "title": "Moonlight Sonata, I. Adagio sostenuto",
-        "year": "1801",
-        "source": {
-          "corpus": "PDMX",
-          "url": "https://zenodo.org/records/15571083",
-          "path": "mid/4/46/QmeuK3Unr7ybzDCvVVbU4Eu878nUjDhRJpZMyzzMY5EQyr.mid",
-          "title": "Moonlight Sonata 1st movement",
-          "licence": "CC0-1.0",
-          "note": "imported to songs/beethoven_moonlight.mjs, which records its source"
-        },
-        "module": "songs/beethoven_moonlight.mjs"
-      },
-      "mode": "once",
-      "seconds": 368,
-      "entry": "start",
-      "cues": [
-        "main"
-      ],
-      "skipIntro": false,
-      "layers": [
-        "base"
-      ],
-      "stingers": [],
-      "opening": {
-        "seconds": 8,
-        "starts": 23,
-        "instruments": [
-          "piano"
-        ]
-      },
-      "suggestion": {
-        "scenes": [],
-        "energy": "untested",
-        "feel": "untested",
-        "caution": "untested"
-      },
-      "preparation": "stream once on gesture, never wait to start play",
-      "cost": "untested",
-      "bytes": 14519,
-      "sha256": "fb72ba7f7aa96cca5d2d06be1b1f96091c5336172991f9859b4014f2ad16121c"
     },
     {
       "id": "beethoven-moonlight-iii",

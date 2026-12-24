@@ -3,7 +3,7 @@
 // Mode is part of approval. A score with a default main cue need not loop.
 export const loops = ['night-run', 'pit-lane'];
 export const once = [
-  'moonlight-phrased', 'summer-bows',
+  'moonlight-grand', 'summer-bows',
   'beethoven-symphony-5-i', 'beethoven-symphony-9-iv', 'beethoven-symphony-7-ii',
   'beethoven-symphony-6-i', 'beethoven-symphony-3-i', 'beethoven-symphony-9-ii',
   'brahms-symphony-1-iv', 'bach-brandenburg-3-i', 'mozart-eine-kleine-nachtmusik',
@@ -19,7 +19,7 @@ export const once = [
   'gounod-ave-maria', 'schubert-ave-maria', 'joy-to-the-world',
   'o-come-all-ye-faithful', 'deck-the-halls', 'jingle-bells',
   'brahms-hungarian-dance-5-piano', 'bach-cello-suite-1', 'beethoven-fur-elise',
-  'beethoven-moonlight-i', 'beethoven-moonlight-iii', 'mozart-rondo-alla-turca',
+  'beethoven-moonlight-iii', 'mozart-rondo-alla-turca',
   'mozart-sonata-k545-i', 'mozart-twinkle-variations', 'bach-prelude-and-fugue-c',
   'bach-toccata-and-fugue', 'bach-minuet-in-g', 'chopin-nocturne-op9-2',
   'chopin-minute-waltz', 'chopin-fantaisie-impromptu', 'chopin-prelude-e-minor',
@@ -39,6 +39,14 @@ export const once = [
   'the-first-noel', 'o-sole-mio', 'drunken-sailor',
   'korobeiniki',
 ];
+
+// Taken off the list by the music owner, with the ID to play instead. Their
+// exports stay in the studio. Every library piece and edition is on the list
+// or here, so none goes missing unnoticed.
+export const replaced = {
+  'moonlight-phrased': 'moonlight-grand',
+  'beethoven-moonlight-i': 'moonlight-grand',
+};
 
 // Editorial suggestions refer to the opening of the supplied export.
 // A track can suit several scenes. New suggestions never approve new music.
@@ -64,7 +72,7 @@ export const choices = [
   ['mozart-requiem-dies-irae', 'fight', 'high', 'Massed voices and urgent orchestral attacks', 'Heavy, ominous and likely to mask dialogue.'],
   ['bach-cello-suite-1', 'exploration', 'medium', 'Rolling solo cello figure', 'Try for steady movement. The exposed line is prominent.'],
   ['greensleeves', 'exploration', 'low', 'Light, ringing melody', 'Try for a town or pastoral scene. Avoid tense pursuit.'],
-  ['moonlight-phrased', 'exploration results', 'low', 'Dark, measured piano triplets', 'A long reflective scene. Leave the quiet ending intact.'],
+  ['moonlight-grand', 'exploration results', 'low', 'Dark, measured piano triplets', 'A long reflective scene. It opens very softly, so effects can hide it. Leave the quiet ending intact.'],
   ['tchaikovsky-sugar-plum-fairy', 'puzzle', 'low', 'Spare, tiptoeing piano chords', 'Good for curiosity. Avoid competing with pitched clues.'],
   ['mozart-sonata-k545-i', 'puzzle', 'medium', 'Bright melody over moving piano figures', 'Active problem-solving. Try silence for reading.'],
   ['joplin-maple-leaf-rag', 'results menu', 'high', 'Syncopated ragtime piano', 'Playful score tally. Can clash with serious results.'],

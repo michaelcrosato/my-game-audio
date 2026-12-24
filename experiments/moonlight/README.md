@@ -21,7 +21,7 @@ improved engine. The rewrite's use was to show what was wrong.**
 ```sh
 node experiments/moonlight/scratch/render.mjs out/rewrite.wav      # 338 s of music in about 30 s on four cores
 python3 -m http.server -d experiments/moonlight/scratch 8080       # then localhost:8080: synthesised live in the browser
-node tools/arrange.mjs moonlight-grand                             # the improved edition (an audition, not in the catalogue)
+node tools/arrange.mjs moonlight-grand                             # the improved edition, on the games' list since 24 December 2026
 node tools/render.mjs out/arrangements/moonlight-grand.mjs
 node tools/arrange.mjs --pianist chopin-prelude-e-minor            # the same treatment for another library score
 ```
@@ -52,8 +52,8 @@ Three passages, each in all four versions. The letters were shuffled again for e
 | Return of the tune, bars 42 to 50 | Rewrite | Rewrite and improved equal, then the other two |
 | Ending, bars 60 to 69 | Rewrite | Probably the rewrite, or the improved; shipped probably last |
 
-- **Both new versions came ahead of both versions in the game catalogue, in every passage.** Audiobox put the four in
-  the same order on the first minute, with the same tie at the top.
+- **Both new versions came ahead of both versions that games could pick then, in every passage.** Audiobox put the
+  four in the same order on the first minute, with the same tie at the top.
 - **Between the two new ones it is a lean, not a win.** The rewrite took all three marks, but the notes call the two
   equal twice. If they were equal, one of them would still take all three marks one time in four. The rule written
   before the round was "clearly first", so the rewrite's piano stays out of the engine. The owner agreed.
@@ -61,8 +61,10 @@ Three passages, each in all four versions. The letters were shuffled again for e
   could not match the shipped one's to any clip. That fits what it plays: mf at the opening and pp at the return, 12 dB
   apart before the clips were matched (-13.8 and -26.0 LUFS), and a piano's tone changes with the force of the blow.
 - **Limits.** One listener, one round, one piece, 43 to 61 seconds a clip, MP3 at 192 kbit/s, speakers or headphones not
-  noted. Matching the clips also hid how each version's level moves from passage to passage. A second listener's round
-  is planned.
+  noted. Matching the clips also hid how loud each version is: the new one opens about 10 dB softer than the two older
+  ones (-23.5 LUFS in the first four bars, against -12.7 and -14.0). A second listener's round is planned.
+- **What followed.** The owner approved `moonlight-grand` for games and had the two older versions taken off the list
+  (24 December 2026). They stay in the studio.
 
 ## What it showed
 
@@ -89,7 +91,7 @@ Three passages, each in all four versions. The letters were shuffled again for e
   above put the same floor (45 dB down) under every clip and every reference.
 - `laion/larger_clap_music` returned collapsed embeddings here (a sine and white noise 95% alike). The numbers use
   `laion/clap-htsat-unfused`.
-- One person has compared the versions, once (above). The approved catalogue is unchanged.
+- One person has compared the versions, once (above).
 
 ## What becomes of the rewrite
 
