@@ -98,11 +98,12 @@ function fingerprint(m, S) {
   const f0 = mtof(m) * pow(2, stretchCents(m) / 1200), B = inharmonicity(m);
   const slope = clamp(1.235 - 0.0965 * x - 0.206 * x * x, 0.7, 1.4), beta = 0.1225 + 0.003 * (r() - 0.5), spot = 0.16 + 0.22 * clamp((m - 48) / 24, 0, 1);
   const quick = (7 + 36 * clamp((m - 38) / 30, 0, 1)) / S.decay, lasting = 1 / (S.decay * S.decay);
-  // the two ears' share of something at `f`: nearly alike at the bottom, as far apart as recorded grands above
+  // the two ears' share of something at `f`: nearly alike at the bottom, as far apart as recorded grands above, and
+  // the same at width 0, where the two microphones stand in one place
   const place = (f) => {
     const apart = (3.6 + 4 * clamp((f - 150) / 200, 0, 1)) * S.width * 2, d = clamp(gauss(r), -2.2, 2.2) * apart;
     const l = db(d / 2), h = db(-d / 2), even = Math.sqrt(2 / (l * l + h * h));
-    const turn = 2 * Math.PI * r(), between = (r() * 2 - 1) * Math.PI * clamp(f / 420, 0, 1);
+    const turn = 2 * Math.PI * r(), between = (r() * 2 - 1) * Math.PI * clamp(f / 420, 0, 1) * Math.min(1, S.width * 2);
     return [l * even * cos(turn), l * even * sin(turn), h * even * cos(turn + between), h * even * sin(turn + between)];
   };
   const partials = [];

@@ -1469,7 +1469,11 @@ The owner asked whether a blind rewrite or improving the engine is the better wa
       the blind round's matched clips hid. Other quiet pieces on the list open at -23 to -26 LUFS. Pasted into a page in
       headless Chromium on two cores, it sounds 0.7 s after the click and renders at 13.7 times real time (the concert
       edition: 17.8), with no late chunks. Not tried on a phone or an older computer.
-- [x] Released as 0.30.0 (24 December 2026) with a new offline pack, which the guide for games points to.
+- [x] Released as 0.30.0 (24 December 2026) with a new offline pack, which the guide for games points to. The owner
+      asked that GitHub publish it, and every later version, by itself ([how](#releasing-a-version)).
+- [x] After 0.30.0, three faults its review found in the optional features (the changelog has them): the grand at
+      `width: 0`, rolled chords with tied notes, and notes held into a range of `bars`. `moonlight-grand` has the same
+      score and samples as in 0.30.0.
 - [ ] Projects that pin the 0.29.0 pack still offer the two older ones. Each has to move to the new pack in its own
       repository.
 - [ ] Decide on tied chords. The default MusicXML import strikes them again: about 4,400 notes in 60 of the library's
@@ -1477,6 +1481,16 @@ The owner asked whether a blind rewrite or improving the engine is the better wa
 - [ ] Decide on `songs/beethoven_moonlight.mjs`: a wrong note in bar 48 (F sharp for E), 24 keys struck twice at once,
       and mf where the score says "sempre pp". No game can pick it now, but the studio and the library play it.
 - [ ] With the owner's approval, offer the pianist treatment for the library's other piano pieces.
+
+## Releasing a version
+
+1. Raise the version in `engine/version.mjs`, `package.json` and `package-lock.json`. Give `CHANGELOG.md` a part for
+   it. Point the pack links in `README.md`, `llms.txt` and `docs/GAMES.md` to it (a test checks these). Run
+   `npm run build` and `npm run catalogue`.
+2. `node tools/release.mjs` writes what will be published to `out/release/`: the offline pack, its checksum and the
+   notes.
+3. Merge it. `.github/workflows/tag.yml` tags the version, builds the pack from the tag and publishes both. If that
+   fails, the next push to `main` tries again, or start "Tag and publish releases" by hand under Actions.
 
 ## Commands that work today
 

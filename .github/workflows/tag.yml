@@ -1,7 +1,9 @@
 # Tags each release on main: v<version> on the first commit that carries a new version in package.json (v0.17.0 on),
 # so a game's brief can pin a version a person can read:
 # https://raw.githubusercontent.com/michaelcrosato/my-game-audio/v0.21.0/dist/my-game-audio.js
-name: Tag releases
+# Then publishes the version main is at, unless it is out: the offline music pack, its checksum and its part of the
+# changelog. One that failed is tried again at the next push, or by hand (Run workflow).
+name: Tag and publish releases
 on:
   push:
     branches: [main]
@@ -13,7 +15,7 @@ concurrency:
 jobs:
   tag:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,3 +36,20 @@ jobs:
             git push origin "v$v"
             echo "tagged v$v at $(git rev-parse --short "$c")"
           done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Publish the version on main, unless it is out
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p 'require("./package.json").version')
+          if gh api --silent "repos/$GITHUB_REPOSITORY/releases/tags/v$v" 2>/dev/null; then
+            echo "v$v is out"
+            exit 0
+          fi
+          # built from the tag: main may have moved on since
+          git worktree add --detach "$RUNNER_TEMP/tag" "v$v"
+          node tools/release.mjs "$RUNNER_TEMP/tag" "$RUNNER_TEMP/release"
+          cd "$RUNNER_TEMP/release"
+          gh release create "v$v" ./*.zip ./*.sha256 --repo "$GITHUB_REPOSITORY" --verify-tag --title "My Game Audio $v" --notes-file notes.md

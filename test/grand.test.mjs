@@ -34,8 +34,8 @@ test('the grand is heard by two microphones, the other tones by one', () => {
   assert.ok(correlation(play({ tone: 'concert' }, chord)) > 0.9);
   const wide = correlation(play({ tone: 'grand' }, chord));
   assert.ok(wide < 0.75 && wide > -0.2, `correlation ${wide.toFixed(2)}`);
-  // width 0 closes it up again
-  assert.ok(correlation(play({ tone: 'grand', width: 0 }, chord)) > wide);
+  // at width 0 the two stand in one place, as the other tones' do
+  for (const tone of [undefined, 'concert', 'grand']) assert.ok(correlation(play({ tone, width: 0 }, chord)) > 0.999999, tone);
 });
 
 test('a key of the grand is the same key at every strike', () => {
@@ -98,6 +98,33 @@ test('voices: true keeps the hands and the tune apart, and loses no note', async
   assert.ok(before.length > new Set(before).size, 'the default import does strike shared keys twice');
   assert.deepEqual(all.filter((x) => !before.includes(x)), []);
   assert.deepEqual([...new Set(before)].filter((x) => !all.includes(x)).map((x) => parseInt(x, 10)).sort((x, y) => x - y), [16, 16, 18, 18, 36, 36, 37, 37, 52, 52, 54, 54]);
+});
+
+// what is struck, without the players' small errors in time
+const events = (song) => Object.values(arrange({ ...song, parts: Object.fromEntries(Object.entries(song.parts).map(([k, p]) => [k, { ...p, humanize: 0 }])) }, { strict: true }).parts)
+  .flatMap((p) => p.events).sort((a, b) => a.t - b.t || a.midi - b.midi);
+
+test('voices: true rolls a chord from the bottom when some of its notes are held longer than the rest', async () => {
+  // when each note of the chord on the bar's first beat is struck, in milliseconds after its lowest
+  const roll = async (file, bars, chord) => {
+    const { song } = await importMusicXML(read(`../library/scores/${file}.mxl`), { voices: true, bars });
+    const at = chord.map((m) => events(song).find((e) => e.midi === m).t);
+    return at.map((t) => Math.round((t - at[0]) * 1000));
+  };
+  // Schubert ties the tune's B5 on: it comes last, not together with the lowest note
+  assert.deepEqual(await roll('schubert-standchen', '97-97', [67, 71, 76, 83]), [0, 35, 70, 105]);
+  // Chopin ties the G#3 inside the chord on: it is struck second, between notes that end together. In the next bar it
+  // is held, and the others roll
+  assert.deepEqual(await roll('chopin-fantaisie-impromptu', '137-137', [54, 56, 60, 63]), [0, 35, 70, 105]);
+  const next = (await importMusicXML(read('../library/scores/chopin-fantaisie-impromptu.mxl'), { voices: true, bars: '137-138' })).song;
+  assert.equal(events(next).filter((e) => e.midi === 56 && e.art.includes('&')).length, 1);
+});
+
+test('voices: true keeps what is held into the chosen bars', async () => {
+  // the bass octave of bar 15 is tied over the bar line
+  const bass = async (bars) => Object.values((await importMusicXML(read(MOONLIGHT), { voices: true, bars })).song.sections).map((s) => s.parts.pno_v5);
+  assert.deepEqual(await bass('15-16'), ['| [B1 B2]:12 | -:3 [E2 E3]:3 [G2 G3]:3 [E2 E3]:3 |']);
+  assert.deepEqual(await bass('16-16'), ['| [B1 B2]:3 [E2 E3]:3 [G2 G3]:3 [E2 E3]:3 |']);
 });
 
 test('voices: true reads "sempre pp" and puts the hairpins on their beats', async () => {

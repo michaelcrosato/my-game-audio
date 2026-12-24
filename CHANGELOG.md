@@ -4,6 +4,25 @@ All notable changes to my-game-audio. Versions follow [semantic versioning](http
 alters the rendered samples of existing songs bumps the version, says so here, and rewrites `test/golden.json`
 (`npm run golden -- --write`).
 
+## Unreleased
+
+Three faults that the review of 0.30.0 found in its optional studio features. No approved score and no golden hash
+changes: `moonlight-grand` has no rolled chord, uses the grand's own width and is imported whole.
+
+### Fixed
+
+- **The grand at `width: 0` is mono**, as the other piano tones are. Its two microphones still heard each partial in a
+  phase of their own (a correlation of 0.41 on one note).
+- **`voices: true` keeps a rolled chord when some of its notes are tied.** It played as a block chord. In the score
+  format, `&&` is for a note or chord that joins a roll whose lowest note is in another part (`&&&`: its lowest two).
+- **`voices: true` with `bars`** keeps a note or chord that is held into the first of them. It was left out.
+- The README's count of the scores that play once.
+
+### Releases
+
+- A new version on `main` is published on GitHub by itself, with its offline pack. `node tools/release.mjs` shows
+  beforehand what will be published ([how to release](docs/HANDOFF.md#releasing-a-version)).
+
 ## 0.30.0 (2026-12-24)
 
 - **`moonlight-grand` is the Moonlight's first movement for games.** It replaces `moonlight-phrased` and

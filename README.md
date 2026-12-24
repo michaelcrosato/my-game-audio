@@ -5,7 +5,7 @@
 [Download the v0.30.0 pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.30.0/my-game-audio-0.30.0-pack.zip) · [Play the two offline demos](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.29.0/my-game-audio-0.29.0-demos.zip) · [Playback checks](docs/AGENT_MUSIC_RESULTS.md)
 
 For a racing game, try `pit-lane` in the garage and `night-run` on track. Keep revs clear.
-Let the engine carry the race if the loop is late. These two scores loop. The other 102 stream once.
+Let the engine carry the race if the loop is late. These two scores loop. All the others stream once.
 
 ```sh
 node tools/arrange.mjs --list                      # six shortlists, then every approved ID
@@ -94,6 +94,7 @@ each chunk reached the game in time to play.
 | `tools/takes.mjs`, `takes/` | `npm run take -- piece.abc`: keep a version of a piece as a take, checked and scored, five at most; `npm run takes`: every piece's takes, its best, listening and rescoring. `takes/` keeps every take of every piece agents composed, low scores too |
 | `catalogue/`, `tools/arrange.mjs` | Approved game music, compact inline export and portable pack |
 | `tools/check-music.mjs` | Host checks before a build and on packaged or translated HTML |
+| `tools/release.mjs`, `.github/workflows/tag.yml` | A new version on `main` is tagged and published by GitHub with its offline pack ([how to release](docs/HANDOFF.md#releasing-a-version)) |
 | `tools/library.mjs`, `library/` | `npm run library`: famous public-domain music as its sheet music (OpenScore, PDMX's CC0 scores, Mutopia), each score with its source and licence; `render` checks and scores every piece, `page` makes a page to listen to them |
 | `engine/sfx.mjs`, `engine/sounds.mjs`, `tools/sfx.mjs` | Sound effects as data: ten layer models and 232 named sounds in twelve categories, each with a description; `npm run sfx` lists and renders them, and `match` asks a CLAP model whether each sounds like its description |
 | `tools/page_test.mjs` | `npm run page:test`: the studio in headless Chromium (start time, loop seams, layers, cues, every Write example, Tune, the knockout, no console errors) |
@@ -151,7 +152,8 @@ sections: {
 
 Tokens: `C4` a note (1 step), `C4:4` held 4 steps, `[D3 F3 A3]:8` a chord, `.` rest, `-` hold, `|` bar line.
 Suffixes: `!` accent, `?` ghost, `^` staccato / palm mute, `_` legato (slurred from the note before), `~` roll /
-tremolo, `&` arpeggiated chord (rolled from the bottom), `*` harmonic (strings: nearly pure, airy), `@a` `@e` `@i`
+tremolo, `&` arpeggiated chord (rolled from the bottom; `&&` when the roll's lowest note is in another part, `&&&`
+its lowest two), `*` harmonic (strings: nearly pure, airy), `@a` `@e` `@i`
 `@o` `@u` the vowel a voice sings, or `@freu` a syllable: a choir with a voice type sings its consonants (an s or f
 hisses just before the beat, so the vowel lands on it; t, k and p are short bursts; m, n, l and r hum or tap into
 the vowel; a final consonant closes it). Playing techniques follow the suffixes, several in a row: strings `%pont`
