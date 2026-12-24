@@ -105,15 +105,17 @@ const events = (song) => Object.values(arrange({ ...song, parts: Object.fromEntr
   .flatMap((p) => p.events).sort((a, b) => a.t - b.t || a.midi - b.midi);
 
 test('voices: true rolls a chord from the bottom when some of its notes are held longer than the rest', async () => {
-  const roll = async (file, bars) => {
+  // when each note of the chord on the bar's first beat is struck, in milliseconds after its lowest
+  const roll = async (file, bars, chord) => {
     const { song } = await importMusicXML(read(`../library/scores/${file}.mxl`), { voices: true, bars });
-    const at = events(song).filter((e) => e.art.includes('&'));
-    return at.map((e) => [Math.round((e.t - at[0].t) * 1000), e.midi]);
+    const at = chord.map((m) => events(song).find((e) => e.midi === m).t);
+    return at.map((t) => Math.round((t - at[0]) * 1000));
   };
   // Schubert ties the tune's B5 on: it comes last, not together with the lowest note
-  assert.deepEqual(await roll('schubert-standchen', '97-97'), [[0, 67], [35, 71], [70, 76], [105, 83]]);
-  // Chopin ties the G#3 inside the chord on. In the next bar it is held, and the other two roll
-  assert.deepEqual(await roll('chopin-fantaisie-impromptu', '137-137'), [[0, 54], [35, 56], [35, 60], [70, 63]]);
+  assert.deepEqual(await roll('schubert-standchen', '97-97', [67, 71, 76, 83]), [0, 35, 70, 105]);
+  // Chopin ties the G#3 inside the chord on: it is struck second, between notes that end together. In the next bar it
+  // is held, and the others roll
+  assert.deepEqual(await roll('chopin-fantaisie-impromptu', '137-137', [54, 56, 60, 63]), [0, 35, 70, 105]);
   const next = (await importMusicXML(read('../library/scores/chopin-fantaisie-impromptu.mxl'), { voices: true, bars: '137-138' })).song;
   assert.equal(events(next).filter((e) => e.midi === 56 && e.art.includes('&')).length, 1);
 });

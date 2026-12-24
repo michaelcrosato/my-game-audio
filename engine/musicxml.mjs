@@ -972,11 +972,16 @@ function oneStroke(notes) {
 }
 
 function mergeChords(notes) {
-  const merged = new Map();
+  const groups = [], open = new Map();
   for (const nt of notes) {
     const k = `${nt.on}|${nt.dur}|${nt.arts}|${nt.cls}|${nt.vowel}`;
-    let g = merged.get(k);
-    if (!g) merged.set(k, (g = { ...nt, pitches: [], names: [], grace: [] }));
+    let g = open.get(k);
+    // the notes of a roll stay one chord only while each follows the last: one held longer is struck between the others
+    if (!g || (nt.roll && nt.rollAt !== g.next)) {
+      groups.push((g = { ...nt, pitches: [], names: [], grace: [] }));
+      open.set(k, g);
+    }
+    g.next = nt.rollAt + 1;
     nt.pitches.forEach((p, i) => {
       if (!g.pitches.includes(p)) {
         g.pitches.push(p);
@@ -987,7 +992,6 @@ function mergeChords(notes) {
     if (!g.grace.length) g.grace.push(...nt.grace);
     else for (const x of nt.grace) if (!g.grace.includes(x)) g.grace.push(x);
   }
-  const groups = [...merged.values()];
   for (const g of groups) {
     const order = g.pitches.map((_, i) => i).sort((a, b) => g.pitches[a] - g.pitches[b]);
     g.pitches = order.map((i) => g.pitches[i]);
