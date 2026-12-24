@@ -18,6 +18,11 @@ changes: `moonlight-grand` has no rolled chord, uses the grand's own width and i
 - **`voices: true` with `bars`** keeps a note or chord that is held into the first of them. It was left out.
 - The README's count of the scores that play once.
 
+### Releases
+
+- A new version on `main` is published on GitHub by itself, with its offline pack. `node tools/release.mjs` shows
+  beforehand what will be published ([how to release](docs/HANDOFF.md#releasing-a-version)).
+
 ## 0.30.0 (2026-12-24)
 
 - **`moonlight-grand` is the Moonlight's first movement for games.** It replaces `moonlight-phrased` and

@@ -94,6 +94,7 @@ each chunk reached the game in time to play.
 | `tools/takes.mjs`, `takes/` | `npm run take -- piece.abc`: keep a version of a piece as a take, checked and scored, five at most; `npm run takes`: every piece's takes, its best, listening and rescoring. `takes/` keeps every take of every piece agents composed, low scores too |
 | `catalogue/`, `tools/arrange.mjs` | Approved game music, compact inline export and portable pack |
 | `tools/check-music.mjs` | Host checks before a build and on packaged or translated HTML |
+| `tools/release.mjs`, `.github/workflows/tag.yml` | A new version on `main` is tagged and published by GitHub with its offline pack ([how to release](docs/HANDOFF.md#releasing-a-version)) |
 | `tools/library.mjs`, `library/` | `npm run library`: famous public-domain music as its sheet music (OpenScore, PDMX's CC0 scores, Mutopia), each score with its source and licence; `render` checks and scores every piece, `page` makes a page to listen to them |
 | `engine/sfx.mjs`, `engine/sounds.mjs`, `tools/sfx.mjs` | Sound effects as data: ten layer models and 232 named sounds in twelve categories, each with a description; `npm run sfx` lists and renders them, and `match` asks a CLAP model whether each sounds like its description |
 | `tools/page_test.mjs` | `npm run page:test`: the studio in headless Chromium (start time, loop seams, layers, cues, every Write example, Tune, the knockout, no console errors) |
