@@ -729,8 +729,11 @@ function collectPart(part, family, tok, barOf, fermataBars, tpq, opts = {}) {
   const openGliss = new Map();
   // opts.voices: a chord tied over (or some of its notes) is held. Taken apart here, notes that still start and end
   // together become a chord again in the lanes. By default a tied chord is struck again, as it always has been.
-  const elements = !opts.voices ? part.notes : part.notes.flatMap((el) => (el.ties
-    ? el.pitches.map((m, i) => ({ ...el, pitches: [m], names: [el.names[i]], tie: el.ties[i], ties: undefined })) : [el]));
+  // The notes of a rolled chord count those of them that are struck, from the bottom, to roll on from each other.
+  const elements = !opts.voices ? part.notes : part.notes.flatMap((el) => {
+    const roll = el.arp ? { struck: 0 } : null;
+    return el.ties ? el.pitches.map((m, i) => ({ ...el, pitches: [m], names: [el.names[i]], tie: el.ties[i], ties: undefined, roll })) : [el];
+  });
   for (const el of elements) {
     const on = el.off;
     if (sung && el.lyric) vowel = vowelOf(el.lyric, vowel);
@@ -871,7 +874,7 @@ function collectPart(part, family, tok, barOf, fermataBars, tpq, opts = {}) {
       for (let k = 0; k < n; k++) out.push({ ...base, on: on + reps * k, dur: reps, arts: artStr(k ? new Set([...arts].filter((x) => x !== '_')) : arts) + techS, grace: k === 0 ? grace : [] });
       continue;
     }
-    const rec = { ...base, on, dur, arts: artStr(arts) + techS, grace };
+    const rec = { ...base, on, dur, arts: artStr(arts) + techS, grace, ...(el.roll ? { roll: el.roll, rollAt: el.roll.struck++ } : {}) };
     out.push(rec);
     if (pitched && pitches.length === 1 && (el.tie === 'start' || el.tie === 'continue')) openTies.set(pitches[0], rec);
     // glissandi and slides: from this note to the one that ends it, written out as a fast run (on a harp or a
@@ -989,6 +992,8 @@ function mergeChords(notes) {
     const order = g.pitches.map((_, i) => i).sort((a, b) => g.pitches[a] - g.pitches[b]);
     g.pitches = order.map((i) => g.pitches[i]);
     g.names = order.map((i) => g.names[i]);
+    // its first note is its lowest: the notes below it in the roll are in other lanes, or this is the whole chord
+    if (g.roll?.struck > 1 && (g.pitches.length > 1 || g.rollAt)) g.arts = [...'&'.repeat(1 + g.rollAt), ...g.arts].sort().join('');
   }
   return groups.sort((a, b) => a.on - b.on || b.dur - a.dur || b.pitches[b.pitches.length - 1] - a.pitches[a.pitches.length - 1]);
 }
@@ -1125,11 +1130,12 @@ export function buildSong(score, opt = {}, log = () => {}) {
       t += oLen[oi];
     }
   }
-  let firstBar = 0;
+  let firstBar = 0, before = []; // the bars played before the chosen ones
   if (opt.bars) {
     const [a, b] = String(opt.bars).split('-').map(Number);
     firstBar = a - 1;
     for (const [oi, ks] of occ) occ.set(oi, ks.filter((k) => k >= a - 1 && k < b));
+    before = bars.slice(0, a - 1);
     bars = bars.slice(a - 1, b);
   }
   const barOf = (off) => {
@@ -1146,6 +1152,12 @@ export function buildSong(score, opt = {}, log = () => {}) {
   const unfold = (off) => {
     const mi = barOf(off);
     return (occ.get(mi) ?? []).map((k) => firstBarStart.get(k) + (off - oOff[mi]));
+  };
+  // opts.voices: what is left, at the first chosen bar, of a note held over from the bars before it
+  const heldOver = (nt) => {
+    const mi = barOf(nt.on), cut = bars[0]?.[0];
+    return before.filter(([, , oi]) => oi === mi).map(([t0]) => t0 + nt.on - oOff[mi] + nt.dur - cut).filter((left) => left > 0)
+      .map((left) => ({ ...nt, on: cut, dur: left, arts: '', grace: [], roll: undefined }));
   };
 
   // parts -> presets
@@ -1173,8 +1185,9 @@ export function buildSong(score, opt = {}, log = () => {}) {
     // a shared staff: two wind or brass players on one line, named so ("Flutes 1.2") or marked "a 2", "1." and "2."
     const shared = !opt.compat && (fam === 'woodwinds' || fam === 'brass') && (/\b(1\s*[.,&+/]\s*2|i\s*[.,&+/]?\s*ii)\b/i.test(names) || playerMarks(p).length > 0);
     const c = collectPart(p, fam, tok, barOf, fermataBars, tpq, { compat: opt.compat, shared, preset: key, inBar: !!inBarDyn, tremoloTechnique: !!opt.tremoloTechnique, voices: !!opt.voices && fam === 'keyboards' });
-    if (opt.voices && fam === 'keyboards') oneStroke(c.notes);
-    const notes = c.notes.flatMap((nt) => unfold(nt.on).map((t2) => ({ ...nt, on: t2 })));
+    const seated = opt.voices && fam === 'keyboards';
+    const notes = c.notes.flatMap((nt) => [...(seated ? heldOver(nt) : []), ...unfold(nt.on).map((t2) => ({ ...nt, on: t2 }))]);
+    if (seated) oneStroke(notes);
     for (const h of c.holds) for (const t2 of unfold(h.on)) holdsAll.push({ ...h, on: t2 });
     const marks = c.marks.flatMap(([o, v]) => unfold(o).map((t2) => [t2, v])).sort((a, b) => a[0] - b[0]);
     plan.push({ part: p, key, tok, fam, idx, notes, marks, how });

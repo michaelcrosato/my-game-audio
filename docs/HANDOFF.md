@@ -1470,6 +1470,9 @@ The owner asked whether a blind rewrite or improving the engine is the better wa
       headless Chromium on two cores, it sounds 0.7 s after the click and renders at 13.7 times real time (the concert
       edition: 17.8), with no late chunks. Not tried on a phone or an older computer.
 - [x] Released as 0.30.0 (24 December 2026) with a new offline pack, which the guide for games points to.
+- [x] After 0.30.0, three faults its review found in the optional features (the changelog has them): the grand at
+      `width: 0`, rolled chords with tied notes, and notes held into a range of `bars`. `moonlight-grand` has the same
+      score and samples as in 0.30.0.
 - [ ] Projects that pin the 0.29.0 pack still offer the two older ones. Each has to move to the new pack in its own
       repository.
 - [ ] Decide on tied chords. The default MusicXML import strikes them again: about 4,400 notes in 60 of the library's

@@ -5,7 +5,7 @@
 [Download the v0.30.0 pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.30.0/my-game-audio-0.30.0-pack.zip) · [Play the two offline demos](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.29.0/my-game-audio-0.29.0-demos.zip) · [Playback checks](docs/AGENT_MUSIC_RESULTS.md)
 
 For a racing game, try `pit-lane` in the garage and `night-run` on track. Keep revs clear.
-Let the engine carry the race if the loop is late. These two scores loop. The other 102 stream once.
+Let the engine carry the race if the loop is late. These two scores loop. All the others stream once.
 
 ```sh
 node tools/arrange.mjs --list                      # six shortlists, then every approved ID
@@ -151,7 +151,8 @@ sections: {
 
 Tokens: `C4` a note (1 step), `C4:4` held 4 steps, `[D3 F3 A3]:8` a chord, `.` rest, `-` hold, `|` bar line.
 Suffixes: `!` accent, `?` ghost, `^` staccato / palm mute, `_` legato (slurred from the note before), `~` roll /
-tremolo, `&` arpeggiated chord (rolled from the bottom), `*` harmonic (strings: nearly pure, airy), `@a` `@e` `@i`
+tremolo, `&` arpeggiated chord (rolled from the bottom; `&&` when the roll's lowest note is in another part, `&&&`
+its lowest two), `*` harmonic (strings: nearly pure, airy), `@a` `@e` `@i`
 `@o` `@u` the vowel a voice sings, or `@freu` a syllable: a choir with a voice type sings its consonants (an s or f
 hisses just before the beat, so the vowel lands on it; t, k and p are short bursts; m, n, l and r hum or tap into
 the vowel; a final consonant closes it). Playing techniques follow the suffixes, several in a row: strings `%pont`

@@ -5,7 +5,8 @@
 //   [D3 F3 A3]:8      a chord, 8 steps        .  .:4      a rest (1 or 4 steps)
 //   -   -:3           extend the previous note
 //   suffixes: ! accent  ? ghost  ^ staccato / palm mute  _ legato  ~ roll / tremolo  & arpeggiated chord (rolled
-//   from the bottom)  * harmonic (flageolet)
+//   from the bottom)  && the same with one note of the roll already struck in another part (&&& two)  * harmonic
+//   (flageolet)
 //   {G#4 A4}B4:2      grace notes, played quickly just before the note or chord they precede
 //   C5:4@o            the vowel a voice sings (a e i o u); it carries on through held notes
 //   C5:4@freu         a syllable: the voice sings its consonants and its vowel (Freu-de: @freu then @de)
@@ -594,11 +595,13 @@ export function arrange(song, { strict = false } = {}) {
           const group = [];
           const t0 = timeAt(barOff, e.step);
           const t1 = timeAt(barOff, e.step + e.steps);
-          // an arpeggiated chord (&) rolls from its lowest note up, 35 ms a note, all ending together
-          const roll = e.art.includes('&') && e.notes.length > 1 ? Math.min(0.035, (t1 - t0) / (2 * e.notes.length)) : 0;
+          // an arpeggiated chord (&) rolls from its lowest note up, 35 ms a note, all ending together; each further &
+          // is a note of the roll below these, in another part
+          const below = Math.max(0, e.art.split('&').length - 2), rolled = e.notes.length + below;
+          const roll = e.art.includes('&') && rolled > 1 ? Math.min(0.035, (t1 - t0) / (2 * rolled)) : 0;
           const order = roll ? e.notes.map((n, i) => i).sort((a, b) => e.notes[a] - e.notes[b]) : null;
           e.notes.forEach((nt, ci) => {
-            const delay = roll ? order.indexOf(ci) * roll : 0;
+            const delay = roll ? (below + order.indexOf(ci)) * roll : 0;
             group.push({
               t: t0 + delay, dur: Math.max(0.01, t1 - t0 - delay), midi: drum ? null : nt, drum: drum ? nt : null, vel: e.vel, art: e.art,
               ci, cn: e.notes.length, grace: ci === 0 ? e.grace : null, vowel: e.vowel, ...(e.tech ? { tech: e.tech } : {}), ...(e.syl ? { syl: e.syl } : {}),
