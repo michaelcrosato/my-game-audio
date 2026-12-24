@@ -14,20 +14,23 @@ const help = `Choose finished game music by ID. Keep each score and credit uncha
   node tools/arrange.mjs --inline ID ...           paste out/arrangements/music.html
   node tools/arrange.mjs --pack                    stage the portable pack/ folder
   node tools/arrange.mjs ID ...                    export ID.mjs and ID.json
-Music studio only: --concert ID ... changes acoustic piano for an audition.`;
+Music studio only, for an audition:
+  --concert ID ...                                 the concert piano, nothing else changed
+  --pianist ID ...                                 a piano score with its written voices apart, a pianist's touch and
+                                                   timing, and the grand piano (MusicXML sources)`;
 
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: Object.fromEntries(['help', 'list', 'json', 'inline', 'pack', 'concert'].map((k) => [k, { type: 'boolean' }])),
+    options: Object.fromEntries(['help', 'list', 'json', 'inline', 'pack', 'concert', 'pianist'].map((k) => [k, { type: 'boolean' }])),
   });
   if (values.help || (!Object.keys(values).length && !positionals.length)) {
     console.log(help);
     return;
   }
-  if ([values.inline, values.pack, values.list, values.concert].filter(Boolean).length > 1 ||
+  if ([values.inline, values.pack, values.list, values.concert, values.pianist].filter(Boolean).length > 1 ||
       (values.json && !values.list) || ((values.list || values.pack) && positionals.length) ||
-      (values.concert && !positionals.length)) throw Error(help);
+      ((values.concert || values.pianist) && !positionals.length)) throw Error(help);
   if (values.list) {
     const list = trustedList();
     process.stdout.write(values.json ? JSON.stringify(list, null, 2) + '\n' : chooser(list));
@@ -48,7 +51,7 @@ async function main() {
   }
   for (const id of positionals) {
     const { song, loop } = await prepareScore(id, values);
-    const name = id + (values.concert ? '-concert' : '');
+    const name = id + (values.concert ? '-concert' : values.pianist ? '-pianist' : '');
     mkdirSync(out, { recursive: true });
     const data = JSON.stringify(song, null, 2).replaceAll('<', '\\u003c');
     writeFileSync(join(out, name + '.json'), data + '\n');

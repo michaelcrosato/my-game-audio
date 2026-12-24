@@ -288,6 +288,7 @@ function readPart(pel, inf, tpq, sb) {
         for (const e of x.exprs) if (!seenE.has(e.k)) { seenE.add(e.k); el.exprs.push(e); }
       }
       if (chordBuf.length === 1) el.tie = first.tie;
+      else if (sorted.some((x) => x.tie)) el.ties = sorted.map((x) => x.tie); // per note: opts.voices holds them
       for (const x of chordBuf) if (!el.lyric && x.lyric) el.lyric = x.lyric;
       // what music21 does not read, but the default (non-compat) import uses: cue notes, harmonics, arpeggio marks,
       // glissandi and slides, and which instrument of a percussion staff plays
@@ -705,6 +706,9 @@ function collectPart(part, family, tok, barOf, fermataBars, tpq, opts = {}) {
     const c = norm(w.content);
     if (/ (cresc|crescendo|cr) /.test(c)) marks.push([w.off, '<']);
     else if (/ (dim|dimin|diminuendo|decresc|decrescendo|smorz|morendo|calando) /.test(c)) marks.push([w.off, '>']);
+    // opts.voices: a level given in words counts too: "sempre pp e senza sordino", "p dolce", "subito f"
+    const said = opts.voices && (/ (ppp|pp|mp|mf|ff|fff) /.exec(c) ?? /^ (p|f) /.exec(c) ?? / (?:sempre|sub|subito|molto|piu|poco) (p|f) /.exec(c));
+    if (said) marks.push([w.off, said[1]]);
   }
   for (const w of part.wedges) {
     const first = w.els[0], last = w.els[w.els.length - 1];
@@ -723,7 +727,11 @@ function collectPart(part, family, tok, barOf, fermataBars, tpq, opts = {}) {
   let vowel = sung ? 'a' : null;
   const openTies = new Map();
   const openGliss = new Map();
-  for (const el of part.notes) {
+  // opts.voices: a chord tied over (or some of its notes) is held. Taken apart here, notes that still start and end
+  // together become a chord again in the lanes. By default a tied chord is struck again, as it always has been.
+  const elements = !opts.voices ? part.notes : part.notes.flatMap((el) => (el.ties
+    ? el.pitches.map((m, i) => ({ ...el, pitches: [m], names: [el.names[i]], tie: el.ties[i], ties: undefined })) : [el]));
+  for (const el of elements) {
     const on = el.off;
     if (sung && el.lyric) vowel = vowelOf(el.lyric, vowel);
     // the syllable itself (default mode), so the choir sings its consonants; melismas carry on with its vowel
@@ -824,7 +832,7 @@ function collectPart(part, family, tok, barOf, fermataBars, tpq, opts = {}) {
     }
     const grace = pend;
     pend = [];
-    const base = { pitches, names, cls, vowel: sungAs };
+    const base = { pitches, names, cls, vowel: sungAs, ...(opts.voices ? { voice: el.voice } : {}) };
     const artStr = (s) => [...s].sort().join('');
     // mordents and turns, written out at the start of the note (a turn over a short note fills it)
     if (orn && pitched && pitches.length === 1) {
@@ -941,6 +949,25 @@ function lowerNote(part, el, midi) {
   return midi - 2;
 }
 
+/**
+ * A key can only be struck once at a time. Two written voices often share it: a tune printed over the first note of
+ * its own accompaniment. The longer note keeps the key, and the other voice goes on without it.
+ */
+function oneStroke(notes) {
+  const at = new Map();
+  for (const nt of notes) for (const p of nt.pitches) {
+    const k = `${nt.on}|${p}`, other = at.get(k);
+    if (!other) at.set(k, nt);
+    else if (other !== nt) {
+      const [keep, drop] = nt.dur > other.dur ? [nt, other] : [other, nt], i = drop.pitches.indexOf(p);
+      drop.pitches = drop.pitches.filter((_, j) => j !== i);
+      drop.names = drop.names.filter((_, j) => j !== i);
+      at.set(k, keep);
+    }
+  }
+  for (let i = notes.length - 1; i >= 0; i--) if (!notes[i].pitches.length) notes.splice(i, 1);
+}
+
 function mergeChords(notes) {
   const merged = new Map();
   for (const nt of notes) {
@@ -1037,7 +1064,9 @@ function sectionTokens(items, q0, q1, barLen, stepOf, carried) {
  * source (recorded in the song), tempo (quarter notes per minute, overriding the score's), bars ('A-B', counted as
  * played), compat (the Python importer's output, no more), expression (rubato and agogic accents), pedal ('bass': pedal
  * a piano score without pedal marks with its bass), soundTempo (play at the score's own <sound tempo> marks),
- * instruments ({ 'part name': 'preset' }, for a part its name does not place), log (a function for progress lines).
+ * instruments ({ 'part name': 'preset' }, for a part its name does not place), voices (keep the written voices of a
+ * keyboard part on lanes of their own, strike a key two voices share once, hold tied chords, and read dynamics where
+ * they are written, those in words included: "sempre pp"), log (a function for progress lines).
  * Returns { song, text, report }.
  */
 export async function importMusicXML(input, opt = {}) {
@@ -1125,6 +1154,7 @@ export function buildSong(score, opt = {}, log = () => {}) {
   const hasVoices = P.some((p) => norm(String(p.instSound ?? '').replace(/\./g, ' ')).includes(' voice ')) ||
     (!opt.compat && P.some((p) => [52, 53].includes(p.program) || p.notes.some((n) => n.lyric)));
   const fermataBars = new Set();
+  const inBarDyn = opt.dynamicsInBar ?? !!opt.voices;
   const holdsAll = []; // fermatas and caesuras (default mode): stretched time, laid out per section below
   const plan = [];
   const usedKeys = {};
@@ -1142,7 +1172,8 @@ export function buildSong(score, opt = {}, log = () => {}) {
     usedKeys[key] = idx;
     // a shared staff: two wind or brass players on one line, named so ("Flutes 1.2") or marked "a 2", "1." and "2."
     const shared = !opt.compat && (fam === 'woodwinds' || fam === 'brass') && (/\b(1\s*[.,&+/]\s*2|i\s*[.,&+/]?\s*ii)\b/i.test(names) || playerMarks(p).length > 0);
-    const c = collectPart(p, fam, tok, barOf, fermataBars, tpq, { compat: opt.compat, shared, preset: key, inBar: !!opt.dynamicsInBar, tremoloTechnique: !!opt.tremoloTechnique });
+    const c = collectPart(p, fam, tok, barOf, fermataBars, tpq, { compat: opt.compat, shared, preset: key, inBar: !!inBarDyn, tremoloTechnique: !!opt.tremoloTechnique, voices: !!opt.voices && fam === 'keyboards' });
+    if (opt.voices && fam === 'keyboards') oneStroke(c.notes);
     const notes = c.notes.flatMap((nt) => unfold(nt.on).map((t2) => ({ ...nt, on: t2 })));
     for (const h of c.holds) for (const t2 of unfold(h.on)) holdsAll.push({ ...h, on: t2 });
     const marks = c.marks.flatMap(([o, v]) => unfold(o).map((t2) => [t2, v])).sort((a, b) => a[0] - b[0]);
@@ -1266,15 +1297,15 @@ export function buildSong(score, opt = {}, log = () => {}) {
     const name0 = usedKeys[pl.key] > 1 ? `${abbr}${pl.idx}` : abbr;
     const by = new Map();
     for (const nt of pl.notes) {
-      const k = nt.cls + (nt.player === 2 ? '|2' : '');
+      const k = nt.cls + (nt.player === 2 ? '|2' : nt.voice != null ? `||${nt.voice}` : '');
       if (!by.has(k)) by.set(k, []);
       by.get(k).push(nt);
     }
     for (const [k, notes] of by) {
-      const [cls, player] = k.split('|');
+      const [cls, player, voice] = k.split('|');
       lanes(mergeChords(notes)).forEach((items, li) => {
         // the second player of a shared staff has lanes of its own (_2)
-        const nm = name0 + (cls ? '_' + cls : '') + (player ? '_2' : '') + (li === 0 ? '' : 'abcdefghij'[li]);
+        const nm = name0 + (cls ? '_' + cls : '') + (player ? '_2' : '') + (voice ? `_v${voice}` : '') + (li === 0 ? '' : 'abcdefghij'[li]);
         laneItems.set(nm, items);
         laneInfo.set(nm, [pl, cls, player === '2']);
       });
@@ -1326,7 +1357,7 @@ export function buildSong(score, opt = {}, log = () => {}) {
     }
     return out;
   };
-  const partDynIn = opt.dynamicsInBar ? new Map(plan.map((pl) => [pl, dynEvents(pl.marks)])) : null;
+  const partDynIn = inBarDyn ? new Map(plan.map((pl) => [pl, dynEvents(pl.marks)])) : null;
   // a section's dynamics line from those events, on its grid: '| mf:12 <:4 | f |'. Its first bar starts with the
   // level in force (a hairpin still open there starts again from the level it began at)
   const dynLineInBar = (evs, a, b, stepOf) => {

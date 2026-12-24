@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { arrange, cuesOf, layersOf, VERSION } from '../engine/index.mjs';
-import { choices, loops, once, scenes } from '../catalogue/choices.mjs';
+import { choices, loops, once, replaced, scenes } from '../catalogue/choices.mjs';
 import { prepareScore, editions } from './score-export.mjs';
 import { readLibrary, sha256 } from './library.mjs';
 
@@ -51,6 +51,9 @@ export async function generate(onScore) {
   const ids = [...loops, ...once];
   const inventory = [...pieces, ...editions].map((p) => p.id);
   if (new Set(inventory).size !== inventory.length || new Set(ids).size !== ids.length) throw Error('Duplicate score ID');
+  for (const [old, now] of Object.entries(replaced)) {
+    if (!inventory.includes(old) || ids.includes(old) || !ids.includes(now)) throw Error(`Check what replaced ${old}`);
+  }
   const suggestions = new Map();
   for (const [id, tags, energy, feel, caution] of choices) {
     const keys = tags.split(' ').filter(Boolean);

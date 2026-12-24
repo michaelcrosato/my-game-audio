@@ -4,6 +4,27 @@ All notable changes to my-game-audio. Versions follow [semantic versioning](http
 alters the rendered samples of existing songs bumps the version, says so here, and rewrites `test/golden.json`
 (`npm run golden -- --write`).
 
+## 0.30.0 (2026-12-24)
+
+- **`moonlight-grand` is the Moonlight's first movement for games.** It replaces `moonlight-phrased` and
+  `beethoven-moonlight-i` on the [list](catalogue/README.md), by the owner's decision after the blind round. It keeps
+  each written voice apart, corrects one note of the transcription in bar 48, and opens about 10 dB softer than they
+  did. The list has 103 scores. The two older exports stay in the studio.
+- **A blind rewrite against an improved engine**, on the Moonlight Sonata's first movement. They tie on this piece, in
+  the measurements and in the owner's blind round, and the owner chose the improved engine. The rewrite showed that the
+  performance was the weak part, not the piano. [Results, limits and how to run
+  both](experiments/moonlight/README.md).
+- `importMusicXML(..., { voices: true })` keeps a keyboard part's written voices on lanes of their own, strikes a key
+  that two voices share once, holds tied chords (the default import strikes them again), and places dynamics where
+  they are written, those in words included ("sempre pp").
+- Optional `tone: 'grand'` for the piano: each partial has its own level and phase at each ear, three stages of decay
+  and a slow beat, fixed per key and fitted to 73 recorded notes. Left and right correlate at about 0.4 dry (0.96 for
+  the other tones). Also in the studio's Tune view.
+- `node tools/arrange.mjs --pianist ID` auditions any library piano score that has its MusicXML with both, a tune
+  played over its accompaniment and bars that breathe. On ten pieces Audiobox enjoyment rose 0.18 on average.
+- No existing audio changed: the golden hashes and the other 102 approved scores are the same. The catalogue's revision
+  moves with the list and the engine bundle.
+
 ## 0.29.0 (2026-12-16)
 
 - Game agents can [choose by ID](catalogue/README.md) from 104 finished selections and embed only

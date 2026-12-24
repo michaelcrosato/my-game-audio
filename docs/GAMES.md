@@ -34,7 +34,7 @@ Do not copy the pack into the delivery. The player has no built-in list and cann
 
 ## 2. Plan the scene
 
-Use the [v0.29.0 offline pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.29.0/my-game-audio-0.29.0-pack.zip)
+Use the [v0.30.0 offline pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.30.0/my-game-audio-0.30.0-pack.zip)
 or run `node tools/arrange.mjs --pack` once from the trusted checkout. Stage the extracted or
 generated `pack/` directory next to the plan. Use the same pinned revision for every stage. Never substitute
 the current branch, a separately downloaded engine or a version tag with different contents.

@@ -276,6 +276,11 @@ breath marks and caesuras, cue notes (not played) against small print (played), 
 `hold` line) instead of slowing their whole bar, tempo words in the beat their meter counts, and sustain pedal marks
 (a `pedal` line). `pedal: 'bass'` pedals a piano score that has no marks: the pedal changes at each new bass note (a
 note that starts with nothing lower sounding). `expression: true` adds phrase-level rubato and agogic accents.
+`voices: true` reads a keyboard part as a pianist does. Each written voice keeps a lane of its own (`pno_v1`, `pno_v2`,
+...), so a tune can be played louder than its accompaniment. By default notes that start and end together become one
+chord whichever hand they belong to. A key that two voices share is struck once, and a tied chord is held (by default
+it is struck again at the bar line). Dynamics and hairpins fall on their own beats, and a level given in words counts
+("sempre pp e senza sordino").
 `soundTempo: true` plays the score at its own playback tempo, the `<sound tempo>` a notation program writes beside
 each mark (or alone, for a hidden one), in place of its marks and words: right for a transcription its author tuned
 by ear, where an `Adagio` over an alla breve bar or a tempo word the table does not know would mislead.
@@ -528,17 +533,23 @@ Every note name in `line` moved by `semitones`.
 
 The instrument a spec describes: `{ range, render(event, out, ctx) }`. Mostly used by the renderer.
 
-Two optional playing styles work on raw instrument specs and on presets with overrides.
+Three optional playing styles work on raw instrument specs and on presets with overrides.
 
 - `{ preset: 'piano', tone: 'concert' }` varies the harmonic balance and decay by register
   with a repeatable response per key. It also changes hammer contact, width and chord voicing.
   Explicit settings such as `decay`, `detune` and `width` take precedence. Omit `tone` for the
   standard piano. Use `{ type: 'piano', tone: 'concert' }` for a raw spec.
+- `{ preset: 'piano', tone: 'grand' }` is a piano heard by two microphones. Each partial has a level and
+  a phase of its own at each ear, three stages of decay and a slow beat, and the soundboard answers the
+  blow. All of it is fixed per key, with averages and spreads measured on 73 recorded notes of two grands.
+  Left and right correlate at about 0.4 dry, as recorded pianos do (the other tones: 0.96). It costs about
+  twice the concert tone's render time. `after` and `detune` scale its aftersound and beating, `hammer` the
+  knock, `width` how far apart the ears are. `felt` and `bassBright` do not apply to it.
 - `{ preset: 'violins', shortBows: true }` separates unmarked notes shorter than 350 ms.
   The lift increases as the notes get faster. Written articulations, slurs and longer notes
   keep their ordinary envelopes. This works for instruments of type `strings`.
 
-Both keep the score's notes and beat positions. The studio's Tune view lets you audition
+All keep the score's notes and beat positions. The studio's Tune view lets you audition
 each choice and reset it. See the [arrangements](../arrangements/README.md) for complete examples.
 
 ### `BUILDERS`

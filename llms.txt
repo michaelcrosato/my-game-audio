@@ -4,7 +4,7 @@
 
 ## Start here for a game
 
-- [Download the v0.29.0 pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.29.0/my-game-audio-0.29.0-pack.zip) for offline use.
+- [Download the v0.30.0 pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.30.0/my-game-audio-0.30.0-pack.zip) for offline use.
 - [Approved game list](https://github.com/michaelcrosato/my-game-audio/blob/main/catalogue/README.md) and [JSON](https://github.com/michaelcrosato/my-game-audio/blob/main/catalogue/index.json) give shortlists, opening feel, credits, modes and actual layers. Use the copy in the pinned pack.
 - Run `node tools/arrange.mjs --inline pit-lane night-run` with your chosen IDs. Paste `out/arrangements/music.html` once. Offline, copy from `pack/` following `pack/README.md`.
 - [Planning, playback and verification](https://github.com/michaelcrosato/my-game-audio/blob/main/docs/GAMES.md) covers the four-column plan, 232 sounds, gibberish voices, host volume and tests after translation.

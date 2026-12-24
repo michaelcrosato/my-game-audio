@@ -13,6 +13,7 @@ import { generate, inlineJSON, listFiles, selection, trustedList } from '../tool
 import { binding, engineBlock, heading, inline, scoreBlock, separator } from '../tools/music-pack.mjs';
 import { check, checkHTML, checkPack, checkPlan } from '../tools/check-music.mjs';
 import { cuesOf, layersOf } from '../engine/index.mjs';
+import { replaced } from '../catalogue/choices.mjs';
 
 const list = trustedList();
 const command = fileURLToPath(new URL('../tools/arrange.mjs', import.meta.url));
@@ -51,8 +52,10 @@ test('every approved export has current provenance, controls, bytes and digest, 
   });
   assert.deepEqual(list, expected);
   const source = [...readLibrary().pieces, ...editions];
-  assert.equal(list.tracks.length, 104);
+  assert.equal(list.tracks.length, 103);
   assert.ok(list.tracks.every((t) => source.some((p) => p.id === t.id)));
+  const off = source.map((p) => p.id).filter((id) => !list.tracks.some((t) => t.id === id));
+  assert.deepEqual(off.sort(), Object.keys(replaced).sort(), 'a piece is off the list only when another replaced it');
   assert.deepEqual(list.tracks.filter((t) => t.mode === 'loop').map((t) => t.id), ['night-run', 'pit-lane']);
   assert.ok(list.scenes.racing.shortlist.length >= 4);
   for (const [file, bytes] of Object.entries(listFiles(list))) {
