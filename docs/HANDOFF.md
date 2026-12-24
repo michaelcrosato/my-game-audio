@@ -1469,7 +1469,9 @@ The owner asked whether a blind rewrite or improving the engine is the better wa
       the blind round's matched clips hid. Other quiet pieces on the list open at -23 to -26 LUFS. Pasted into a page in
       headless Chromium on two cores, it sounds 0.7 s after the click and renders at 13.7 times real time (the concert
       edition: 17.8), with no late chunks. Not tried on a phone or an older computer.
-- [ ] Release it. The guide for games still points to the v0.29.0 pack, which has the two older ones.
+- [x] Released as 0.30.0 (24 December 2026) with a new offline pack, which the guide for games points to.
+- [ ] Projects that pin the 0.29.0 pack still offer the two older ones. Each has to move to the new pack in its own
+      repository.
 - [ ] Decide on tied chords. The default MusicXML import strikes them again: about 4,400 notes in 60 of the library's
       95 MusicXML scores. Holding them changes approved scores, so the catalogue needs a new revision and a listen.
 - [ ] Decide on `songs/beethoven_moonlight.mjs`: a wrong note in bar 48 (F sharp for E), 24 keys struck twice at once,

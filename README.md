@@ -2,7 +2,7 @@
 
 **[Choose finished music by ID](catalogue/README.md)** · [JSON list](catalogue/index.json) · [Game handoff and verification](docs/GAMES.md)
 
-[Download the v0.29.0 pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.29.0/my-game-audio-0.29.0-pack.zip) · [Play the two offline demos](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.29.0/my-game-audio-0.29.0-demos.zip) · [Playback checks](docs/AGENT_MUSIC_RESULTS.md)
+[Download the v0.30.0 pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.30.0/my-game-audio-0.30.0-pack.zip) · [Play the two offline demos](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.29.0/my-game-audio-0.29.0-demos.zip) · [Playback checks](docs/AGENT_MUSIC_RESULTS.md)
 
 For a racing game, try `pit-lane` in the garage and `night-run` on track. Keep revs clear.
 Let the engine carry the race if the loop is late. These two scores loop. The other 102 stream once.
