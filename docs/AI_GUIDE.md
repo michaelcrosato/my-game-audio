@@ -137,7 +137,9 @@ voices already carry the harmony (`test/guide.test.mjs` checks all of this).
 - **The header.** `X:` starts a tune. Then `T:` title, `M:4/4` meter, `L:1/8` default note length, `Q:1/4=112`
   tempo, and `K:G` key (`K:Em`, `K:Dmix`, `K:Bb`). `K:` ends the header. A blank line ends the tune.
 - **Voices.** Declare `V:1 name="Flute"` in the header. Then start each line of that voice's music with `[V:1]`.
-  Write the voices of a passage one under another, bar for bar, as in a printed score.
+  Write the voices of a passage one under another, bar for bar, as in a printed score. Every voice plays the same
+  bars: a silent one writes `Z` for a bar of rest (`Z4` for four), or no line at all in a part it sits out. One that is
+  a bar short in a part rests there, with a warning, and is with the others again at the next part.
 - **Instruments come from the voice's name.**
   - Orchestra: Violins, Violas, Cellos, Basses, Flute, Piccolo, Oboe, Clarinet, Bassoon, Horn, Trumpet, Trombone,
     Tuba, Timpani, Glockenspiel, Harp, Piano, Celesta, Organ. "Violins I" and "Violins II" are two lanes of
@@ -160,10 +162,10 @@ voices already carry the harmony (`test/guide.test.mjs` checks all of this).
     its instrument. (In the newest games, "Net", "Gloves" and "Acoustic Bass" played the piano unnoticed.)
 - **Notes.** `C D E F G A B c d e f g a b`; `C` is middle C, `c` the octave above. `'` raises a note an octave,
   `,` lowers it (`C,` is C3). A number after a note multiplies `L:` (`c2`, `c/2`, `c3/2`). `^c` is sharp, `_e` flat,
-  `=f` natural, and an accidental lasts to the bar line. `z` is a rest, `[CEG]` a chord, `c2-c` a tie, `(3abc` a
-  triplet, `c>d` dotted, `{g}a` a grace note (or several: `{gag}a`), played quickly just before its note on any
-  instrument. Write every instrument at concert pitch, as it
-  sounds: a clarinet's, a horn's or a double bass's notes are not transposed.
+  `=f` natural, and an accidental lasts to the bar line. `z` is a rest, `[CEG]` a chord, `c2-c` a tie (a chord tied
+  to itself is held too, `[CEG]4-|[CEG]4`; one whose notes change is struck again), `(3abc` a triplet, `c>d` dotted,
+  `{g}a` a grace note (or several: `{gag}a`), played quickly just before its note on any instrument. Write every
+  instrument at concert pitch, as it sounds: a clarinet's, a horn's or a double bass's notes are not transposed.
 - **Marks go before the note they belong to**, as in all ABC: `!f!c`, `!<)!d`, `!ped!C,`. A mark this reader does not
   know is ignored with an import warning that says so, often with the right way to write it.
 - **Expression.**
@@ -205,15 +207,20 @@ voices already carry the harmony (`test/guide.test.mjs` checks all of this).
   your voices already carry the harmony, as in a full score, write `%%accompany off`: the chords are then for the
   critic only.
 - **Form.** `|:` and `:|` repeat; `[1` and `[2` are first and second endings. `P:Intro` and `P:A` in the body mark
-  parts; `P:Intro A2 B` in the header sets the order they play in. A part named Intro (or those `%%intro A` names)
-  plays once, and the rest loops in a game; a piece meant to end is checked with `npm run ears -- piece.abc --once`.
+  parts; `P:Intro A2 B` in the header sets the order they play in. A `K:`, `M:`, `L:` or `Q:` line under a part's
+  heading changes the key, meter, note length or tempo for every voice from there on. A part named Intro (or those
+  `%%intro A` names) plays once, and the rest loops in a game; a piece meant to end is checked with
+  `npm run ears -- piece.abc --once`.
+- **Pickups.** A tune, or a strain after a repeat or a double bar, may start with a short bar, and its last bar is
+  then short by as much: `|: G | c4 | d4 | c3 :|`. Give every voice the same pickup, with a rest in one that is
+  silent. Any other short bar is taken for a miscounted one.
 - **Words.** A `w:` line under a voice's music line is sung by that line: one syllable a note, `-` between the
   syllables of a word, `_` holding the syllable before over the next note, `*` leaving a note without a syllable, `~`
-  keeping two words on one note (`of~the`), `|` going on to the next bar. A tied note, a rest and a grace note take no
-  syllable. A held or skipped note goes on singing the vowel before it, which is how a melisma is written:
-  `(g a b)` under `A___-` sings "Ah" over three notes. A `w:` line written after a bare `V:` line, before any music,
-  is sung by that voice's next music line. Syllables left over at the end of their line are not sung, and the import
-  says so.
+  keeping two words on one note (`of~the`), `|` going on to the bar after the one the last syllable was in. A tied
+  note, a rest and a grace note take no syllable. A held or skipped note goes on singing the vowel before it, which is
+  how a melisma is written: `(g a b)` under `A___-` sings "Ah" over three notes. A `w:` line written after a bare `V:`
+  line, before any music, is sung by that voice's next music line. Syllables left over at the end of their line are
+  not sung, and the import says so.
   - **Spell the words as they sound.** The voices read letters, not a dictionary. A syllable is sung on its first
     vowel letters (`y`, `ee` and `ie` are i; `ai`, `ei` and `ay` are a; `oo` and `ou` are u), with the consonants
     before its first vowel and after its last; any between its vowels are not sung (`lite` sounds "li"), so split
@@ -244,18 +251,20 @@ voices already carry the harmony (`test/guide.test.mjs` checks all of this).
   Drums) plays the orchestra's: `C,,` bass drum, `D,,` snare drum, `^C,` cymbals, `_E,` suspended cymbal (`!trem!`
   for a roll), `E,` tam-tam, `F,` triangle, `^F,` tambourine. A voice named for one instrument ("Cymbals", "Bass
   Drum", "Triangle", "Tam-tam") plays only it, whatever the note. Timpani and glockenspiel are pitched: name them.
-- **The mix.** After a `V:` line, `%%gain +3` raises that voice 3 dB, and `%%pan -0.5` seats it left of centre (-1 to
-  1). `%%double` double-tracks it, two takes panned apart (`%%double 0.6` for less width), as rhythm guitars are
-  recorded. `%%duck` makes it dip under every kick of the drums and swell back (`%%duck 0.6` deeper), the pump of a
-  synthwave pad and bass; `%%delay 3/16 -9` sends it to a delay of a dotted eighth at -9 dB, the echo on an
-  arpeggio or a lead. abc2midi's `%%MIDI control 7 110` (volume, 100 as it is) and `%%MIDI control 10 30` (pan, 64 the centre) work
-  too. Use them when a part the dynamics cannot balance stays buried (a glockenspiel doubling, a hi-hat staff).
+- **The mix.** After a `V:` line (or in the header of a tune with one voice), `%%gain +3` raises that voice 3 dB, and
+  `%%pan -0.5` seats it left of centre (-1 to 1). `%%double` double-tracks it, two takes panned apart (`%%double 0.6`
+  for less width), as rhythm guitars are recorded. `%%duck` makes it dip under every kick of the drums and swell back
+  (`%%duck 0.6` deeper), the pump of a synthwave pad and bass; `%%delay 3/16 -9` sends it to a delay of a dotted
+  eighth at -9 dB, the echo on an arpeggio or a lead. abc2midi's `%%MIDI control 7 110` (volume, 100 as it is) and
+  `%%MIDI control 10 30` (pan, 64 the centre) work too. Use them when a part the dynamics cannot balance stays buried
+  (a glockenspiel doubling, a hi-hat staff).
 **Check it.** Save the score as a file and run `npm run ears -- quest.abc`.
 
 - **Each voice's instrument.** It is listed tune by tune; a voice that became `piano` was not recognized by its
   name.
 - **Import warnings.** Each bar that does not add up to its meter, with its voice, part and bar. Such a bar is padded
-  with rest, or cut at the bar line, so the rest of the score stays in time. Fix it anyway: it costs a beat.
+  with rest, or cut at the bar line, so the rest of the score stays in time. Fix it anyway: it costs a beat. So does
+  each voice with fewer bars than the others, by part: count its bars again.
 - **The critic's notes.** Notes out of an instrument's range, melodies that miss the chords on strong beats. Aim for
   none.
 - **The music, cue by cue, as a game hears it.** PASS or FAIL, its loudness, the key and tempo heard (check they

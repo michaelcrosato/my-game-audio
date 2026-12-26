@@ -4,24 +4,78 @@ All notable changes to my-game-audio. Versions follow [semantic versioning](http
 alters the rendered samples of existing songs bumps the version, says so here, and rewrites `test/golden.json`
 (`npm run golden -- --write`).
 
-## Unreleased
+## 0.30.1 (2026-12-26)
 
-Three faults that the review of 0.30.0 found in its optional studio features. No approved score and no golden hash
-changes: `moonlight-grand` has no rolled chord, uses the grand's own width and is imported whole.
+What a score says is what plays. Most of these faults gave no warning: a tune came out with its voices out of step, or an
+excerpt at the wrong speed, and the checks passed. Committed songs play as before (no golden hash changed), and the 103
+scores games can pick are the same.
 
-### Fixed
+### Sheet music written by agents (ABC)
+
+- **The voices of a tune stay together.** They all play the same bars now, settled across the voices before any is read.
+  - A tune may start with a pickup, and its last bar complete it: `|: G | c4 | c3 :|` is 16 beats, not 18.
+  - A voice that sits a part out, has a bar too few in it, or is first written in a later part is with the others again
+    at the next one. It used to play the rest of the tune early. A missing bar gets a warning.
+  - A first voice that stops early no longer ends the tune for the rest.
+  - A `K:`, `M:`, `L:` or `Q:` line under a part's heading is for every voice. It changed one voice's key, and a tempo
+    there was lost.
+  - The same music is the same song line by line, voice by voice, part by part or on one line.
+
+  Of 100 songbooks that agents wrote for games (832 cues and stingers), 2 had a voice out of step with the others, and 4
+  struck tied chords again (below). None had a warning about it.
+- **The bass that chord symbols bring plays the right notes in band style.** It was a major third too high on every
+  chord: E under C, C sharp under A minor. A slash chord's bass (`"G/B"`) is played too; it was dropped.
+- **The accompaniment fills its bars in any meter.** In 3/4, among triplets and at a change of chord on an odd step a chip
+  arpeggio had notes of one and a half steps, or a bar too long.
+- **A mark left open is read as the mark it was meant to be** (`!mf c2 d2`), with a warning. It could take a whole bar of
+  notes with it.
+- A chord tied to itself is held (`[CEG]4-|[CEG]4`). It was struck again.
+- A `|` in the words goes on from the bar of the last syllable, and marks before a whole-bar rest (`!ped-up! Z`) take
+  effect where it starts.
+- In a score with a choir, "Strings" and General MIDI's names find their instruments. A caller's `instrument` is played
+  whatever the voice is called. `"CM"` is C (it stopped the import).
+- `%%delay`, `%%gain` and the other voice settings work in the header of a tune with one voice, and say so where there is
+  no telling whose they are. An inline `[V:2]` or `[P:B]` works anywhere in a line. A tune with nothing to play says so.
+
+### Importing scores
+
+- **An excerpt (`bars: 'A-B'`) is those bars of the whole piece.** It starts at the tempo it has there, a rit. under way
+  included, and at the dynamics in force. It forgot everything marked before it: 42 of 48 excerpts of library scores
+  played at another tempo, now none.
+- **The `tempo` option holds** for a score that gives its tempo in words ("Allegro"). The word won before.
+- Humdrum: a staff whose spine splits keeps its notes without `*staff` marks, a trill goes to the note its letter says, a
+  repeated grace note is played, a last bar after a pickup is as long as its notes, and the notes may stand after another
+  spine.
+- `tools/import_score.*` keep bars of 3/8 their length. Holds that overlap add up in a MIDI file. A choir's Bass staff in
+  `compat` mode is what the Python importer makes it.
+
+### Playback and checks
+
+- A plucked string with a long mute time rings on when it is streamed. A preset with a chorus plays on a `mono` or
+  `double` part, where it stopped the render.
+- A bar filled out with rest ends the note before it, and a held note ends with the section its line was repeated to fill.
+- The critic checks a bass on each half of a bar of 6/8 or 12/8.
+- The playback check (`tools/check-music.mjs --play`) has time for every wait a plan may ask for, and knows a jingle the
+  page has named itself.
+
+### Fixed since 0.30.0
+
+Three faults its review found in the optional studio features:
 
 - **The grand at `width: 0` is mono**, as the other piano tones are. Its two microphones still heard each partial in a
   phase of their own (a correlation of 0.41 on one note).
 - **`voices: true` keeps a rolled chord when some of its notes are tied.** It played as a block chord. In the score
   format, `&&` is for a note or chord that joins a roll whose lowest note is in another part (`&&&`: its lowest two).
 - **`voices: true` with `bars`** keeps a note or chord that is held into the first of them. It was left out.
-- The README's count of the scores that play once.
 
-### Releases
+### This repository
 
 - A new version on `main` is published on GitHub by itself, with its offline pack. `node tools/release.mjs` shows
-  beforehand what will be published ([how to release](docs/HANDOFF.md#releasing-a-version)).
+  beforehand what will be published ([how to release](docs/HANDOFF.md#releasing-a-version)). A job started by hand on
+  another branch publishes nothing.
+- A Claude Code cloud session installs what the checks need as it starts (`.claude/hooks/session-start.sh`).
+- `npm run takes -- rescore` works in a fresh checkout. The studio's server (`npm run page -- --serve`) answers this
+  machine only.
 
 ## 0.30.0 (2026-12-24)
 
