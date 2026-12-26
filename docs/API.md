@@ -267,7 +267,9 @@ name in English, Italian, German or French, or its General MIDI program; writes 
 pitch; writes repeats and endings out; turns metronome marks, tempo words, Tempo I, a tempo, rit., accel., recitativo
 and fermatas into a tempo line, and meter changes into sections; keeps each part's dynamics, hairpins and sforzandi,
 slurs, staccatos, accents, ties, grace notes, trills, tremolos, pizzicato and arco, and mutes; and gives voices the
-vowels of their lyrics. `bars: 'A-B'` imports bars A to B counted as played; `tempo` overrides the score's. It writes
+vowels of their lyrics. `bars: 'A-B'` imports bars A to B counted as played, starting at the tempo and the dynamics the
+whole piece has reached there. `tempo` is the tempo the piece or the excerpt starts at, in quarter notes a minute, in
+place of the score's; the marks after it keep their proportions. It writes
 the same songs as `tools/import_orchestra.py` (Python and music21) with `compat: true`, in seconds:
 `node tools/import.mjs SCORE.mxl songs/name.mjs` from a shell. By default it also reads what music21 leaves out:
 several instruments on one percussion staff, harmonics (`*`), glissandi and slides (written out as runs), mordents
@@ -332,6 +334,12 @@ of the bar, lengths, broken rhythm, tuplets, chords, ties, slurs, grace notes, d
 marcato, fermata, trill, mordents and turns, roll, tremolo `!/!` `!//!` `!trem!`, dynamics, hairpins), annotations
 (`"^pizz."`, `"^arco"`, `"^sul pont."`, `"^flz."` as playing techniques), repeats with first and second endings,
 inline fields and lyrics.
+
+Every voice plays the same bars. Their lengths are settled across the voices first: a short bar is a pickup, or
+completes one, where every voice with notes in it writes it so, and any other is filled out with rest, with a warning.
+A voice with fewer bars than the others in a part (`P:`) rests to its end and starts the next part with them; the
+warning says so, unless it has no bars there at all. A field under a part's heading, or on a line of its own between
+voices written line by line (`[V:1]`), is every voice's; under a `V:` line it is that voice's.
 
 On a drum staff, `!ghost!` plays a hit softly and grace notes before a hit are a flam (`{D,,}D,,`) or a drag; a note
 that takes an accidental from earlier in its bar (`F,,` after `^F,,`) plays as written that way, with a warning.

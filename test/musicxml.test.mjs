@@ -22,7 +22,7 @@ const expectSame = (a, b) => {
 // default-mode imports (sung words, held fermatas)
 const PYTHON = {
   beethoven5: '2d79ad1a962e99d3a0f8835658653c325d8d5f887cc9f286d95feaa5e26f2865',
-  ode: '30d7245b1d255ce5749cc85d3e5c7e029915dde14646a2877d263dc2d68b9cdb',
+  ode: '7a7a8a8cba3f8f93776cc15cbc13d450837419406e2ca02327e90fafe55b38b3',
 };
 
 test('Beethoven 5, I: compat mode makes the same song as tools/import_orchestra.py; default mode, songs/beethoven5.mjs', async () => {
@@ -48,7 +48,14 @@ test('Beethoven 9, IV, bars 93 to 331: compat mode makes the same song as tools/
   const soloists = r.report.parts.filter((p) => p.preset.endsWith('_voice')).map((p) => p.preset);
   assert.deepEqual(soloists, ['soprano_voice', 'alto_voice', 'tenor_voice', 'bass_voice']);
   const d = await importMusicXML(fixture('Beethoven_Op.125_4.mxl'), opt);
-  const song = await loadSong('ode');
+  // songs/ode.mjs was made before an excerpt kept the dynamics in force where it starts (0.30.1). Five instruments with
+  // nothing marked since bar 93 enter in it at mf; they enter at the level the whole score has left them at now
+  const song = structuredClone(await loadSong('ode'));
+  for (const [sec, part, was, is] of [['m25', 'bn1', 'mf', 'ff'], ['m45', 'vn2', 'mf', 'f'], ['m117', 'hn3', 'mf', 'p'], ['m117', 'hn4', 'mf', 'p'], ['m162', 'cl2', 'mf', 'ff']]) {
+    const line = song.sections[sec].dyn[part], now = line.replaceAll(was, is);
+    assert.notEqual(line, now);
+    song.sections[sec].dyn[part] = now;
+  }
   expectSame(d.song, song);
   assert.match(JSON.stringify(song.sections), /@freu/, 'the choir sings the words');
 });
@@ -155,4 +162,43 @@ test('the concert stretch of dynamics is for ensembles: a piece for one instrume
   assert.equal((await importMusicXML(notation('pedal'))).song.dynamics, undefined, 'a piano piece');
   assert.equal((await importMusicXML(notation('glissando'))).song.dynamics, CONCERT_DYNAMICS, 'a harp and a violin');
   assert.equal((await importMusicXML(fixture('Beethoven_Op.67_1.mxl'))).song.dynamics, CONCERT_DYNAMICS, 'an orchestra');
+});
+
+// a flute alone, a bar at a time: [what stands over the bar, its note]
+const flute = (bars, { name = 'Flute', program = 74 } = {}) => `<?xml version="1.0"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name>${name}</part-name><score-instrument id="P1-I1"><instrument-name>${name}</instrument-name></score-instrument><midi-instrument id="P1-I1"><midi-program>${program}</midi-program></midi-instrument></score-part></part-list><part id="P1">${bars.map(([over, step], i) => `<measure number="${i + 1}">${i ? '' : '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>'}${over}<note><pitch><step>${step}</step><octave>5</octave></pitch><duration>4</duration><type>whole</type></note></measure>`).join('')}</part></score-partwise>`;
+const over = (x) => `<direction><direction-type>${x}</direction-type></direction>`;
+const mark = (n) => over(`<metronome><beat-unit>quarter</beat-unit><per-minute>${n}</per-minute></metronome>`), level = (d) => over(`<dynamics><${d}/></dynamics>`);
+const MARKED = flute([[mark(90) + level('p'), 'C'], ['', 'D'], [words('rit.'), 'E'], ['', 'F'], [words('a tempo') + level('f'), 'G'], ['', 'A'], [mark(60), 'B'], ['', 'C'], [words('Tempo I'), 'D']]);
+const cells = (song, key) => song.form.flatMap((n) => (key(song.sections[n]) ?? '').split('|').slice(1, -1).map((c) => c.trim()));
+
+test('an excerpt is those bars of the whole piece: the tempo it has reached, a rit. under way, and the dynamic in force', async () => {
+  const quiet = { log: () => {} }, whole = (await importMusicXML(MARKED, quiet)).song, tempo = cells(whole, (s) => s.tempo);
+  assert.deepEqual(tempo, ['90', '90', '81', '72', '90', '90', '60', '60', '90']);
+  for (let a = 1; a <= 9; a++) {
+    for (const compat of [false, true]) {
+      const cut = (await importMusicXML(MARKED, { ...quiet, compat, bars: `${a}-9` })).song;
+      // one that starts at a tempo mark (bar 7) is a section of its own, and goes back to that mark at its Tempo I
+      assert.deepEqual(cells(cut, (s) => s.tempo), a === 7 ? ['60', '60', '60'] : tempo.slice(a - 1), `bars ${a}-9`);
+      assert.match(cells(cut, (s) => s.dyn.fl)[0], a < 5 ? /^p/ : /^f/, `bars ${a}-9`);
+    }
+  }
+  await assert.rejects(importMusicXML(MARKED, { ...quiet, bars: '12-14' }), /bars 12-14: the piece has 9/);
+});
+
+test('the tempo option is the tempo a piece, or an excerpt, starts at; its other marks keep their proportions', async () => {
+  const at = async (xml, opt) => cells((await importMusicXML(xml, { log: () => {}, ...opt })).song, (s) => s.tempo);
+  assert.deepEqual(await at(MARKED, { tempo: 180 }), ['180', '180', '162', '144', '180', '180', '120', '120', '180']);
+  // wherever an excerpt starts, in the middle of the rit. (bars 3 and 4) too
+  const whole = (await at(MARKED, {})).map(Number);
+  for (const a of [2, 3, 4, 5, 6, 8, 9]) {
+    assert.deepEqual(await at(MARKED, { tempo: 120, bars: `${a}-9` }), whole.slice(a - 1).map((v) => String(+((120 * v) / whole[a - 1]).toFixed(2))), `bars ${a}-9`);
+  }
+  // a score that gives its tempo in words only: before 0.30.1 the word won
+  assert.deepEqual(await at(flute([[words('Allegro'), 'C'], ['', 'D']]), { tempo: 100 }), ['100', '100']);
+});
+
+test('compat mode names a choir\'s Bass staff as the Python importer does; the default mode gives it to the basses', async () => {
+  const xml = flute([['', 'C']], { name: 'Bass', program: 53 });
+  assert.equal((await importMusicXML(xml, { log: () => {}, compat: true })).report.parts[0].preset, 'soprano_choir');
+  assert.equal((await importMusicXML(xml, { log: () => {} })).report.parts[0].preset, 'bass_choir');
 });

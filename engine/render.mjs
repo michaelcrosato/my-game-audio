@@ -17,7 +17,7 @@ function noteTime(v, bpm) {
 }
 
 function applyFx(list, L, R, mono, ctx, arr) {
-  if (mono && list.some((f) => f[0] === 'duck' || f[0] === 'comp')) R = new Float32Array(L.length); // scratch channel
+  if (mono && list.some((f) => f[0] === 'duck' || f[0] === 'comp' || f[0] === 'chorus')) R = new Float32Array(L.length); // scratch channel
   for (const fx of list) {
     const [type, a, b, c] = fx;
     const both = (f) => {
@@ -29,10 +29,8 @@ function applyFx(list, L, R, mono, ctx, arr) {
     else if (type === 'dynlp') both((x) => dynlp(x, ctx.levelAt, a, b, c ?? 0.6));
     else if (type === 'drive') both((x) => drive(x, a));
     else if (type === 'formant') both((x) => formant(x, a, b));
-    else if (type === 'chorus') {
-      if (mono) throw new Error('chorus needs a stereo part');
-      chorus(L, R, a);
-    } else if (type === 'comp') compress(L, R, a);
+    else if (type === 'chorus') chorus(L, R, a); // a mono part's one channel sways on its own, as from one speaker
+    else if (type === 'comp') compress(L, R, a);
     else if (type === 'duck') duck(L, R, arr.triggers(a.source, a.token), a);
     else throw new Error(`unknown fx "${type}"`);
   }
@@ -309,7 +307,7 @@ export const streamable = (song) => Object.values(songOf(song).parts).every((p) 
 const RING = { piano: 25, pluck: 8, modal: 12, perc: 12, ensemble: 8 }; // seconds a note may sound after its end (default 3)
 /** Seconds a note of this instrument may sound after its written end. */
 // a plucked string that is not left to ring is damped within four mute times of its end (engine/instruments.mjs)
-export const ringOf = (spec) => (spec.type === 'piano' ? (spec.maxLen ?? 24) + 1 : spec.type === 'pluck' && !spec.ring ? 1 : RING[spec.type] ?? 3);
+export const ringOf = (spec) => (spec.type === 'piano' ? (spec.maxLen ?? 24) + 1 : spec.type === 'pluck' && !spec.ring ? Math.max(1, 4 * (spec.muteT ?? 0) + 0.1) : RING[spec.type] ?? 3);
 /** Seconds a bus keeps sounding after its input stops (reverb decay, delay repeats), plus a margin. */
 export const busTail = (s, bpm) => (s.type === 'reverb' ? (s.rt60 ?? 2.2) * 1.6 + (s.predelay ?? 0.02) : (naturalLog(1e-4) / naturalLog(s.feedback ?? 0.38)) * noteTime(s.time ?? 0.375, bpm)) + 0.3;
 

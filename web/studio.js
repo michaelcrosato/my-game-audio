@@ -1161,7 +1161,7 @@ function changesOf() {
   if (s.dynamics !== (b.dynamics ?? 1)) out.push(`Dynamics ${s.dynamics.toFixed(1)}× as far apart`);
   if (s.seed !== (b.seed ?? 1)) out.push(`Take ${s.seed} (the humanizing and noise seed)`);
   if (s.seat && s.seat !== b.stage?.seat) out.push(`Seat: ${s.seat}`);
-  if (s.piano) out.push(s.piano === 'concert' ? 'Concert piano' : 'Standard piano');
+  if (s.piano) out.push({ concert: 'Concert piano', grand: 'Grand piano', standard: 'Standard piano' }[s.piano]);
   if (s.bows) out.push(s.bows === 'short' ? 'Short bows for fast notes' : 'Standard bowing');
   for (const grp of tune.groups) {
     const gs = s.groups[grp.id];

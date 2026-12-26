@@ -1,6 +1,6 @@
 {
   "name": "my-game-audio",
-  "version": "0.30.0",
+  "version": "0.30.1",
   "description": "Choose finished game music by ID, render approved scores in code and play sound effects and voices offline. A separate music studio supports sheet music and performance checks.",
   "type": "module",
   "private": true,

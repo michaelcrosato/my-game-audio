@@ -380,6 +380,7 @@ async function rescore(names, { workers = 1 } = {}) {
         t.voices = voicesOf(await importScore(readFileSync(join(TAKES_DIR, name, t.file)), { fileName: t.file }));
         if (t.measured.some((m) => m.engine === VERSION)) continue;
         console.log(`\n${name}, take ${t.take} on ${VERSION}:`);
+        mkdirSync(join(AUDIO_DIR, name), { recursive: true });
         const r = await measureTake(readFileSync(join(TAKES_DIR, name, t.file)), t.file, { mode: t.measured[0].mode, audioBase: join(AUDIO_DIR, name, `${t.take}`), pool });
         if (r.errors) continue;
         t.measured.push(r.measurement);

@@ -74,7 +74,8 @@ export function readKern(text, listName = '') {
     if (!raw || raw.startsWith('!')) continue;
     const f = raw.split('\t');
     if (raw.startsWith('**')) {
-      cols = f.map((x) => ({ type: x, staff: null, end: 0 }));
+      // without *staff marks a staff is the column its spine started in, whatever splits and merges move after that
+      cols = f.map((x, i) => ({ type: x, staff: null, col: i, end: 0 }));
       continue;
     }
     if (raw.startsWith('*')) {
@@ -111,7 +112,7 @@ export function readKern(text, listName = '') {
         if ((m = /^\*M(\d+)\/(\d+)/.exec(x)) && barLen == null) barLen = Math.round((+m[1] * 4 * TPQ) / +m[2]);
         if ((m = /^\*MM(\d+(?:\.\d+)?)/.exec(x)) && tempo == null) tempo = +m[1];
         if ((m = /^\*k\[([^\]]*)\]/.exec(x)) && cols[i].type === '**kern' && !keys.some((k) => k[0] === T)) keys.push([T, KEY_FIFTHS(m[1])]);
-        if ((m = /^\*I"(.+)$/.exec(x)) && cols[i].type === '**kern') names[cols[i].staff ?? i] = m[1];
+        if ((m = /^\*I"(.+)$/.exec(x)) && cols[i].type === '**kern') names[cols[i].staff ?? cols[i].col] = m[1];
       });
       continue;
     }
@@ -127,7 +128,7 @@ export function readKern(text, listName = '') {
         return;
       }
       if (c.type !== '**kern') return;
-      const staff = c.staff ?? i;
+      const staff = c.staff ?? c.col;
       let end = T, lastD = null;
       for (const sub of tok.split(' ')) {
         if (!sub || sub === '.') continue;
@@ -184,11 +185,12 @@ export function importKern(text, opt = {}) {
   const k = readKern(text, opt.list ?? '');
   const title = opt.title ?? /^!!!OTL:\s*(.+)$/m.exec(text)?.[1]?.trim() ?? 'Score';
   const composer = /^!!!COM:\s*(.+)$/m.exec(text)?.[1]?.trim() ?? null;
-  // bars from the bar lines (the first may be a pickup), the last one to the end of the music
+  // bars from the bar lines (the first may be a pickup), the last one to the end of the music, which after a pickup is
+  // short of a whole bar
   const starts = [0, ...k.bars.filter((t) => t > 0 && t < k.end)];
   const uniq = [...new Set(starts)].sort((a, b) => a - b);
   const measures = uniq.map((off, n) => ({
-    number: n + 1, suffix: '', offset: off, length: (uniq[n + 1] ?? Math.max(k.end, off + (k.barLen ?? TPQ * 4))) - off,
+    number: n + 1, suffix: '', offset: off, length: (uniq[n + 1] ?? k.end) - off,
     forward: false, backward: false, times: null, endings: [],
   })).filter((m) => m.length > 0);
   const metros = [{ off: 0, number: opt.tempo ?? k.tempo ?? 100, referent: 1 }];
@@ -210,7 +212,9 @@ export function importKern(text, opt = {}) {
         g.pitches.push(nt.midi);
         g.names.push(nt.name);
       }
-      for (const x of nt.grace) if (!g.grace.includes(x)) g.grace.push(x);
+      // the grace notes as they are written, a repeated one too; a second voice's join them where they are other notes
+      if (!g.grace.length) g.grace = [...nt.grace];
+      else for (const x of nt.grace) if (!g.grace.includes(x)) g.grace.push(x);
     }
     for (const g of [...groups.values()].sort((a, b) => a.on - b.on || b.dur - a.dur)) {
       const order = g.pitches.map((_, i) => i).sort((a, b) => g.pitches[a] - g.pitches[b]);
@@ -218,7 +222,7 @@ export function importKern(text, opt = {}) {
       notes.push({
         off: g.on, dur: g.dur, grace: false, rest: false, voice: '1', pitches: order.map((i) => g.pitches[i]), names: order.map((i) => g.names[i]),
         unpitched: false, tie: null, arts: [...(g.arts.includes('^') ? ['Staccato'] : []), ...(g.arts.includes('!') ? ['Accent'] : [])],
-        exprs: g.trill ? [{ k: 'Trill' }] : [], lyric: null, seq: seq++,
+        exprs: g.trill ? [{ k: 'Trill', by: g.trill }] : [], lyric: null, seq: seq++, // t a semitone, T a whole tone
       });
     }
     return {

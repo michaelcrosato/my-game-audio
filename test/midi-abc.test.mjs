@@ -214,3 +214,13 @@ test('a short note snapped onto the next downbeat still has a bar of its own', (
   assert.equal(arrange(song).timeline.length, 2);
   assert.deepEqual(notesOf(song), ['0.000:60', '2.000:64']);
 });
+
+test('holds that overlap add up in the MIDI file as they do in the arrangement', () => {
+  const song = {
+    bpm: 120, form: ['A'], instruments: { i: { type: 'va' } }, parts: { p: { inst: 'i', humanize: 0 } },
+    sections: { A: { bars: 2, hold: '| 4:8*2 8:4*2 | - |', parts: { p: '| C4:4 D4:4 E4:4 F4:4 | G4:16 |' } } },
+  };
+  const times = (s) => Object.values(arrange({ ...s, parts: Object.fromEntries(Object.entries(s.parts).map(([k, p]) => [k, { ...p, humanize: 0 }])) }).parts).flatMap((p) => p.events).map((e) => [e.midi, Math.round(e.t * 100), Math.round(e.dur * 100)]).sort((a, b) => a[1] - b[1]);
+  assert.deepEqual(times(song), [[60, 0, 50], [62, 50, 100], [64, 150, 150], [65, 300, 50], [67, 350, 200]]);
+  assert.deepEqual(times(importMidi(exportMidi(song), { log: () => {} }).song), times(song));
+});

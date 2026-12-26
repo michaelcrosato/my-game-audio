@@ -15,7 +15,7 @@ export function scoreFormat(input) {
   }
   const head = input.replace(/^\uFEFF/, '').trimStart();
   if (head.startsWith('<')) return 'musicxml';
-  if (/^\*\*kern\b/m.test(input)) return 'kern';
+  if (/^(?:\*\*[^\t\n]*\t)*\*\*kern\b/m.test(input)) return 'kern'; // the notes may stand after another spine (**text)
   if (/^(X|T|%abc)/m.test(head) && /^K:/m.test(input)) return 'abc';
   return 'musicxml';
 }

@@ -75,9 +75,35 @@ export function importABC(abc, opt = {}) {
   const H = { M: '4/4', L: null, Q: null, K: 'C', T: null, C: null, P: null, program: null, drums: false };
   const voices = new Map(); // id -> { name, body: [], program, drums }
   let cur = null, inBody = false, lastV = null;
+  // Parts (P:) in the order they are played. A heading is for every voice when the voices follow it (P:B, then V: or
+  // [V:1] lines), and with it the fields under it (K: M: L: Q:); one with music right under it is the part of the
+  // voice being read, which may be a part another voice has already named. `shared` is what was written for every
+  // voice, so that a voice met later starts from it.
+  const parted = [], shared = [];
+  let sharedAt = -1; // the last part headed for every voice
+  let heading = null, byLine = false; // a heading not yet placed; voices written line by line ([V:1] ...)
   const voiceOf = (id) => {
-    if (!voices.has(id)) voices.set(id, { id, name: null, body: [], program: null, drums: false });
+    if (!voices.has(id)) voices.set(id, { id, name: null, body: [...shared], program: null, drums: false, at: sharedAt });
     return voices.get(id);
+  };
+  const forAll = (item) => {
+    shared.push(item);
+    for (const vo of voices.values()) vo.body.push(item);
+  };
+  const place = (own) => {
+    if (!heading) return;
+    const { label, fields } = heading;
+    heading = null;
+    if (own) {
+      let at = parted.findIndex((l, k) => l === label && k > cur.at);
+      if (at < 0) at = parted.push(label) - 1;
+      cur.at = at;
+      cur.body.push({ part: label, at }, ...fields);
+      return;
+    }
+    sharedAt = parted.push(label) - 1;
+    for (const vo of voices.values()) vo.at = sharedAt;
+    for (const item of [{ part: label, at: sharedAt }, ...fields]) forAll(item);
   };
   // a V: field's voice, with its name (name= or nm=, else its short name snm=) and a percussion clef
   const voiceField = (v) => {
@@ -90,6 +116,30 @@ export function importABC(abc, opt = {}) {
     return vo;
   };
   const directives = [];
+  // a voice's own settings; false for a line that is none of them
+  const setVoice = (vo, d, arg) => {
+    const ctl = /^MIDI$/i.test(d) ? /^control\s+(7|10)\s+(\d+)/.exec(arg) : null, n = parseFloat(arg), num = Number.isFinite(n);
+    // its level and place in the mix: %%gain +3 (dB) and %%pan -0.5 (-1 left to 1 right), or as abc2midi writes them,
+    // %%MIDI control 7 (volume, 100 as it is) and %%MIDI control 10 (pan, 64 the centre)
+    if (ctl?.[1] === '7') vo.gainDb = +(40 * log10(Math.max(1, +ctl[2]) / 100)).toFixed(1);
+    else if (ctl) vo.pan = clamp((+ctl[2] - 64) / 63, -1, 1);
+    else if (/^gain$/i.test(d) && num) vo.gainDb = n;
+    else if (/^pan$/i.test(d) && num) vo.pan = clamp(n, -1, 1);
+    // %%duty: a chip pulse voice's duty cycle, 0 to 3 (12.5%, 25%, 50%, 75%): thin to round, so two pulses differ
+    else if (/^duty$/i.test(d) && /^[0-3]$/.test(arg)) vo.duty = +arg;
+    // %%duck: the voice ducks under the kick, pumping as synthwave's pad and bass do (depth 0.1 to 0.9, default 0.45)
+    else if (/^duck$/i.test(d)) vo.duck = clamp(num ? n : 0.45, 0.1, 0.9);
+    // %%delay 3/16 -9: a send to a delay of that note value (default a dotted eighth) at that level in dB (default -9)
+    else if (/^delay$/i.test(d)) {
+      const [tm, sd] = arg.split(/\s+/);
+      vo.delay = { time: /^[1-9]\d*\/[1-9]\d*$/.test(tm ?? '') ? tm : '3/16', send: Number.isFinite(parseFloat(sd)) ? parseFloat(sd) : num && !/\//.test(tm) ? n : -9 };
+    }
+    // %%double: the voice double-tracked, two takes played apart and panned to either side (0 to 1, default 0.85)
+    else if (/^double$/i.test(d)) vo.double = clamp(num ? n : 0.85, 0.1, 1);
+    else return false;
+    return true;
+  };
+  const early = []; // settings written before any voice: a tune of one voice's own
   let prevMusic = null; // the music line just read, which a w: line under it sings
   for (let raw of tune) {
     // %%MIDI program n (0 to 127) and %%MIDI channel 10 name the instrument of the voice declared last; other %%
@@ -98,28 +148,12 @@ export function importABC(abc, opt = {}) {
     if (dm) {
       const [, d, arg] = dm;
       const midi = /^MIDI$/i.test(d) ? /^(program|channel)\s+(?:\d+\s+)?(\d+)/.exec(arg.trim()) : null;
-      const ctl = /^MIDI$/i.test(d) ? /^control\s+(7|10)\s+(\d+)/.exec(arg.trim()) : null;
       const target = lastV ?? (inBody ? cur : null);
       if (midi && midi[1] === 'program') (target ?? H).program = +midi[2];
       else if (midi && midi[1] === 'channel' && +midi[2] === 10) (target ?? H).drums = true;
-      // a voice's level and place in the mix: %%gain +3 (dB) and %%pan -0.5 (-1 left to 1 right), or as abc2midi
-      // writes them, %%MIDI control 7 (volume, 100 as it is) and %%MIDI control 10 (pan, 64 the centre)
-      else if (ctl && target && ctl[1] === '7') target.gainDb = +(40 * log10(Math.max(1, +ctl[2]) / 100)).toFixed(1);
-      else if (ctl && target) target.pan = clamp((+ctl[2] - 64) / 63, -1, 1);
-      else if (/^gain$/i.test(d) && target && Number.isFinite(parseFloat(arg))) target.gainDb = parseFloat(arg);
-      else if (/^pan$/i.test(d) && target && Number.isFinite(parseFloat(arg))) target.pan = clamp(parseFloat(arg), -1, 1);
-      // %%duty: a chip pulse voice's duty cycle, 0 to 3 (12.5%, 25%, 50%, 75%): thin to round, so two pulses differ
-      else if (/^duty$/i.test(d) && target && /^[0-3]$/.test(arg.trim())) target.duty = +arg.trim();
-      // %%duck: the voice ducks under the kick, pumping as synthwave's pad and bass do (depth 0.1 to 0.9, default 0.45)
-      else if (/^duck$/i.test(d) && target) target.duck = clamp(Number.isFinite(parseFloat(arg)) ? parseFloat(arg) : 0.45, 0.1, 0.9);
-      // %%delay 3/16 -9: a send to a delay of that note value (default a dotted eighth) at that level in dB (default -9)
-      else if (/^delay$/i.test(d) && target) {
-        const [tm, sd] = arg.trim().split(/\s+/);
-        target.delay = { time: /^[1-9]\d*\/[1-9]\d*$/.test(tm ?? '') ? tm : '3/16', send: Number.isFinite(parseFloat(sd)) ? parseFloat(sd) : Number.isFinite(parseFloat(tm)) && !/\//.test(tm) ? parseFloat(tm) : -9 };
-      }
-      // %%double: the voice double-tracked, two takes played apart and panned to either side (0 to 1, default 0.85)
-      else if (/^double$/i.test(d) && target) target.double = clamp(Number.isFinite(parseFloat(arg)) ? parseFloat(arg) : 0.85, 0.1, 1);
-      else directives.push({ name: d.toLowerCase(), arg: arg.trim() });
+      else if (setVoice(target ?? {}, d, arg.trim())) {
+        if (!target) early.push([d, arg.trim()]);
+      } else directives.push({ name: d.toLowerCase(), arg: arg.trim() });
       continue;
     }
     const line = raw.replace(/(^|[^\\])%.*$/, '$1');
@@ -129,13 +163,14 @@ export function importABC(abc, opt = {}) {
       const [, k, v] = f;
       if (k !== 'w') prevMusic = null;
       if (k === 'V') {
+        place(false);
         const vo = voiceField(v);
-        if (inBody) cur = vo;
+        if (inBody) [cur, byLine] = [vo, false];
         continue;
       }
       if (k === 'P' && inBody && cur) {
-        // a part starts here (P:A), in every voice from the next music on
-        for (const vo of voices.values()) vo.body.push({ part: v.trim() });
+        place(false);
+        heading = { label: v.trim(), fields: [] };
         continue;
       }
       // a w: line is sung by the music line just above it (ABC 2.1), a second one under it being another verse; one
@@ -155,28 +190,29 @@ export function importABC(abc, opt = {}) {
         }
         continue;
       }
-      // a field inside the body (K: M: L: Q:) applies from here, in the voice being read
-      if (cur) cur.body.push({ field: k, value: v.trim() });
+      // a field on a line of its own (K: M: L: Q:) applies from here: with the heading it stands under, to every voice
+      // where they are written line by line, else to the voice being read
+      if (cur) (heading ? (f) => heading.fields.push(f) : byLine ? forAll : (f) => cur.body.push(f))({ field: k, value: v.trim() });
       continue;
     }
     if (!inBody) continue;
-    // [V:2] at the start of a line switches to that voice for the line (the usual way to write a score's voices)
-    const iv = /^\s*\[V:\s*([^\]]*)\]\s*(.*)$/.exec(line);
-    if (iv) {
-      cur = voiceField(iv[1]);
-      lastV = null;
-      prevMusic = null;
-      if (iv[2].trim()) cur.body.push((prevMusic = { music: iv[2] }));
-      continue;
+    // [V:2] switches to that voice, at the start of a line (the usual way to write a score's voices) or within it, and
+    // [P:B] starts a part; between them is the voice's music
+    for (const piece of line.split(/(\[[VP]:[^\]]*\])/)) {
+      const field = /^\[([VP]):\s*([^\]]*)\]$/.exec(piece);
+      if (field) {
+        place(false);
+        prevMusic = null;
+        if (field[1] === 'P') heading = { label: field[2].trim(), fields: [] };
+        else {
+          [cur, byLine] = [voiceField(field[2]), true];
+          lastV = null;
+        }
+      } else if (piece.trim() && cur) {
+        place(!byLine || /\[P:/.test(line));
+        cur.body.push((prevMusic = { music: piece }));
+      }
     }
-    const ip = /^\s*\[P:\s*([^\]]*)\]\s*(.*)$/.exec(line);
-    if (ip) {
-      for (const vo of voices.values()) vo.body.push({ part: ip[1].trim() });
-      prevMusic = null;
-      if (ip[2].trim() && cur) cur.body.push((prevMusic = { music: ip[2] }));
-      continue;
-    }
-    if (cur) cur.body.push((prevMusic = { music: line }));
   }
   if (!voices.size) throw new Error('no tune in the ABC text (a K: line ends the header)');
   const meter = (m) => (m === 'C' ? [4, 4] : m === 'C|' ? [2, 2] : /^none/i.test(m) ? [4, 4] : m.split('/').map((x) => +x.split('+').reduce((a, b) => +a + +b, 0)));
@@ -188,9 +224,10 @@ export function importABC(abc, opt = {}) {
     return m[2] ? { number: +m[2], referent: frac(m[1]) * 4 } : { number: +m[1], referent: unit * 4 };
   };
 
+  const warnings = [];
   // P:ABAC in the header plays the parts in that order (P:A2B, P:(AB)2C repeat them)
   if (H.P) {
-    const order = partOrder(H.P);
+    const order = partOrder(H.P).filter((l) => parted.includes(l));
     for (const v of voices.values()) {
       const head = [], chunks = new Map();
       let label = null;
@@ -202,18 +239,28 @@ export function importABC(abc, opt = {}) {
         }
         (label == null ? head : chunks.get(label)).push(it);
       }
-      if (!chunks.size) continue;
+      if (!chunks.size) {
+        if (order.length && head.some((it) => it.music)) warnings.push(`${v.name ?? `voice ${v.id}`} has no P: lines, so it plays straight through while the header's P:${H.P} orders the other voices' parts; write its P: lines too`);
+        continue;
+      }
       v.body = [...head];
-      for (const l of order) if (chunks.has(l)) v.body.push({ part: l }, ...chunks.get(l));
+      order.forEach((l, at) => v.body.push({ part: l, at }, ...(chunks.get(l) ?? [])));
     }
+    if (order.length) parted.splice(0, parted.length, ...order);
   }
   const parts = [];
   const harmony = [];
-  const warnings = [];
-  let measuresOut = null;
   const vlist = [...voices.values()].filter((v) => v.body.some((it) => it.music));
   if (!vlist.length) throw new Error('no music in the ABC text');
-  const chosen = voicePresets(vlist, opt.presets);
+  for (const [d, arg] of early) {
+    const set = {};
+    setVoice(set, d, arg);
+    if (vlist.length === 1) for (const k of Object.keys(set)) vlist[0][k] ??= set[k];
+    else warnings.push(`%%${d} ${arg} stands before any voice, so it is no voice's and is ignored; write it under the V: line of the voice it is for`);
+  }
+  // the caller's instrument for a tune of one voice comes before anything the voice's name suggests
+  const given = vlist.length === 1 && !!opt.instrument;
+  const chosen = given ? { ...opt.presets } : voicePresets(vlist, opt.presets);
   // a percussion clef, channel 10, or a voice named for the drums or an orchestral percussion instrument, with no
   // program of its own; its notes are drum sounds, so the key signature does not touch them
   const isDrums = (v) => v.drums || (H.drums && vlist.length === 1) || (v.program == null && PERC_NAME.test(v.name ?? ''));
@@ -221,14 +268,19 @@ export function importABC(abc, opt = {}) {
   // no voice is named as a drum kit ("Drums", "Drum Kit"); a voice named for one instrument ("Cymbals") plays only it
   const kitVoice = vlist.some((v) => isDrums(v) && (!v.name || KIT_NAME.test(v.name)));
   const orchestral = !kitVoice && vlist.some((v) => !isDrums(v) && !(INST[chosen[v.id] ?? mapPart(v.name ?? '', null, v.program, 0, false)[0]]?.family in ROOMS));
+  // Every voice plays the same bars, so they are settled across the voices before any is read for good: a first reading
+  // takes each voice's bars as it writes them, and barPlan says how long each is and where each part starts
+  const Q = parseQ(H.Q);
+  const read = (v, more, chords = null) => readVoice(v, { unit, meter: [mb, mu], key: isDrums(v) ? 'C' : H.K, Q, parseQ, meterOf: meter, voices: vlist.length, drums: isDrums(v), ...more }, chords);
+  const first = vlist.map((v) => read(v)), plan = barPlan(first, parted), reads = [];
   const extraDrums = [];
   vlist.forEach((v, vi) => {
     const drums = isDrums(v);
     // a percussion voice plays General MIDI drum notes, each its own kit sound (one named for an instrument plays it)
     const one = drums && orchestral ? percByName(v.name) : null;
     const drumName = drums && !one ? (m) => DRUM_NAMES[orchestral ? GM_ORCH[m] : GM_DRUM[m]] : null;
-    const res = readVoice(v, { unit, meter: [mb, mu], key: drums ? 'C' : H.K, Q: parseQ(H.Q), parseQ, meterOf: meter, voices: vlist.length, drums, drumName, warn: (w) => warnings.includes(w) || warnings.push(w) }, vi === 0 ? harmony : null);
-    if (vi === 0) measuresOut = res.measures;
+    const res = read(v, { plan, lead: plan.leads[vi], drumName, warn: (w) => warnings.includes(w) || warnings.push(w) }, vi === 0 ? harmony : null);
+    reads.push(res);
     const stacked = [];
     if (drums) {
       // a chord on a drum staff is several hits at once (kick and hi-hat). A drum line plays one hit at a time, so
@@ -239,22 +291,23 @@ export function importABC(abc, opt = {}) {
       for (const h of hits) if (h.stack > 0) (stacked[h.stack] ??= []).push(h);
     }
     // a voice named only as a choir ("Choir", "Chorus", "Voices") sings the part its register is: its middle note
-    if (!drums && !chosen[v.id] && v.program == null && /\b(choir|chorus|chor|coro|voices|aahs?)\b/i.test(v.name ?? '') && res.notes.length) {
+    if (!drums && !given && !chosen[v.id] && v.program == null && /\b(choir|chorus|chor|coro|voices|aahs?)\b/i.test(v.name ?? '') && res.notes.length) {
       const ps = res.notes.flatMap((n) => n.pitches).sort((a, b) => a - b), mid = ps[ps.length >> 1];
       chosen[v.id] = mid >= 67 ? 'soprano_choir' : mid >= 60 ? 'alto_choir' : mid >= 53 ? 'tenor_choir' : 'bass_choir';
     }
     parts.push({
       id: `P${vi + 1}`, name: (vlist.length > 1 ? v.name ?? opt.instrument : opt.instrument ?? v.name) ?? H.T ?? 'Melody', instName: null,
       instSound: drums ? 'drum.group' : null, program: v.program ?? H.program, preset: chosen[v.id] ?? null, gainDb: v.gainDb, pan: v.pan, double: v.double, duty: v.duty, duck: v.duck, delay: v.delay,
-      measures: res.measures, notes: res.notes, dyns: res.dyns, words: res.words, wedges: res.wedges, metros: vi === 0 ? res.metros : [], keys: res.keys,
+      measures: res.measures, notes: res.notes, dyns: res.dyns, words: res.words, wedges: res.wedges, metros: vi === 0 ? res.metros : res.metros.slice(Q ? 1 : 0), keys: res.keys, // the header's tempo once
       pedal: res.pedal,
     });
     for (let k = 1; k < stacked.length; k++) extraDrums.push({ ...parts[parts.length - 1], id: `P${vi + 1}.${k}`, notes: stacked[k], words: [], metros: [], pedal: [] });
   });
   // the drum staves' second and third hits, as lanes after every voice's own (so P1, P2... stay the voices in order)
   parts.push(...extraDrums);
-  // every voice's bars are the first voice's: bars that do not fill their meter were made to, so they agree
-  for (const p of parts) p.measures = measuresOut;
+  // the bars are the first voice's, with its repeats and endings, or the next one's where it writes none
+  const measures = plan.bars.map((b, i) => ({ ...(reads.find((r) => r.written[i]) ?? reads[0]).measures[i], part: b.part, partStart: b.partStart }));
+  for (const p of parts) p.measures = measures;
   const score = { tpq: TPQ, parts, meta: { title: opt.title ?? H.T ?? 'Tune', composer: H.C ?? null }, harmony };
   // the chord symbols are written over the first voice: it is the melody the critic checks against them
   // ABC reads every dynamic and hairpin where it is written, within the bar (dynamicsInBar: false reads one a bar)
@@ -337,7 +390,6 @@ function voicePresets(vlist, presets = {}) {
       const part = CHOIR_PART.exec(v.name)[1].toLowerCase().replace('baritone', 'bass');
       out[v.id] = /\bsolo\b/i.test(v.name) ? `${part}_voice` : `${part}_choir`;
     }
-    return out;
   }
   for (const v of vlist) {
     if (out[v.id] || v.program != null || v.drums || !/^\s*bass(?:\s+\d+)?\s*$/i.test(v.name ?? '')) continue;
@@ -523,7 +575,62 @@ export function partOrder(p) {
   return read(0).seq;
 }
 
-// One voice's music: measures (bar lines, repeats, endings), notes, dynamics, hairpins, words, tempo marks.
+/**
+ * The bars a tune's voices share, from a first reading of each ({ raw: its bars as written, marks: where its parts
+ * start }) and the parts in order. Returns { bars: [{ len (ticks), meter, short, part, partStart }], starts (the bar
+ * each part starts at), leads (the rest a voice needs before its pickup, where the others' first bar is longer) }.
+ *
+ * A part starts where the longest voice before it ends, so a voice with a bar missing, or none of its own there, is
+ * with the others again at the next part. A bar shorter than its meter is meant to be when every voice with notes in it
+ * says so and it is the tune's pickup, or makes a whole bar with a pickup: the last bar of a strain with the first (they
+ * meet at the repeat), or two bars on either side of a repeat or double bar. Any other is filled out with rest.
+ */
+function barPlan(voices, parts) {
+  const starts = [], end = (from, v, k) => from + (v.marks[k + 1]?.from ?? v.raw.length) - v.marks[k].from;
+  const at = (mark) => (mark.at < 0 ? 0 : starts[mark.at]);
+  parts.forEach((_, p) => {
+    starts.push(0);
+    for (const v of voices) v.marks.forEach((m, k) => { if (v.marks[k + 1]?.at === p) starts[p] = Math.max(starts[p], end(at(m), v, k)); });
+  });
+  const here = [];
+  for (const v of voices) v.marks.forEach((m, k) => {
+    const from = at(m);
+    for (let j = from; j < end(from, v, k); j++) (here[j] ??= []).push(v.raw[m.from + j - from]);
+  });
+  const bars = here.map((all, i) => {
+    const heard = all.filter((b) => b.sounds), by = heard.length ? heard : all, { want, meter } = all[0];
+    const partStart = starts.includes(i);
+    return {
+      len: want, meter, want, short: false, partStart, part: null, cut: by[0].len < want && by.every((b) => b.len === by[0].len) ? by[0].len : 0,
+      open: by.some((b) => b.open), closes: i === here.length - 1 || starts.includes(i + 1) || all.some((b) => b.closes), ending: all.some((b) => b.ending),
+    };
+  });
+  // a part's name over its bars: the first one named, where two voices' own parts overlap
+  for (const v of voices) v.marks.forEach((m, k) => {
+    if (m.at >= 0) for (let j = at(m); j < end(at(m), v, k); j++) bars[j].part ??= parts[m.at];
+  });
+  bars.forEach((b, i) => (b.opens = i === 0 || b.partStart || (bars[i - 1].closes && !b.ending)));
+  let pickup = 0; // of the strain being read
+  bars.forEach((b, i) => {
+    if (b.opens) pickup = b.cut;
+    if (!b.cut) return;
+    const whole = (x) => x > 0 && x + b.cut === b.want;
+    const meets = [];
+    if (b.closes) meets.push(b.opens ? 0 : pickup, bars[0].cut, bars[i + 1]?.opens ? bars[i + 1].cut : 0);
+    if (b.opens && i > 0) {
+      meets.push(bars[i - 1].closes ? bars[i - 1].cut : 0);
+      for (let j = i + 1; j < bars.length && !bars[j].opens; j++) if (bars[j].closes) meets.push(bars[j].cut);
+    }
+    if (i === 0 || b.open || meets.some(whole)) Object.assign(b, { short: true, len: b.cut });
+  });
+  // a pickup of up to half a bar that another voice does not have comes at the end of the bar, before the next one; a
+  // longer first bar is a miscounted one, filled out after its notes as any other
+  const leads = voices.map(({ raw: [b], marks }) => (b?.sounds && at(marks.findLast((m) => m.from === 0)) === 0 && 2 * b.len <= bars[0].len && !bars[0].short ? bars[0].len - b.len : 0));
+  return { bars, starts, leads };
+}
+
+// One voice's music: measures (bar lines, repeats, endings), notes, dynamics, hairpins, words, tempo marks. Without a
+// plan (ctx.plan), only the bars as this voice writes them, for barPlan.
 // The decorations this reader plays, and those it accepts without a sound of their own (bowings, fingerings,
 // navigation marks, tenuto: a note is held its full length anyway); any other is ignored with a warning
 const KNOWN_DECO = new RegExp('^(' + [
@@ -552,6 +659,8 @@ const DECO_HINT = {
   glissando: 'a glissando is a line from one note to the next: !-(! before the first and !-)! before the second (or !~(! and !~)!)',
   slide: 'a glissando is a line from one note to the next: !-(! before the first and !-)! before the second (or !~(! and !~)!)',
 };
+// a mark's name this reader plays, accepts or has a hint for: what a mark left open (!mf C2) was meant to be
+const isDeco = (d) => KNOWN_DECO.test(d) || /^(crescendo|diminuendo|<|>)[()]$/.test(d) || /^[-~][()]$/.test(d) || Object.hasOwn(DECO_HINT, d);
 
 function readVoice(v, ctx, harmony) {
   let unit = ctx.unit, [mb, mu] = ctx.meter;
@@ -559,10 +668,12 @@ function readVoice(v, ctx, harmony) {
   const keys = [{ off: 0, fifths: keyFifths(ctx.key) }]; // for trills: their upper note is the key's
   const metros = ctx.Q ? [{ off: 0, number: ctx.Q.number, referent: ctx.Q.referent }] : [];
   const notes = [], dyns = [], words = [], wedges = [], pedal = [];
-  const measures = [];
-  let t = 0, barStart = 0, barAcc = {};
+  const measures = [], plan = ctx.plan;
+  const raw = [], marks = [{ at: -1, from: 0 }]; // the first reading: this voice's bars, and the bars its parts start at
+  const written = []; // which of its measures this voice wrote, and which were added to keep it with the others
+  let t = ctx.lead ?? 0, barStart = 0, barAcc = {}, sounds = false; // sounds: the bar being read has a note in it
   let mFlags = { forward: false, endings: [] };
-  let part = null, partStart = 0, partNew = false; // the part (P:A) being read, the bar it starts on, its first bar to come
+  let part = null, partStart = 0; // the part (P:A) being read and the bar it starts on
   const warn = ctx.warn ?? (() => {});
   const vname = v.name ?? (ctx.voices > 1 ? `voice ${v.id}` : null);
   let seq = 0;
@@ -607,6 +718,7 @@ function readVoice(v, ctx, harmony) {
       lyrBar++;
     }
     const w = lyr.shift();
+    if (w) lyrBar = measures.length; // the next | goes on from the bar this syllable is in, wherever the line began
     return w?.t === 'syl' ? w.text : null;
   };
   const wordsLeft = () => {
@@ -615,17 +727,22 @@ function readVoice(v, ctx, harmony) {
     lyr = [];
   };
   const openWedges = [];
-  // A bar that does not fill its meter is padded with rest, one that overfills it is cut at the bar line, with a
-  // warning: a miscounted bar costs a beat, not every bar after it. The first bar may be a pickup and the last may
-  // complete it.
-  const closeBar = (kind) => {
+  const fullBar = () => Math.round((mb * 4 * TPQ) / mu);
+  const barLen = () => plan?.bars[measures.length]?.len ?? fullBar();
+  const beats = (x, unitOf = mu) => +((x / TPQ) * (unitOf / 4)).toFixed(3);
+  // A bar that is not as long as the plan has it is padded with rest or cut at the bar line, with a warning: a miscounted
+  // bar costs a beat, not every bar after it. A voice that only rests in a short bar rests for as long as the bar is.
+  const closeBar = (kind, own = true) => {
     if (t > barStart || kind) {
       let len = t - barStart;
-      const want = Math.round((mb * 4 * TPQ) / mu);
-      if (len > 0 && len !== want && !(measures.length === 0 && len < want) && !(kind === false && len < want)) {
-        const beats = (x) => +((x / TPQ) * (mu / 4)).toFixed(3);
-        const where = part != null ? `part ${part}, bar ${measures.length - partStart + 1}` : `bar ${measures.length + 1}`;
-        warn(`${vname ? vname + ', ' : ''}${where}: ${beats(len)} beats in a ${mb}/${mu} bar; ${len < want ? 'filled out with rest' : 'cut at the bar line'}`);
+      if (!plan) {
+        if (len > 0) raw.push({ len, want: fullBar(), meter: [mb, mu], sounds, open: !kind, closes: false, ending: mFlags.endings.length > 0 });
+      } else if (len > 0 && len !== barLen()) {
+        const want = barLen(), bar = plan.bars[measures.length];
+        if (sounds || !bar?.short) {
+          const [n, d] = bar?.meter ?? [mb, mu];
+          warn(`${place()}: ${beats(len, d)} beats in a ${n}/${d} bar; ${len < want ? 'filled out with rest' : 'cut at the bar line'}`);
+        }
         if (len > want) {
           const end = barStart + want;
           for (let k = notes.length - 1; k >= 0 && notes[k].off + notes[k].dur > end; k--) {
@@ -639,25 +756,72 @@ function readVoice(v, ctx, harmony) {
         len = want;
       }
       if (len > 0) {
-        measures.push({ number: measures.length + 1, suffix: '', offset: barStart, length: len, forward: mFlags.forward, backward: false, times: null, endings: mFlags.endings, part, partStart: partNew });
-        partNew = false;
+        measures.push({ number: measures.length + 1, suffix: '', offset: barStart, length: len, forward: mFlags.forward, backward: false, times: null, endings: mFlags.endings });
+        written.push(own);
         mFlags = { forward: false, endings: [] };
       }
       barStart = t;
       barAcc = {};
+      sounds = false;
+    }
+  };
+  // bars this voice has not written, to the bar the others are at: rests, and a warning if it had begun the part
+  const catchUp = (to) => {
+    const own = measures.length - partStart, short = to - measures.length;
+    if (own > 0 && short > 0) warn(`${vname ?? 'the tune'}${part != null ? `, part ${part}` : ''}: ${own} bar${own === 1 ? '' : 's'} where another voice has ${own + short}, so it rests for the last ${short === 1 ? 'one' : short}; write a bar of rest as Z`);
+    while (measures.length < to) {
+      t = barStart + barLen();
+      closeBar(true, false);
     }
   };
   const lastMeasure = () => measures[measures.length - 1];
   // where a warning points: the part and bar being read, as a miscounted bar's warning names them
   const place = () => `${vname ? vname + ', ' : ''}${part != null ? `part ${part}, bar ${measures.length - partStart + 1}` : `bar ${measures.length + 1}`}`;
   const closing = []; // hairpins whose closing mark waits for the note it is written before
-  const items = v.body;
-  for (const it of items) {
+  // the marks written before the note, rest or whole-bar rest that starts here: dynamics, the pedal, hairpins and pauses
+  // take effect now, and the note reads the rest of them
+  const readMarks = () => {
+    const decos = pendDeco.map((d) => (typeof d === 'string' ? d.toLowerCase() : d));
+    pendDeco = [];
+    for (const d of decos) {
+      if (/^(ppp|pp|p|mp|mf|f|ff|fff|sfz|sf)$/.test(d)) dyns.push({ off: t, value: d });
+      // the sustain pedal, as abcm2ps writes it: !ped! presses (again: a change), !ped-up! lifts
+      else if (/^(ped|ped-down|pedal)$/.test(d)) pedal.push({ off: t, type: 'P' });
+      else if (/^(ped-?up|ped-?end|ped-?off)$/.test(d)) pedal.push({ off: t, type: 'U' });
+      else if (/^(crescendo|<)\($/.test(d) || d === 'crescendo(') openWedges.push({ cls: 'Crescendo', els: [], where: place() });
+      else if (/^(diminuendo|>)\($/.test(d)) openWedges.push({ cls: 'Diminuendo', els: [], where: place() });
+      else if (/^(crescendo|diminuendo|<|>)\)$/.test(d)) {
+        // a hairpin ends on the note its closing mark is written before, as every ABC mark belongs to the note after it
+        const w = openWedges.pop();
+        if (w) closing.push(w);
+      } else if (/^[-~][()]$/.test(d)) continue; // a glissando's line, read with the note below
+      else if (!KNOWN_DECO.test(d)) warn(`${place()}: !${d}! is not read, so it is ignored${DECO_HINT[d] ? `; ${DECO_HINT[d]}` : ''}`);
+    }
+    // a breath or a caesura written before a note is a pause after the one before it
+    if (lastNote && decos.includes('breath')) lastNote.arts.push('BreathMark');
+    if (lastNote && decos.includes('caesura')) lastNote.arts.push('Caesura');
+    return decos;
+  };
+  const closeWedges = (end) => {
+    for (const w of closing.splice(0)) {
+      if (w.els.length) w.els.push(end);
+      // the importer ramps from the bar a hairpin starts in to the next dynamic, if the hairpin spans two notes
+      if (w.els.length && end.off > w.els[0].off) wedges.push(w);
+      else warn(`${w.where}: a hairpin over one note is not heard; open it before one note and close it before a later one`);
+    }
+  };
+  const restHere = () => {
+    closeWedges({ off: t });
+    for (const w of openWedges) if (!w.els.length) w.els.push({ off: t });
+  };
+  if (t > 0) warn(`${place()}: the voices' first bars differ, so ${beats(barLen() - t)} beat${beats(barLen() - t) === 1 ? '' : 's'} here start${beats(barLen() - t) === 1 ? 's' : ''} after a rest; write the same pickup in every voice, with rests in one that is silent`);
+  for (const it of v.body) {
     if (it.part != null) {
       closeBar(false);
+      if (plan) catchUp(plan.starts[it.at]);
+      else marks.push({ at: it.at, from: raw.length });
       part = it.part;
       partStart = measures.length;
-      partNew = true;
       continue;
     }
     if (it.field) {
@@ -683,7 +847,7 @@ function readVoice(v, ctx, harmony) {
       if (it.words.length > 1) warn(`${vname ?? 'the tune'}, bar ${measures.length + 1}: only the first verse of words under a line is sung (${it.words.length} w: lines)`);
     }
     const s = it.music.replace(/\\\s*$/, '');
-    let i = 0;
+    let i = 0, lineEnd = -1; // lineEnd: where the last bar line ends, so || is seen as one
     while (i < s.length) {
       const rest = s.slice(i);
       let m;
@@ -703,12 +867,16 @@ function readVoice(v, ctx, harmony) {
         i += m[0].length;
         continue;
       }
+      // any other ([I:...], [N:...], [r:a remark]) has nothing to play, and is not a chord of the letters in it
+      if ((m = /^\[[A-Za-z]:[^\]]*\]/.exec(rest))) { i += m[0].length; continue; }
       // bar lines, repeats and endings
       if ((m = /^(:*\|\]|\[\||:*\|:*|::|:+)(\[?[0-9,\-]+)?/.exec(rest)) && /[|:]/.test(m[1])) {
         const bar = m[1], end = m[2];
         const backward = bar.startsWith(':');
         const forward = bar.endsWith(':');
         closeBar(true);
+        if (!plan && raw.length && (lineEnd === i || /[:[\]]/.test(bar))) raw[raw.length - 1].closes = true;
+        lineEnd = i + bar.length;
         if (backward && lastMeasure()) lastMeasure().backward = true;
         if (backward && openEnding(measures)) closeEnding(measures);
         if (forward) mFlags.forward = true;
@@ -727,20 +895,33 @@ function readVoice(v, ctx, harmony) {
       }
       // chord symbols and annotations in quotes
       if ((m = /^"([^"]*)"/.exec(rest))) {
-        const q = m[1];
+        const q = m[1], sym = q.replace('min', 'm').replace(/^([A-G][#b]?)M(?=\/|$)/, '$1'); // Cmin is Cm, CM is C
         if (/^[\^_<>@]/.test(q)) words.push({ off: t, content: q.slice(1) });
-        else if (harmony && parseChord(q.replace(/\/[A-G][#b]?$/, '').replace('min', 'm').replace(/^([A-G][#b]?)M$/, '$1'))) harmony.push({ off: t, sym: q.replace(/\/[A-G][#b]?$/, '').replace('min', 'm') });
+        else if (harmony && parseChord(sym)) harmony.push({ off: t, sym });
         // a chord symbol the critic cannot read, or one over another voice, would be dropped without a word
         else if (/^[A-G]/.test(q) && harmony) warn(`${place()}: the chord symbol "${q}" is not one this reader knows, so it is ignored; it reads C, Cm, C7, Cmaj7, Cm7, Cdim, Cdim7, Cm7b5, Caug, Csus2, Csus4, C6, Cm6, C9, Cm9, Cadd9, C5, and a bass note after a slash`);
         else if (/^[A-G]/.test(q) && !ctx.drums) warn(`${place()}: the chord symbol "${q}" is over a voice other than the first, so it is ignored; write chord symbols over the first voice`);
         i += m[0].length;
         continue;
       }
-      // decorations: !name! +name+ and the one-letter ones
-      if ((m = /^[!+]([^!+]*)[!+]/.exec(rest))) {
-        pendDeco.push(m[1]);
+      // decorations: !name! +name+ and the one-letter ones. A name has no spaces, so a mark left open (!mf C2 D2 !p!)
+      // cannot run on to the next mark's ! and take the notes between them for its name
+      if ((m = /^(?:!([^!\s]*)!|\+([^+\s]*)\+)/.exec(rest))) {
+        pendDeco.push(m[1] ?? m[2]);
         i += m[0].length;
         continue;
+      }
+      // a mark left open: read letter by letter, its name would play as notes (the f of !mf an F). A name this reader
+      // knows, ending at a space or a bar line, is read as the mark it was meant to be; any other is read as before,
+      // and the warning says why its bar went wrong
+      if ((m = /^([!+])([^\s|!+]+)/.exec(rest))) {
+        if (/^[\s|]|^$/.test(rest.slice(m[0].length)) && isDeco(m[2].toLowerCase())) {
+          warn(`${place()}: ${m[0]} has no closing ${m[1]}, so it is read as ${m[0]}${m[1]}`);
+          pendDeco.push(m[2]);
+          i += m[0].length;
+          continue;
+        }
+        warn(`${place()}: ${m[0].slice(0, 12)} has no closing ${m[1]}, so it is no mark and its letters are read as notes; a mark is written ${m[1]}name${m[1]}`);
       }
       if ((m = /^[.~HTLMPSuv]/.exec(rest)) && /^[.~HTLMPSuv](?=[\^_=A-Ga-gz\[{(!.~HTLMPSuv]|$)/.test(rest)) {
         pendDeco.push({ '.': 'staccato', '~': 'roll', H: 'fermata', T: 'trill', L: 'accent', M: 'mordent', P: 'pralltriller', S: 'segno', u: 'upbow', v: 'downbow' }[m[0]]);
@@ -789,7 +970,7 @@ function readVoice(v, ctx, harmony) {
         continue;
       }
       // a chord [CEG]2, a note ^c'2, a rest z2 x Z4
-      let pitches = null, len = 1, isRest = false, tie = false, mm;
+      let pitches = null, len = 1, isRest = false, mm;
       // on a drum staff an accidental lasts to the bar line too, so after ^F,, (closed hi-hat) a plain F,, is the
       // hi-hat again, not the low tom: say so, as the drummer meant another instrument
       const carried = (acc, letter, marks) => {
@@ -806,23 +987,24 @@ function readVoice(v, ctx, harmony) {
       if ((mm = /^\[([^\]]*)\]([\d/]*)(-?)/.exec(rest))) {
         pitches = [...mm[1].matchAll(/(\^{1,2}|_{1,2}|=)?([A-Ga-g])([',]*)([\d/]*)(-?)/g)].map((g) => (carried(g[1], g[2], g[3]), { ...pitchOf(g[1], g[2], g[3], keyAcc, barAcc, true), len: lengthOf(g[4]), tie: !!g[5] }));
         len = (pitches[0]?.len ?? 1) * lengthOf(mm[2]);
-        tie = !!mm[3] || pitches.some((p) => p.tie);
+        if (mm[3]) for (const p of pitches) p.tie = true;
         i += mm[0].length;
       } else if ((mm = /^(\^{1,2}|_{1,2}|=)?([A-Ga-g])([',]*)([\d/]*)(-?)/.exec(rest))) {
         carried(mm[1], mm[2], mm[3]);
-        pitches = [pitchOf(mm[1], mm[2], mm[3], keyAcc, barAcc, true)];
+        pitches = [{ ...pitchOf(mm[1], mm[2], mm[3], keyAcc, barAcc, true), tie: !!mm[5] }];
         len = lengthOf(mm[4]);
-        tie = !!mm[5];
         i += mm[0].length;
       } else if ((mm = /^([zx])([\d/]*)/.exec(rest))) {
         isRest = true;
         len = lengthOf(mm[2]);
         i += mm[0].length;
       } else if ((mm = /^Z(\d*)/.exec(rest))) {
-        // a multi-bar rest: whole bars of the meter
+        // a multi-bar rest: whole bars, however long the voices' bars are here
         const nbar = mm[1] ? +mm[1] : 1;
+        readMarks();
+        restHere();
         for (let k = 0; k < nbar; k++) {
-          t += Math.round((mb * 4 * TPQ) / mu);
+          t += t > barStart ? fullBar() : barLen();
           if (k < nbar - 1) closeBar(true);
         }
         i += mm[0].length;
@@ -840,39 +1022,13 @@ function readVoice(v, ctx, harmony) {
         dur = Math.round(dur * broken);
         broken = null;
       }
-      const decos = pendDeco.map((d) => (typeof d === 'string' ? d.toLowerCase() : d));
-      pendDeco = [];
-      for (const d of decos) {
-        if (/^(ppp|pp|p|mp|mf|f|ff|fff|sfz|sf)$/.test(d)) dyns.push({ off: t, value: d });
-        // the sustain pedal, as abcm2ps writes it: !ped! presses (again: a change), !ped-up! lifts
-        else if (/^(ped|ped-down|pedal)$/.test(d)) pedal.push({ off: t, type: 'P' });
-        else if (/^(ped-?up|ped-?end|ped-?off)$/.test(d)) pedal.push({ off: t, type: 'U' });
-        else if (/^(crescendo|<)\($/.test(d) || d === 'crescendo(') openWedges.push({ cls: 'Crescendo', els: [], where: place() });
-        else if (/^(diminuendo|>)\($/.test(d)) openWedges.push({ cls: 'Diminuendo', els: [], where: place() });
-        else if (/^(crescendo|diminuendo|<|>)\)$/.test(d)) {
-          // a hairpin ends on the note its closing mark is written before, as every ABC mark belongs to the note after it
-          const w = openWedges.pop();
-          if (w) closing.push(w);
-        } else if (/^[-~][()]$/.test(d)) continue; // a glissando's line, read with the note below
-        else if (!KNOWN_DECO.test(d)) warn(`${place()}: !${d}! is not read, so it is ignored${DECO_HINT[d] ? `; ${DECO_HINT[d]}` : ''}`);
-      }
-      const closeWedges = (end) => {
-        for (const w of closing.splice(0)) {
-          if (w.els.length) w.els.push(end);
-          // the importer ramps from the bar a hairpin starts in to the next dynamic, if the hairpin spans two notes
-          if (w.els.length && end.off > w.els[0].off) wedges.push(w);
-          else warn(`${w.where}: a hairpin over one note is not heard; open it before one note and close it before a later one`);
-        }
-      };
-      // a breath or a caesura written before a note is a pause after the one before it
-      if (lastNote && decos.includes('breath')) lastNote.arts.push('BreathMark');
-      if (lastNote && decos.includes('caesura')) lastNote.arts.push('Caesura');
+      const decos = readMarks();
       if (isRest) {
-        closeWedges({ off: t });
+        restHere();
         t += dur;
-        for (const w of openWedges) if (!w.els.length) w.els.push({ off: t - dur });
         continue;
       }
+      sounds = true;
       const arts = [], exprs = [];
       if (decos.includes('staccato')) arts.push('Staccato');
       if (decos.includes('ghost')) arts.push('Ghost');
@@ -888,12 +1044,14 @@ function readVoice(v, ctx, harmony) {
       const orn = { mordent: 'Mordent', lowermordent: 'Mordent', pralltriller: 'InvertedMordent', uppermordent: 'InvertedMordent', turn: 'Turn', invertedturn: 'InvertedTurn' };
       for (const d of decos) if (orn[d]) exprs.push({ k: orn[d] });
       const ps = pitches.slice().sort((a, b) => a.midi - b.midi);
-      // ties: a note continuing a tied note of the same pitch lengthens it instead
-      const tied = ps.length === 1 ? tieOpen.get(ps[0].midi) : null;
-      if (tied && tied.off + tied.dur === t) {
+      // ties: a note, or a whole chord, going on from the same one tied before it lengthens it instead of sounding again
+      // (before 0.30.1 a tied chord was struck again). A chord that keeps only some of its notes is struck whole: held
+      // apart, they would play on a lane of their own, with a whole section's players to a note
+      const tied = tieOpen.get(ps[0].midi);
+      if (tied && tied.off + tied.dur === t && tied.pitches.length === ps.length && ps.every((p) => tieOpen.get(p.midi) === tied)) {
         closeWedges({ off: t });
         tied.dur += dur;
-        if (!tie) tieOpen.delete(ps[0].midi);
+        for (const p of ps) if (!p.tie) tieOpen.delete(p.midi);
         t += dur;
         lastNote = tied;
         continue;
@@ -924,7 +1082,7 @@ function readVoice(v, ctx, harmony) {
       closeWedges(el);
       for (const w of openWedges) if (!w.els.length) w.els.push(el);
       notes.push(el);
-      if (tie && ps.length === 1) tieOpen.set(ps[0].midi, el);
+      for (const p of ps) if (p.tie) tieOpen.set(p.midi, el);
       lastNote = el;
       t += dur;
     }
@@ -937,9 +1095,11 @@ function readVoice(v, ctx, harmony) {
     for (const w of closing.splice(0)) if (w.els.length && end.off > w.els[0].off) wedges.push(Object.assign(w, { els: [...w.els, end] }));
   }
   closeBar(false);
+  if (!plan) return { raw, marks };
+  catchUp(plan.bars.length);
   if (openEnding(measures)) closeEnding(measures);
   notes.sort((a, b) => a.off - b.off || (a.grace ? 0 : 1) - (b.grace ? 0 : 1) || a.seq - b.seq);
-  return { measures, notes, dyns, words, wedges, metros, keys, pedal };
+  return { measures, written, notes, dyns, words, wedges, metros, keys, pedal };
 }
 
 const openEnding = (ms) => {
@@ -968,8 +1128,9 @@ function pitchOf(acc, letter, marks, keyAcc, barAcc, remember) {
 
 // chord symbols to a harp playing the chords and a bass playing their roots, section by section
 // The accompaniment chord symbols get, by the song's room: the orchestra's harp and pizzicato cellos, a band's strummed
-// guitar and electric bass, a synth pad and bass, or a chip pulse arpeggio and the triangle. The bass sits out when
-// the tune has a bass part of its own; lane names the tune already uses are not taken.
+// guitar and electric bass, a synth pad and bass, or a chip pulse arpeggio and the triangle. The bass's number is the
+// lowest note it plays. The bass sits out when the tune has a bass part of its own; lane names the tune already uses
+// are not taken.
 const ACCOMPANY = {
   hall: { acc: ['harp', { lo: 'G3', hi: 'E5', notes: 3 }], bass: ['cellos_pizz', 36] },
   band: { acc: ['acoustic_guitar', { lo: 'E3', hi: 'E5', notes: 4 }], bass: ['electric_bass', 28] },
@@ -998,13 +1159,18 @@ function accompany(r) {
   if (bassLane) add(bassLane, A.bass[0], -0.1, -3);
   for (const sec of Object.values(song.sections)) {
     if (!sec.chords) continue;
-    const o = A.acc[1];
-    sec.parts[accLane] = o.arp ? arpLine(sec.chords, { ...o, pattern: o.arp, rate: Math.max(1, sec.grid / 8), spb: sec.grid }) : padLine(sec.chords, { ...o, spb: sec.grid });
+    // a chip's arpeggio goes in eighths, or in the longest shorter note the section's grid has (a triplet's third);
+    // grid / 8 was an eighth in 4/4 only, and 1.5 steps in 3/4 or among triplets, which no line can hold
+    const o = A.acc[1], quarter = sec.grid / sec.meter[0];
+    const rate = [quarter / 2, quarter / 3].find((x) => Number.isInteger(x) && x >= 1) ?? 1;
+    sec.parts[accLane] = o.arp ? arpLine(sec.chords, { ...o, pattern: o.arp, rate, spb: sec.grid }) : padLine(sec.chords, { ...o, spb: sec.grid });
     sec.dyn[accLane] = '| mp |' + ' - |'.repeat(sec.bars - 1);
     if (!bassLane) continue;
-    // the bass: each chord's bass note, held for as long as the chord
-    const bars = [];
-    for (const c of parseChords(sec.chords, sec.grid).chords) (bars[c.bar] ??= []).push(`${midiToName(A.bass[1] + c.chord.bass)}${c.steps > 1 ? ':' + c.steps : ''}`);
+    // the bass: each chord's bass note, held for as long as the chord, in the octave from the instrument's lowest note
+    // up (before 0.30.1 it was counted from that note as if it were a C, so an electric bass, whose lowest is E1, played
+    // every root a major third too high)
+    const lo = A.bass[1], bars = [];
+    for (const c of parseChords(sec.chords, sec.grid).chords) (bars[c.bar] ??= []).push(`${midiToName(lo + ((c.chord.bass - lo) % 12 + 12) % 12)}${c.steps > 1 ? ':' + c.steps : ''}`);
     sec.parts[bassLane] = '| ' + bars.map((b) => b.join(' ')).join(' | ') + ' |';
     sec.dyn[bassLane] = '| mp |' + ' - |'.repeat(sec.bars - 1);
   }

@@ -66,7 +66,7 @@ def pitch(tok):
 
 def read(text, list_name=""):
     text, order = expand(text, list_name)
-    cols = []  # per column: {'type': '**kern', 'staff': n, 'end': F}
+    cols = []  # per column: {'type': '**kern', 'staff': n, 'col': the column it started in, 'end': F}
     T = F(0)
     notes = {}  # staff -> list of notes
     dyn = []
@@ -79,7 +79,8 @@ def read(text, list_name=""):
             continue
         f = raw.split("\t")
         if raw.startswith("**"):
-            cols = [{"type": x, "staff": None, "end": F(0)} for x in f]
+            # without *staff marks a staff is the column its spine started in, whatever splits and merges move after that
+            cols = [{"type": x, "staff": None, "col": i, "end": F(0)} for i, x in enumerate(f)]
             continue
         if raw.startswith("*"):
             if any(x in ("*+", "*x") for x in f):
@@ -130,7 +131,7 @@ def read(text, list_name=""):
                 continue
             if c["type"] != "**kern":
                 continue
-            staff = c["staff"] or i
+            staff = c["staff"] or c["col"]
             end = T
             last_d = None
             for sub in tok.split(" "):

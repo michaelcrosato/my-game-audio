@@ -133,3 +133,24 @@ test('a blind listening key is kept with the takes, so a verdict given later sti
   assert.equal(book.heard[0].blind, true);
   assert.deepEqual([book.heard[0].better, book.heard[0].worse].sort(), [1, 2]);
 });
+
+test('npm run takes -- rescore measures a take again in a fresh checkout, where no audio has been rendered yet', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'takes-')), abc = 'X:1\nT:Two notes\nM:2/4\nL:1/4\nQ:1/4=120\nK:C\nV:1 name="Pulse"\nc2 | g2 |]\n';
+  const env = { ...process.env, MGA_TAKES_DIR: join(dir, 'takes'), MGA_TAKES_AUDIO: join(dir, 'audio'), MGA_AUDIOBOX_PYTHON: 'no-such-python' };
+  try {
+    writeFileSync(join(dir, 'two.abc'), abc);
+    const run = (...args) => spawnSync(process.execPath, [join(root, 'tools/takes.mjs'), ...args], { env, cwd: root, encoding: 'utf8' });
+    const saved = run('save', join(dir, 'two.abc'));
+    assert.equal(saved.status, 0, saved.stderr);
+    // as an older engine left it, and a checkout with the takes but none of their audio
+    const file = join(dir, 'takes', 'two', 'takes.json'), book = JSON.parse(readFileSync(file, 'utf8'));
+    for (const m of book.takes[0].measured) m.engine = '0.1.0';
+    writeFileSync(file, JSON.stringify(book));
+    rmSync(join(dir, 'audio'), { recursive: true });
+    const again = run('rescore', 'two');
+    assert.equal(again.status, 0, again.stderr);
+    assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')).takes[0].measured.map((m) => m.engine === '0.1.0'), [true, false]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

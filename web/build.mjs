@@ -170,7 +170,6 @@ export async function build({ out = join(ROOT, 'web', 'index.html'), published =
 }
 
 const TYPES = { html: 'text/html; charset=utf-8', mp3: 'audio/mpeg', mxl: 'application/vnd.recordare.musicxml', musicxml: 'application/xml', mid: 'audio/midi', json: 'application/json' };
-/** Serves HTML at / with library/ and out/compare/web/ beside it, as the published page has its files; ranges for the clips. */
 /**
  * Each library score read ahead of time, as the page would read it: DIR/ID.json, { song, report, format }. The
  * published page plays these, since the claude.ai viewer serves no score files. ONLY limits it to some ids.
@@ -190,10 +189,13 @@ export async function librarySongs(dir = join(STUDIO, 'library', 'songs'), { onl
 const STUDIO = join(ROOT, 'out', 'studio');
 const SITE = join(ROOT, 'out', 'site');
 
-/** Serve the page as published: the library's scores (or, given SONGS, its scores read ahead of time) and the clips. */
+/**
+ * Serve the page as published, to this machine only: the library's scores (or, given SONGS, its scores read ahead of
+ * time) and the clips, with ranges. Resolves to the server once it listens.
+ */
 export function serve(port, html, { songs = null } = {}) {
   const dirs = { ...(songs ? { '/library/songs/': resolve(songs) } : { '/library/': join(ROOT, 'library') }), '/web/': join(ROOT, 'out', 'compare', 'web') };
-  return createServer((q, r) => {
+  const server = createServer((q, r) => {
     let path;
     try {
       path = decodeURIComponent(new URL(q.url, 'http://localhost').pathname);
@@ -223,14 +225,15 @@ export function serve(port, html, { songs = null } = {}) {
     }
     r.writeHead(200, { 'content-type': type, 'content-length': size, 'accept-ranges': 'bytes' });
     createReadStream(file).pipe(r);
-  }).listen(port);
+  });
+  return new Promise((ok, fail) => server.once('error', fail).listen(port, '127.0.0.1', () => ok(server)));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const args = process.argv.slice(2), at = args.indexOf('--serve');
   if (at >= 0) {
     const port = Number(args[at + 1]) || 8080;
-    serve(port, await build());
+    await serve(port, await build());
     console.log(`serving the page at http://localhost:${port}/ (library scores from library/, clips from out/compare/web/); Ctrl-C stops it`);
   } else if (args.includes('--publish')) {
     const songs = await librarySongs();

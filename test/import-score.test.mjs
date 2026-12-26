@@ -35,3 +35,19 @@ test('it writes the same file as tools/import_score.py', { skip: process.env.MGA
   assert.equal(py.status, 0, py.stderr);
   assert.equal(importScore(cfgText, { read }), readFileSync(out, 'utf8'));
 });
+
+test('a bar of 3/8 lasts one and a half quarter notes, in this importer and the Python one', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'import-score-')), cfg = JSON.parse(cfgText);
+  const src = join(dir, 'three.krn'), out = join(dir, 'three.mjs');
+  writeFileSync(src, ['**kern\t**kern', '*staff2\t*staff1', '*M3/8\t*M3/8', '=1\t=1', '8C\t8c', '8D\t8d', '8E\t8e', '==\t==', '*-\t*-'].join('\n'));
+  const text = JSON.stringify({ ...cfg, source: src, out, bpm: 120, rit: undefined, classes: { rh: [['mel', {}]], lh: [['bass', {}]] } });
+  const js = importScore(text, { read: (p) => readFileSync(p, 'utf8') });
+  const song = (await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'))).default;
+  assert.deepEqual([song.meter, arrange(song).duration], [[1.5, 4], 0.75]);
+  if (process.env.MGA_PYTHON) {
+    writeFileSync(join(dir, 'cfg.json'), text);
+    const py = spawnSync('python3', ['-I', 'tools/import_score.py', join(dir, 'cfg.json')], { cwd: root, encoding: 'utf8' });
+    assert.equal(py.status, 0, py.stderr);
+    assert.equal(js, readFileSync(out, 'utf8'));
+  }
+});

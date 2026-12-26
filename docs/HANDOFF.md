@@ -170,7 +170,8 @@ Imported song files are large because they spell every bar out: `beethoven5.mjs`
   0.12.2 the piano's pedal marks, and choirs, solo players and a bare "Bass" read from the voices' names; since
   0.15.0 (M9) dynamics and hairpins within a bar, slurs over every note, glissandi, harmonics, drum ghost notes,
   flams and drags, words under their own line with melismas, chord symbols in place, and `%%double`, `%%duty`,
-  `%%duck` and `%%delay`. What remains (deferred until a game needs it, M9): tempo changes within a bar; guitar
+  `%%duck` and `%%delay`; since 0.30.1 (M22) the voices keep together through pickups, parts and missing bars, and a
+  chord tied to itself is held. What remains (deferred until a game needs it, M9): tempo changes within a bar; guitar
   bends, slides, hammer-ons and pull-offs; half-open hi-hats; a second verse of words; chord symbols add an accompaniment unless `%%accompany off` (right for
   a lead sheet, not for a full score); a songbook of orchestral and band tunes plays all of them in the concert hall
   (one room per song).
@@ -1482,6 +1483,41 @@ The owner asked whether a blind rewrite or improving the engine is the better wa
       and mf where the score says "sempre pp". No game can pick it now, but the studio and the library play it.
 - [ ] With the owner's approval, offer the pianist treatment for the library's other piano pieces.
 
+### M22. What a score says is what plays (0.30.1, 26 December 2026)
+
+A review of the repository for the owner found 26 faults no list had: 25 from automated reviews of merged pull requests,
+which nobody had answered, and one fixed on a branch that was never merged. Fixing them turned up more, most of them
+silent: the tune played wrong and every check passed.
+
+- [x] **All 26 fixed, each with a test that fails on 0.30.0** ([the changelog](../CHANGELOG.md) has them). 17 of the 44
+      review comments were fixed already or are the tied-chords decision above.
+- [x] **The voices of an ABC tune stay together** (`engine/abc.mjs`, `barPlan`). Their bars are settled across the voices
+      before any is read. Checked three ways:
+      - 7,200 generated tunes with pickups, repeats, silent voices and a header's order, against a simulation of when each
+        note should sound: none wrong; 0.30.0 had 4,043 wrong (the mix leans on what was broken);
+      - 1,700 tunes in five layouts each (line by line, voice by voice, part by part, parts inline, all on one line): each
+        the same song in all five. `test/abc-voices.test.mjs` keeps a small version of both;
+      - the songbooks agents wrote for games (52in1 at `85a2a61`, read as text): 100 books, 832 cues and stingers. 6 books
+        play differently: 4 hold tied chords, 2 had a voice out of step. The other 94 play the same.
+- [x] **An excerpt is those bars of the whole piece**, in the JavaScript and the Python importer. Of 48 excerpts of library
+      scores, 42 played at another tempo than in the whole piece; now none. `songs/ode.mjs`, made from an excerpt, stays as
+      it was: five instruments in it enter at mf that a new import would bring in at another level (`test/musicxml.test.mjs`
+      names them).
+- [x] **Nothing approved moved.** The 17 golden hashes, the 103 scores games can pick and the notes of every committed ABC
+      piece are the same. So is each of the library's 97 score files as the studio reads them.
+- [x] **Every CI job runs in a cloud session**, `npm run music:test` with its sandbox on as root (`CHROMIUM_CONFINE=full`).
+      A session's hook installs what they need (`.claude/hooks/session-start.sh`).
+- [ ] Decide on **the player's own soundtrack**. The owner asked for it on 7 December 2026. The research and a plan in four
+      phases are in `docs/SOUNDTRACK.md` on the branch `claude/dazzling-lamport-bvy0dc` (`fb251ab`); nothing is built. Two
+      things it builds on have changed since: the bundle's budget is advisory (M18), and games choose finished music
+      instead of writing songbooks (M20), so its scenarios belong on the catalogue's scores.
+- [ ] The comparison with other renderers was last measured on 0.27.1, and the studio's private page was published that day
+      (8 December 2026). 0.28.0 changed the samples of every song.
+- [ ] The link to the blind page in [the Moonlight experiment](../experiments/moonlight/README.md) no longer opens. The
+      second listener's round (M21) needs the page published again.
+- [ ] `compat: true` still differs from the Python importer on scores without MusicXML sound IDs, where music21 guesses a
+      sound from the MIDI program or the name (an Alto staff is a choir there and violas here). The test scores have IDs.
+
 ## Releasing a version
 
 1. Raise the version in `engine/version.mjs`, `package.json` and `package-lock.json`. Give `CHANGELOG.md` a part for
@@ -1511,7 +1547,7 @@ npm run music:test                             # gesture, music integrity and fa
 node tools/render.mjs quest.abc [--stems]       # sheet music to out/quest.wav, start to end
 npm run ears -- out/stems/quest                 # who carries which band, each part's level by section
 node tools/import.mjs SCORE.mxl songs/name.mjs [--bars 1-40]   # MusicXML to a song, no Python
-npm test                                        # 570 tests, about 4.6 minutes on four cores
+npm test                                        # 680 tests, about 4.6 minutes on four cores
 npm run golden                                  # which songs render differently from test/golden.json
 npm run check                                   # about 2 minutes
 node tools/render.mjs rollcall                  # every instrument: 38 s on four worker threads (--workers 1: 95 s)
