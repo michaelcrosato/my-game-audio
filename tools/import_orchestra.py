@@ -571,15 +571,19 @@ def main():
     first = past + events
     opening = float(next((v for o, k, v in first if k == "set"), None) or next((v for o, k, v in first if k == "word"), 120))
     cur, ramp, _ = follow(before, past, opening, None, 1, opening)
+    if ramp:
+        ramp = (ramp[0] - len(before), ramp[1], ramp[2])
     half = bars[0][0] + bars[0][1] / 2
     at_start = next((v for o, k, v in events if k in ("set", "word") and (not before or o < half)), None)
     asked = float(opt["tempo"]) if opt.get("tempo") else None
-    scale = asked / (at_start or (cur if before else asked)) if asked else 1
+    # the score's own tempo where the piece, or the excerpt, starts
+    written = follow(bars[:1], events, cur, ramp, 1, opening)[2][0] if before else at_start or asked
+    scale = asked / written if asked else 1
     if asked:
         events = [e for e in events if not (e[1] == "set" and e[0] == 0)]
     base = cur * scale if before else asked or opening
     if ramp:
-        ramp = (ramp[0] - len(before), ramp[1], ramp[2] * scale)
+        ramp = (ramp[0], ramp[1], ramp[2] * scale)
     pace = follow(bars, events, base, ramp, scale, (at_start or opening) * scale if before else base)[2]
     bar_bpm = [round(bpm * 0.5 if oi in fermata_bars else bpm, 2) for bpm, (_b0, _ln, oi) in zip(pace, bars)]
     print(f"tempo: base {base:.0f} quarter notes per minute; {len(fermata_bars)} bars with fermatas")

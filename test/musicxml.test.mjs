@@ -188,7 +188,11 @@ test('an excerpt is those bars of the whole piece: the tempo it has reached, a r
 test('the tempo option is the tempo a piece, or an excerpt, starts at; its other marks keep their proportions', async () => {
   const at = async (xml, opt) => cells((await importMusicXML(xml, { log: () => {}, ...opt })).song, (s) => s.tempo);
   assert.deepEqual(await at(MARKED, { tempo: 180 }), ['180', '180', '162', '144', '180', '180', '120', '120', '180']);
-  assert.deepEqual(await at(MARKED, { tempo: 120, bars: '8-9' }), ['120', '180']);
+  // wherever an excerpt starts, in the middle of the rit. (bars 3 and 4) too
+  const whole = (await at(MARKED, {})).map(Number);
+  for (const a of [2, 3, 4, 5, 6, 8, 9]) {
+    assert.deepEqual(await at(MARKED, { tempo: 120, bars: `${a}-9` }), whole.slice(a - 1).map((v) => String(+((120 * v) / whole[a - 1]).toFixed(2))), `bars ${a}-9`);
+  }
   // a score that gives its tempo in words only: before 0.30.1 the word won
   assert.deepEqual(await at(flute([[words('Allegro'), 'C'], ['', 'D']]), { tempo: 100 }), ['100', '100']);
 });

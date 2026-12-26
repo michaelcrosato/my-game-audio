@@ -9,7 +9,7 @@ Every other ID streams once with `loop: false`. Switch songs with `music()`. Sta
 Offline pack → join `engine.html.txt`, one `scores/ID.html.txt` per choice, then `player.html.txt` inside the game.
 Checkout → `node tools/arrange.mjs --inline pit-lane night-run` writes `out/arrangements/music.html`. Replace the IDs with your picks.
 
-Revision `f504e8ca90c1b13f44b4a48d7ed4e5ce8a0c919634eb07122791ff5d4732d0d5` · [JSON, full credits, controls and SHA-256](index.json)
+Revision `a4a0ad362372d28746ee721d2a953ef3e075e6fbdc7c74c57f8d0a29d625100e` · [JSON, full credits, controls and SHA-256](index.json)
 
 ## Race
 

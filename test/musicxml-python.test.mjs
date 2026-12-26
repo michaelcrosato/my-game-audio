@@ -24,6 +24,7 @@ const CASES = [
   // an excerpt starts at the tempo and the dynamic it has in the whole; a tempo of the caller's own
   ['features.musicxml', { title: 'Feature excerpt', bars: '3-6' }],
   ['features.musicxml', { title: 'Feature excerpt, faster', bars: '2-5', tempo: '150' }],
+  ['features.musicxml', { title: 'Feature excerpt from its rit., faster', bars: '6-6', tempo: '150' }],
   ['features.musicxml', { title: 'Feature test, faster', tempo: '150' }],
 ];
 for (const [file, opt] of CASES) {

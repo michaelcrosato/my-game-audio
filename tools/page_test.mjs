@@ -505,6 +505,12 @@ check(await page.evaluate(() => {
   return demo.tunedSong().instruments.piano.tone === 'concert' &&
     !demo.songs.beethoven_moonlight.instruments.piano.tone && document.querySelector('#t-bows-l').hidden;
 }), 'Tune offers concert piano for an existing score without changing the original');
+const tones = [];
+for (const tone of ['concert', 'grand', 'standard']) {
+  await page.selectOption('#t-piano', tone);
+  tones.push(await page.evaluate(() => `${window.demo.tunedSong().instruments.piano.tone}: ${document.querySelector('#t-changes').textContent}`));
+}
+check(tones.join() === 'concert: Concert piano,grand: Grand piano,standard: Standard piano', `Tune names the piano tone it plays (${tones.join(', ')})`);
 await page.click('#t-reset');
 check(await page.evaluate(() => !window.demo.tunedSong().instruments.piano.tone), 'reset restores the original piano');
 await page.selectOption('#t-pick', 'song:summer-bows');

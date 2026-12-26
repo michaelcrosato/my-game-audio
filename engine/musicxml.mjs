@@ -1282,12 +1282,15 @@ export function buildSong(score, opt = {}, log = () => {}) {
   const isMark = ([, k]) => k === 'set' || k === 'word';
   const first = [...past, ...events], opening = (first.find((e) => e[1] === 'set') ?? first.find(isMark))?.[2] ?? 120;
   const reached = follow(before, past, { cur: opening, ramp: null }, { scale: 1, primo: opening });
+  if (reached.ramp) reached.ramp[0] -= before.length;
   const [start0, startLen] = bars[0], atStart = events.find((e) => isMark(e) && (!before.length || e[0] < start0 + startLen / 2))?.[2];
-  const scale = opt.tempo ? opt.tempo / (atStart ?? (before.length ? reached.cur : opt.tempo)) : 1;
+  let written = atStart ?? opt.tempo; // the score's own tempo where the piece, or the excerpt, starts
+  if (before.length) follow(bars.slice(0, 1), events, reached, { scale: 1, primo: opening }, (bi, oi, tempo) => (written = tempo));
+  const scale = opt.tempo ? opt.tempo / written : 1;
   if (opt.tempo) events = events.filter((e) => !(e[1] === 'set' && e[0] === 0));
   const base = +(before.length ? reached.cur * scale : opt.tempo || opening);
   const barBpm = [];
-  follow(bars, events, { cur: base, ramp: reached.ramp && [reached.ramp[0] - before.length, reached.ramp[1], reached.ramp[2] * scale] }, { scale, primo: before.length ? (atStart ?? opening) * scale : base }, (bi, oi, tempo) => {
+  follow(bars, events, { cur: base, ramp: reached.ramp && [reached.ramp[0], reached.ramp[1], reached.ramp[2] * scale] }, { scale, primo: before.length ? (atStart ?? opening) * scale : base }, (bi, oi, tempo) => {
     let bpm = tempo;
     if (fermataBars.has(oi)) bpm *= 0.5;
     // the expression model (an option): phrase-level rubato over four-bar phrases, the last bar broadening

@@ -55,6 +55,8 @@ scores games can pick are the same.
   `double` part, where it stopped the render.
 - A bar filled out with rest ends the note before it, and a held note ends with the section its line was repeated to fill.
 - The critic checks a bass on each half of a bar of 6/8 or 12/8.
+- The studio's Tune view calls the grand piano by its name. It said "Standard piano", also in the title of the song file
+  it copies.
 - The playback check (`tools/check-music.mjs --play`) has time for every wait a plan may ask for, and knows a jingle the
   page has named itself.
 
