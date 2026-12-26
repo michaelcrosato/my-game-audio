@@ -91,7 +91,8 @@ export function parseLine(line, { spb = 16, drum = false, where = '', lenient = 
       if (events[k].step >= end) events.splice(k, 1);
       else events[k].steps = end - events[k].step;
     }
-    if (last && !events.includes(last)) last = events[events.length - 1] ?? null;
+    if (len < spb) last = null; // the rest ends the note before it: a hold in the next bar has nothing to hold
+    else if (last && !events.includes(last)) last = events[events.length - 1] ?? null;
     step = end;
   };
   for (const tok of tokens) {
@@ -228,7 +229,7 @@ export function parseChords(line, spb = 16, where = 'chords') {
       const c = parseChord(s);
       if (!c) errors.push(`${where} bar ${bi + 1}: unknown chord "${s}"`);
       const n = len ?? each;
-      out.push({ bar: bi, step: bi * spb + Math.round(at), steps: Math.round(n), chord: c });
+      out.push({ bar: bi, step: bi * spb + Math.round(at), steps: Math.round(at + n) - Math.round(at), chord: c }); // two in a bar of 3 steps: 2 and 1
       at += n;
     });
   });
@@ -277,7 +278,7 @@ export function padLine(chordsLine, opts = {}) {
   return barsFrom(vs, spb, (v) => `[${v.notes.map(midiToName).join(' ')}]:${v.steps}${opts.art ?? ''}`);
 }
 
-/** Arpeggio over the voice-led chord tones, `rate` steps per note, `pattern` indexes into the voicing. */
+/** Arpeggio over the voice-led chord tones, `rate` steps per note (the last one as many as its chord has left), `pattern` indexes into the voicing. */
 export function arpLine(chordsLine, { pattern = [0, 1, 2, 3, 2, 1], rate = 1, art = '', ...opts } = {}) {
   const spb = opts.spb ?? 16;
   const vs = voiceLead(chordsLine, { notes: 4, ...opts });
@@ -286,7 +287,8 @@ export function arpLine(chordsLine, { pattern = [0, 1, 2, 3, 2, 1], rate = 1, ar
     for (let s = 0, k = 0; s < v.steps; s += rate, k++) {
       const idx = pattern[k % pattern.length];
       const pitch = idx >= v.notes.length ? v.notes[idx % v.notes.length] + 12 : v.notes[idx];
-      toks.push(`${midiToName(pitch)}${rate > 1 ? ':' + rate : ''}${art}`);
+      const n = Math.min(rate, v.steps - s);
+      toks.push(`${midiToName(pitch)}${n > 1 ? ':' + n : ''}${art}`);
     }
     return toks.join(' ');
   });
@@ -582,6 +584,7 @@ export function arrange(song, { strict = false } = {}) {
       }
       for (let rep = 0; rep < Math.ceil(sec.bars / res.bars); rep++) {
         const barOff = bar0 + rep * res.bars;
+        const left = (sec.bars - rep * res.bars) * spb; // the section's steps from here: a note cut with its line ends there
         if (res.lead) {
           const held = lastChord[p];
           if (!held) problem(`${name}.${p}: starts with "-" but nothing is held from the section before`, 'the hold left out; start the section with a note or a rest');
@@ -594,7 +597,7 @@ export function arrange(song, { strict = false } = {}) {
           if (e.bar + rep * res.bars >= sec.bars) return; // past the section's end (a line that does not divide it)
           const group = [];
           const t0 = timeAt(barOff, e.step);
-          const t1 = timeAt(barOff, e.step + e.steps);
+          const t1 = timeAt(barOff, Math.min(e.step + e.steps, left));
           // an arpeggiated chord (&) rolls from its lowest note up, 35 ms a note, all ending together; each further &
           // is a note of the roll below these, in another part
           const below = Math.max(0, e.art.split('&').length - 2), rolled = e.notes.length + below;
@@ -728,10 +731,11 @@ export function critic(song, arr = arrange(song)) {
         for (const e of notes) {
           const per = (e.spb ?? spb) / (e.beats ?? arr.beats), nb = e.beats ?? arr.beats;
           if (e.step % per !== 0 || e.ci > 0) continue;
-          // a bass holds the chord on the strong beats (1 and 3 of four, the first of three); between them it may pass
-          // or lead into the next chord (C over Dm on the fourth beat, walking to Bb), as bass lines do
-          const beat = e.step / per;
-          if (part.role === 'bass' && (nb % 2 === 0 ? beat % 2 !== 0 : beat !== 0)) continue;
+          // a bass holds the chord on the strong beats (1 and 3 of four, the first of three, and in 6/8 and 12/8 each half
+          // of the bar); between them it may pass or lead into the next chord (C over Dm on the fourth beat, walking to
+          // Bb), as bass lines do
+          const beat = e.step / per, compound = nb > 3 && nb % 3 === 0;
+          if (part.role === 'bass' && (compound ? beat % (nb % 2 === 0 ? nb / 2 : nb) !== 0 : nb % 2 === 0 ? beat % 2 !== 0 : beat !== 0)) continue;
           const cs = chordMap[e.sec];
           if (!cs) continue;
           const c = cs.filter((x) => x.step <= e.barInSec * (e.spb ?? spb) + e.step).pop();

@@ -283,3 +283,33 @@ test('a dynamics bar can hold several markings at their steps, written like note
   assert.equal(+old.parts.a.levelAt(4).toFixed(3), +((0.32 + 0.78) / 2).toFixed(3));
   assert.match(arrange({ ...song, sections: { A: { ...song.sections.A, dyn: { a: '| p:8 loud:8 | - | - | - |' } } } }).repairs[0], /bar 1: bad dynamic "loud:8"/);
 });
+
+test('a bar filled out with rest ends its last note, and a held note ends with the section its line was repeated to fill', () => {
+  const [c, d] = parseLine('| C4:4 | -:4 D4:12 |', { lenient: true }).events;
+  assert.deepEqual([c.step, c.steps, d.step], [0, 4, 20]);
+  const song = {
+    bpm: 120, form: ['A', 'B'], instruments: { i: { type: 'va' } }, parts: { p: { inst: 'i', humanize: 0 } },
+    sections: { A: { bars: 3, parts: { p: '| C4:16 | -:16 |' } }, B: { bars: 1, parts: { p: '| D4:16 |' } } },
+  };
+  const arr = arrange(song), last = arr.parts.p.events.filter((e) => e.midi === 60).at(-1);
+  assert.deepEqual([last.t, last.dur], [4, 2], 'the third bar only: section A ends at 6 seconds');
+  assert.equal(arr.repairs.length, 1);
+});
+
+test('chords and arpeggios fill bars they do not divide evenly', () => {
+  assert.deepEqual(parseChords('| C G |', 3).chords.map((c) => [c.step, c.steps]), [[0, 2], [2, 1]]);
+  assert.equal(arpLine('| C:3 G:5 |', { lo: 'C4', hi: 'C5', notes: 3, pattern: [0], rate: 2, spb: 8 }), '| E4:2 E4 D4:2 D4:2 D4 |', 'the last note of a chord is as long as the chord has left');
+});
+
+test('in compound meters the critic checks a bass on each half of the bar, or on the first beat of nine', () => {
+  const bass = (meter, grid, bar) => critic({
+    meter, grid, bpm: 90, form: ['A'], instruments: { i: { type: 'va' } }, parts: { bass: { inst: 'i', role: 'bass' } },
+    sections: { A: { bars: 2, chords: '| C | C |', parts: { bass: `| ${bar} | ${bar} |` } } },
+  }).warnings.filter((w) => /chord tones/.test(w)).length;
+  assert.equal(bass([6, 8], 12, 'C2:6 F#2:6'), 1, 'F# over C through the second half');
+  assert.equal(bass([6, 8], 12, 'C2:4 F#2:2 G2:4 F#2:2'), 0, 'passing notes between them');
+  assert.equal(bass([12, 8], 24, 'C2:12 F#2:12'), 1);
+  assert.equal(bass([12, 8], 24, 'C2:6 F#2:6 G2:6 F#2:6'), 0, 'the second and fourth of four beats may pass, as in 4/4');
+  assert.equal(bass([9, 8], 18, 'C2:6 F#2:6 A#2:6'), 0, 'as in 3/4');
+  assert.equal(bass([3, 4], 12, 'C2:4 F#2:8'), 0);
+});

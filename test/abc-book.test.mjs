@@ -175,6 +175,21 @@ test('hairpins end on the note their closing mark is written before, and the rea
   assert.equal(Object.values(marks.song.sections)[0].parts.pno, '| [C4 E4 G4 C5]:8& C5:3 . D5:4 |', 'a rolled chord; a breath after the note before');
 });
 
+test('a mark left open (!mf c2) is read as the mark it was meant to be, not as notes, and the reader says so', () => {
+  const tune = (body) => importABC(`X:1\nT:t\nM:4/4\nL:1/8\nK:C\nV:1 name="Flute"\n${body}\n`, quiet);
+  const sec = (r) => Object.values(r.song.sections)[0];
+  const shut = tune('!mf! c2 d2 e2 f2 | !p! g8 |]');
+  const open = tune('!mf c2 d2 e2 f2 | !p g8 |]');
+  assert.equal(sec(open).parts.fl, sec(shut).parts.fl, 'no stray notes: the f of mf is not an F');
+  assert.equal(sec(open).dyn.fl, sec(shut).dyn.fl, 'its dynamics are read');
+  assert.deepEqual(open.report.warnings, ['Flute, bar 1: !mf has no closing !, so it is read as !mf!', 'Flute, bar 2: !p has no closing !, so it is read as !p!']);
+  // a later mark on the line does not close it, so the notes between them are kept
+  assert.equal(sec(tune('!mf c2 d2 !p! e2 f2 |]')).parts.fl, sec(tune('!mf! c2 d2 !p! e2 f2 |]')).parts.fl);
+  // a name that runs into its notes cannot be read: the warning names the ! that broke the bar
+  assert.match(tune('!mfc2 d2 e2 f2 |]').report.warnings[0], /^Flute, bar 1: !mfc2 has no closing !, so it is no mark/);
+  assert.deepEqual(tune('!+!c8 |]').report.warnings, [], '!+! is a mark');
+});
+
 test('drum chords are hits at once; Percussion in an orchestral score is the orchestra\'s; a single tune\'s Intro plays once', () => {
   const band = `X:1\nT:t\n%%cue a\n%%layer drums Drums\nM:4/4\nL:1/8\nK:A\nV:1 name="Electric Guitar"\nV:2 name="Drums"\n[V:1] A8 |]\n[V:2] [C,,^F,,]2 ^F,,2 [D,,^F,,]2 [C,,^C,]2 |]\n`;
   const one = importABC(band, quiet);
@@ -364,4 +379,76 @@ V:2 name="Drums"
   assert.deepEqual(single.song.layers, { beat: ['perc'] });
   assert.match(single.report.warnings.join(' '), /no voice or lane named Typo/);
   assert.match(single.text, /layers:/);
+});
+
+// one tune of one voice, and what became of it
+const solo = (name, body, { M = '4/4', L = '1/4', opt = {} } = {}) => importABC(`X:1\nT:t\nM:${M}\nL:${L}\nK:C\nV:1 name="${name}"\n${body}\n`, { ...quiet, ...opt });
+const end = (r) => Object.values(r.song.sections)[0];
+
+test('the bass that chord symbols bring plays each chord\'s own bass note, within the instrument\'s range, in every style', () => {
+  for (const [name, room, bass] of [
+    ['Electric Guitar', 'band', '| C2:4 | A1:4 | F1:4 | E1:4 | B1:4 |'], // the electric bass goes down to E1
+    ['Synth Lead', 'synth', '| C1:4 | A1:4 | F1:4 | E1:4 | B1:4 |'],
+    ['Pulse', 'chip', '| C2:4 | A2:4 | F2:4 | E2:4 | B2:4 |'],
+    ['Violin', 'hall', '| C2:4 | A2:4 | F2:4 | E2:4 | B2:4 |'],
+  ]) {
+    const r = solo(name, '"C"c4 | "Am"e4 | "F"f4 | "E"e4 | "G/B"d4 |]');
+    assert.equal(r.report.room, room);
+    const line = r.song.form.map((n) => r.song.sections[n].parts.bass.replace(/^\| | \|$/g, '')).join(' | ');
+    assert.equal(`| ${line} |`, bass, name);
+    assert.deepEqual(critic(r.song).warnings.filter((w) => /^bass/.test(w)), [], name);
+  }
+  const chords = (sym) => end(solo('Violin', `"${sym}"c4 |]`)).chords;
+  assert.deepEqual(['Cmin7', 'CM', 'CM/E', 'F#m/A'].map(chords), ['| Cm7 |', '| C |', '| C/E |', '| F#m/A |'], 'as they are spelt');
+});
+
+test('the accompaniment fills its bars in any meter: chords on odd steps, sixteenths in 3/4, triplets', () => {
+  for (const [body, opt] of [
+    ['"C"c "G"d15 |]', { L: '1/16' }],
+    ['"C"cdefgabc\'d\'e\'f\'g\' | "G"d12 |]', { M: '3/4', L: '1/16' }],
+    ['"C"(3ceg (3ceg (3ceg (3ceg |]', { L: '1/8' }],
+    ['"C"c "G"d |]', { M: '3/4', L: '3/8' }],
+  ]) {
+    const r = solo('Pulse', body, opt), arr = arrange(r.song, { strict: true });
+    assert.deepEqual([arr.errors, r.report.warnings], [[], []], body);
+    assert.ok(arr.parts.acc.events.length > 0, body);
+  }
+  assert.equal(end(solo('Pulse', '"C"cdefgabc\'d\'e\'f\'g\' |]', { M: '3/4', L: '1/16' })).parts.acc, '| C4:2 E4:2 G4:2 E4:2 C4:2 E4:2 |', 'eighths');
+});
+
+test('a tied chord is held as a tied note is; one whose notes change is struck again', () => {
+  const pno = (body) => Object.values(solo('Piano', body).song.sections).map((s) => s.parts.pno).join(' ');
+  assert.equal(pno('[CEG]4- | [CEG]4 |]'), '| [C4 E4 G4]:4 | -:4 |');
+  assert.equal(pno('[C-E-G-]2 [CEG]- [CEG] |]'), '| [C4 E4 G4]:4 |', 'each note tied, and a chain of ties');
+  assert.equal(pno('[CEG]2- [CEA]2 |]'), '| [C4 E4 G4]:2 [C4 E4 A4]:2 |');
+  assert.equal(pno('[C-EG]2 [CEG]2 |]'), '| [C4 E4 G4]:2 [C4 E4 G4]:2 |', 'only the C is tied');
+});
+
+test('marks before a whole-bar rest take effect where it starts', () => {
+  const r = solo('Piano', '!ped! !f! C4 | !ped-up! Z | !p! Z | C4 |]');
+  const s = end(r);
+  assert.equal(s.pedal, '| P:4 | U:4 | .:4 | .:4 |');
+  assert.equal(s.dyn.pno, '| f | - | p | - |');
+});
+
+test('a | in the words goes on from the bar of the last syllable, however many bars a line of words has crossed', () => {
+  assert.equal(end(solo('Soprano', 'C D E F | G A B c | d e f g |]\nw: la la la la la | go')).parts.sop,
+    '| C4@la D4@la E4@la F4@la | G4@la A4@a B4@a C5@a | D5@go E5@o F5@o G5@o |');
+  assert.equal(end(solo('Soprano', 'C D E F | G A B c | d4 |]\nw: la la la la || go')).parts.sop.split('|')[3].trim(), 'D5:4@go', 'and past a whole bar');
+});
+
+test('a choir\'s accompaniment finds its instruments, and a caller\'s instrument is played whatever the voice is called', () => {
+  const r = importABC('X:1\nT:t\nM:4/4\nL:1/4\nK:C\nV:1 name="Soprano"\nV:2 name="Alto"\nV:3 name="Strings"\n[V:1] c4 |]\n[V:2] E4 |]\n[V:3] C4 |]\n', quiet);
+  assert.deepEqual([r.report.parts.map((p) => p.preset), r.report.warnings], [['soprano_choir', 'alto_choir', 'violins'], []]);
+  for (const name of ['Bass', 'Choir', 'Brass', 'Piano']) assert.equal(solo(name, 'c4 |]', { opt: { instrument: 'flute' } }).report.parts[0].preset, 'flute', name);
+});
+
+test('a voice\'s settings in the header are the one voice\'s; with several voices the reader says they are nobody\'s', () => {
+  const head = (voices, body) => importABC(`X:1\nT:t\n%%delay 3/16 -6\n%%gain 3\nM:4/4\nL:1/4\n${voices}K:C\n${body}\n`, quiet);
+  const one = head('V:1 name="Synth Pluck"\n', 'c4 |]');
+  assert.deepEqual([one.song.parts.arp.sends.delay_3_16, one.report.warnings], [-6, []]);
+  assert.equal(+(one.song.parts.arp.gain - solo('Synth Pluck', 'c4 |]').song.parts.arp.gain).toFixed(1), 3);
+  const two = head('V:1 name="Synth Pluck"\nV:2 name="Synth Bass"\n', '[V:1] c4 |]\n[V:2] C,4 |]');
+  assert.equal(two.song.parts.arp.sends.delay_3_16, undefined);
+  assert.match(two.report.warnings[0], /^%%delay 3\/16 -6 stands before any voice/);
 });
