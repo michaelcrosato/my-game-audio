@@ -125,3 +125,11 @@ test('edits invalidate the expanded presets and streamability includes preset ef
   s.parts.lead.gain = 0;
   assert.equal(songOf(s).parts.lead.gain, PRESETS.instruments.distortion_guitar.gain);
 });
+
+test('a preset with a chorus plays on a mono or a doubled part, its one channel swaying on its own', () => {
+  const song = (part) => ({ bpm: 120, form: ['A'], tail: 0.5, instruments: { ep: 'electric_piano' }, parts: { k: { inst: 'ep', ...part } }, sections: { A: { bars: 1, parts: { k: '| [C4 E4 G4]:16 |' } } } });
+  for (const part of [{ mono: true }, { double: 0.5 }]) {
+    const { L } = renderSong(song(part));
+    assert.ok(L.every(Number.isFinite) && L.some((x) => Math.abs(x) > 0.01), JSON.stringify(part));
+  }
+});

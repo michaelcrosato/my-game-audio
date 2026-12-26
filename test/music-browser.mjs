@@ -80,6 +80,11 @@ test('a one-shot is audible in the original and translation. Inert decoys and ed
   assert.match(unreachable.review[0], /could not exercise/);
   const musicalEffect = await probe(single(play + "p.sfx('victory');"), dance);
   assert.match(musicalEffect.review[0], /jingle/);
+  // the page's own name for a jingle, or a library name it has given one, is a jingle too
+  for (const own of ["p.define('win',{...MyGameAudio.SOUNDS.victory}); p.sfx('win');", "p.define('coin',MyGameAudio.SOUNDS.victory); p.sfx('coin');"]) {
+    assert.match((await probe(single(play + own), dance)).review[0] ?? '', /jingle/, own);
+  }
+  assert.deepEqual((await probe(single(play + "p.define('victory',MyGameAudio.SOUNDS.coin); p.sfx('victory');"), dance)).review, [], 'and one replaced by a coin is a coin');
 });
 
 test('slow preparation never holds gameplay, comes in late, or cancels other sounds. Independent mute preserves host volume', async () => {

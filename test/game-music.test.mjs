@@ -12,6 +12,7 @@ import { editions } from '../tools/score-export.mjs';
 import { generate, inlineJSON, listFiles, selection, trustedList } from '../tools/game-list.mjs';
 import { binding, engineBlock, heading, inline, scoreBlock, separator } from '../tools/music-pack.mjs';
 import { check, checkHTML, checkPack, checkPlan } from '../tools/check-music.mjs';
+import { routeBudget } from '../tools/music-playback.mjs';
 import { cuesOf, layersOf } from '../engine/index.mjs';
 import { replaced } from '../catalogue/choices.mjs';
 
@@ -137,4 +138,11 @@ test('parse inert HTML as data. Match one engine and exactly the planned scores 
     html + `<script type="application/json">${data}</script>`, await inline([...plan.ids, 'night-run']),
   ]) assert.throws(() => checkHTML(bad, plan));
   assert.throws(() => selection(list, '../songs/chiptune'), /unapproved/);
+});
+
+test('the playback check has time for every wait a plan may ask for', () => {
+  const row = (action, ready) => ({ action, ready });
+  assert.equal(routeBudget([row('#start')]), 180000);
+  assert.ok(routeBudget([row('#start'), ...Array(6).fill(row('wait:60'))]) > 6 * 60000 + 7 * 45000);
+  assert.ok(routeBudget([row('#go', true)], 200000) > 2 * 200000, 'to be ready, then to be verified');
 });

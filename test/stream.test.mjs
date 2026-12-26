@@ -60,3 +60,15 @@ for (const name of songNames()) {
     assert.ok(Math.abs(dl) <= 0.2, `with effects: streamed loudness differs by ${dl.toFixed(2)} LU`);
   });
 }
+
+test('a plucked string with a long mute time rings as long in a stream as in a whole render', () => {
+  const song = {
+    bpm: 120, form: ['A'], tail: 9, instruments: { i: { type: 'pluck', muteT: 2, decay: 20 } }, parts: { p: { inst: 'i' } },
+    sections: { A: { bars: 1, parts: { p: '| C3 .:15 |' } } }, master: { lufs: false },
+  };
+  const whole = renderSong(song), s = streamed(song, 0, whole.L.length);
+  const level = (x, from, to) => Math.sqrt(x.slice(from * 44100, to * 44100).reduce((a, v) => a + v * v, 0));
+  assert.ok(level(whole.L, 1.5, 3) > 1e-3, 'it rings on past a second');
+  const db = diffDb(whole.L, whole.R, s.L, s.R);
+  assert.ok(db < -60, `${db} dB`);
+});

@@ -53,9 +53,15 @@ function install() {
     if (player) record({ error: 'Use one music player.' });
     if (opts?.destination || opts?.buses?.music) record({ review: 'Custom music routing requires an independent meter at the host.' });
     const p = player = api.createPlayer(opts);
-    const fx = p.sfx;
+    const fx = p.sfx, define = p.define;
+    // The page's own sounds, which can also replace the library's: look a name up as the player does.
+    const own = new Map();
+    p.define = (name, spec) => {
+      own.set(name, spec);
+      return define(name, spec);
+    };
     p.sfx = (sound, options) => {
-      const spec = typeof sound === 'string' ? api.SOUNDS[sound] : sound;
+      const spec = typeof sound === 'string' ? own.get(sound) ?? api.SOUNDS[sound] : sound;
       if (spec?.cat === 'jingles') record({ review: 'Review the musical jingle on the effects bus. No listed track supplies a stinger.' });
       return fx(sound, options);
     };
@@ -144,6 +150,13 @@ function verifyCall(event, row, plan, list, review) {
   return track.id;
 }
 
+/**
+ * How long a plan's whole route may take: each scene's planned wait or click, and up to TIMEOUT to be ready and TIMEOUT
+ * to be verified. A scene that hangs still fails on its own timeout.
+ */
+export const routeBudget = (rows, timeout = 45000) => Math.max(180000, 30000 + rows.reduce((ms, { action, ready }) =>
+  ms + (action.startsWith('wait:') ? +action.slice(5) * 1000 : 5000) + timeout * (ready ? 2 : 1), 0));
+
 export async function observe(html, plan, list, { timeout = 45000 } = {}) {
   return offlinePage(html, async (page) => {
     const scenes = [], review = new Set();
@@ -216,5 +229,5 @@ export async function observe(html, plan, list, { timeout = 45000 } = {}) {
       if (!id) previous = row;
     }
     return { scenes, review: [...review] };
-  }, { init: install });
+  }, { init: install, timeout: routeBudget(plan.rows, timeout) });
 }

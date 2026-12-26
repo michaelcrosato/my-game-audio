@@ -69,3 +69,9 @@ test('what is published: the whole pack in one archive, with its checksum and no
   for (const { id } of list.tracks) assert.ok(files[`pack/scores/${id}.html.txt`], `${id} is not in the archive`);
   for (const [name, bytes] of Object.entries(files)) assert.ok(readFileSync(join(root, packPath(list), '..', name)).equals(bytes), `${name} differs in the archive`);
 });
+
+test('only main is tagged and published, also when the job is started by hand', () => {
+  const job = /^jobs:\n([\s\S]*)$/m.exec(read('.github/workflows/tag.yml'))[1];
+  assert.match(job, /^  tag:\n(?:    #.*\n)*    if: github\.ref == 'refs\/heads\/main'\n/m);
+  assert.equal(job.match(/^  \w+:$/gm).length, 1, 'the one job has the condition');
+});

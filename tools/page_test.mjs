@@ -28,7 +28,7 @@ import { LINE } from '../test/helpers.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 execFileSync('node', ['tools/build.mjs'], { cwd: root, stdio: 'inherit' });
 const { build, serve, librarySongs } = await import('../web/build.mjs');
-const srv = serve(0, await build());
+const srv = await serve(0, await build());
 await new Promise((r) => (srv.listening ? r() : srv.once('listening', r)));
 const url = `http://localhost:${srv.address().port}/`;
 
@@ -385,7 +385,7 @@ check(lib.shown === 1 && lib.title.includes('Träumerei') && lib.from === 'score
 // the page built to publish: the claude.ai viewer serves no score files, so there the piece comes read ahead of time
 const songs = join(root, 'out', 'page-test', 'songs');
 await librarySongs(songs, { only: ['schumann-traumerei'] });
-const pub = serve(0, await build({ out: null, published: true }), { songs });
+const pub = await serve(0, await build({ out: null, published: true }), { songs });
 await new Promise((r) => (pub.listening ? r() : pub.once('listening', r)));
 const page2 = await browser.newPage({ viewport: { width: 1100, height: 1400 } });
 page2.on('pageerror', (e) => problems.push(`page error (as published): ${e.message}`));
@@ -404,7 +404,7 @@ pub.close();
 // the page built for another site (--site), in a frame on another origin's page as 52in1 runs its games, with the
 // player's volumes in window.AIHubSettings as 52in1 hands them over: nothing from other sites, no Compare view, the
 // library read ahead of time, music and effects scaled by the host's volumes, and a MIDI file saved from the frame
-const site = serve(0, await build({ out: null, site: true }), { songs });
+const site = await serve(0, await build({ out: null, site: true }), { songs });
 await new Promise((r) => (site.listening ? r() : site.once('listening', r)));
 const page3 = await browser.newPage({ viewport: { width: 1100, height: 1400 } });
 const away = [];
