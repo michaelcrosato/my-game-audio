@@ -320,7 +320,7 @@ export function exportMidi(song, { ppq = 480 } = {}) {
       let segs = null;
       if (tb.holds) {
         const f = new Array(tb.spb).fill(1);
-        for (const h of tb.holds) for (let j = h.s; j < Math.min(tb.spb, h.s + h.n); j++) f[j] = h.f;
+        for (const h of tb.holds) for (let j = h.s; j < Math.min(tb.spb, h.s + h.n); j++) f[j] += h.f - 1; // as the arranger adds them up
         segs = [];
         for (let j = 0; j < tb.spb; j++) {
           const last = segs[segs.length - 1];

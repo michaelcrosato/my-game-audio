@@ -66,3 +66,32 @@ test('kern keeps pedal changes on either staff, including simultaneous marks, an
   assert.match(importKern(text, { pedal: 'bass' }).report.warnings[0], /follows the bass/);
   assert.ok(!importKern('**kern\n*I"Flute\n4c\n*-').report.warnings?.length);
 });
+
+const kern = (...lines) => ['**kern', '*M4/4', ...lines, '==', '*-'].join('\n');
+const first = (r) => Object.values(r.song.sections)[0].parts;
+
+test('without *staff marks, a spine that splits keeps its staff and leaves the others theirs', () => {
+  const split = ['**kern\t**kern', '*M4/4\t*M4/4', '=1\t=1', '4C\t4c', '*^\t*', '4D\t4FF\t4d', '4E\t4GG\t4e', '*v\t*v\t*', '4F\t4f', '==\t==', '*-\t*-'].join('\n');
+  const r = importKern(split, quiet);
+  assert.equal(r.report.parts.length, 2);
+  assert.equal(first(r).pno2, '| C4 D4 E4 F4 |', 'the staff beside it, whole');
+  if (process.env.MGA_PYTHON) {
+    const py = spawnSync('python3', ['-I', '-c', "import sys\nsys.path.insert(0, 'tools')\nimport kern\nprint(sorted((s, len(n)) for s, n in kern.read(sys.stdin.read())[0].items()))"], { cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8', input: split });
+    assert.equal(py.stdout.trim(), '[(0, 6), (1, 4)]', py.stderr);
+  }
+});
+
+test('a trill goes to the note its letter says, repeated grace notes are all played, and the last bar is as long as its notes', () => {
+  assert.match(first(importKern(kern('=1', '4ct', '4d', '4e', '4f'), quiet)).pno, /^\| C#4 C4_ C#4_/, 't: a semitone');
+  assert.match(first(importKern(kern('=1', '4cT', '4d', '4e', '4f'), quiet)).pno, /^\| D4 C4_ D4_/, 'T: a whole tone');
+  assert.match(first(importKern(kern('=1', '8qd', '8qd', '4c', '4d', '4e', '4f'), quiet)).pno, /^\| \{D4 D4\}C4 /);
+  assert.match(first(importKern(kern('=1', '8qd', '8qe', '8qd', '4c', '4d', '4e', '4f'), quiet)).pno, /^\| \{D4 E4 D4\}C4 /);
+  const r = importKern(kern('*MM60', '4g', '=1', '1c', '=2', '2.d'), quiet);
+  assert.equal(arrange(r.song).duration, 8, 'a pickup of one beat, a bar, and the three beats that complete it');
+});
+
+test('a score whose notes stand after another spine is Humdrum too', async () => {
+  const text = ['**text\t**kern', '*\t*M4/4', '=1\t=1', 'la\t1c', '==\t==', '*-\t*-'].join('\n');
+  assert.equal(scoreFormat(text), 'kern');
+  assert.equal(first(await importScore(text, quiet)).pno, '| C4:4 |');
+});

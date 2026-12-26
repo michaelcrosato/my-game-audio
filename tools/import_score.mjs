@@ -238,7 +238,7 @@ export function importScore(cfgText, { read = (p) => readFileSync(p, 'utf8'), lo
     `// ${form.length} sections of up to ${chunk} bars, ${sections.size} of them distinct. Steps: ${spb} per bar (${spq} per quarter note).`,
     'export default {',
     ...['title', 'style'].map((kk) => `  ${kk}: ${pyjson(meta[kk])},`),
-    `  bpm: ${pyval(raw.bpm)}, meter: [${Math.trunc(k.barLen / TPQ)}, 4], grid: ${spb}, key: ${pyjson(meta.key)}, seed: ${pyval(meta.seed ?? 7)}, tail: ${pyval(meta.tail ?? 5)},`,
+    `  bpm: ${pyval(raw.bpm)}, meter: [${pyval(k.barLen / TPQ)}, 4], grid: ${spb}, key: ${pyjson(meta.key)}, seed: ${pyval(meta.seed ?? 7)}, tail: ${pyval(meta.tail ?? 5)},`,
     `  source: ${pyjson(meta.source)},`,
     ...['instruments', 'parts', 'buses', 'master'].map((kk) => `  ${kk}: ${pyjson(meta[kk])},`),
     '  sections: {',

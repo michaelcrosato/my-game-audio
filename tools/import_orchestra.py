@@ -453,9 +453,11 @@ def main():
         a, b = (int(x) for x in opt["bars"].split("-"))
         keep = set(range(a - 1, b))
         occ = {oi: [k for k in ks if k in keep] for oi, ks in occ.items()}
+        before = bars[: a - 1]
         bars = bars[a - 1 : b]
         shift0 = bars[0][0]
     else:
+        before = []  # the bars played before the chosen ones
         shift0 = F(0)
 
     def bar_of(off):
@@ -474,6 +476,12 @@ def main():
         mi = bar_of(off)
         return [first_bar_start[k] + (off - o_off[mi]) for k in occ.get(mi, [])]
 
+    def earlier(off):
+        """The times a written offset is played before the chosen bars: a tempo or a dynamic marked there still holds
+        where they start."""
+        mi = bar_of(off)
+        return [t0 + (off - o_off[mi]) for t0, _ln, oi in before if oi == mi]
+
     first_bar_start = {}
     for k, (b0, ln, oi) in enumerate(bars):
         first_bar_start[k + (int(opt["bars"].split("-")[0]) - 1 if "bars" in opt else 0)] = b0
@@ -490,7 +498,7 @@ def main():
         used_keys[key] = idx
         notes, marks = collect_part(p, key, fam, tok, bar_of, fermata_bars, score)
         notes = [{**nt, "on": t2} for nt in notes for t2 in unfold(nt["on"])]
-        marks = sorted(((t2, v) for o, v in marks for t2 in unfold(o)), key=lambda x: x[0])
+        marks = sorted(((t2, v) for o, v in marks for t2 in earlier(o) + unfold(o)), key=lambda x: x[0])
         plan.append({"part": p, "key": key, "tok": tok, "fam": fam, "idx": idx, "notes": notes, "marks": marks})
         print(f"  {p.partName!s:28} -> {key}{' ' + tok if tok else ''} ({how}); {len(notes)} notes")
 
@@ -530,43 +538,50 @@ def main():
     # a tempo word printed with a metronome mark (Allegro con brio, half note = 108) is the same instruction
     set_at = {o for o, k, v in events if k == "set"}
     events = [(o, k, v) for o, k, v in events if not (k == "word" and any(abs(o - x) <= 1 for x in set_at))]
+    past = sorted(((t2, k, v) for o, k, v in events for t2 in earlier(o)), key=lambda x: x[0])
     events = sorted(((t2, k, v) for o, k, v in events for t2 in unfold(o)), key=lambda x: x[0])
-    first_set = next((v for o, k, v in events if k == "set"), None)
-    base = float(opt.get("tempo") or first_set or next((v for o, k, v in events if k == "word"), 120))
-    if opt.get("tempo"):
+
+    def follow(span, evs, cur, ramp, scale, primo):
+        """The tempo from bar to bar: marks and tempo words set it, a rit. or an accel. moves it from there."""
+        start, ev_i, pace = cur, 0, []
+        for bi, (b0, ln, _oi) in enumerate(span):
+            while ev_i < len(evs) and evs[ev_i][0] < b0 + ln / 2:
+                o, kind, v = evs[ev_i]
+                if kind == "set":
+                    cur, ramp = (v * scale if o > 0 else start), None
+                elif kind == "word":
+                    cur, ramp = v * scale, None
+                elif kind == "primo":
+                    cur, ramp = primo, None
+                elif kind == "atempo":
+                    cur, ramp = (ramp[2] if ramp else cur), None
+                elif kind == "rit":
+                    ramp = (bi, -0.1, cur)
+                elif kind == "accel":
+                    ramp = (bi, 0.07, cur)
+                elif kind == "recit":
+                    cur, ramp = min(cur, 100.0), None
+                ev_i += 1
+            pace.append(ramp[2] * (1 + ramp[1] * min(3, bi - ramp[0] + 1)) if ramp else cur)
+        return cur, ramp, pace
+
+    # an excerpt starts at the tempo the whole piece has reached there, a rit. under way included. Its Tempo I is the piece's
+    # opening, or its own first mark where it starts with one. The tempo option is the tempo the piece, or the excerpt,
+    # starts at, and the marks after it keep their proportions
+    first = past + events
+    opening = float(next((v for o, k, v in first if k == "set"), None) or next((v for o, k, v in first if k == "word"), 120))
+    cur, ramp, _ = follow(before, past, opening, None, 1, opening)
+    half = bars[0][0] + bars[0][1] / 2
+    at_start = next((v for o, k, v in events if k in ("set", "word") and (not before or o < half)), None)
+    asked = float(opt["tempo"]) if opt.get("tempo") else None
+    scale = asked / (at_start or (cur if before else asked)) if asked else 1
+    if asked:
         events = [e for e in events if not (e[1] == "set" and e[0] == 0)]
-    scale = base / (first_set or base)
-    primo, cur, ramp = base, base, None
-    bar_bpm = []
-    ev_i = 0
-    for bi, (b0, ln, oi) in enumerate(bars):
-        while ev_i < len(events) and events[ev_i][0] < b0 + ln / 2:
-            o, kind, v = events[ev_i]
-            if kind == "set":
-                cur = v * scale if o > 0 else base
-                ramp = None
-            elif kind == "word":
-                cur = v * scale if first_set else v
-                ramp = None
-            elif kind == "primo":
-                cur, ramp = primo, None
-            elif kind == "atempo":
-                cur = ramp[2] if ramp else cur
-                ramp = None
-            elif kind == "rit":
-                ramp = (bi, -0.1, cur)
-            elif kind == "accel":
-                ramp = (bi, 0.07, cur)
-            elif kind == "recit":
-                cur, ramp = min(cur, 100.0), None
-            ev_i += 1
-        bpm = cur
-        if ramp:
-            k = min(3, bi - ramp[0] + 1)
-            bpm = ramp[2] * (1 + ramp[1] * k)
-        if oi in fermata_bars:
-            bpm *= 0.5
-        bar_bpm.append(round(bpm, 2))
+    base = cur * scale if before else asked or opening
+    if ramp:
+        ramp = (ramp[0] - len(before), ramp[1], ramp[2] * scale)
+    pace = follow(bars, events, base, ramp, scale, (at_start or opening) * scale if before else base)[2]
+    bar_bpm = [round(bpm * 0.5 if oi in fermata_bars else bpm, 2) for bpm, (_b0, _ln, oi) in zip(pace, bars)]
     print(f"tempo: base {base:.0f} quarter notes per minute; {len(fermata_bars)} bars with fermatas")
 
     # lanes per part and technique

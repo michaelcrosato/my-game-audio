@@ -316,7 +316,8 @@ def main(cfg_path):
     out.append("export default {")
     for k in ["title", "style"]:
         out.append(f"  {k}: {json.dumps(meta[k])},")
-    out.append(f"  bpm: {cfg['bpm']}, meter: [{int(bar_q)}, 4], grid: {spb}, key: {json.dumps(meta['key'])}, seed: {meta.get('seed', 7)}, tail: {meta.get('tail', 5)},")
+    beats = int(bar_q) if bar_q == int(bar_q) else float(bar_q)  # 3/8 is a bar of 1.5 quarter notes
+    out.append(f"  bpm: {cfg['bpm']}, meter: [{beats}, 4], grid: {spb}, key: {json.dumps(meta['key'])}, seed: {meta.get('seed', 7)}, tail: {meta.get('tail', 5)},")
     out.append(f"  source: {json.dumps(meta['source'])},")
     for k in ["instruments", "parts", "buses", "master"]:
         out.append(f"  {k}: {json.dumps(meta[k])},")

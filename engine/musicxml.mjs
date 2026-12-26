@@ -773,7 +773,7 @@ function collectPart(part, family, tok, barOf, fermataBars, tpq, opts = {}) {
     }
     if (accents.has(on)) arts.add('!');
     if (el.slurred) arts.add('_');
-    let reps = null, tremTech = null;
+    let reps = null, tremTech = null, trillBy = null;
     for (const e of el.exprs) {
       if (e.k === 'Fermata') {
         // the note is held (twice as long, with everything sounding with it), not its whole bar slowed
@@ -791,7 +791,10 @@ function collectPart(part, family, tok, barOf, fermataBars, tpq, opts = {}) {
           const unit = tpq / 2 / 2 ** (marksN - 1);
           if (dur > unit) reps = unit;
         }
-      } else if (e.k === 'Trill') arts.add(family === 'percussion' ? '~' : 't');
+      } else if (e.k === 'Trill') {
+        arts.add(family === 'percussion' ? '~' : 't');
+        trillBy = e.by ?? null; // semitones, where the source writes the interval (Humdrum); else the key's next note
+      }
     }
     const t = techAt(on);
     const cls = family === 'strings' && t.pizz ? 'pizz' : t.sord && (family === 'strings' || family === 'brass') ? 'sord' : '';
@@ -857,7 +860,7 @@ function collectPart(part, family, tok, barOf, fermataBars, tpq, opts = {}) {
     }
     if (arts.has('t') && pitched && pitches.length === 1 && dur >= 2) {
       arts.delete('t');
-      const up = upperNote(part, el, pitches[0]);
+      const up = trillBy ? pitches[0] + trillBy : upperNote(part, el, pitches[0]);
       const step = Math.min(tpq / 8, Math.floor(dur / 2));
       const n = Math.max(2, Math.floor(dur / step));
       for (let k = 0; k < n; k++) {
@@ -1140,8 +1143,10 @@ export function buildSong(score, opt = {}, log = () => {}) {
     firstBar = a - 1;
     for (const [oi, ks] of occ) occ.set(oi, ks.filter((k) => k >= a - 1 && k < b));
     before = bars.slice(0, a - 1);
+    if (!bars.slice(a - 1, b).length) throw new Error(`bars ${opt.bars}: the piece has ${bars.length}, counted as they are played`);
     bars = bars.slice(a - 1, b);
   }
+  if (!bars.length) throw new Error('no bars to play: the score has no notes, or every bar is in an ending that is never reached');
   const barOf = (off) => {
     let lo = 0, hi = oOff.length - 1;
     while (lo < hi) {
@@ -1156,6 +1161,12 @@ export function buildSong(score, opt = {}, log = () => {}) {
   const unfold = (off) => {
     const mi = barOf(off);
     return (occ.get(mi) ?? []).map((k) => firstBarStart.get(k) + (off - oOff[mi]));
+  };
+  // the times a written offset is played before the chosen bars: a tempo, a dynamic or the pedal marked there still holds
+  // where they start
+  const earlier = (off) => {
+    const mi = barOf(off);
+    return before.filter(([, , oi]) => oi === mi).map(([t0]) => t0 + off - oOff[mi]);
   };
   // opts.voices: what is left, at the first chosen bar, of a note held over from the bars before it
   const heldOver = (nt) => {
@@ -1182,7 +1193,7 @@ export function buildSong(score, opt = {}, log = () => {}) {
     const kitPick = pick?.startsWith('percussion:') ? pick.slice(11) : null;
     if (pick && !kitPick && !INST[pick]) throw new Error(`instruments: no preset ${pick} (for the part ${p.name})`);
     if (kitPick && !PRESETS.percussion[kitPick]) throw new Error(`instruments: no percussion sound ${kitPick} (for the part ${p.name})`);
-    const [key, tok, how] = kitPick ? ['percussion', kitPick, 'chosen'] : pick ? [pick, null, 'chosen'] : p.preset && INST[p.preset] ? [p.preset, null, 'chosen'] : mapPart(names, p.instSound, p.program, unp / Math.max(1, p.notes.length), hasVoices, p.name, !opt.compat && p.notes.some((n) => n.lyric));
+    const [key, tok, how] = kitPick ? ['percussion', kitPick, 'chosen'] : pick ? [pick, null, 'chosen'] : p.preset && INST[p.preset] ? [p.preset, null, 'chosen'] : mapPart(names, p.instSound, p.program, unp / Math.max(1, p.notes.length), hasVoices, opt.compat ? null : p.name, !opt.compat && p.notes.some((n) => n.lyric));
     const fam = INST[key].family;
     const idx = (usedKeys[key] ?? 0) + 1;
     usedKeys[key] = idx;
@@ -1193,7 +1204,7 @@ export function buildSong(score, opt = {}, log = () => {}) {
     const notes = c.notes.flatMap((nt) => [...(seated ? heldOver(nt) : []), ...unfold(nt.on).map((t2) => ({ ...nt, on: t2 }))]);
     if (seated) oneStroke(notes);
     for (const h of c.holds) for (const t2 of unfold(h.on)) holdsAll.push({ ...h, on: t2 });
-    const marks = c.marks.flatMap(([o, v]) => unfold(o).map((t2) => [t2, v])).sort((a, b) => a[0] - b[0]);
+    const marks = c.marks.flatMap(([o, v]) => [...earlier(o), ...unfold(o)].map((t2) => [t2, v])).sort((a, b) => a[0] - b[0]);
     plan.push({ part: p, key, tok, fam, idx, notes, marks, how });
     log(`  ${String(p.name).padEnd(28)} -> ${key}${tok ? ' ' + tok : ''} (${how}); ${notes.length} notes`);
   }
@@ -1243,41 +1254,46 @@ export function buildSong(score, opt = {}, log = () => {}) {
     // a score that marks no tempo at its start plays at MusicXML's default, a quarter note at 120, until its first mark
     if (!events.some((e) => e[1] === 'set' && e[0] <= tpq)) events.push([0, 'set', 120]);
   }
-  events = events.flatMap(([o, k, v]) => unfold(o).map((t2) => [t2, k, v]));
-  events.sort((a, b) => a[0] - b[0]); // stable, as Python's sort
-  const firstSet = events.find((e) => e[1] === 'set')?.[2] ?? null;
-  const base = +(opt.tempo || firstSet || events.find((e) => e[1] === 'word')?.[2] || 120);
+  const byTime = (evs) => evs.sort((x, y) => x[0] - y[0]); // stable, as Python's sort
+  const past = byTime(events.flatMap(([o, k, v]) => earlier(o).map((t2) => [t2, k, v])));
+  events = byTime(events.flatMap(([o, k, v]) => unfold(o).map((t2) => [t2, k, v])));
+  // the tempo from bar to bar: marks and tempo words set it, a rit. or an accel. moves it from there
+  const follow = (span, evs, from, { scale, primo }, each = () => {}) => {
+    let { cur, ramp } = from, ev = 0;
+    span.forEach(([b0, ln, oi], bi) => {
+      while (ev < evs.length && evs[ev][0] < b0 + ln / 2) {
+        const [o, kind, v] = evs[ev++];
+        if (kind === 'set') [cur, ramp] = [o > 0 ? v * scale : from.cur, null];
+        else if (kind === 'word') [cur, ramp] = [v * scale, null];
+        else if (kind === 'primo') [cur, ramp] = [primo, null];
+        else if (kind === 'atempo') [cur, ramp] = [ramp ? ramp[2] : cur, null];
+        else if (kind === 'rit') ramp = [bi, -0.1, cur];
+        else if (kind === 'accel') ramp = [bi, 0.07, cur];
+        else if (kind === 'recit') [cur, ramp] = [Math.min(cur, 100), null];
+      }
+      each(bi, oi, ramp ? ramp[2] * (1 + ramp[1] * Math.min(3, bi - ramp[0] + 1)) : cur);
+    });
+    return { cur, ramp };
+  };
+  // An excerpt (opt.bars) starts at the tempo the whole piece has reached there, a rit. under way included (before 0.30.1
+  // it forgot the marks before it and played at 120). Its Tempo I is the piece's opening, or its own first mark where it
+  // starts with one, as a section of a longer movement does. opt.tempo is the tempo the piece, or the excerpt, starts at;
+  // the marks after it keep their proportions
+  const isMark = ([, k]) => k === 'set' || k === 'word';
+  const first = [...past, ...events], opening = (first.find((e) => e[1] === 'set') ?? first.find(isMark))?.[2] ?? 120;
+  const reached = follow(before, past, { cur: opening, ramp: null }, { scale: 1, primo: opening });
+  const [start0, startLen] = bars[0], atStart = events.find((e) => isMark(e) && (!before.length || e[0] < start0 + startLen / 2))?.[2];
+  const scale = opt.tempo ? opt.tempo / (atStart ?? (before.length ? reached.cur : opt.tempo)) : 1;
   if (opt.tempo) events = events.filter((e) => !(e[1] === 'set' && e[0] === 0));
-  const scale = base / (firstSet || base);
-  let primo = base, cur = base, ramp = null;
+  const base = +(before.length ? reached.cur * scale : opt.tempo || opening);
   const barBpm = [];
-  let ev = 0;
-  bars.forEach(([b0, ln, oi], bi) => {
-    while (ev < events.length && events[ev][0] < b0 + ln / 2) {
-      const [o, kind, v] = events[ev];
-      if (kind === 'set') {
-        cur = o > 0 ? v * scale : base;
-        ramp = null;
-      } else if (kind === 'word') {
-        cur = firstSet ? v * scale : v;
-        ramp = null;
-      } else if (kind === 'primo') [cur, ramp] = [primo, null];
-      else if (kind === 'atempo') {
-        cur = ramp ? ramp[2] : cur;
-        ramp = null;
-      } else if (kind === 'rit') ramp = [bi, -0.1, cur];
-      else if (kind === 'accel') ramp = [bi, 0.07, cur];
-      else if (kind === 'recit') [cur, ramp] = [Math.min(cur, 100), null];
-      ev++;
-    }
-    let bpm = cur;
-    if (ramp) bpm = ramp[2] * (1 + ramp[1] * Math.min(3, bi - ramp[0] + 1));
+  follow(bars, events, { cur: base, ramp: reached.ramp && [reached.ramp[0] - before.length, reached.ramp[1], reached.ramp[2] * scale] }, { scale, primo: before.length ? (atStart ?? opening) * scale : base }, (bi, oi, tempo) => {
+    let bpm = tempo;
     if (fermataBars.has(oi)) bpm *= 0.5;
     // the expression model (an option): phrase-level rubato over four-bar phrases, the last bar broadening
     if (opt.expression && !opt.compat) bpm *= bi === bars.length - 1 ? 0.88 : [1, 1.02, 1, 0.95][bi % 4];
     barBpm.push(round2(bpm));
   });
-  void primo;
   log(`tempo: base ${base.toFixed(0)} quarter notes per minute; ${fermataBars.size} bars with fermatas`);
 
   // agogic accents (the expression model): the melody's highest note in each four-bar phrase is held a little
@@ -1301,7 +1317,11 @@ export function buildSong(score, opt = {}, log = () => {}) {
   // pedal: 'bass', changed at each new bass note of the pianos, as a pianist pedals with the harmony
   let pedal = [];
   if (!opt.compat) {
-    pedal = [...(score.pedal ?? []), ...P.flatMap((p) => p.pedal ?? [])].flatMap((e) => unfold(e.off).map((on) => ({ on, type: e.type })));
+    const feet = [...(score.pedal ?? []), ...P.flatMap((p) => p.pedal ?? [])];
+    pedal = feet.flatMap((e) => unfold(e.off).map((on) => ({ on, type: e.type })));
+    // a pedal down when the chosen bars start is pressed there
+    const down = feet.flatMap((e) => earlier(e.off).map((on) => ({ on, type: e.type }))).sort((x, y) => x.on - y.on).pop()?.type === 'P';
+    if (down && !pedal.some((e) => e.on === bars[0][0])) pedal.push({ on: bars[0][0], type: 'P' });
     if (!pedal.length && opt.pedal === 'bass') pedal = bassChanges(plan.filter((pl) => pl.key === 'piano').flatMap((pl) => pl.notes)).map((on) => ({ on, type: 'P' }));
     pedal.sort((x, y) => x.on - y.on);
     if (pedal.length) log(`pedal: ${pedal.length} marks${score.pedal?.length || P.some((p) => p.pedal?.length) ? '' : ', with the bass'}`);
