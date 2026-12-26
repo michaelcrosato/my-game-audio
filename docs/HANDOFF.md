@@ -1353,7 +1353,10 @@ thumbs up or down. The studio replaces the demo page: `web/page.html`, `web/stud
 comparison's 37 clips beside it. The claude.ai viewer serves no `.mxl` or `.mid`, so the page built to publish
 carries each library score read ahead of time by the same importer: `npm run page -- --publish` writes
 `out/studio/index.html` and `out/studio/library/songs/` (97 files, 6.0 MB; 18 s) and lists every file to publish with
-the path it is served at. `npm run page -- --site` builds it for another site, in a folder of its own (`out/site/`:
+the path it is served at. The page that is up keeps the files and the saved rounds an update does not name, so send only
+what changed. The recordings are not in a fresh checkout, and the build then calls them unavailable, which turns the
+Compare view and the blind test off: first put a file, whatever is in it, under each one's name in `out/compare/web/`, and
+do not send those. `npm run page -- --site` builds it for another site, in a folder of its own (`out/site/`:
 `index.html` and the library read ahead, 98 files, 7.2 MB; 16 s): no Compare view, since its clips are rendered audio,
 and nothing loaded from other sites. `npm run page:test` walks every view, and plays a library piece all three ways.
 
@@ -1511,8 +1514,10 @@ silent: the tune played wrong and every check passed.
       phases are in `docs/SOUNDTRACK.md` on the branch `claude/dazzling-lamport-bvy0dc` (`fb251ab`); nothing is built. Two
       things it builds on have changed since: the bundle's budget is advisory (M18), and games choose finished music
       instead of writing songbooks (M20), so its scenarios belong on the catalogue's scores.
-- [ ] The comparison with other renderers was last measured on 0.27.1, and the studio's private page was published that day
-      (8 December 2026). 0.28.0 changed the samples of every song.
+- [x] The studio's private page is on 0.30.1 (26 December 2026), with its saved listening rounds and its 37 recordings.
+      M16 says how to update it.
+- [ ] The comparison with other renderers was last measured on 0.27.1 (8 December 2026), and 0.28.0 changed the samples of
+      every song. The Compare view plays and names the recordings of 0.27.1.
 - [ ] The link to the blind page in [the Moonlight experiment](../experiments/moonlight/README.md) no longer opens. The
       second listener's round (M21) needs the page published again.
 - [ ] `compat: true` still differs from the Python importer on scores without MusicXML sound IDs, where music21 guesses a
