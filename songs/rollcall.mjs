@@ -11,7 +11,7 @@ const FAMILIES = [
   ['violins', 'violas', 'cellos', 'basses', 'violin_solo', 'viola_solo', 'cello_solo', 'contrabass_solo',
     'violins_pizz', 'violas_pizz', 'cellos_pizz', 'basses_pizz'],
   ['piccolo', 'flute', 'recorder', 'oboe', 'english_horn', 'clarinet', 'bass_clarinet', 'bassoon', 'contrabassoon',
-    'soprano_sax', 'alto_sax', 'tenor_sax', 'baritone_sax'],
+    'soprano_sax', 'alto_sax', 'tenor_sax', 'baritone_sax', 'bagpipe'],
   ['horn', 'trumpet', 'cornet', 'muted_trumpet', 'trombone', 'bass_trombone', 'euphonium', 'tuba'],
   ['timpani', 'glockenspiel', 'xylophone', 'marimba', 'vibraphone', 'tubular_bells', 'celesta', 'crotales'],
   ['piano', 'harp', 'harpsichord', 'organ'],

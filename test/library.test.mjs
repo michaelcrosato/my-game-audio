@@ -1,4 +1,4 @@
-// library/: every piece's score is where library.json says, unchanged, under a licence rule 4 allows, and still
+// library/: every piece's score is where library.json says, unchanged since it was taken in, under a licence rule 4 allows, and still
 // imports and arranges; library/README.md's table is current.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +9,7 @@ import { readLibrary, loadPiece, indexTable, sha256, LIB_DIR, LICENCES } from '.
 
 const root = new URL('..', import.meta.url).pathname;
 const lib = readLibrary();
-const CORPORA = ['OpenScore Orchestra', 'PDMX', 'Mutopia Project'];
+const CORPORA = ['OpenScore Orchestra', 'OpenScore Quartets', 'PDMX', 'Mutopia Project'];
 const GROUPS = ['orchestra', 'piano', 'voices', 'chamber', 'folk'];
 
 test('each piece records its work, its score and where the score came from, under a licence rule 4 allows', () => {
@@ -28,7 +28,8 @@ test('each piece records its work, its score and where the score came from, unde
     else assert.equal(sha256(readFileSync(join(LIB_DIR, p.file))), p.sha256, `${p.id}: ${p.file} has changed since it was taken`);
   }
   // the scores folder holds the pieces' files and nothing else
-  const files = lib.pieces.filter((p) => p.file).map((p) => p.file.replace(/^scores\//, '')).sort();
+  // (the movements of a work can share its file)
+  const files = [...new Set(lib.pieces.filter((p) => p.file).map((p) => p.file.replace(/^scores\//, '')))].sort();
   assert.deepEqual(readdirSync(join(LIB_DIR, 'scores')).sort(), files);
 });
 

@@ -12,7 +12,9 @@ export {
   arrange, critic, TECHNIQUES,
 } from './score.mjs';
 export { renderSong, renderStream, streamable, wav, renderPart } from './render.mjs';
-export { renderCue, renderCueParallel, renderOnce, cuesOf, layersOf, cueTiming, estimateNorm, freeze, cueKey } from './loop.mjs';
+export { renderCue, renderCueParallel, renderOnce, cuesOf, layersOf, cueForm, cueTiming, estimateNorm, freeze, cueKey } from './loop.mjs';
+export { excerpt, loopOf, familyLayers } from './excerpt.mjs';
+export { findLoops, findLadders } from './loopfind.mjs';
 export { renderSongParallel, partJob, partTransfer } from './parallel.mjs';
 export { stageTaps, SEATS } from './stage.mjs';
 export { createPlayer } from './player.mjs';

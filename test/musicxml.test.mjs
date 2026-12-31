@@ -1,70 +1,58 @@
-// The JavaScript MusicXML importer (engine/musicxml.mjs) writes the songs tools/import_orchestra.py writes.
-// Intended differences, and the only ones allowed: note names are compared by pitch (music21's spelling of a
-// transposed note varies between its versions: Ab1 or G#1), and the `source` field and the header comments
-// (the Python songs were made with --source and name their importer). test/musicxml-python.test.mjs runs the Python
-// importer itself where music21 is installed (CI installs it).
+// The MusicXML importer (engine/musicxml.mjs): what a full score becomes, notation by notation. The two big scores are
+// the library's own (OpenScore Orchestra, CC0); features.musicxml was written for these tests.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { importMusicXML, readMusicXMLText, parseXML, readScore, playOrder, mapPart, CONCERT_DYNAMICS } from '../engine/musicxml.mjs';
 import { arrange } from '../engine/score.mjs';
-import { compareSongs, songDigest } from '../tools/compare_import.mjs';
-import { loadSong } from './helpers.mjs';
 
-const fixture = (n) => readFileSync(new URL(`./scores/${n}`, import.meta.url));
-const expectSame = (a, b) => {
-  const d = compareSongs(a, b);
-  assert.deepEqual(d, [], `the importers differ:\n${d.slice(0, 10).join('\n')}`);
-};
+const fixture = (n) => readFileSync(new URL(n.endsWith('.mxl') ? `../library/scores/${n}` : `./scores/${n}`, import.meta.url));
+const FIFTH = 'beethoven-symphony-5-i.mxl', NINTH = 'beethoven-symphony-9-iv.mxl';
 
-// tools/import_orchestra.py's songs for these scores (music21 10.5.2; the presets of 0.12.0, and for the ode the
-// voices of 0.22.0), as songDigest fingerprints: the committed songs were these until 0.10.0, when they became
-// default-mode imports (sung words, held fermatas)
-const PYTHON = {
-  beethoven5: '2d79ad1a962e99d3a0f8835658653c325d8d5f887cc9f286d95feaa5e26f2865',
-  ode: '7a7a8a8cba3f8f93776cc15cbc13d450837419406e2ca02327e90fafe55b38b3',
-};
-
-test('Beethoven 5, I: compat mode makes the same song as tools/import_orchestra.py; default mode, songs/beethoven5.mjs', async () => {
-  const opt = { title: 'Symphony No. 5, I', key: 'C minor' };
+test('Beethoven 5, I: every bar and part, the repeat written out, the fermatas held, in seconds', async () => {
   const t0 = performance.now();
-  const r = await importMusicXML(fixture('Beethoven_Op.67_1.mxl'), { ...opt, compat: true });
+  const r = await importMusicXML(fixture(FIFTH), { title: 'Symphony No. 5, I', key: 'C minor' });
   const ms = performance.now() - t0;
-  assert.equal(songDigest(r.song), PYTHON.beethoven5);
   assert.equal(r.report.bars, 626, 'all 502 bars with the exposition repeat');
-  assert.equal(r.report.parts.length, 18);
-  assert.equal(r.report.fermataBars, 10);
+  assert.deepEqual(r.report.parts.map((p) => p.preset), ['flute', 'flute', 'oboe', 'oboe', 'clarinet', 'clarinet', 'bassoon', 'bassoon', 'horn', 'horn', 'trumpet', 'trumpet', 'timpani', 'violins', 'violins', 'violas', 'cellos', 'basses']);
   assert.ok(ms < 10000, `${Math.round(ms)} ms`);
-  const d = await importMusicXML(fixture('Beethoven_Op.67_1.mxl'), opt);
-  expectSame(d.song, await loadSong('beethoven5'));
-  assert.equal(d.report.holds > 0, true, 'the fermatas hold their notes');
+  const arr = arrange(r.song);
+  assert.deepEqual(arr.errors, []);
+  // G G G E flat, fortissimo, with the last one held: twice its written half note
+  const [a, b, c, d] = arr.parts.vn1.events;
+  assert.deepEqual([a, b, c, d].map((e) => e.midi), [67, 67, 67, 63]);
+  assert.ok(arr.parts.vn1.levelRaw(a.t) > 0.9, 'fortissimo');
+  assert.ok(d.dur > 1.9 * (2 * 60) / r.song.bpm, `the held E flat lasts ${d.dur.toFixed(2)} s`);
+  // the clarinets are written a tone up and sound with the violins
+  assert.equal(arr.parts.cl1.events[0].midi, 67);
 });
 
-test('Beethoven 9, IV, bars 93 to 331: compat mode makes the same song as tools/import_orchestra.py; default mode, songs/ode.mjs', async () => {
-  const opt = { title: 'Symphony No. 9, IV: Ode to Joy', key: 'D major', bars: '93-331', tempo: 160 };
-  const r = await importMusicXML(fixture('Beethoven_Op.125_4.mxl'), { ...opt, compat: true });
-  assert.equal(songDigest(r.song), PYTHON.ode);
+test('Beethoven 9, IV, bars 93 to 331: soloists, a choir that sings the words, and the dynamics in force where it starts', async () => {
+  const r = await importMusicXML(fixture(NINTH), { title: 'Symphony No. 9, IV: Ode to Joy', key: 'D major', bars: '93-331', tempo: 160 });
   assert.equal(r.report.parts.length, 36);
+  assert.equal(r.report.bars, 239);
+  assert.equal(r.song.bpm, 160);
   const soloists = r.report.parts.filter((p) => p.preset.endsWith('_voice')).map((p) => p.preset);
   assert.deepEqual(soloists, ['soprano_voice', 'alto_voice', 'tenor_voice', 'bass_voice']);
-  const d = await importMusicXML(fixture('Beethoven_Op.125_4.mxl'), opt);
-  // songs/ode.mjs was made before an excerpt kept the dynamics in force where it starts (0.30.1). Five instruments with
-  // nothing marked since bar 93 enter in it at mf; they enter at the level the whole score has left them at now
-  const song = structuredClone(await loadSong('ode'));
-  for (const [sec, part, was, is] of [['m25', 'bn1', 'mf', 'ff'], ['m45', 'vn2', 'mf', 'f'], ['m117', 'hn3', 'mf', 'p'], ['m117', 'hn4', 'mf', 'p'], ['m162', 'cl2', 'mf', 'ff']]) {
-    const line = song.sections[sec].dyn[part], now = line.replaceAll(was, is);
-    assert.notEqual(line, now);
-    song.sections[sec].dyn[part] = now;
-  }
-  expectSame(d.song, song);
-  assert.match(JSON.stringify(song.sections), /@freu/, 'the choir sings the words');
+  assert.match(JSON.stringify(r.song.sections), /@freu/, 'the choir sings the words');
+  assert.deepEqual(arrange(r.song).errors, []);
 });
 
 test('the feature score: endings, voices, grace notes, triplets, ties, slurs, trills, tremolos, pizz., lyrics', async () => {
-  const r = await importMusicXML(fixture('features.musicxml'), { title: 'Feature test', fileName: 'features.musicxml', compat: true });
-  const expected = (await import('./scores/features.expected.mjs')).default;
-  expectSame(r.song, expected);
-  assert.deepEqual(r.song.form, ['m1', 'm3', 'm4', 'm5', 'end'], 'bars 1 2 3 4 3 5: the second ending replaces the first');
+  const { song } = await importMusicXML(fixture('features.musicxml'), { title: 'Feature test' });
+  assert.deepEqual(song.form, ['m1', 'm3', 'm4', 'm5', 'end'], 'bars 1 2 3 4 3 5: the second ending replaces the first');
+  const parts = (n) => song.sections[n].parts;
+  assert.deepEqual(parts('m1'), {
+    fl: '| G5:8 A5:8 B5:8_ {B5}C6:8! | -:8 B5 A5_ B5_ A5_ B5_ A5_ B5_ A5_ B5_ A5_ B5_ A5_ B5_ A5_ B5_ A5_ [D5 F#5]:8 |',
+    cl: '| {A3}G4:32 | E4:2 E4:2 E4:2 E4:2 E4:2 E4:2 E4:2 E4:2 D4:16 |', clb: '| B3:16 D4:16 | .:32 |',
+    vn_pizz: '| G3:8 .:8 D4:8 .:8 | .:32 |', vn: '| .:32 | B4:32~ |', sop: '| .:16 D5:8@freu D5:8@de | E5:16@schöner F#5:16@götter |',
+  });
+  assert.deepEqual(parts('m3'), { fl: '| E5:2^ F#5:2^ G5:2^ A5:6 .:3 |', cl: '| C4:12 B3:3 |', vn: '| C5:6 B4:6 A4:3 |', sop: '| G5:12@funken F#5:3@tochter |' });
+  assert.deepEqual([song.sections.m3.meter, song.sections.m3.grid], [[5, 4], 15], 'the overfull bar is as long as what it holds');
+  assert.equal(song.sections.end.hold, '| 0:4*2 |', 'the last fermata');
+  // each mark where it is written: a crescendo from the third beat, a diminuendo that closes
+  assert.equal(song.sections.m1.dyn.fl, '| p:8 <:8 mp:16 | f |');
+  assert.equal(song.sections.m3.dyn.vn, '| mf>:6 mp:9 |');
 });
 
 test('the song text is a module of the same song, and it arranges with no errors', async () => {
@@ -76,7 +64,7 @@ test('the song text is a module of the same song, and it arranges with no errors
 });
 
 test('reading files: .mxl archives and MusicXML text give the same score', async () => {
-  const fromZip = await readMusicXMLText(fixture('Beethoven_Op.67_1.mxl'));
+  const fromZip = await readMusicXMLText(fixture(FIFTH));
   assert.match(fromZip, /<score-partwise/);
   const a = readScore(parseXML(fromZip)), b = readScore(parseXML(await readMusicXMLText(new TextEncoder().encode(fromZip))));
   assert.equal(a.parts.length, b.parts.length);
@@ -97,20 +85,19 @@ test('the order measures are played in: repeats, times, first and second endings
   assert.deepEqual(playOrder(e), [0, 1, 0, 2, 3]);
 });
 
-test('jumps (the default mode): da capo, dal segno, to coda and fine; repeats not taken again after a jump', () => {
+test('jumps: da capo, dal segno, to coda and fine; repeats not taken again after a jump', () => {
   const m = (jump = {}, o = {}) => ({ forward: false, backward: false, times: null, endings: [], jump, ...o });
   // D.C. al Fine: | 0 | 1 Fine | 2 | 3 D.C. |
   const dc = [m(), m({ fine: true }), m(), m({ dacapo: true })];
-  assert.deepEqual(playOrder(dc, { jumps: true }), [0, 1, 2, 3, 0, 1]);
-  assert.deepEqual(playOrder(dc), [0, 1, 2, 3], 'without jumps (compat), the order music21 gives');
+  assert.deepEqual(playOrder(dc), [0, 1, 2, 3, 0, 1]);
   // D.S. al Coda: | 0 | 1 segno | 2 to coda | 3 D.S. | 4 coda | 5 |
   const ds = [m(), m({ segno: 'segno' }), m({ tocoda: 'coda' }), m({ dalsegno: 'segno' }), m({ coda: 'coda' }), m()];
-  assert.deepEqual(playOrder(ds, { jumps: true }), [0, 1, 2, 3, 1, 2, 4, 5]);
+  assert.deepEqual(playOrder(ds), [0, 1, 2, 3, 1, 2, 4, 5]);
   // a repeat is taken once, before the jump; after it, only the last ending plays
   // |: 0 | [1. 1 :| [2. 2 | 3 D.C. |
   const e = [m({}, { forward: true }), m({}, { backward: true, endings: [{ numbers: [1], type: 'start' }, { numbers: [1], type: 'stop' }] }),
     m({}, { endings: [{ numbers: [2], type: 'start' }, { numbers: [2], type: 'discontinue' }] }), m({ dacapo: true })];
-  assert.deepEqual(playOrder(e, { jumps: true }), [0, 1, 0, 2, 3, 0, 2, 3]);
+  assert.deepEqual(playOrder(e), [0, 1, 0, 2, 3, 0, 2, 3]);
 });
 
 // a one-part score of whole notes; `dirs` puts direction XML at the start of a measure
@@ -140,8 +127,6 @@ test('jumps in a score: <sound dacapo> with Fine, and the words "Menuetto D.C." 
   const dc = '<direction><direction-type><words>D.C. al Fine</words></direction-type><sound dacapo="yes"/></direction>';
   const a = await importMusicXML(tiny(4, { dirs: { 2: fine, 4: dc } }), { title: 'dc' });
   assert.equal(Math.round(arrange(a.song).duration), 12, 'bars 1 2 3 4 1 2: six bars of 2 s');
-  const compat = await importMusicXML(tiny(4, { dirs: { 2: fine, 4: dc } }), { title: 'dc', compat: true });
-  assert.equal(Math.round(arrange(compat.song).duration), 8, 'compat plays it once, as music21 does');
   const w = await importMusicXML(tiny(3, { dirs: { 3: words('Menuetto D.C.') } }), { title: 'words' });
   assert.equal(Math.round(arrange(w.song).duration), 12, 'bars 1 2 3 1 2 3');
 });
@@ -161,7 +146,7 @@ test('the concert stretch of dynamics is for ensembles: a piece for one instrume
   const notation = (n) => readFileSync(new URL(`./scores/notation/${n}.musicxml`, import.meta.url));
   assert.equal((await importMusicXML(notation('pedal'))).song.dynamics, undefined, 'a piano piece');
   assert.equal((await importMusicXML(notation('glissando'))).song.dynamics, CONCERT_DYNAMICS, 'a harp and a violin');
-  assert.equal((await importMusicXML(fixture('Beethoven_Op.67_1.mxl'))).song.dynamics, CONCERT_DYNAMICS, 'an orchestra');
+  assert.equal((await importMusicXML(fixture(FIFTH))).song.dynamics, CONCERT_DYNAMICS, 'an orchestra');
 });
 
 // a flute alone, a bar at a time: [what stands over the bar, its note]
@@ -175,12 +160,10 @@ test('an excerpt is those bars of the whole piece: the tempo it has reached, a r
   const quiet = { log: () => {} }, whole = (await importMusicXML(MARKED, quiet)).song, tempo = cells(whole, (s) => s.tempo);
   assert.deepEqual(tempo, ['90', '90', '81', '72', '90', '90', '60', '60', '90']);
   for (let a = 1; a <= 9; a++) {
-    for (const compat of [false, true]) {
-      const cut = (await importMusicXML(MARKED, { ...quiet, compat, bars: `${a}-9` })).song;
-      // one that starts at a tempo mark (bar 7) is a section of its own, and goes back to that mark at its Tempo I
-      assert.deepEqual(cells(cut, (s) => s.tempo), a === 7 ? ['60', '60', '60'] : tempo.slice(a - 1), `bars ${a}-9`);
-      assert.match(cells(cut, (s) => s.dyn.fl)[0], a < 5 ? /^p/ : /^f/, `bars ${a}-9`);
-    }
+    const cut = (await importMusicXML(MARKED, { ...quiet, bars: `${a}-9` })).song;
+    // one that starts at a tempo mark (bar 7) is a section of its own, and goes back to that mark at its Tempo I
+    assert.deepEqual(cells(cut, (s) => s.tempo), a === 7 ? ['60', '60', '60'] : tempo.slice(a - 1), `bars ${a}-9`);
+    assert.match(cells(cut, (s) => s.dyn.fl)[0], a < 5 ? /^p/ : /^f/, `bars ${a}-9`);
   }
   await assert.rejects(importMusicXML(MARKED, { ...quiet, bars: '12-14' }), /bars 12-14: the piece has 9/);
 });
@@ -197,8 +180,30 @@ test('the tempo option is the tempo a piece, or an excerpt, starts at; its other
   assert.deepEqual(await at(flute([[words('Allegro'), 'C'], ['', 'D']]), { tempo: 100 }), ['100', '100']);
 });
 
-test('compat mode names a choir\'s Bass staff as the Python importer does; the default mode gives it to the basses', async () => {
-  const xml = flute([['', 'C']], { name: 'Bass', program: 53 });
-  assert.equal((await importMusicXML(xml, { log: () => {}, compat: true })).report.parts[0].preset, 'soprano_choir');
-  assert.equal((await importMusicXML(xml, { log: () => {} })).report.parts[0].preset, 'bass_choir');
+test('a voice is named by its staff: Bass and Bass II sing, whatever their program', async () => {
+  for (const name of ['Bass', 'Bass II', 'Basso.']) {
+    assert.equal((await importMusicXML(flute([['', 'C']], { name, program: 53 }), { log: () => {} })).report.parts[0].preset, 'bass_choir', name);
+  }
+});
+
+test('one player or a section: a lone string part beside a piano, a quartet by its title, an orchestra', async () => {
+  // one bar for each named part
+  const score = (title, names) => `<?xml version="1.0"?><score-partwise version="3.1"><work><work-title>${title}</work-title></work><part-list>${names.map((n, i) => `<score-part id="P${i}"><part-name>${n}</part-name></score-part>`).join('')}</part-list>${names.map((n, i) => `<part id="P${i}"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes><note><pitch><step>C</step><octave>${/cello|bass/i.test(n) ? 3 : 5}</octave></pitch><duration>4</duration></note></measure></part>`).join('')}</score-partwise>`;
+  const play = async (title, names, opt = {}) => (await importMusicXML(score(title, names), { log: () => {}, ...opt })).song;
+  const who = (song) => Object.values(song.parts).map((p) => p.inst), four = ['Violin I', 'Violin II', 'Viola', 'Violoncello'];
+  assert.deepEqual(who(await play('The Swan', ['Violoncello', 'Piano'])), ['cello_solo', 'piano']);
+  const quartet = await play('String Quartet No. 1', four);
+  assert.deepEqual(who(quartet), ['violin_solo', 'violin_solo', 'viola_solo', 'cello_solo']);
+  const pans = Object.values(quartet.parts).map((p) => p.pan);
+  assert.deepEqual(pans, [...pans].sort((a, b) => a - b), 'they sit from high to low, left to right');
+  assert.deepEqual(who(await play('Air', four)), ['violins', 'violins', 'violas', 'cellos'], 'a string orchestra, unless the title says otherwise');
+  assert.deepEqual(who(await play('Air', four, { strings: 'solo' })), ['violin_solo', 'violin_solo', 'viola_solo', 'cello_solo']);
+  assert.deepEqual(who(await play('Quartet', four, { strings: 'section' })), ['violins', 'violins', 'violas', 'cellos']);
+  assert.deepEqual(who(await play('Trio', ['Violin', 'Horn', 'Piano'])), ['violins', 'horn', 'piano'], 'a horn is company enough for a section');
+});
+
+test('a drum written on a pitched staff is found by its name', async () => {
+  const xml = flute([['', 'C']], { name: 'Castanets', program: 1 });
+  const r = await importMusicXML(xml, { log: () => {} });
+  assert.deepEqual([r.report.parts[0].preset, r.report.parts[0].token], ['percussion', 'cast']);
 });

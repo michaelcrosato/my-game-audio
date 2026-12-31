@@ -1,4 +1,5 @@
-// Golden render hashes: the SHA-256 of a short excerpt of every song (the first two sections, with all effects),
+// Golden render hashes: the SHA-256 of a short excerpt of every song and of six library scores (the first two
+// sections, with all effects),
 // recorded in test/golden.json with the engine version that produced them. test/golden.test.mjs fails when a song
 // renders differently, so an engine change that alters sound is always deliberate:
 //   npm run golden            show which songs changed
@@ -8,13 +9,13 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { renderSong } from '../engine/render.mjs';
 import { VERSION } from '../engine/version.mjs';
-import { songNames, loadSong, excerpt, sha256, goldenSounds } from '../test/helpers.mjs';
+import { songNames, loadSong, SCORES, loadScore, excerpt, sha256, goldenSounds } from '../test/helpers.mjs';
 const PATH = new URL('../test/golden.json', import.meta.url);
 const old = existsSync(PATH) ? JSON.parse(readFileSync(PATH, 'utf8')) : { version: null, songs: {} };
 const songs = {};
 const changed = [], added = [];
-for (const name of songNames()) {
-  const r = renderSong(excerpt(await loadSong(name)));
+for (const [name, load] of [...songNames().map((n) => [n, loadSong]), ...SCORES.map((n) => [n, loadScore])]) {
+  const r = renderSong(excerpt(await load(name)));
   songs[name] = sha256(r.L, r.R);
   const was = old.songs[name];
   const tag = was == null ? 'new' : was === songs[name] ? 'same' : 'CHANGED';
@@ -39,6 +40,6 @@ if (process.argv.includes('--write')) {
     process.exit(1);
   }
   const version = changed.length || old.version == null ? VERSION : old.version;
-  writeFileSync(PATH, JSON.stringify({ version, note: 'SHA-256 of the first two sections of each song, rendered with all effects; of every library sound (seed 1) and of one line from every voice. Written by tools/golden.mjs.', songs, sounds }, null, 2) + '\n');
+  writeFileSync(PATH, JSON.stringify({ version, note: 'SHA-256 of the first two sections of each song and of six library scores, rendered with all effects; of every library sound (seed 1) and of one line from every voice. Written by tools/golden.mjs.', songs, sounds }, null, 2) + '\n');
   console.log(`wrote test/golden.json (version ${version})`);
 } else if (changed.length || added.length || removed.length) console.log('\nrun with --write to record these hashes');

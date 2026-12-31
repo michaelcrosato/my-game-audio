@@ -25,12 +25,12 @@ import { freeze } from '../engine/loop.mjs';
 import { importScore } from '../engine/importers.mjs';
 import { pageData } from '../tools/compare.mjs';
 import { editions, prepareScore } from '../tools/score-export.mjs';
+import { readLibrary, loadPiece } from '../tools/library.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 
-// every song in songs/: game music loops and changes cue on a bar; the concert pieces, imported from their scores,
-// play once. `by` tells apart the two first movements of fifth symphonies.
+// every song in songs/: game music loops and changes cue on a bar; the concert pieces play once
 const SONGS = {
   chiptune: { group: 'game', note: 'NES 2A03: two pulses, a triangle and a noise channel. The noise channel is the drums layer; the tag is a stinger.' },
   electronic: { group: 'game', note: 'Supersaw pad, arpeggio through a ping-pong delay, octave bass; pad, bass and arp duck under the kick.' },
@@ -40,15 +40,17 @@ const SONGS = {
   set_chiptune: { group: 'game', note: 'Ten cues a game needs (title, menu, exploration, town, dungeon, battle, boss, victory, defeat, ambience) for the NES.' },
   set_synthwave: { group: 'game', note: 'The same ten themes as synthwave: saw lead, supersaw pad, arpeggio, octave bass and a drum machine.' },
   set_orchestral: { group: 'game', note: 'The same ten themes for orchestra on a stage, with string techniques and a Latin choir over the boss.' },
-  beethoven5: { group: 'concert', by: 'Beethoven', note: 'The whole first movement from the OpenScore Orchestra MusicXML: 626 bars, 18 parts, about six minutes.' },
-  schubert5: { group: 'concert', by: 'Schubert', note: 'The first movement from the OpenScore Orchestra MusicXML: 416 bars for a small orchestra of 12 parts.' },
-  brahms3: { group: 'concert', by: 'Brahms', note: 'The third movement from the OpenScore Orchestra MusicXML: 166 bars, 15 parts.' },
-  brandenburg3: { group: 'concert', by: 'Bach', note: 'The first movement from the OpenScore Orchestra MusicXML: three violins, three violas, three cellos and continuo.' },
-  ode: { group: 'concert', by: 'Beethoven', note: 'Bars 92 to 330 of the finale, from the OpenScore Orchestra MusicXML: 36 parts with the soloists and the choir.' },
   beethoven_moonlight: { group: 'concert', by: 'Beethoven', note: 'The first movement for piano, imported from a CC0 MIDI file: 69 bars in two hands.' },
   mozart_alla_turca: { group: 'concert', by: 'Mozart', note: 'Imported from the Mutopia Project MIDI file: 128 bars for piano.' },
   joplin_entertainer: { group: 'concert', by: 'Joplin', note: 'Imported from the Mutopia Project MIDI file: 152 bars of ragtime piano.' },
   rollcall: { group: 'concert', by: 'every preset', note: 'Every instrument preset plays the same phrase in turn, family by family, then all together: the balance test, 65 parts.' },
+};
+
+// and three of the library's full scores, so that a page with no files beside it has an orchestra to play
+const SCORES = {
+  'beethoven-symphony-5-i': 'The whole first movement from the OpenScore Orchestra MusicXML: 626 bars, 18 parts, about six minutes.',
+  'brahms-symphony-3-iii': 'The third movement from the OpenScore Orchestra MusicXML: 166 bars, 15 parts.',
+  'bach-brandenburg-3-i': 'The first movement from the OpenScore Orchestra MusicXML: three violins, three violas, three cellos and continuo.',
 };
 
 // The Write view's examples, one for each format. The Ode to Joy tune is the public-domain theme (Beethoven, 1824),
@@ -133,6 +135,11 @@ export async function build({ out = join(ROOT, 'web', 'index.html'), published =
   const songs = {};
   for (const [name, info] of Object.entries(SONGS)) {
     songs[name] = { ...freeze((await import(pathToFileURL(join(ROOT, 'songs', `${name}.mjs`)).href)).default), ...info };
+  }
+  const pieces = readLibrary().pieces;
+  for (const [id, note] of Object.entries(SCORES)) {
+    const p = pieces.find((x) => x.id === id);
+    songs[id] = { ...freeze((await loadPiece(p)).song), title: p.title, group: 'concert', by: p.composer, note };
   }
   // Build the arrangements from their credited scores once. They work offline
   // in the studio and don't add any music to the engine a game downloads.

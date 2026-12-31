@@ -124,6 +124,19 @@ function checkSong(song, form) {
 }
 
 /**
+ * A cue laid out as it plays: its intro (left out for an `entry` from another cue) and `times` passes of its body, as
+ * a song's `form`, with the places where a pass begins (`passes`: its phrases are counted from there).
+ */
+export function cueForm({ intro, body }, { entry = false, times = 3 } = {}) {
+  const before = entry ? [] : intro, form = [...before], passes = [0];
+  for (let i = 0; i < times; i++) {
+    passes.push(form.length);
+    form.push(...body);
+  }
+  return { form, passes: [...new Set(passes)] };
+}
+
+/**
  * Render one cue of a song for a game. Returns
  *   { cue, sr, layers, head: { layer: { L, R } }, loop: { layer: { L, R } }, entry,
  *     intro, body, headLoopAt, introBars, bodyBars, normDb, stats }
@@ -179,8 +192,8 @@ function* cueSteps(song, { cue = 'main', log = () => {} } = {}) {
   const arrI = def.intro.length ? checkSong(song, def.intro) : null;
   const arrB = checkSong(song, def.body);
   const tI = arrI ? arrI.duration : 0, tB = arrB.duration;
-  const full = { ...song, form: [...def.intro, ...def.body, ...def.body, ...def.body] };
-  const arr = checkSong(song, full.form);
+  const full = { ...song, ...cueForm(def) };
+  const arr = checkSong(full, full.form);
   const TI = Math.round(tI * SR), Lb = Math.round(tB * SR);
   const EARLY = 0.1; // a note up to 0.1 s before a pass (humanized) still belongs to it
   const m0 = tI + tB;
@@ -189,8 +202,8 @@ function* cueSteps(song, { cue = 'main', log = () => {} } = {}) {
   // for coming into this cue from another one at a bar line.
   const Tw = Math.min(Tt, Lb);
   const H = TI + Tw;
-  const plain = arrI ? { ...song, form: [...def.body, ...def.body] } : null;
-  const arrP = arrI ? checkSong(song, plain.form) : null;
+  const plain = arrI ? { ...song, ...cueForm(def, { entry: true, times: 2 }) } : null;
+  const arrP = arrI ? checkSong(plain, plain.form) : null;
   // Every tail of the middle pass folds back into the loop. The head and
   // entry hand over to that loop, so their buses only need the frames heard.
   const windows = names.flatMap((name) => [

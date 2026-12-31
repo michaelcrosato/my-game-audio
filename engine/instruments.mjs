@@ -2,9 +2,10 @@
 // An instrument spec is plain data (see songs/*.mjs); build(spec) returns { range, render(ev, out, ctx) }.
 // ev: { t, dur, midi | drum, vel, art, seed, pan, level, next, ci, prevMidi, legato }
 // out: { L, R } part buffers. ctx: { pan(p) -> [gl, gr], levelAt(t) -> 0..1 }
-import { tanh, exp, sin, cos, fillSin } from './math.mjs';
+import { tanh, exp, sin, cos } from './math.mjs';
 import { pow, SR, TAU, rng, gauss, mtof, db, clamp, Saw, Pulse, SVF, svfG, Biquad, OnePole, ADSR, levelGain } from './dsp.mjs';
 import { piano } from './piano.mjs';
+import { plate } from './metal.mjs';
 import { formant } from './fx.mjs';
 
 export const exp2s = (s) => {
@@ -380,235 +381,6 @@ export function pluck(spec) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Bowed string section: N players, each a band-limited saw with its own detune, delayed vibrato, bow-pressure
-// wobble, bow noise and envelope; brightness follows dynamics. The body resonance is applied per section (part fx).
-// Articulations: ^ staccato, ! accent, _ legato (slow bow), ~ tremolo.
-// ---------------------------------------------------------------------------------------------------------------
-export function strings(spec) {
-  const {
-    players = 6, detune = 6, vib = [5.6, 0.16, 0.22], attack = 0.13, release = 0.32, noise = 0.035, spread = 0.3,
-    timing = 0.018, bright = [4, 22], wobble = 0.05, gain = 1, range = [28, 105], source = 'saw', drift = 0,
-  } = spec;
-  const vibrato = new Float64Array(128), pressure = new Float64Array(128);
-  const slow = drift && new Float64Array(128), fast = drift && new Float64Array(128);
-  return {
-    range,
-    render(ev, out, ctx) {
-      const r = rng(ev.seed);
-      const a = ev.art, tech = ev.tech ?? [];
-      const stacc = a.includes('^'), acc = a.includes('!'), leg = a.includes('_'), trem = a.includes('~');
-      const harmonic = a.includes('*');
-      const pont = tech.includes('pont'), tasto = tech.includes('tasto'), spicc = tech.includes('spicc');
-      const legno = tech.includes('legno'), port = tech.includes('port');
-      // measured tremolo: bow strokes of a note value (%trem16: sixteenths), in time with the music
-      const measured = tech.find((k) => /^trem\d+$/.test(k));
-      const stroke = measured ? ((ev.quarter ?? 0.5) * 4) / Number(measured.slice(4)) : 0;
-      // the bow turns between unslurred notes that join: a quicker start than from silence
-      const bowChange = !leg && ev.legato && !stacc && !spicc && !legno;
-      let att = legno ? 0.002 : spicc ? 0.006 : stacc ? 0.025 : acc ? 0.04 : leg ? 0.03 : bowChange ? 0.06 : attack;
-      // a note the next one is slurred to hands over quickly (one bow, one sound)
-      let rel = legno || spicc ? 0.05 : stacc ? 0.08 : ev.slurNext ? 0.07 : release;
-      let durS = legno ? Math.min(ev.dur, 0.1) : spicc ? Math.min(ev.dur * 0.5, 0.13) : stacc ? Math.min(ev.dur * 0.6, 0.2) : ev.dur;
-      // In fast, separately bowed passages the normal attack can last an
-      // entire sixteenth. Leave room for the next bow, preserving written
-      // articulations, both ends of a slur and the full duration of the bar.
-      if (spec.shortBows && !a && !tech.length && !ev.slurNext && ev.dur < 0.35) {
-        const lift = Math.min(1, (0.35 - ev.dur) / 0.18);
-        att = (1 - lift) * att + lift * Math.min(att, ev.dur * 0.18);
-        rel = (1 - lift) * rel + lift * Math.min(rel, ev.dur * 1.55);
-        durS *= 1 - 0.29 * lift;
-      }
-      const decayT = legno ? 0.045 : spicc ? 0.07 : 0; // struck and bounced notes die away
-      const onN = Math.round(durS * SR);
-      const n = onN + Math.round(rel * SR * 1.15);
-      const lv = noteLevels(ev, ctx, n), gains = lv.map(levelGain);
-      const f0 = mtof(ev.midi);
-      const per = (gain / Math.sqrt(players)) * (0.55 + 0.45 * ev.vel) * (legno ? 0.7 : harmonic ? 0.8 : 1);
-      const i0b = Math.round(ev.t * SR);
-      const nP = ev.cn > 1 ? Math.max(1, Math.round(players / ev.cn)) : players; // divisi: the section splits
-      // the pitch path: a slurred note leaves the last over a finger change (30 ms); portamento slides (up to 0.2 s)
-      const from = ev.prevMidi != null && ev.ci === 0 && Math.abs(ev.prevMidi - ev.midi) <= 12 ? ev.prevMidi - ev.midi : 0;
-      const glideT = !from ? 0 : port ? Math.min(0.2, 0.4 * ev.dur) : leg ? 0.03 : 0;
-      // the bow's contact point: near the bridge glassy (upper partials, fundamental weak), over the fingerboard soft;
-      // a harmonic is nearly pure
-      const brightMul = pont ? 1.8 : tasto ? 0.45 : 1;
-      const noiseMul = pont ? 2.5 : tasto ? 0.5 : harmonic ? 0.35 : legno ? 0 : 1;
-      const vibMul = harmonic ? 0.4 : 1;
-      for (let p = 0; p < nP; p++) {
-        const det = gauss(r) * detune;
-        const vRate = vib[0] * (1 + (r() - 0.5) * 0.16);
-        const vDepth = vib[1] * (0.7 + r() * 0.6) * vibMul;
-        const vDelay = Math.max(0.01, vib[2] * (0.7 + r() * 0.6));
-        const i0 = i0b + Math.round(r() * timing * SR);
-        const [gl, gr] = ctx.pan(clamp(ev.pan + spread * (r() * 2 - 1), -1, 1));
-        const osc = new Saw(r());
-        const pul = new Pulse(r());
-        const env = new ADSR(att * (0.85 + r() * 0.3), 0.5, 0.9, rel);
-        const lpf = new OnePole(f0 * bright[1]), lpf2 = new OnePole(f0 * bright[1]);
-        const nlp = new OnePole(4200), nhp = new OnePole(500);
-        const hpf = new OnePole(f0 * 2.2), hpf2 = new OnePole(f0 * 2.2); // sul ponticello: the fundamental drops away
-        const click = new Biquad('bp', 3200, 1.2); // col legno: the stick on the string
-        const wRate = (TAU * (0.35 + r() * 0.7)) / SR;
-        let wPh = r() * TAU;
-        let vPh = r() * TAU;
-        const vInc = (TAU * vRate) / SR;
-        const tRate = (TAU * (12 + r() * 3)) / SR;
-        let tPh = r() * TAU;
-        const sOff = r() * 0.006; // each player's strokes a little apart
-        const base = det / 100;
-        // drift (cents): a player's pitch wanders a little and slowly, as a hand on a fingerboard does (0: steady)
-        const dA = drift ? (TAU * (0.35 + r() * 0.5)) / SR : 0, dB2 = drift ? (TAU * (0.9 + r() * 0.8)) / SR : 0;
-        let dPa = drift ? r() * TAU : 0, dPb = drift ? r() * TAU : 0;
-        for (let s = 0; s < n; s++) {
-          const t = s / SR;
-          let e = env.next(s < onN);
-          if (decayT) e *= exp(-t / decayT);
-          const j = s & 127;
-          if (j === 0) {
-            vPh = fillSin(vibrato, vPh, vInc);
-            wPh = fillSin(pressure, wPh, wRate);
-            if (drift) {
-              dPa = fillSin(slow, dPa, dA);
-              dPb = fillSin(fast, dPb, dB2);
-            }
-          }
-          let semis = base + vDepth * (t >= vDelay ? 1 : t / vDelay) * vibrato[j];
-          if (drift) semis += (drift / 100) * (0.65 * slow[j] + 0.35 * fast[j]);
-          if (glideT && t < glideT) {
-            const x = t / glideT;
-            semis += from * (port ? (1 - x) * (1 - x) : 1 - x * x * (3 - 2 * x));
-          }
-          const dt = (f0 * exp2s(semis)) / SR;
-          let y = source === 'saw' ? osc.next(dt) : 0.6 * osc.next(dt) + 0.4 * pul.next(dt, 0.3);
-          if ((s & 31) === 0) {
-            const fc = harmonic ? f0 * 1.4 : f0 * (bright[0] + (bright[1] - bright[0]) * e * lv[s >> 6]) * brightMul;
-            lpf.set(Math.min(16000, fc));
-            if (tasto) lpf2.set(Math.min(16000, fc));
-          }
-          y = lpf.lp(y);
-          if (tasto) y = lpf2.lp(y); // over the fingerboard: the upper partials fall away faster
-          if (pont) y = 2.2 * hpf2.hp(hpf.hp(y));
-          // bow noise: more on a new stroke (none on a slur), and on every stroke of a measured tremolo
-          let scrape = leg || t >= 0.05 ? 0 : 3 * (1 - t / 0.05);
-          let strokeAmp = 1;
-          if (stroke && t > 0) {
-            const ph = ((t + sOff) % stroke) / stroke, st = ph * stroke;
-            // each stroke bites (the bow changes direction), then eases off
-            strokeAmp = (0.3 + 0.7 * Math.min(1, st / 0.012)) * (1 - 0.35 * ph) * (1 + 0.3 * exp(-st / 0.02));
-            scrape += 2.5 * exp(-st / 0.012);
-          }
-          const bow = (r() * 2 - 1) * noise * noiseMul * (e + scrape);
-          y += nhp.hp(nlp.lp(bow));
-          if (legno) y += click.tick((r() * 2 - 1) * exp(-t / 0.004)) * 2.5;
-          let amp = e * (1 + wobble * pressure[j]) * gains[s >> 6] * per * strokeAmp;
-          if (trem) {
-            tPh += tRate;
-            amp *= 0.6 + 0.4 * sin(tPh);
-          }
-          y *= amp;
-          const i = i0 + s;
-          if (i >= out.L.length) break;
-          out.L[i] += y * gl;
-          out.R[i] += y * gr;
-        }
-      }
-    },
-  };
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// Brass section: saw through a lowpass whose cutoff rises with the envelope and the dynamic (the "blare"),
-// a lip scoop into pitch, breath noise on the attack.
-// ---------------------------------------------------------------------------------------------------------------
-export function brass(spec) {
-  const {
-    players = 3, detune = 5, attack = 0.06, release = 0.22, scoop = 0.3, scoopT = 0.035, bright = [1.3, 13], res = 0.22,
-    breath = 0.025, vib = [5, 0.05, 0.45], spread = 0.2, timing = 0.012, gain = 1, range = [34, 84], flutter = 24,
-  } = spec;
-  return {
-    range,
-    render(ev, out, ctx) {
-      const r = rng(ev.seed);
-      const a = ev.art, tech = ev.tech ?? [];
-      const stacc = a.includes('^'), acc = a.includes('!'), leg = a.includes('_');
-      const flz = a.includes('~') || tech.includes('flz'), rip = tech.includes('rip');
-      const measured = tech.find((k) => /^trem\d+$/.test(k));
-      const stroke = measured ? ((ev.quarter ?? 0.5) * 4) / Number(measured.slice(4)) : 0;
-      const att = leg ? 0.025 : stacc ? 0.02 : acc ? 0.03 : attack;
-      const durS = stacc ? Math.min(ev.dur * 0.6, 0.22) : ev.dur;
-      const onN = Math.round(durS * SR);
-      const rel = ev.slurNext ? 0.06 : release;
-      const n = onN + Math.round(rel * SR * 1.2);
-      const lv = noteLevels(ev, ctx, n), gains = lv.map(levelGain);
-      const f0 = mtof(ev.midi);
-      const k = 2 * (1 - 0.97 * res);
-      const per = (gain / Math.sqrt(players)) * (0.5 + 0.5 * ev.vel);
-      const i0b = Math.round(ev.t * SR);
-      // a rip: a fast lip slur up through the partials into the note, getting louder
-      const ripT = rip ? Math.min(0.22, 0.5 * ev.dur) : 0;
-      // a slurred note moves from the last by the lips (25 ms), with no scoop
-      const from = leg && ev.prevMidi != null && Math.abs(ev.prevMidi - ev.midi) <= 12 ? ev.prevMidi - ev.midi : 0;
-      // cuivre: loud brass turns brassy, its wave steepened in the bore (shock waves); %brassy asks for it at any level
-      const forced = tech.includes('brassy');
-      for (let p = 0; p < players; p++) {
-        const det = gauss(r) * detune;
-        const i0 = i0b + Math.round(r() * timing * SR);
-        const [gl, gr] = ctx.pan(clamp(ev.pan + spread * (r() * 2 - 1), -1, 1));
-        const osc = new Saw(r());
-        const env = new ADSR(att * (0.85 + r() * 0.3), 0.35, acc ? 0.72 : 0.85, rel);
-        const flt = new SVF();
-        const nb = new Biquad('bp', 1400, 0.8);
-        let vPh = r() * TAU;
-        const vInc = (TAU * vib[0] * (1 + (r() - 0.5) * 0.1)) / SR;
-        let g = svfG(f0 * 2);
-        const sc = leg || rip ? 0 : scoop * (0.7 + r() * 0.6);
-        const fInc = (TAU * flutter * (0.9 + r() * 0.2)) / SR;
-        let fPh = r() * TAU;
-        const sOff = r() * 0.004;
-        let drive = 0;
-        for (let s = 0; s < n; s++) {
-          const t = s / SR;
-          const e = env.next(s < onN);
-          const lvl = lv[s >> 6];
-          vPh += vInc;
-          let semis = det / 100 - sc * exp(-t / scoopT) + (t > vib[2] ? vib[1] * sin(vPh) : 0);
-          if (ripT && t < ripT) semis -= Math.round(9 * (1 - t / ripT)) * 0.85 + 0.15 * 9 * (1 - t / ripT);
-          if (from && t < 0.025) semis += from * (1 - t / 0.025);
-          const dt = (f0 * exp2s(semis)) / SR;
-          let y = osc.next(dt);
-          if ((s & 7) === 0) {
-            const blare = pow(e, 1.4) * (0.35 + 0.65 * lvl) * (acc ? 1.15 : 1);
-            const hot = forced ? 1.25 : Math.max(0, (lvl - 0.78) / 0.22) * e;
-            drive = hot * 3;
-            g = svfG(Math.min(15000, f0 * (bright[0] + (bright[1] - bright[0]) * blare) * (1 + 0.5 * hot)));
-          }
-          if (drive > 0.01) y = tanh(y * (1 + drive)) / tanh(1 + drive);
-          y += nb.tick((r() * 2 - 1) * breath * (0.4 * e + 4 * exp(-t / 0.025)));
-          y = flt.tick(y, g, k);
-          let amp = e * gains[s >> 6] * per;
-          if (ripT && t < ripT) amp *= 0.35 + 0.65 * (t / ripT);
-          if (flz) {
-            // flutter-tongue: the tongue rolls (about 24 times a second), chopping and roughening the tone
-            fPh += fInc;
-            amp *= 0.62 + 0.38 * sin(fPh) + 0.12 * (r() - 0.5);
-          }
-          if (stroke && t > 0) {
-            // tongued repeats: double-tongued, so every other stroke (the "k") is a little softer
-            const st = (t + sOff) % stroke, kth = Math.floor((t + sOff) / stroke) & 1;
-            amp *= (kth ? 0.82 : 1) * (0.4 + 0.6 * Math.min(1, st / 0.012)) * (1 - 0.25 * (st / stroke));
-          }
-          y *= amp;
-          const i = i0 + s;
-          if (i >= out.L.length) break;
-          out.L[i] += y * gl;
-          out.R[i] += y * gr;
-        }
-      }
-    },
-  };
-}
-
-// ---------------------------------------------------------------------------------------------------------------
 // Choir: an ensemble of glottal sources (saw, tilted), each with its own vibrato and jitter. With spec.voice
 // (soprano, alto, tenor, bass) every note is sung on its own vowel (token suffix @a @e @i @o @u, default spec.vowel)
 // or syllable (@freu: its consonants too); without it, a part fx 'formant' sets one vowel for the whole part.
@@ -779,7 +551,7 @@ function consonants({ onset, coda }, ev, dst, out, i0b, onN, span, amp) {
 export function modal(spec) {
   const {
     modes = [[1, 1, 2]], hardness = 3000, noise = 0.2, noiseLP = 3000, velBright = 0.8, rollRate = 15, gain = 1,
-    range = [24, 108], tail = 1, dyn = false,
+    range = [24, 108], tail = 1, dyn = false, damp = 0,
   } = spec;
   return {
     range,
@@ -824,6 +596,11 @@ export function modal(spec) {
           y[s] += yy;
         }
       });
+      // a timpanist lays a hand on the drum where the written note ends and nothing follows (`damp`: seconds to fall 60 dB)
+      if (damp && ev.next > ev.dur + 0.05) {
+        const k = exp(-6.9 / (damp * SR));
+        for (let s = Math.round(Math.max(0.12, ev.dur) * SR), g = 1; s < n; s++) y[s] *= g *= k;
+      }
       const nl = new OnePole(noiseLP);
       for (const [ts, sv] of strikes) {
         const s0 = Math.max(0, Math.round(ts * SR));
@@ -914,7 +691,7 @@ export function hit(p, v, r, len) {
       const w = (TAU * f * (1 + (r() - 0.5) * 0.004)) / SR;
       const rr = pow(10, -3 / (t60 * SR));
       const c = cos(w), sn = sin(w);
-      let x = cos(r() * TAU), yv = 0, amp = a;
+      let x = r() < 0.5 ? -1 : 1, yv = 0, amp = a; // each starts from rest, one way or the other
       for (let s = 0; s < n; s++) {
         const u = x * c - yv * sn;
         yv = x * sn + yv * c;
@@ -929,6 +706,8 @@ export function hit(p, v, r, len) {
       const nn = Math.min(n, Math.round(0.03 * SR));
       for (let s = 0; s < nn; s++) y[s] += nl.lp(r() * 2 - 1) * p.noise * exp(-s / ((p.nd ?? 0.006) * SR));
     }
+  } else if (T === 'plate') {
+    y.set(plate(p, v, r, n));
   } else if (T === 'noise') {
     const bp = new Biquad('bp', p.bp ?? 5000, p.q ?? 0.6);
     for (let s = 0; s < n; s++) {
@@ -966,7 +745,7 @@ export function drums(spec) {
   };
 }
 
-export const BUILDERS = { chip, va, fm, pluck, strings, brass, choir, modal, drums, piano };
+export const BUILDERS = { chip, va, fm, pluck, choir, modal, drums, piano };
 
 // The types with no dynamics of their own: a plucked string, an FM or analog synth, the chip, a drum kit
 const NO_DYN = new Set(['pluck', 'fm', 'va', 'chip', 'drums']);

@@ -13,10 +13,11 @@
     "url": "https://github.com/MarkGotham/Hauptstimme",
     "path": "data/Beethoven,_Ludwig_van/Symphony_No.5,_Op.67/1/Beethoven_Op.67_1.mxl",
     "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
-    "licence": "CC0-1.0"
+    "licence": "CC0-1.0",
+    "sha256": "62b72bb1ab6ea50f6ed6ba4be990164722f720b85b7148e033f754a8b34906e2"
    },
    "file": "scores/beethoven-symphony-5-i.mxl",
-   "sha256": "62b72bb1ab6ea50f6ed6ba4be990164722f720b85b7148e033f754a8b34906e2",
+   "sha256": "5eb94188763c2362d7f8a9e9f0c9b55a8d25b57b358d5fee420341543259b8e1",
    "measured": {
     "engine": "0.16.0",
     "date": "2026-11-23",
@@ -72,10 +73,11 @@
     "url": "https://github.com/MarkGotham/Hauptstimme",
     "path": "data/Beethoven,_Ludwig_van/Symphony_No.9,_Op.125/4/Beethoven_Op.125_4.mxl",
     "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
-    "licence": "CC0-1.0"
+    "licence": "CC0-1.0",
+    "sha256": "42ee9e7ec4f863b84f6b3ec62c377f18e0ba80fec49affbf0edc94cc0ccd3fe7"
    },
    "file": "scores/beethoven-symphony-9-iv.mxl",
-   "sha256": "42ee9e7ec4f863b84f6b3ec62c377f18e0ba80fec49affbf0edc94cc0ccd3fe7",
+   "sha256": "510c720fe8575fd3f57b23c8e151d9ec2c49a1c167b8d03cf4e5371a7025d6d7",
    "measured": {
     "engine": "0.22.0",
     "date": "2026-11-24",
@@ -147,10 +149,11 @@
     "url": "https://github.com/MarkGotham/Hauptstimme",
     "path": "data/Beethoven,_Ludwig_van/Symphony_No.7,_Op.92/2/Beethoven_Op.92_2.mxl",
     "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
-    "licence": "CC0-1.0"
+    "licence": "CC0-1.0",
+    "sha256": "b96058897fc65bf40286683dbac937a2c7dcff76cca8085e44be6728648bbf18"
    },
    "file": "scores/beethoven-symphony-7-ii.mxl",
-   "sha256": "b96058897fc65bf40286683dbac937a2c7dcff76cca8085e44be6728648bbf18",
+   "sha256": "bc9ec1709a87aa118c7a45ffc7fb8566c0a66a591049dc47919467c3cb7fda52",
    "measured": {
     "engine": "0.16.0",
     "date": "2026-11-23",
@@ -205,10 +208,11 @@
     "url": "https://github.com/MarkGotham/Hauptstimme",
     "path": "data/Beethoven,_Ludwig_van/Symphony_No.6,_Op.68/1/Beethoven_Op.68_1.mxl",
     "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
-    "licence": "CC0-1.0"
+    "licence": "CC0-1.0",
+    "sha256": "d8ed168e7e504d3df7842c7657c1067cf17cac099550a44cb8d092380049e61a"
    },
    "file": "scores/beethoven-symphony-6-i.mxl",
-   "sha256": "d8ed168e7e504d3df7842c7657c1067cf17cac099550a44cb8d092380049e61a",
+   "sha256": "a7a402b22062134bd304c77d218237833a97d8cc2354606ae24a465cd14f6f6a",
    "measured": {
     "engine": "0.16.0",
     "date": "2026-11-23",
@@ -261,10 +265,11 @@
     "url": "https://github.com/MarkGotham/Hauptstimme",
     "path": "data/Beethoven,_Ludwig_van/Symphony_No.3,_Op.55/1/Beethoven_Op.55_1.mxl",
     "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
-    "licence": "CC0-1.0"
+    "licence": "CC0-1.0",
+    "sha256": "0ccd03a36b5a37e7affe1eb0d6ad9b5e8cc26159a7a3e7a20e63f4af70ae50eb"
    },
    "file": "scores/beethoven-symphony-3-i.mxl",
-   "sha256": "0ccd03a36b5a37e7affe1eb0d6ad9b5e8cc26159a7a3e7a20e63f4af70ae50eb",
+   "sha256": "f0659227829089931320a2c0c01663584d901df24d0afee6b6e4acbf3a02ee54",
    "measured": {
     "engine": "0.16.0",
     "date": "2026-11-23",
@@ -321,10 +326,11 @@
     "url": "https://github.com/MarkGotham/Hauptstimme",
     "path": "data/Beethoven,_Ludwig_van/Symphony_No.9,_Op.125/2/Beethoven_Op.125_2.mxl",
     "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
-    "licence": "CC0-1.0"
+    "licence": "CC0-1.0",
+    "sha256": "ebc7f1d8a65f0c9c0abc319781f3fd013d5e64a5c51d864e111b4ffef3795234"
    },
    "file": "scores/beethoven-symphony-9-ii.mxl",
-   "sha256": "ebc7f1d8a65f0c9c0abc319781f3fd013d5e64a5c51d864e111b4ffef3795234",
+   "sha256": "f26fdad3546f3902d98b39f53b3988f568618467e3cb75d23455f6d75a241bc4",
    "measured": {
     "engine": "0.16.0",
     "date": "2026-11-23",
@@ -385,10 +391,11 @@
     "url": "https://github.com/MarkGotham/Hauptstimme",
     "path": "data/Brahms,_Johannes/Symphony_No.1,_Op.68/4/Brahms_Op.68_4.mxl",
     "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
-    "licence": "CC0-1.0"
+    "licence": "CC0-1.0",
+    "sha256": "aabe18fb068c6f87e1f73815383da181df194082177bdd75c49f425d436762fb"
    },
    "file": "scores/brahms-symphony-1-iv.mxl",
-   "sha256": "aabe18fb068c6f87e1f73815383da181df194082177bdd75c49f425d436762fb",
+   "sha256": "5079b4fe8fa19a24ad781b4ada21e37a84f644c877e73f72d6b1bc37e2373d5e",
    "measured": {
     "engine": "0.16.0",
     "date": "2026-11-23",
@@ -450,10 +457,11 @@
     "url": "https://github.com/MarkGotham/Hauptstimme",
     "path": "data/Bach,_Johann_Sebastian/Brandenburg_Concerto_No.3,_BWV.1048/1/Bach_BWV.1048_1.mxl",
     "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
-    "licence": "CC0-1.0"
+    "licence": "CC0-1.0",
+    "sha256": "750e8897580a243732415b3d452bf42872b2a52d739007efeb6108f7904b0c8f"
    },
    "file": "scores/bach-brandenburg-3-i.mxl",
-   "sha256": "750e8897580a243732415b3d452bf42872b2a52d739007efeb6108f7904b0c8f",
+   "sha256": "5fe71fca05f7f12daa8e42b9778abff9c9b64fc004a80f6c617a462658d7bbdd",
    "measured": {
     "engine": "0.16.0",
     "date": "2026-11-23",
@@ -1762,53 +1770,24 @@
    "title": "Rigoletto: La donna è mobile",
    "composer": "Giuseppe Verdi",
    "year": "1851",
-   "scoring": "voice and strings",
+   "scoring": "tenor and orchestra",
    "group": "voices",
    "source": {
     "corpus": "PDMX",
     "url": "https://zenodo.org/records/15571083",
-    "path": "mxl/1/53/QmbXaT71ssoLQkPReLykDxBvDUCZQpXb3F4quooE14pCN4.mxl",
-    "title": "La Donna e Mobile in C Major",
-    "musescore": "https://musescore.com/user/205762/scores/194358",
-    "transcriber": "The Jaze Master",
+    "path": "mxl/11/9/QmTa8epLaUjVkEcV7ZzYbazW6fxEgvwLMC5AuG5uqBKyJ6.mxl",
+    "title": "La donna è mobile (from Rigoletto)",
+    "musescore": "https://musescore.com/score/5664313",
     "licence": "CC0-1.0",
-    "museScoreDuration": "02:23"
+    "sha256": "d08f6e74f67d0a84b2b6421c99bbdb2f580fa558526dbd5dbadb2da1ad87205e"
    },
    "file": "scores/verdi-la-donna-e-mobile.mxl",
-   "sha256": "b311bb86bdcf466fd4ec293e63adfd9cc95f113dd50038563763bcd6aea19833",
+   "sha256": "912d00deea4609ffdb171559e0109292dbd55f27cb31330f797baa6d113e0802",
    "import": {
     "soundTempo": true,
     "instruments": {
-     "Tenor": "tenor_voice"
+     "Duca di Mantua": "tenor_voice"
     }
-   },
-   "measured": {
-    "engine": "0.22.0",
-    "date": "2026-11-24",
-    "seconds": 146.62,
-    "lufs": -16,
-    "truePeak": -2,
-    "clicks": 0,
-    "key": "C major",
-    "pass": true,
-    "problems": [],
-    "warnings": [
-     "only 0% energy above 6 kHz: may sound dull"
-    ],
-    "importWarnings": 0,
-    "criticNotes": 0,
-    "audiobox": {
-     "CE": 5.64,
-     "CU": 5.83,
-     "PC": 3.8,
-     "PQ": 6.61
-    },
-    "voices": [
-     "Tenor -> tenor_voice",
-     "Violin -> violins",
-     "Viola -> violas",
-     "Double Bass -> basses"
-    ]
    }
   },
   {
@@ -2070,8 +2049,7 @@
     "url": "https://zenodo.org/records/15571083",
     "path": "mxl/11/38/QmTq3bKr49pDFmUytpNXrhZYMzRvEFhpKbAtpRSdLkj24m.mxl",
     "title": "Schubert - Symphony No.8. Mvt.1. D.759. {Professional production full score.} Unfinished.",
-    "musescore": "https://musescore.com/tsar_mandelstamdavid_is_a_retarded_cuck/scores/5126660",
-    "transcriber": "Mandelstamdavid is a retarded cuck",
+    "musescore": "https://musescore.com/score/5126660",
     "licence": "CC0-1.0",
     "museScoreDuration": "16:34"
    },
@@ -2870,7 +2848,7 @@
     "path": "mxl/12/38/QmUqaahB3zqMV62SVXpC8dZFzGSCN2aUpx9y3Ut4FYo9Ca.mxl",
     "title": "Mozart K.256 (Twelve Variations on \"Ah vous dirai-je, Maman\")",
     "musescore": "https://musescore.com/user/31002713/scores/5848442",
-    "transcriber": "ìì½ì´ì£¼ë ë¨ì",
+    "transcriber": "시읽어주는 남자",
     "licence": "CC0-1.0",
     "museScoreDuration": "11:38"
    },
@@ -3976,7 +3954,7 @@
     "path": "mxl/15/53/QmXXdTmXQW5jKbHEHgHuZFuW57wNrtApiba8WidW76APCp.mxl",
     "title": "In the Hall of the Mountain King",
     "musescore": "https://musescore.com/user/1580161/scores/4836471",
-    "transcriber": "ÐÑÐ·ÑÐºÐ°Ð½Ñ",
+    "transcriber": "Музыкант",
     "licence": "CC0-1.0",
     "museScoreDuration": "02:35"
    },
@@ -5322,6 +5300,2519 @@
      "Akkordeon -> organ"
     ]
    }
+  },
+  {
+   "id": "dvorak-american-quartet-i",
+   "title": "String Quartet No. 12 \"American\", I. Allegro ma non troppo",
+   "composer": "Antonín Dvořák",
+   "year": "1893",
+   "scoring": "string quartet",
+   "group": "chamber",
+   "source": {
+    "corpus": "OpenScore Quartets",
+    "url": "https://github.com/OpenScore/StringQuartets",
+    "path": "scores/Dvořák,_Antonín/String_Quartet_No.12,_Op.96_(“American”)/sq8885439.mxl",
+    "licence": "CC0-1.0",
+    "sha256": "43d011444059c64c1b7607d28f3ef847419cfe06ad6608b94b1e524b00173461",
+    "bars": "1-178"
+   },
+   "file": "scores/dvorak-american-quartet-i.mxl",
+   "sha256": "de69e7a41fcc667d3d34003b76fc89e46cc225d75a334f92bc72385d267cf783",
+   "import": {
+    "strings": "solo"
+   }
+  },
+  {
+   "id": "schubert-death-and-the-maiden-i",
+   "title": "String Quartet No. 14 \"Death and the Maiden\", I. Allegro",
+   "composer": "Franz Schubert",
+   "year": "1824",
+   "scoring": "string quartet",
+   "group": "chamber",
+   "source": {
+    "corpus": "OpenScore Quartets",
+    "url": "https://github.com/OpenScore/StringQuartets",
+    "path": "scores/Schubert,_Franz/String_Quartet_in_D_minor,_D.810,_No.14_(“Death_and_the_Maiden”)/sq7397765.mxl",
+    "licence": "CC0-1.0",
+    "sha256": "c1370ff43b2272b88e04d41d3cc31ca6717a982eaa09cc5540a5952b4f3c1bd5",
+    "bars": "1-341"
+   },
+   "file": "scores/schubert-death-and-the-maiden-i.mxl",
+   "sha256": "b4602367cb1174fdea7b9ec0911b962633f44ca275969e7f76dac3c1296da9b4",
+   "import": {
+    "strings": "solo"
+   }
+  },
+  {
+   "id": "schubert-death-and-the-maiden-iv",
+   "title": "String Quartet No. 14 \"Death and the Maiden\", IV. Presto",
+   "composer": "Franz Schubert",
+   "year": "1824",
+   "scoring": "string quartet",
+   "group": "chamber",
+   "source": {
+    "corpus": "OpenScore Quartets",
+    "url": "https://github.com/OpenScore/StringQuartets",
+    "path": "scores/Schubert,_Franz/String_Quartet_in_D_minor,_D.810,_No.14_(“Death_and_the_Maiden”)/sq7397765.mxl",
+    "licence": "CC0-1.0",
+    "sha256": "c1370ff43b2272b88e04d41d3cc31ca6717a982eaa09cc5540a5952b4f3c1bd5",
+    "bars": "689-1445"
+   },
+   "file": "scores/schubert-death-and-the-maiden-iv.mxl",
+   "sha256": "553865b272ab14785ca4779b0e0003c9ef0e6b38b0e2a14dda03ada5dcb9fbef",
+   "import": {
+    "strings": "solo"
+   }
+  },
+  {
+   "id": "borodin-nocturne",
+   "title": "String Quartet No. 2, III. Notturno",
+   "composer": "Alexander Borodin",
+   "year": "1881",
+   "scoring": "string quartet",
+   "group": "chamber",
+   "source": {
+    "corpus": "OpenScore Quartets",
+    "url": "https://github.com/OpenScore/StringQuartets",
+    "path": "scores/Borodin,_Alexander/String_Quartet_No.2/sq10675759.mxl",
+    "licence": "CC0-1.0",
+    "sha256": "4e4ed43ab0989842e62a372dd113dd5488e59f49535bb1e3a8455b790adc6826",
+    "bars": "604-783"
+   },
+   "file": "scores/borodin-nocturne.mxl",
+   "sha256": "4cf1b54130b822cc5287c26d239af3327b707ba5a466a533b2dac3cc0650f307",
+   "import": {
+    "strings": "solo"
+   }
+  },
+  {
+   "id": "haydn-emperor-ii",
+   "title": "String Quartet Op. 76 No. 3 \"Emperor\", II. Poco adagio",
+   "composer": "Joseph Haydn",
+   "year": "1797",
+   "scoring": "string quartet",
+   "group": "chamber",
+   "source": {
+    "corpus": "OpenScore Quartets",
+    "url": "https://github.com/OpenScore/StringQuartets",
+    "path": "scores/Haydn,_Joseph/String_Quartet_in_C_major,_Hob.III77,_Op.76_No.3/sq20428156.mxl",
+    "licence": "CC0-1.0",
+    "sha256": "3bd97417c8e7a5b80fba5821ec4d80d8bde19f030f169ac3cfba17f3a70492dd",
+    "bars": "129-237"
+   },
+   "file": "scores/haydn-emperor-ii.mxl",
+   "sha256": "82fbeaa56e41ca6653db53890810d88b04aa179e9bfe62c54f44a71756180085",
+   "import": {
+    "strings": "solo",
+    "tempo": 66
+   }
+  },
+  {
+   "id": "mozart-jupiter-symphony-i",
+   "title": "Symphony No. 41 \"Jupiter\", I. Allegro vivace",
+   "composer": "Wolfgang Amadeus Mozart",
+   "year": "1788",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/16/25/QmYifrY2fp8q3ioxu2mnssCoLjrY9LtVCC4NtFWmFsPmM8.mxl",
+    "musescore": "https://musescore.com/user/13033246/scores/4861738",
+    "transcriber": "OpenScore",
+    "licence": "CC0-1.0",
+    "sha256": "223de5fefb5a7d742598bb2f4e111e0aa18e7c1d4d0487483d4ab21396b9a051",
+    "bars": "1-313"
+   },
+   "file": "scores/mozart-jupiter-symphony-i.mxl",
+   "sha256": "d60236383d941b90a9f1d146700f0e8a8e309bc78181839b6327857e3cd7af0b",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "rimsky-korsakov-alborada",
+   "title": "Capriccio espagnol: Alborada",
+   "composer": "Nikolai Rimsky-Korsakov",
+   "year": "1887",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/11/30/QmTLWLYKcFNUJTNomjbNgZzD1zTaWoKr7Rg64kosD2QMet.mxl",
+    "musescore": "https://musescore.com/user/1680641/scores/5802537",
+    "transcriber": "chiefyblues",
+    "licence": "CC0-1.0",
+    "sha256": "4edec05c2462f3e17edc6e63b97a808fd6293fa0fcfba871075060a1ff725768",
+    "bars": "1-72"
+   },
+   "file": "scores/rimsky-korsakov-alborada.mxl",
+   "sha256": "80d4683738d9f3d3f6d3625b9895a1b8d8b0a4ac9a0e2793430e9e586d2c3024",
+   "import": {
+    "soundTempo": true,
+    "instruments": {
+     "Horn in F": "horn"
+    }
+   }
+  },
+  {
+   "id": "rimsky-korsakov-fandango",
+   "title": "Capriccio espagnol: Fandango asturiano",
+   "composer": "Nikolai Rimsky-Korsakov",
+   "year": "1887",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/11/30/QmTLWLYKcFNUJTNomjbNgZzD1zTaWoKr7Rg64kosD2QMet.mxl",
+    "musescore": "https://musescore.com/user/1680641/scores/5802537",
+    "transcriber": "chiefyblues",
+    "licence": "CC0-1.0",
+    "sha256": "4edec05c2462f3e17edc6e63b97a808fd6293fa0fcfba871075060a1ff725768",
+    "bars": "414-641"
+   },
+   "file": "scores/rimsky-korsakov-fandango.mxl",
+   "sha256": "2f0cc81543545e6f803daf20b9d28d0673df214f8f8a06223626f9a342fb212e",
+   "import": {
+    "soundTempo": true,
+    "instruments": {
+     "Horn in F": "horn"
+    }
+   }
+  },
+  {
+   "id": "bach-double-violin-concerto-i",
+   "title": "Concerto for Two Violins in D minor, I. Vivace",
+   "composer": "Johann Sebastian Bach",
+   "year": "c. 1730",
+   "scoring": "two violins and strings",
+   "group": "orchestra",
+   "source": {
+    "corpus": "Mutopia Project",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=3",
+    "path": "score.mid",
+    "version": "Mutopia-2015/09/02-3",
+    "licence": "Public Domain",
+    "sha256": "c9d73adb64480a600010cd3d57e61024674c68eca70cb9be81839ad0e338094e"
+   },
+   "file": "scores/bach-double-violin-concerto-i.mid",
+   "sha256": "c9d73adb64480a600010cd3d57e61024674c68eca70cb9be81839ad0e338094e",
+   "import": {
+    "instruments": {
+     "Channel 1": "violin_solo",
+     ":SoloViolinII": "violin_solo",
+     "Channel 3": "violins",
+     ":ViolinII": "violins",
+     ":Continuo": "cellos"
+    }
+   }
+  },
+  {
+   "id": "bach-harpsichord-concerto-d-minor-i",
+   "title": "Harpsichord Concerto in D minor, I. Allegro",
+   "composer": "Johann Sebastian Bach",
+   "year": "c. 1738",
+   "scoring": "harpsichord and strings",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/15/34/QmXNoQc8cTQn7Wfzae84RUAYsjkR2ViWAe7N1HE8zLsDjG.mxl",
+    "musescore": "https://musescore.com/user/31465699/scores/6362714",
+    "transcriber": "Arpicembalo",
+    "licence": "CC0-1.0",
+    "sha256": "d2604718d2533cc8548234ae0bddd0d191d65ea9e51cb6fca8d258f7a0519da8",
+    "bars": "1-190"
+   },
+   "file": "scores/bach-harpsichord-concerto-d-minor-i.mxl",
+   "sha256": "fc5ef1c7de55439f02f4deddc01cd776f7a1178b555aefd59ca19114b04f6352",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "holst-jupiter",
+   "title": "The Planets, Op. 32: IV. Jupiter, the Bringer of Jollity",
+   "composer": "Gustav Holst",
+   "year": "1916",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/7/55/QmPYTtQSXM46iUdWRpYYLRLzpERMcAw8Zfqci8nyJmjxo9.mxl",
+    "musescore": "https://musescore.com/openscore-transcriptions/scores/5190607",
+    "transcriber": "OpenScore Transcriptions",
+    "licence": "CC0-1.0",
+    "sha256": "9e5cf099d9cae831b163b82f5da15be92458f48938062796ec0da9c4d4d98fa1"
+   },
+   "file": "scores/holst-jupiter.mxl",
+   "sha256": "d79e46bb7b32d111966e0fbb4f4473d63d9f4a9c112d6c797338774bc6b5ff1d",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "holst-mercury",
+   "title": "The Planets, Op. 32: III. Mercury, the Winged Messenger",
+   "composer": "Gustav Holst",
+   "year": "1916",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/11/32/QmTM4Ej1GteAKhrsXXWfKJrck98mABFFcXptfSMon6N7H8.mxl",
+    "musescore": "https://musescore.com/openscore-transcriptions/scores/5190573",
+    "transcriber": "OpenScore Transcriptions",
+    "licence": "CC0-1.0",
+    "sha256": "567108bf56fe7d079b76cf175743e97fbd6a8992ac1975dde24dd98be7fa42cd"
+   },
+   "file": "scores/holst-mercury.mxl",
+   "sha256": "27776a39783b38e11fba95ea791d78f6a2ea5ad4ed8fb02008c42f26361eeeb0",
+   "import": {
+    "soundTempo": true,
+    "instruments": {
+     "Bass Oboe": "english_horn"
+    }
+   }
+  },
+  {
+   "id": "mussorgsky-promenade",
+   "title": "Pictures at an Exhibition (orch. Ravel): Promenade (opening)",
+   "composer": "Modest Mussorgsky",
+   "year": "1874, orch. 1922",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/15/9/QmXaDQSgcAuKDQ1XfNfDCX61PnGdwWVm8VyQMqocvJM8Ng.mxl",
+    "musescore": "https://musescore.com/user/6105546/scores/5273113",
+    "transcriber": "mike320",
+    "licence": "CC0-1.0",
+    "sha256": "5eda1c97f1ab9747d9b7e8beeef576656e275f1f1e0cc49586d1e9425ab27f07"
+   },
+   "file": "scores/mussorgsky-promenade.mxl",
+   "sha256": "908f53d512614fcab7fddd789ba9b47084079c413acc7f8b8e38f057bdc655de",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "mussorgsky-old-castle",
+   "title": "Pictures at an Exhibition (orch. Ravel): The Old Castle",
+   "composer": "Modest Mussorgsky",
+   "year": "1874, orch. 1922",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/11/4/QmT5fMMyog7THkpwE9q6Xudo3qx2XfXjZ6tJt8gH7km2v9.mxl",
+    "musescore": "https://musescore.com/user/6105546/scores/5273127",
+    "transcriber": "mike320",
+    "licence": "CC0-1.0",
+    "sha256": "2026963407f6a1223f68c4982401c9d44b082b5ec7ddbd0dddd28b9a2ed5925e"
+   },
+   "file": "scores/mussorgsky-old-castle.mxl",
+   "sha256": "9340b2896d18412988b924736e04d5c39e418e464d2ea5a7f8a6b4970668ec9a",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "mussorgsky-bydlo",
+   "title": "Pictures at an Exhibition (orch. Ravel): Bydlo (the ox-cart)",
+   "composer": "Modest Mussorgsky",
+   "year": "1874, orch. 1922",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/14/14/QmWCnxT3C3FJCF9o3zUZYKyhhckjm295nxxojbrCWxy6re.mxl",
+    "musescore": "https://musescore.com/user/6105546/scores/5273132",
+    "transcriber": "mike320",
+    "licence": "CC0-1.0",
+    "sha256": "7c216e9f6148a497ac130815a99f686ea23a9e897fa15c4e4f13dc971b4d64ec"
+   },
+   "file": "scores/mussorgsky-bydlo.mxl",
+   "sha256": "2ec1004d7fbb7f5554465d00ae5913a1b2d829553dbed21ebaf875a2f5caf21d",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "mussorgsky-chicks",
+   "title": "Pictures at an Exhibition (orch. Ravel): Ballet of the Unhatched Chicks",
+   "composer": "Modest Mussorgsky",
+   "year": "1874, orch. 1922",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/12/17/QmUeCiRT39pBHBovAr7zC9z5URsTE3qZN7tjm9rSMKt8Mt.mxl",
+    "musescore": "https://musescore.com/user/6105546/scores/5273138",
+    "transcriber": "mike320",
+    "licence": "CC0-1.0",
+    "sha256": "293eb7a05812a050543f3ba9f21a09b44b3d1d4ee92d5be272a5e63c2d3f278b"
+   },
+   "file": "scores/mussorgsky-chicks.mxl",
+   "sha256": "50e631d31940099c0ca5dccd6b8bfd49bd666357d5f4c89666fd8b502b4b0931",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "mussorgsky-catacombs",
+   "title": "Pictures at an Exhibition (orch. Ravel): Catacombs",
+   "composer": "Modest Mussorgsky",
+   "year": "1874, orch. 1922",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/10/28/QmSkrSgHGjYgtFVKRJMwoXj8qNehF4MFqM3NAcZDfSCWXk.mxl",
+    "musescore": "https://musescore.com/user/6105546/scores/5273143",
+    "transcriber": "mike320",
+    "licence": "CC0-1.0",
+    "sha256": "0ae5d6b6673a688f7070346b8f23ed55def1c0acb615aee545972e63fc42ffb8"
+   },
+   "file": "scores/mussorgsky-catacombs.mxl",
+   "sha256": "e817843eea97ad6464ecf4d66ea9332267d1722b695921281beeb04ffba88ef8",
+   "import": {
+    "soundTempo": true,
+    "instruments": {
+     "Cor 3": "horn"
+    }
+   }
+  },
+  {
+   "id": "mussorgsky-baba-yaga",
+   "title": "Pictures at an Exhibition (orch. Ravel): The Hut on Hen's Legs (Baba Yaga)",
+   "composer": "Modest Mussorgsky",
+   "year": "1874, orch. 1922",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/13/5/QmV6yqU1u4hyJytBQZxhv5MdaDTJD44NNft8DYuhBUsvWe.mxl",
+    "musescore": "https://musescore.com/user/6105546/scores/5273146",
+    "transcriber": "mike320",
+    "licence": "CC0-1.0",
+    "sha256": "2152c130efd84e611a10eabb8b9476432ad46527c875f973a97d57974f404893"
+   },
+   "file": "scores/mussorgsky-baba-yaga.mxl",
+   "sha256": "476de2d55eb825e1060ea2a7ff3d0e258d6be0642a67aed0dafeebc28ae96fb3",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "mussorgsky-great-gate",
+   "title": "Pictures at an Exhibition (orch. Ravel): The Great Gate of Kiev",
+   "composer": "Modest Mussorgsky",
+   "year": "1874, orch. 1922",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/17/54/QmZyae85r7FgReEUvmJvoY3YPMC5EoJUzeWUkgq5XQTkps.mxl",
+    "musescore": "https://musescore.com/user/6105546/scores/5273150",
+    "transcriber": "mike320",
+    "licence": "CC0-1.0",
+    "sha256": "4b1ab6f135b58896cb31e545a7496f7f8f0526519abef218470615e9a9536565"
+   },
+   "file": "scores/mussorgsky-great-gate.mxl",
+   "sha256": "b9c029a116ce6831ec4750cca269a504e9a45932f5736a1b2a280810110a78eb",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "tchaikovsky-nutcracker-march",
+   "title": "The Nutcracker, Op. 71a: March",
+   "composer": "Pyotr Ilyich Tchaikovsky",
+   "year": "1892",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/11/11/QmTbHShmDcqBEV2WE5o8ySLtLNZQtv3sUYM6dBFFp1Kwe5.mxl",
+    "musescore": "https://musescore.com/user/31011711/scores/5904891",
+    "transcriber": "スタジオコンコン",
+    "licence": "CC0-1.0",
+    "sha256": "917371b9a54eebaff95c3e421759521aa03888f12484d4d3e32613697c1c83ce"
+   },
+   "file": "scores/tchaikovsky-nutcracker-march.mxl",
+   "sha256": "1b25155195bc7686d2ce0ec1dd2af36607e8186b4bd587c8d589b12606408632",
+   "import": {
+    "soundTempo": true,
+    "instruments": {
+     "Percussion": "percussion:cym"
+    }
+   }
+  },
+  {
+   "id": "tchaikovsky-sugar-plum-orchestra",
+   "title": "The Nutcracker, Op. 71a: Dance of the Sugar Plum Fairy",
+   "composer": "Pyotr Ilyich Tchaikovsky",
+   "year": "1892",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/12/15/QmUd4NSBYeDAJ5p1duaEq1BM7RFKjmHY6BwUHfk8gm5SUS.mxl",
+    "musescore": "https://musescore.com/user/30437387/scores/5606908",
+    "transcriber": "Couldn't think of a name 😕",
+    "licence": "CC0-1.0",
+    "sha256": "3572cf5ddce90bfae15afa2706ce2b876ce63cea2f3c4fd741beb05b79c0d73f"
+   },
+   "file": "scores/tchaikovsky-sugar-plum-orchestra.mxl",
+   "sha256": "76c98174ff16e186fbeb6efeb6a08d5535d7f8b2664366ec954d16f58e4e5bf9",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "tchaikovsky-reed-pipes",
+   "title": "The Nutcracker, Op. 71a: Dance of the Reed Pipes",
+   "composer": "Pyotr Ilyich Tchaikovsky",
+   "year": "1892",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/4/16/QmeDyZemozH3zWRzvB6ABti7oorDyQ1hRfpSyH7Mfd1Jzn.mxl",
+    "musescore": "https://musescore.com/user/9288831/scores/2796776",
+    "transcriber": "kpszcz",
+    "licence": "CC0-1.0",
+    "sha256": "4dcfa9819143db76ab29771d62664f2f3fa50a7e31f4bd83be570f147ff4206e"
+   },
+   "file": "scores/tchaikovsky-reed-pipes.mxl",
+   "sha256": "cc8680dba4da013502390907f718914baa1abdc2052168c7955f809150f58126",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "tchaikovsky-little-swans",
+   "title": "Swan Lake, Op. 20: Dance of the Little Swans",
+   "composer": "Pyotr Ilyich Tchaikovsky",
+   "year": "1876",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/13/40/QmVrH3ZF5AXKPaK9AQFosgqGS8n4fuLDHVovyCTzAEUSQh.mxl",
+    "musescore": "https://musescore.com/user/31011711/scores/5944473",
+    "transcriber": "スタジオコンコン",
+    "licence": "CC0-1.0",
+    "sha256": "19babec47edb61757cb1bcb279d880d50fa75ad83d3ba3fe12c322b51a74a911"
+   },
+   "file": "scores/tchaikovsky-little-swans.mxl",
+   "sha256": "7b9e52f6d9130fd8f5458c2818066aab6e743034afde9aab1b3fa65b18f17d7f",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "tchaikovsky-swan-lake-scene",
+   "title": "Swan Lake, Op. 20: Scene (the swan theme), for concert band",
+   "composer": "Pyotr Ilyich Tchaikovsky",
+   "year": "1876",
+   "scoring": "wind band",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/17/5/QmZ653HwmqLURcTm9uwPaZVCfk1HHZeAnjEYurn8JBkgpd.mxl",
+    "musescore": "https://musescore.com/user/28335048/scores/5969235",
+    "transcriber": "Pringle Abilla",
+    "licence": "CC0-1.0",
+    "sha256": "7c9b923536c09b6456cd4536a1b7a29f55c6f8b2f082d45d74a073b41b56c91a"
+   },
+   "file": "scores/tchaikovsky-swan-lake-scene.mxl",
+   "sha256": "27c91acb948837a25b9938332ee873c33fa37330d70b46507ec37269944aec76",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "tchaikovsky-snowflakes",
+   "title": "The Nutcracker, Op. 71: Waltz of the Snowflakes",
+   "composer": "Pyotr Ilyich Tchaikovsky",
+   "year": "1892",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/11/6/QmT7hPrN64e1C4P52rtKH4cQPzivQfCbRJ4arMjRmWVZPT.mxl",
+    "musescore": "https://musescore.com/user/13976176/scores/4982042",
+    "transcriber": "Eva House",
+    "licence": "CC0-1.0",
+    "sha256": "bd8229f30b2ea6690742d05732105b67ed90954e55666e72c01765a90936f375"
+   },
+   "file": "scores/tchaikovsky-snowflakes.mxl",
+   "sha256": "dc2b200964d841b753f13fcc22132895de0455d050a09bbadec2d810aa386c3d",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "tchaikovsky-symphony-4-iv",
+   "title": "Symphony No. 4, IV. Allegro con fuoco",
+   "composer": "Pyotr Ilyich Tchaikovsky",
+   "year": "1878",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/15/28/QmXk8C7jKBfCBj5GaLdk1DYoGYUXiTe3mtehrmydYAc1cF.mxl",
+    "musescore": "https://musescore.com/user/26806535/scores/5975276",
+    "transcriber": "Deyziel",
+    "licence": "CC0-1.0",
+    "sha256": "5b8740c2a56894101196916698f411d2c066f31b220ffe85314c3407cc73d24c"
+   },
+   "file": "scores/tchaikovsky-symphony-4-iv.mxl",
+   "sha256": "24a7ea6840a6d5f690d44255f73def5e27c2438bf0c9b7648e74eceb75e1e042",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "tchaikovsky-romeo-and-juliet",
+   "title": "Romeo and Juliet, Fantasy Overture",
+   "composer": "Pyotr Ilyich Tchaikovsky",
+   "year": "1880",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/16/15/QmYdftQP6M1aj96hVS1dBNS3BABRYEffKEhqAbSecWPjMt.mxl",
+    "musescore": "https://musescore.com/user/339571/scores/909136",
+    "transcriber": "Jac wang",
+    "licence": "Public Domain",
+    "sha256": "15af9d9ade0d692d14c7c95b6c73a1ffb593eb0d30d3008cad74620ef08a45b4"
+   },
+   "file": "scores/tchaikovsky-romeo-and-juliet.mxl",
+   "sha256": "0fef6e7f960ef0d1e8dd3fe0870536b7719974e9832baa8dbbace906f36cc241",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "tchaikovsky-childrens-galop",
+   "title": "The Nutcracker, Op. 71: Children's Galop and Entrance of the Parents",
+   "composer": "Pyotr Ilyich Tchaikovsky",
+   "year": "1892",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/2/45/QmcTaeFcr7kAaSEKbqMVRqEH82aMbn9yb7q2dcaJ69uYYm.mxl",
+    "musescore": "https://musescore.com/user/194052/scores/5297265",
+    "transcriber": "Laurelin",
+    "licence": "CC0-1.0",
+    "sha256": "4083f6473ae6dc1bdb5da08a86e0a69abeb7814ee8edc1ea5bdabcfd11defb81"
+   },
+   "file": "scores/tchaikovsky-childrens-galop.mxl",
+   "sha256": "3ad8eb757a3af2264e73b3f87570f1e420d719e38dba55d2c8b6359ce5eb1eb0",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "dvorak-new-world-iii",
+   "title": "Symphony No. 9 \"From the New World\", III. Molto vivace",
+   "composer": "Antonín Dvořák",
+   "year": "1893",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/17/49/QmZVTtrHsC6XstMZCB2K4BbrmzzgaTZkT6qKNhGgiHSvL2.mxl",
+    "musescore": "https://musescore.com/user/6105546/scores/1509886",
+    "transcriber": "mike320",
+    "licence": "Public Domain",
+    "sha256": "bd623d1ff8108aacfde25a0332dd7e0703a04a905989e88d7728f867b57ccba8"
+   },
+   "file": "scores/dvorak-new-world-iii.mxl",
+   "sha256": "e176f2847a91804d3d5ac687503385c28e8fc97e0f003933083ba858a16d38c3",
+   "import": {
+    "soundTempo": true,
+    "instruments": {
+     "Triangle": "percussion:tri"
+    }
+   }
+  },
+  {
+   "id": "dvorak-new-world-iv",
+   "title": "Symphony No. 9 \"From the New World\", IV. Allegro con fuoco",
+   "composer": "Antonín Dvořák",
+   "year": "1893",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/6/34/QmNNMfHzKdXsaUyFoL5LdLqDC1sYQAznnCZDuDWmKfm8ik.mxl",
+    "musescore": "https://musescore.com/user/6105546/scores/1509896",
+    "transcriber": "mike320",
+    "licence": "Public Domain",
+    "sha256": "c4282581778a8f2187f6b8c7c46167d4b7726fd14dbdf04adec7fb8fd939e330"
+   },
+   "file": "scores/dvorak-new-world-iv.mxl",
+   "sha256": "698dc276d47a382145441dcbdd290e01fbfc07a0eb0077f52c79f64881d2adc8",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "dvorak-symphony-8-i",
+   "title": "Symphony No. 8, I. Allegro con brio",
+   "composer": "Antonín Dvořák",
+   "year": "1889",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/14/0/QmW1MPfjx91GdcqvU1pc3k44i5hpWSDKQ22hg668JhSkiJ.mxl",
+    "musescore": "https://musescore.com/user/194052/scores/5316899",
+    "transcriber": "Laurelin",
+    "licence": "CC0-1.0",
+    "sha256": "da598c8b98009019707b63ccc45cbc7fe775c6c685bbf3d8b9469c1c2e6b1c75"
+   },
+   "file": "scores/dvorak-symphony-8-i.mxl",
+   "sha256": "4dad704bf2f6e8bfb0ed33793d59f05d5949531444fbde69d231994cef856d38",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "beethoven-symphony-3-ii",
+   "title": "Symphony No. 3 \"Eroica\", Op. 55: II. Marcia funebre. Adagio assai",
+   "composer": "Ludwig van Beethoven",
+   "year": "1804",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Beethoven,_Ludwig_van/Symphony_No.3,_Op.55/2/Beethoven_Op.55_2.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "35f77448c9d43e8ab5a234186ebd5dd5f9c759e87be61cc42b4604382285fb12"
+   },
+   "file": "scores/beethoven-symphony-3-ii.mxl",
+   "sha256": "63773faf04f90313c8f558cba125d7cd1ccdf92b1f52a185ca97698b4f1ee3fa"
+  },
+  {
+   "id": "beethoven-symphony-3-iii",
+   "title": "Symphony No. 3 \"Eroica\", Op. 55: III. Scherzo. Allegro vivace – Trio",
+   "composer": "Ludwig van Beethoven",
+   "year": "1804",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Beethoven,_Ludwig_van/Symphony_No.3,_Op.55/3/Beethoven_Op.55_3.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "b4491fc8e8c512c95272103d2051ed0ee966aa26abcb0dbfeb049e1421220677"
+   },
+   "file": "scores/beethoven-symphony-3-iii.mxl",
+   "sha256": "b4abb78fb6eaa86c9515ab8178606437093076acdb8938806b7fc3163d533ad3"
+  },
+  {
+   "id": "beethoven-symphony-3-iv",
+   "title": "Symphony No. 3 \"Eroica\", Op. 55: IV. Finale. Allegro molto",
+   "composer": "Ludwig van Beethoven",
+   "year": "1804",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Beethoven,_Ludwig_van/Symphony_No.3,_Op.55/4/Beethoven_Op.55_4.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "0513cf6ef1273d42a9eace0e09bb1b7871d9b744fa7839d9a4a3449ba975b4bb"
+   },
+   "file": "scores/beethoven-symphony-3-iv.mxl",
+   "sha256": "7550acc3373a7a3a03235a06c54157c90eee807c476c13f33a113c0b8eb4fec6"
+  },
+  {
+   "id": "beethoven-symphony-5-ii",
+   "title": "Symphony No. 5, Op. 67: II. Andante con moto",
+   "composer": "Ludwig van Beethoven",
+   "year": "1808",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Beethoven,_Ludwig_van/Symphony_No.5,_Op.67/2/Beethoven_Op.67_2.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "df4391c2395295f6ab8c6154bf00c2c3407f2d1cb1a2180e2dd87cf7472e039f"
+   },
+   "file": "scores/beethoven-symphony-5-ii.mxl",
+   "sha256": "c39eccb4d9aa300132e25eac012117a062652e017493d15a1a972b9bbd9f9cf5",
+   "import": {
+    "tempo": 46
+   }
+  },
+  {
+   "id": "beethoven-symphony-5-iii",
+   "title": "Symphony No. 5, Op. 67: III. Scherzo. Allegro - Trio",
+   "composer": "Ludwig van Beethoven",
+   "year": "1808",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Beethoven,_Ludwig_van/Symphony_No.5,_Op.67/3/Beethoven_Op.67_3.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "af08083c5ce61850e8fbf81672b3ccadb0d81f5038fc70a099309419dca55c02"
+   },
+   "file": "scores/beethoven-symphony-5-iii.mxl",
+   "sha256": "a6b5d0ca4105793aff252fb9b0eb680024af6f668584ccaf569d888d0cdc1578"
+  },
+  {
+   "id": "beethoven-symphony-5-iv",
+   "title": "Symphony No. 5, Op. 67: IV. Allegro",
+   "composer": "Ludwig van Beethoven",
+   "year": "1808",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Beethoven,_Ludwig_van/Symphony_No.5,_Op.67/4/Beethoven_Op.67_4.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "b49228260678d8094c66a8a4ecb10aa446434a777f77a95cbda070e2b0df9060"
+   },
+   "file": "scores/beethoven-symphony-5-iv.mxl",
+   "sha256": "d34bd860771c60d59c661cddbb5f188060188b4b72118a55830cb9039bbe4fe8"
+  },
+  {
+   "id": "beethoven-symphony-6-iii",
+   "title": "Symphony No. 6 \"Pastoral\", Op. 68: III. Lustiges Zusammensein der Landleute. Allegro",
+   "composer": "Ludwig van Beethoven",
+   "year": "1808",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Beethoven,_Ludwig_van/Symphony_No.6,_Op.68/3/Beethoven_Op.68_3.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "75c59677852e229834a3d1c64dd2b1f3360be22d6ca0990bef04cb3efbff1466"
+   },
+   "file": "scores/beethoven-symphony-6-iii.mxl",
+   "sha256": "83c80f72f2ee5ffd2d79c517d82b11a0f9dcb463b1e3457f8849892cc0cc3f10"
+  },
+  {
+   "id": "beethoven-symphony-6-iv",
+   "title": "Symphony No. 6 \"Pastoral\", Op. 68: IV. Gewitter. Sturm. Allegro",
+   "composer": "Ludwig van Beethoven",
+   "year": "1808",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Beethoven,_Ludwig_van/Symphony_No.6,_Op.68/4/Beethoven_Op.68_4.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "431b2758b0bfe43a6974392a08584f9b49136597a7fe1afe7d0f1bb7ac285c72"
+   },
+   "file": "scores/beethoven-symphony-6-iv.mxl",
+   "sha256": "fd3a53dc33bacdcbbb9189e4f667b16d90f5fd81376aeb3bcbe9872b5e447c9e"
+  },
+  {
+   "id": "beethoven-symphony-6-v",
+   "title": "Symphony No. 6 \"Pastoral\", Op. 68: V. Hirtengesang. Frohe und dankbare Gefühle nach dem Sturm. Allegretto",
+   "composer": "Ludwig van Beethoven",
+   "year": "1808",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Beethoven,_Ludwig_van/Symphony_No.6,_Op.68/5/Beethoven_Op.68_5.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "e0865e0c7ae88c527f6641edde0becff8331d5270f5b4a5df717c7fca66735ad"
+   },
+   "file": "scores/beethoven-symphony-6-v.mxl",
+   "sha256": "1e05970e5a2f7d452070225e34c5d792ec9ac60ab56382e89b44f5d1a6e387d0"
+  },
+  {
+   "id": "beethoven-symphony-7-i",
+   "title": "Symphony No. 7, Op. 92: I. Poco sostenuto - Vivace",
+   "composer": "Ludwig van Beethoven",
+   "year": "1812",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Beethoven,_Ludwig_van/Symphony_No.7,_Op.92/1/Beethoven_Op.92_1.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "64abd066b7c7c6c59c52c544c20fb32c6fdcfa117fb81ac239fe2c0f682f8960"
+   },
+   "file": "scores/beethoven-symphony-7-i.mxl",
+   "sha256": "9ce30b3d7a72fec4bd2ded82f1aa72e587bffb89f634cd1b5e3be3546ef99ab0"
+  },
+  {
+   "id": "beethoven-symphony-7-iii",
+   "title": "Symphony No. 7, Op. 92: III. Presto",
+   "composer": "Ludwig van Beethoven",
+   "year": "1812",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Beethoven,_Ludwig_van/Symphony_No.7,_Op.92/3/Beethoven_Op.92_3.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "01f60deb406f1c6aac7e90d89602230f59d38d89aee73d1d854db05a8fa81c0a"
+   },
+   "file": "scores/beethoven-symphony-7-iii.mxl",
+   "sha256": "0ab3abc33da7110ca7b035db0b1434c9d6c69a8285223f3def175effb189343b"
+  },
+  {
+   "id": "beethoven-symphony-7-iv",
+   "title": "Symphony No. 7, Op. 92: IV. Allegro con brio",
+   "composer": "Ludwig van Beethoven",
+   "year": "1812",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Beethoven,_Ludwig_van/Symphony_No.7,_Op.92/4/Beethoven_Op.92_4.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "b7952a7df05e0b61d41410f591337aed56c5a3a1f8a1c9b7783d615d76502aa9"
+   },
+   "file": "scores/beethoven-symphony-7-iv.mxl",
+   "sha256": "24df5d422f35aa89dfc0bc3b722572f8c896d48041181f339cefe509de8f23d3"
+  },
+  {
+   "id": "beethoven-symphony-8-ii",
+   "title": "Symphony No. 8, Op. 93: II. Allegretto scherzando",
+   "composer": "Ludwig van Beethoven",
+   "year": "1812",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Beethoven,_Ludwig_van/Symphony_No.8,_Op.93/2/Beethoven_Op.93_2.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "acd767c830c09d37520e25c9f2500dc4f1fac3fb2c4cb05b31475fe768ae4665"
+   },
+   "file": "scores/beethoven-symphony-8-ii.mxl",
+   "sha256": "76e01920072e73dff18e5603e68a49884b7f95806f797be911328e07f201f611"
+  },
+  {
+   "id": "beethoven-symphony-9-i",
+   "title": "Symphony No. 9, Op. 125: I. Allegro ma non troppo, un poco maestoso",
+   "composer": "Ludwig van Beethoven",
+   "year": "1824",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Beethoven,_Ludwig_van/Symphony_No.9,_Op.125/1/Beethoven_Op.125_1.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "cf08b715b3aed1395b9f6aefad50e912a21652c10041d10055fde0591ddc0be1"
+   },
+   "file": "scores/beethoven-symphony-9-i.mxl",
+   "sha256": "531b77ab8e1b1544628ffefac23fa929476eaed6f1813d07b50e12541e920d56"
+  },
+  {
+   "id": "beethoven-egmont-overture",
+   "title": "Egmont: Overture",
+   "composer": "Ludwig van Beethoven",
+   "year": "1810",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "Mutopia Project",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=547",
+    "path": "Egmont.mid",
+    "version": "Mutopia-2015/09/03-547",
+    "licence": "Public Domain",
+    "sha256": "f189d4dfbd6058a144555393bfd3f116e751310ffb5134a5b98193ba92ba548e"
+   },
+   "file": "scores/beethoven-egmont-overture.mid",
+   "sha256": "f189d4dfbd6058a144555393bfd3f116e751310ffb5134a5b98193ba92ba548e",
+   "import": {
+    "instruments": {
+     "six:": "horn",
+     "seven:": "horn",
+     "eight:": "trumpet"
+    }
+   }
+  },
+  {
+   "id": "beethoven-coriolan-overture",
+   "title": "Coriolan Overture",
+   "composer": "Ludwig van Beethoven",
+   "year": "1807",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "Mutopia Project",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=57",
+    "path": "coriolan.mid",
+    "version": "Mutopia-2013/02/06-57",
+    "licence": "Public Domain",
+    "sha256": "bce9f014df59f7fefbc02a9616b74de40ba3afbb9ec22b118f91f41c7c1806ee"
+   },
+   "file": "scores/beethoven-coriolan-overture.mid",
+   "sha256": "bce9f014df59f7fefbc02a9616b74de40ba3afbb9ec22b118f91f41c7c1806ee"
+  },
+  {
+   "id": "brahms-symphony-1-i",
+   "title": "Symphony No. 1, Op. 68: I. Un poco sostenuto - Allegro",
+   "composer": "Johannes Brahms",
+   "year": "1876",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Brahms,_Johannes/Symphony_No.1,_Op.68/1/Brahms_Op.68_1.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "da24e4b5fe0993090369cdaf2054cdb70e496cdcdea2ab62839548d0f3502d97"
+   },
+   "file": "scores/brahms-symphony-1-i.mxl",
+   "sha256": "15a991a2d020aa8f93f5b61aac97b0575796206c49f60624616efe8fba688cb9",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "brahms-symphony-3-iii",
+   "title": "Symphony No. 3 in F major, III. Poco allegretto",
+   "composer": "Johannes Brahms",
+   "year": "1883",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Brahms,_Johannes/Symphony_No.3,_Op.90/3/Brahms_Op.90_3.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "c2d33f9dcaaf8d88afd439a1e539e4d395d740cadb6147194d09f233be8190c3"
+   },
+   "file": "scores/brahms-symphony-3-iii.mxl",
+   "sha256": "9b48b5dfd2728e8f3aeeee77ed625df1e7ec0f654f49a339c845381f7d720fa0",
+   "import": {
+    "tempo": 42
+   }
+  },
+  {
+   "id": "brahms-symphony-4-i",
+   "title": "Symphony No. 4, Op. 98: I. Allegro non troppo",
+   "composer": "Johannes Brahms",
+   "year": "1885",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Brahms,_Johannes/Symphony_No.4,_Op.98/1/Brahms_Op.98_1.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "d97637c4b1e9f130a49754c93e8e8fa174d9a474eab64db4978c5af8ea11cb09"
+   },
+   "file": "scores/brahms-symphony-4-i.mxl",
+   "sha256": "f591d67e4b5de2ab49de0137d2d073a35d899d0b66f25d64be8ff91bf08b2cde",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "brahms-symphony-4-iii",
+   "title": "Symphony No. 4, Op. 98: III. Allegro giocoso",
+   "composer": "Johannes Brahms",
+   "year": "1885",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Brahms,_Johannes/Symphony_No.4,_Op.98/3/Brahms_Op.98_3.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "bc130f8c3b9245572c96865a404c4f1c3d7c63e5c8554d8fb7a826ffe18ce889"
+   },
+   "file": "scores/brahms-symphony-4-iii.mxl",
+   "sha256": "706c783fdaf6ad67dde889f019ab652fd1eaf58602da5c7003ab4bbb1f281a4d"
+  },
+  {
+   "id": "brahms-symphony-4-iv",
+   "title": "Symphony No. 4, Op. 98: IV. Allegro energico e passionato",
+   "composer": "Johannes Brahms",
+   "year": "1885",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Brahms,_Johannes/Symphony_No.4,_Op.98/4/Brahms_Op.98_4.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "6a293d53c12b84f5436a211a1d14280c290597a42b8676e3f5cdc61dfb201406"
+   },
+   "file": "scores/brahms-symphony-4-iv.mxl",
+   "sha256": "14899df92e8d738ba62b16911527ec826a7948ba559cc9cf6ca25de686d81e3b",
+   "import": {
+    "tempo": 108
+   }
+  },
+  {
+   "id": "brahms-symphony-2-iv",
+   "title": "Symphony No. 2, Op. 73: IV. Allegro con spirito",
+   "composer": "Johannes Brahms",
+   "year": "1877",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Brahms,_Johannes/Symphony_No.2,_Op.73/4/Brahms_Op.73_4.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "9cdfd35659aeaf0068efb3872e114d1d39cf4b2f7f07cdb9f234564f2b12fb5f"
+   },
+   "file": "scores/brahms-symphony-2-iv.mxl",
+   "sha256": "fd51762a82461b75d2ee6f9ec75ca73e7a33b6bdb417be39c960f78cc85cda96",
+   "import": {
+    "tempo": 190
+   }
+  },
+  {
+   "id": "borodin-steppes-of-central-asia",
+   "title": "In the Steppes of Central Asia",
+   "composer": "Alexander Borodin",
+   "year": "1880",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/15/29/QmXKdz42cvpByZJxxjwK4bz8TmzCVK2F56wYvYf3Sfx6wd.mxl",
+    "musescore": "https://musescore.com/user/32698773/scores/6329435",
+    "transcriber": "weaselytheweasel",
+    "licence": "CC0-1.0",
+    "sha256": "1af5aeea772faca56609cdfa13870e7d603b22a8415a74666f0a22690a2b2c9a"
+   },
+   "file": "scores/borodin-steppes-of-central-asia.mxl",
+   "sha256": "6468312d7014b3b7c13164c2c938683c708720efcf28604bf8838f7a93d5b995",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "haydn-london-symphony-i",
+   "title": "Symphony No. 104 \"London\": I. Adagio - Allegro",
+   "composer": "Joseph Haydn",
+   "year": "1795",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Haydn,_Franz/Symphony_No.104/1/Haydn_104_1.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "987d10452403c25de41c600c4eace6544fa54c289b5b513b8f21d234ca64bbe5"
+   },
+   "file": "scores/haydn-london-symphony-i.mxl",
+   "sha256": "50087f2fadab3fe93f4003aef2be4ce02cdd7e8d3da36d9a311a5a6dff9d0868"
+  },
+  {
+   "id": "mozart-symphony-25-i",
+   "title": "Symphony No. 25 in G minor, I. Allegro con brio",
+   "composer": "Wolfgang Amadeus Mozart",
+   "year": "1773",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "Mutopia Project",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1380",
+    "path": "Symphony25_1.mid",
+    "version": "Mutopia-2008/04/16-1380",
+    "licence": "Public Domain",
+    "sha256": "36bcc5b01a15e5c478ea1298ea93fe92b6bba6106ceeea29a2c3ab6921bca092"
+   },
+   "file": "scores/mozart-symphony-25-i.mid",
+   "sha256": "36bcc5b01a15e5c478ea1298ea93fe92b6bba6106ceeea29a2c3ab6921bca092",
+   "import": {
+    "instruments": {
+     "two": "horn",
+     "three": "horn"
+    }
+   }
+  },
+  {
+   "id": "mozart-symphony-40-iii",
+   "title": "Symphony No. 40, III. Menuetto: Allegretto",
+   "composer": "Wolfgang Amadeus Mozart",
+   "year": "1788",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/0/2/Qma3RGahHfuX9AwXMy6muvZ4SkqhR1toMUDqPfDUmfZwLX.mxl",
+    "musescore": "https://musescore.com/user/6725176/scores/3312976",
+    "transcriber": "Samuel Ricke",
+    "licence": "Public Domain",
+    "sha256": "caedac729eb9101962b657c94b1460da9775bb89d001f2a49ddf05f9c600c8bc"
+   },
+   "file": "scores/mozart-symphony-40-iii.mxl",
+   "sha256": "8604ded91e8ca7fd08af889b4175aa72c201f298d9d13eb31057caa45c664710",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "mozart-symphony-40-iv",
+   "title": "Symphony No. 40, IV. Finale: Allegro assai",
+   "composer": "Wolfgang Amadeus Mozart",
+   "year": "1788",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/2/47/QmcU5MZmkd3hhBFRYx9EJc2ya2JcTK5DruskWfaYvDFckJ.mxl",
+    "musescore": "https://musescore.com/user/6725176/scores/3313111",
+    "transcriber": "Samuel Ricke",
+    "licence": "Public Domain",
+    "sha256": "e9502079fd7cdc09af78dd352d1ffcc0bbc855b59bb9221718f0bb3f34f95cc2"
+   },
+   "file": "scores/mozart-symphony-40-iv.mxl",
+   "sha256": "0c6c444431d3b3dda8c8694c1a31f382d4ec8fa503942257f3880e9cd8be2a25",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "mozart-magic-flute-overture",
+   "title": "The Magic Flute: Overture",
+   "composer": "Wolfgang Amadeus Mozart",
+   "year": "1791",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/3/11/Qmdb3H4vHJ8PTEEPa8A41H3ces65ssZWyK9rvzBoyqQZDZ.mxl",
+    "musescore": "https://musescore.com/user/32520752/scores/5892365",
+    "transcriber": "dpMusicman",
+    "licence": "CC0-1.0",
+    "sha256": "5a58fbf8f3934c37136b56678df278f5c26be39802edba28ccf4c87dfb2f3332"
+   },
+   "file": "scores/mozart-magic-flute-overture.mxl",
+   "sha256": "25e18c09f4d05179c2a8989c0f07fa86b00aa64b89ab165e4f266a329fbf497c",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "mozart-queen-of-the-night",
+   "title": "The Magic Flute: The Queen of the Night's aria",
+   "composer": "Wolfgang Amadeus Mozart",
+   "year": "1791",
+   "scoring": "soprano and orchestra",
+   "group": "voices",
+   "source": {
+    "corpus": "Mutopia Project",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=266",
+    "path": "MF14-ArieScore.mid",
+    "version": "Mutopia-2013/03/24-266",
+    "licence": "Public Domain",
+    "sha256": "f37a581f42f6c378bfe396e0acaab9a190074bac072b2747f4fd2fe4384ddb67"
+   },
+   "file": "scores/mozart-queen-of-the-night.mid",
+   "sha256": "f37a581f42f6c378bfe396e0acaab9a190074bac072b2747f4fd2fe4384ddb67",
+   "import": {
+    "instruments": {
+     "konigindernacht:": "soprano_voice",
+     "Channel 6": "violas"
+    }
+   }
+  },
+  {
+   "id": "mozart-commendatore",
+   "title": "Don Giovanni: the Commendatore scene",
+   "composer": "Wolfgang Amadeus Mozart",
+   "year": "1787",
+   "scoring": "three basses and orchestra",
+   "group": "voices",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/12/1/QmU26se5S6Tg6ihvRBS8q6Ry12qnyM4WtdaK8twcZhNp5L.mxl",
+    "musescore": "https://musescore.com/user/29120318/scores/5225116",
+    "transcriber": "leol91417",
+    "licence": "CC0-1.0",
+    "sha256": "3476eee244d8fa6b55c2aa21054d309e48fa417e0a0878b0d7041def0946d7d8"
+   },
+   "file": "scores/mozart-commendatore.mxl",
+   "sha256": "33b52b5666e1295c22c779f41c34d91a933cd7080c64d1cf73d3c150d22ddc2c",
+   "import": {
+    "soundTempo": true,
+    "instruments": {
+     "Alto": "violas",
+     "Don Giovanni": "bass_voice",
+     "Il Commendatore": "bass_voice",
+     "Leporello": "bass_voice"
+    }
+   }
+  },
+  {
+   "id": "mozart-requiem-confutatis",
+   "title": "Requiem, K. 626: Confutatis",
+   "composer": "Wolfgang Amadeus Mozart",
+   "year": "1791",
+   "scoring": "choir and orchestra",
+   "group": "voices",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/1/3/Qmb4Lk965XruxC3WUZMF6H7oPRaPgMBhcHpN5HYpnMztEH.mxl",
+    "musescore": "https://musescore.com/user/6725176/scores/2739066",
+    "transcriber": "Samuel Ricke",
+    "licence": "Public Domain",
+    "sha256": "3cf9eae5268dd2fa2dde244260cc216482bf8a2deefff3c4f618b8d97f8fac01"
+   },
+   "file": "scores/mozart-requiem-confutatis.mxl",
+   "sha256": "73c835e59290ef6982c88e21a154bb4812100ace9f0c1aeba26123fd11cdff99",
+   "import": {
+    "soundTempo": true,
+    "instruments": {
+     "Corni di Bassetto\nin F.": "clarinet"
+    }
+   }
+  },
+  {
+   "id": "mozart-requiem-lacrimosa-orchestra",
+   "title": "Requiem, K. 626: Lacrimosa, with orchestra",
+   "composer": "Wolfgang Amadeus Mozart",
+   "year": "1791",
+   "scoring": "choir and orchestra",
+   "group": "voices",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/16/54/QmYyNzGvQ3GLKXeE3DBMyDYvPhotZHY8N6SBGTCW6UCiAY.mxl",
+    "musescore": "https://musescore.com/user/6725176/scores/2918781",
+    "transcriber": "Samuel Ricke",
+    "licence": "Public Domain",
+    "sha256": "9950808bac57bcae6f7ff91e308c1469b1b589ae2d159c4f66f5f0c3b7f77f30"
+   },
+   "file": "scores/mozart-requiem-lacrimosa-orchestra.mxl",
+   "sha256": "5efeb3f6420ebc9f5a0f96feb9a097c0a4f843f230a338bdf49ab7c1141e0301",
+   "import": {
+    "soundTempo": true,
+    "instruments": {
+     "Corni di Bassetto.": "clarinet"
+    }
+   }
+  },
+  {
+   "id": "mozart-requiem-rex-tremendae",
+   "title": "Requiem, K. 626: Rex tremendae",
+   "composer": "Wolfgang Amadeus Mozart",
+   "year": "1791",
+   "scoring": "choir and orchestra",
+   "group": "voices",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/11/13/QmTcdGV4RcXKSzQARMbcQ2bG4HPuf4nkcdYWyvvmJXpiGs.mxl",
+    "musescore": "https://musescore.com/user/6725176/scores/2736126",
+    "transcriber": "Samuel Ricke",
+    "licence": "Public Domain",
+    "sha256": "6d986194d26cb7cb789c60125a386381286ab8c72dec60199c34aced78b70d45"
+   },
+   "file": "scores/mozart-requiem-rex-tremendae.mxl",
+   "sha256": "da2259f1673cb235f855930b4601b643f1196f52eb388e7d6e0fb78f4a56b5c7",
+   "import": {
+    "soundTempo": true,
+    "instruments": {
+     "Corni di Bassetto\nin F.": "clarinet"
+    }
+   }
+  },
+  {
+   "id": "mozart-sleigh-ride",
+   "title": "German Dance, K. 605 No. 3 \"Sleigh Ride\"",
+   "composer": "Wolfgang Amadeus Mozart",
+   "year": "1791",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/13/49/QmVVL8uh8avydYNjJ3GL1p8nSczEZtagw6X9Npck18wyeX.mxl",
+    "musescore": "https://musescore.com/user/29626131/scores/5878053",
+    "transcriber": "ThomasDaley",
+    "licence": "CC0-1.0",
+    "sha256": "935c0dcf348d577aecdd96800dfd193a8880a32c91d0d55f75a376217d462bb0"
+   },
+   "file": "scores/mozart-sleigh-ride.mxl",
+   "sha256": "a46835b137a43fdcb52ac15f5af07a4ab6c52ec1d05e364914e822f23a9345c4",
+   "import": {
+    "soundTempo": true,
+    "instruments": {
+     "Schnell in A.": "percussion:sleigh",
+     "Schnell in F.": "percussion:sleigh",
+     "Schnell in E.": "percussion:sleigh",
+     "Schnell in C.": "percussion:sleigh",
+     "Schnell in G.": "percussion:sleigh"
+    }
+   }
+  },
+  {
+   "id": "mozart-march-of-the-priests",
+   "title": "The Magic Flute: March of the Priests",
+   "composer": "Wolfgang Amadeus Mozart",
+   "year": "1791",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "Mutopia Project",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=260",
+    "path": "MF9-MarschScore.mid",
+    "version": "Mutopia-2013/03/24-260",
+    "licence": "Public Domain",
+    "sha256": "8f54ef28e7ffae5c9fb2c0152892ae3e81710ce66060112a555069b5cc28beb8"
+   },
+   "file": "scores/mozart-march-of-the-priests.mid",
+   "sha256": "8f54ef28e7ffae5c9fb2c0152892ae3e81710ce66060112a555069b5cc28beb8",
+   "import": {
+    "instruments": {
+     "cornibassetto:shared": "clarinet"
+    }
+   }
+  },
+  {
+   "id": "rossini-barber-of-seville-overture",
+   "title": "The Barber of Seville: Overture",
+   "composer": "Gioachino Rossini",
+   "year": "1816",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/17/44/QmZt6md73THDa2KnKq7uMKdecAVwYT7p8SLq7Wbh4Hvzkx.mxl",
+    "musescore": "https://musescore.com/user/6105546/scores/2540876",
+    "transcriber": "mike320",
+    "licence": "CC0-1.0",
+    "sha256": "221864da7408a817186a501540f4699546ae7cabc1eb10e91d28d7e5f4ccd8ec"
+   },
+   "file": "scores/rossini-barber-of-seville-overture.mxl",
+   "sha256": "dc03ebc535a4faa277ed4a2f711264f06697adbc82794f3360f4662be97476b0",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "rossini-thieving-magpie-overture",
+   "title": "La gazza ladra: Overture (shortened)",
+   "composer": "Gioachino Rossini",
+   "year": "1817",
+   "scoring": "wind band",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/5/1/Qmf27JtdTGEXejjdSwm3VmCocvfDsW9skHcQhCBFWmxC6Z.mxl",
+    "musescore": "https://musescore.com/user/35935344/scores/6398716",
+    "transcriber": "karlmagnusj",
+    "licence": "CC0-1.0",
+    "sha256": "03bb47bece4ae8d5739ffa48bc3a48f43a77f14daafd9f6e6b09fe1af4dc3571"
+   },
+   "file": "scores/rossini-thieving-magpie-overture.mxl",
+   "sha256": "729c327bc60722c4d79392392a31e0728331dc263836554ef75439917096af4c",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "bizet-carmen-prelude",
+   "title": "Carmen: Prélude (with the Toreador theme)",
+   "composer": "Georges Bizet",
+   "year": "1875",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/14/27/QmWJb3jUxgtPAdZqqTNqXzvu2VwRP1WzjVpVvK8BAKVxS5.mxl",
+    "musescore": "https://musescore.com/user/1293481/scores/1251626",
+    "transcriber": "d-klenin",
+    "licence": "Public Domain",
+    "sha256": "c0df021fe859540fcede337ce108b4728020afd868d074aa65ac7fd17f6b638e"
+   },
+   "file": "scores/bizet-carmen-prelude.mxl",
+   "sha256": "b8aef6de2ec0c62ff1f2abecdbf4c71e38d431d39551fbd1ad4417c229e18fa7",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "bizet-habanera",
+   "title": "Carmen: Habanera, with chorus and orchestra",
+   "composer": "Georges Bizet",
+   "year": "1875",
+   "scoring": "mezzo-soprano, choir and orchestra",
+   "group": "voices",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/17/20/QmZFxSv65McvcJmNtoihmwwUecvZSwyaPkxT6TPckLgiPP.mxl",
+    "musescore": "https://musescore.com/c9h18o2/scores/1832781",
+    "transcriber": "Œnanthic",
+    "licence": "Public Domain",
+    "sha256": "b494fd0b9bc4f20e5aba9469a443d621a733370211be17699eb73f3e4e66c00a"
+   },
+   "file": "scores/bizet-habanera.mxl",
+   "sha256": "2e56c610d9e02de2552e38bfec10441bfe0026faeb90358e977073b8468a20f1",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "wagner-fafner-fight",
+   "title": "Siegfried: the fight with the dragon Fafner",
+   "composer": "Richard Wagner",
+   "year": "1871",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/5/6/Qmf7xTLm5uCXDbmKiG8fM3qooWYhqRHBgEHhCinNppiFXJ.mxl",
+    "musescore": "https://musescore.com/score/5081039",
+    "licence": "CC0-1.0",
+    "sha256": "5a9cec84731e2025a396c8fcf1f201a0f11850f0729598d34078a1d10b8d2aab"
+   },
+   "file": "scores/wagner-fafner-fight.mxl",
+   "sha256": "c377eef90466697b4c04abcc622cbfa9b83fa6e01dd113ce2663795c304a0bc7",
+   "import": {
+    "soundTempo": true,
+    "instruments": {
+     "Contrabasse Posaunen.": "bass_trombone"
+    }
+   }
+  },
+  {
+   "id": "wagner-forest-murmurs",
+   "title": "Siegfried: Forest Murmurs",
+   "composer": "Richard Wagner",
+   "year": "1871",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/4/10/QmeAuU1wRybWFSKmeNqCqq3hD8RVisVnuExv29x7nHkNeK.mxl",
+    "musescore": "https://musescore.com/score/5404338",
+    "licence": "CC0-1.0",
+    "sha256": "80810dd6759024f88d4ff4c277e70a6673e236a16bd4aa29ca1812b29a80f41f"
+   },
+   "file": "scores/wagner-forest-murmurs.mxl",
+   "sha256": "a0cddc30ad5f8099bbc14c85e41c5a904226019d59770cb7d636210f1ce12a6e",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "wagner-rheingold-prelude",
+   "title": "Das Rheingold: Prelude",
+   "composer": "Richard Wagner",
+   "year": "1854",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/1/47/QmbUFPYJ3qQz69Wvb5Cd2FN1NHWiRCgQBc3nF9ZHL4dArH.mxl",
+    "musescore": "https://musescore.com/score/5112636",
+    "licence": "CC0-1.0",
+    "sha256": "973048d7b2e1aabd883acdf6616e0f30cbacb429c20ec6fe23ad7d62f7823042"
+   },
+   "file": "scores/wagner-rheingold-prelude.mxl",
+   "sha256": "3265083904ef13f4076941d3aa41f989c054eeafabf7ce47c898d81cb6c3f81d",
+   "import": {
+    "soundTempo": true,
+    "instruments": {
+     "CONTRABASS_POSAUNE.": "bass_trombone",
+     "1 CONTRABASS_TUBA.": "tuba"
+    }
+   }
+  },
+  {
+   "id": "wagner-klingsors-castle",
+   "title": "Parsifal: Prelude to Act II (Klingsor's magic castle)",
+   "composer": "Richard Wagner",
+   "year": "1882",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/16/5/QmY6WMtfD8J78NL7m1T8wDDvYg9EP1FUbKpxpoQPEAFyWC.mxl",
+    "musescore": "https://musescore.com/score/5081032",
+    "licence": "CC0-1.0",
+    "sha256": "de70794a7e32df6589b6a702003455d2bf00fed3bd9062d820477a44583e75c7"
+   },
+   "file": "scores/wagner-klingsors-castle.mxl",
+   "sha256": "2975c13a783454b89b9946b53a80baa6f2e7be4f6be208f78d604006add11f15",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "wagner-tannhauser-pilgrims",
+   "title": "Tannhäuser: Overture, opening (52 bars)",
+   "composer": "Richard Wagner",
+   "year": "1845",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/1/44/QmbtLzwDk5WrYzB3TevoEEPSk5LEptqv7RH6zSXRnQHyet.mxl",
+    "musescore": "https://musescore.com/user/10429841/scores/5951196",
+    "transcriber": "Guevny",
+    "licence": "CC0-1.0",
+    "sha256": "81d39a093829bcfebce4c1d016a23fb9c526d51cbdd097bd11556d162bfc50a8"
+   },
+   "file": "scores/wagner-tannhauser-pilgrims.mxl",
+   "sha256": "bea8e89b60c36ffce1ddd2be7e6b5c2fb3ffa08b6a20d29ce3c10af031ce7e0e",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "strauss-blue-danube-orchestra",
+   "title": "The Blue Danube (An der schönen blauen Donau), Op. 314",
+   "composer": "Johann Strauss II",
+   "year": "1867",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/13/43/QmVSWLfJ9GsbGebQ1Vi6yjGVvtWVU1ZSQnvJHMBcC1iShr.mxl",
+    "musescore": "https://musescore.com/user/49472/scores/363281",
+    "transcriber": "Matthew Dougherty",
+    "licence": "CC0-1.0",
+    "sha256": "aa868d10a6f70db83bb4d310765a8dbfbd7d57c369e01812c5c2f4bd3acca8d3"
+   },
+   "file": "scores/strauss-blue-danube-orchestra.mxl",
+   "sha256": "3f5c7d0c56c02d194a5daa79a6dcb8f776237888661ee3d55cecc5c384753ae8",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "strauss-artists-life",
+   "title": "Künstlerleben (Artist's Life), Op. 316",
+   "composer": "Johann Strauss II",
+   "year": "1867",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/1/49/QmbVwW24DFexw3b3fMDHypVthzFCQN9aSu4yrAYjRm5NN6.mxl",
+    "musescore": "https://musescore.com/user/22249306/scores/5604130",
+    "transcriber": "tonic64",
+    "licence": "CC0-1.0",
+    "sha256": "9959db78aee2b925e0e7edc2956527a24e4610c372776891a090bfb403993f88"
+   },
+   "file": "scores/strauss-artists-life.mxl",
+   "sha256": "c453cbef5f7fc23280656c1a0f30c240d1a3c5ac13c4f5b41bed98eb56522ea3",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "delibes-pizzicato",
+   "title": "Sylvia: Pizzicato",
+   "composer": "Léo Delibes",
+   "year": "1876",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/11/51/QmTW5ZyeNXuY5WZdFxV9qoUkvaRKAoJws6r68brxMR58Rk.mxl",
+    "musescore": "https://musescore.com/user/32698773/scores/6291139",
+    "transcriber": "weaselytheweasel",
+    "licence": "CC0-1.0",
+    "sha256": "c0b242f9484e828b9e368a2fff9b9c44a2badb88748c14d9e222b1f1fa8ee1d0"
+   },
+   "file": "scores/delibes-pizzicato.mxl",
+   "sha256": "4f2fc31758892ba559dcc429506980796de573d1b58bfdaec041bd37abb4ba1d",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "offenbach-can-can-ensemble",
+   "title": "Orpheus in the Underworld: Can-can, for five instruments",
+   "composer": "Jacques Offenbach",
+   "year": "1858",
+   "scoring": "five instruments",
+   "group": "chamber",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/16/40/QmYrSYVJNDkzpBAYT6ecUwVs8PiCXnaU8x448mdzEH87YP.mxl",
+    "musescore": "https://musescore.com/user/43922/scores/159692",
+    "transcriber": "musicamonica",
+    "licence": "CC0-1.0",
+    "sha256": "08ed75021e3baa3f9c61c58ff21f5667865e7a48c441853e9870ae0841a8228c"
+   },
+   "file": "scores/offenbach-can-can-ensemble.mxl",
+   "sha256": "b19258fc42a849b3128ae3e1248d856e66ace8fb11576d126620b015848589ae",
+   "import": {
+    "tempo": 150
+   }
+  },
+  {
+   "id": "sullivan-pirate-king",
+   "title": "The Pirates of Penzance: the Pirate King's song",
+   "composer": "Arthur Sullivan",
+   "year": "1879",
+   "scoring": "baritone, choir and orchestra",
+   "group": "voices",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/7/30/QmPL63XE8iqj5TVFMTq3s8zLdw38VoVxQ6uSKbNfF79Qzs.mxl",
+    "musescore": "https://musescore.com/user/15377981/scores/6366956",
+    "transcriber": "MikeStokesberry",
+    "licence": "CC0-1.0",
+    "sha256": "e005e46c53858f5d2c47619387aa154496edf428d4cce289a1eb6e43b9fa763d"
+   },
+   "file": "scores/sullivan-pirate-king.mxl",
+   "sha256": "7be269a6bc34eaf804dda8d9da6976647844c1ceab781640edf5cce05bce5ebe",
+   "import": {
+    "soundTempo": true,
+    "instruments": {
+     "Pirate King": "bass_voice"
+    }
+   }
+  },
+  {
+   "id": "sullivan-major-general",
+   "title": "The Pirates of Penzance: the Major-General's song",
+   "composer": "Arthur Sullivan",
+   "year": "1879",
+   "scoring": "baritone, choir and orchestra",
+   "group": "voices",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/12/18/QmUEgMeRVULq4d5yzfH6gGR6caB2nddEPBro81fzv7zYaJ.mxl",
+    "musescore": "https://musescore.com/user/15377981/scores/6214451",
+    "transcriber": "MikeStokesberry",
+    "licence": "CC0-1.0",
+    "sha256": "768b2e1cf401ecfccbbaf05821175a77295f9da59e9c8ba6cc9e28429d1c4ab1"
+   },
+   "file": "scores/sullivan-major-general.mxl",
+   "sha256": "d2daf5d29417fb312d69707013d7dc1ae0f9782959e6935ba5bd9e3b8ca9be78",
+   "import": {
+    "soundTempo": true,
+    "instruments": {
+     "Chorus TB": "bass_choir",
+     "Maj Gen": "bass_voice"
+    }
+   }
+  },
+  {
+   "id": "verdi-requiem-sanctus",
+   "title": "Messa da Requiem: Sanctus",
+   "composer": "Giuseppe Verdi",
+   "year": "1874",
+   "scoring": "choir and orchestra",
+   "group": "voices",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/4/39/QmeQfNVvBM6TFdiwz22NTscFGoDkr5g7fgGJfeYPhH6xXg.mxl",
+    "musescore": "https://musescore.com/user/1680641/scores/6302023",
+    "transcriber": "chiefyblues",
+    "licence": "CC0-1.0",
+    "sha256": "2521cf6be20ea142bee0eba0b2c03002452af020a40af7da539e670c1a62e577"
+   },
+   "file": "scores/verdi-requiem-sanctus.mxl",
+   "sha256": "eb7df194ab480da08d8582cbe728282637bc8f910d019fb5a09ed4d7c1671710",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "grieg-anitras-dance",
+   "title": "Peer Gynt: Anitra's Dance",
+   "composer": "Edvard Grieg",
+   "year": "1875",
+   "scoring": "strings and triangle",
+   "group": "orchestra",
+   "source": {
+    "corpus": "Mutopia Project",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=281",
+    "path": "anitrasdance.mid",
+    "version": "Mutopia-2014/02/25-281",
+    "licence": "Public Domain",
+    "sha256": "bb4a995c8dc35d4b4eb65e187526db2854ef58cb83cbf140c772cc10f20c5022"
+   },
+   "file": "scores/grieg-anitras-dance.mid",
+   "sha256": "bb4a995c8dc35d4b4eb65e187526db2854ef58cb83cbf140c772cc10f20c5022",
+   "import": {
+    "instruments": {
+     "Channel 3": "violas_pizz",
+     "Channel 4": "violas_pizz",
+     "Channel 5": "cellos_pizz",
+     "Channel 6": "cellos_pizz",
+     "Channel 7": "basses_pizz",
+     "Channel 8": "percussion:tri"
+    }
+   }
+  },
+  {
+   "id": "grieg-aases-death",
+   "title": "Peer Gynt: Åse's Death",
+   "composer": "Edvard Grieg",
+   "year": "1875",
+   "scoring": "strings",
+   "group": "orchestra",
+   "source": {
+    "corpus": "Mutopia Project",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=247",
+    "path": "aasesdeath.mid",
+    "version": "Mutopia-2014/03/24-247",
+    "licence": "Public Domain",
+    "sha256": "9caaeae181c0eab7155cfdd994a2ddb11dbc2dfd80e315d31509a0979ae70960"
+   },
+   "file": "scores/grieg-aases-death.mid",
+   "sha256": "9caaeae181c0eab7155cfdd994a2ddb11dbc2dfd80e315d31509a0979ae70960"
+  },
+  {
+   "id": "halvorsen-entry-of-the-boyars",
+   "title": "Entry March of the Boyars",
+   "composer": "Johan Halvorsen",
+   "year": "1893",
+   "scoring": "wind band",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/7/5/QmP6N7npQ5vC8WUm24dg2F4XWtE1bSdFPk2jb9HMMJwL4L.mxl",
+    "musescore": "https://musescore.com/user/23335511/scores/6276237",
+    "transcriber": "funnyflywheel",
+    "licence": "CC0-1.0",
+    "sha256": "f476cc86bfa45b0cfacae088043f64a754cf4d6d4008e450fa6e40c2a1f8f688"
+   },
+   "file": "scores/halvorsen-entry-of-the-boyars.mxl",
+   "sha256": "0d0eb05fe910a2c3f24be2f88783ab5364c704863236c250ee328d167a265961",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "monti-csardas",
+   "title": "Csárdás",
+   "composer": "Vittorio Monti",
+   "year": "1904",
+   "scoring": "violin and orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/7/5/QmP66vxwdnpEX9UhSfGKMKrHQVuGnmcXYvYituyEMvTUxb.mxl",
+    "musescore": "https://musescore.com/thenightreader/scores/1783226",
+    "transcriber": "TheNightreader",
+    "licence": "CC0-1.0",
+    "sha256": "c7ff0a656d5aa7a93b0082763add2df217c79c866b4b19a47e74272092ebe7ad"
+   },
+   "file": "scores/monti-csardas.mxl",
+   "sha256": "6c8395c4f6c62b6e23acfc5cdf766d4dfcc063fde6929e23a492edec6a280152",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "faure-pavane",
+   "title": "Pavane, Op. 50",
+   "composer": "Gabriel Fauré",
+   "year": "1887",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/9/33/QmRnYXiRR7pMMgMom9YrEibvhRK7cVDrYWKRsgo3kKo5qD.mxl",
+    "musescore": "https://musescore.com/user/337671/scores/1890381",
+    "transcriber": "DarkHairedIrish",
+    "licence": "Public Domain",
+    "sha256": "e5a01ed731e7553c34d470e33f288a32db4dd1fb9a4a9c8b98b50b579c27ab25"
+   },
+   "file": "scores/faure-pavane.mxl",
+   "sha256": "8d27c7be8fe77bfc52b9faca0db7bdc345e98f081be43e2cff11468912381d27",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "ravel-pavane",
+   "title": "Pavane pour une infante défunte",
+   "composer": "Maurice Ravel",
+   "year": "1910",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/0/47/QmaU6QwXr5WjjMMozVdeTA7cqvUefEXmzVCRHcQSLEsaib.mxl",
+    "musescore": "https://musescore.com/user/29998663/scores/5838451",
+    "transcriber": "simmes20031",
+    "licence": "CC0-1.0",
+    "sha256": "c7d1654a10e26261d10c10e8a1ae4f389176fa60f5b20f45c752dc7041520709"
+   },
+   "file": "scores/ravel-pavane.mxl",
+   "sha256": "48443080f5f054161afab0c9e1db5937f498e2dc0fa60c59b6ad8194a1ca52b7",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "saint-saens-aquarium",
+   "title": "The Carnival of the Animals: Aquarium (original scoring)",
+   "composer": "Camille Saint-Saëns",
+   "year": "1886",
+   "scoring": "flute, celesta, two pianos and strings",
+   "group": "chamber",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/12/25/QmUiw1eTW8SnTXTWNXV6tFX4voUR8GvWYjSNJ797U3hytS.mxl",
+    "musescore": "https://musescore.com/user/27219697/scores/5878465",
+    "transcriber": "naven3",
+    "licence": "CC0-1.0",
+    "sha256": "18ad5ba6992453b9ea29b633ae342f23d5a1c433cdc64c8360a8e9fdc60dc8bc"
+   },
+   "file": "scores/saint-saens-aquarium.mxl",
+   "sha256": "f930d1c1d272f08d740c31077634eae31cca5d3c01bfa856e9727f5c4cab90c5",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "mahler-adagietto",
+   "title": "Symphony No. 5, IV. Adagietto",
+   "composer": "Gustav Mahler",
+   "year": "1902",
+   "scoring": "strings and harp",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/6/41/QmNRe4STCYez6y1FiZMQtxJFMnjw7GVJSQ1VTSAGX29zDc.mxl",
+    "musescore": "https://musescore.com/user/1397281/scores/4230156",
+    "transcriber": "mooing",
+    "licence": "CC0-1.0",
+    "sha256": "1ba1d0b5c446b4f52182f39e684eb72a28af05baad9e7f8088666585f4fef4c1"
+   },
+   "file": "scores/mahler-adagietto.mxl",
+   "sha256": "0d73f216c263f875b96d71ff3236cd83951001eba63a86ab03aec03715716e8c",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "butterworth-green-willow",
+   "title": "The Banks of Green Willow",
+   "composer": "George Butterworth",
+   "year": "1913",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/1/16/QmbDaBGTniVbF7zfDMeo1gYYQh4G8cMkVUeMFc8GqPPyq4.mxl",
+    "musescore": "https://musescore.com/openscore-transcriptions/scores/4918456",
+    "transcriber": "OpenScore Transcriptions",
+    "licence": "CC0-1.0",
+    "sha256": "34dfff25d641f6f1af1d93feb91070afc131640332d8602feff70e6d437c9dac"
+   },
+   "file": "scores/butterworth-green-willow.mxl",
+   "sha256": "07cc8f68872efa731c459a1882ececcd71d62df8fbc82731eba9f41e987e7cec",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "tarantella",
+   "title": "Tarantella",
+   "composer": "Italian traditional",
+   "year": "traditional",
+   "scoring": "wind band",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/1/54/QmbyKghmb11ukb7wqsvZaqM7uG5xCbzudtp4z8UfQXPS6d.mxl",
+    "musescore": "https://musescore.com/user/5373351/scores/5624923",
+    "transcriber": "danisav",
+    "licence": "CC0-1.0",
+    "sha256": "673c684e6387e92e4d16739732ef0c469069f058f8c8feaabf02ca38637b5c03"
+   },
+   "file": "scores/tarantella.mxl",
+   "sha256": "a0f483e7227e4134f638976eb2d5fbb2ee14f4a61c1306392aaf095b8ca07e75",
+   "import": {
+    "soundTempo": true,
+    "instruments": {
+     "Eufonio": "euphonium",
+     "Eufonio sib": "euphonium",
+     "Basso in Si♭": "tuba",
+     "Legnetti": "percussion:wb"
+    }
+   }
+  },
+  {
+   "id": "scotland-the-brave",
+   "title": "Scotland the Brave",
+   "composer": "Scottish traditional",
+   "year": "1911",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/16/2/QmY3q9oytun8nxZFuNkKdduudqdG4vzNfnqLT1pK4mCHG1.mxl",
+    "musescore": "https://musescore.com/user/37308/scores/198431",
+    "transcriber": "vernon riddell",
+    "licence": "Public Domain",
+    "sha256": "2ea070e97ae72d0b05fc083788152e358fba076e11f263546adaf78e256df756"
+   },
+   "file": "scores/scotland-the-brave.mxl",
+   "sha256": "773d210ffb7216184a0bc16ede2e661aa3460c22681a2a6860802aa4184eba78",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "la-marseillaise",
+   "title": "La Marseillaise",
+   "composer": "Claude Joseph Rouget de Lisle",
+   "year": "1792, arr. 1830",
+   "scoring": "wind band",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/2/18/QmcErVGLj6bDqWo9fTDwvbKTodE4p1i68mM1ZcvHfiDnUd.mxl",
+    "musescore": "https://musescore.com/jean-jacques_charles/scores/5486872",
+    "transcriber": "Jean-Jacques Charles",
+    "licence": "CC0-1.0",
+    "sha256": "4601d8a717afc491703e0be4672b490622c31f650b0db5ad6a7e0f3880933e81"
+   },
+   "file": "scores/la-marseillaise.mxl",
+   "sha256": "18e50ae3a3c5b0cf9d1429697594b6e5142a514c1a4c9add3af3490ac820f78b",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "we-three-kings",
+   "title": "We Three Kings",
+   "composer": "John Henry Hopkins Jr.",
+   "year": "1857",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/1/42/QmbsLgPxqjdJbn4QR4fYMvCeCYR5a9FC79b3TNVAXmiG34.mxl",
+    "musescore": "https://musescore.com/user/13973756/scores/5866084",
+    "transcriber": "Music1SMyS0ul",
+    "licence": "CC0-1.0",
+    "sha256": "d96a993dd489cc38a10336a34c1bcececd202d8e976a8644ca7cfe7fd5a86bb0"
+   },
+   "file": "scores/we-three-kings.mxl",
+   "sha256": "0ca1af83f832929b6d242291a6585ac8447ba569464038a63540287bbc9444a3",
+   "import": {
+    "soundTempo": true,
+    "instruments": {
+     "Ocarina": "recorder"
+    }
+   }
+  },
+  {
+   "id": "bach-brandenburg-2",
+   "title": "Brandenburg Concerto No. 2",
+   "composer": "Johann Sebastian Bach",
+   "year": "1721",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/14/21/QmWgkgUBCMhjn2qdF86AYq982xUsgE65961iWc5f3jFj3h.mxl",
+    "musescore": "https://musescore.com/user/13172/scores/4572781",
+    "transcriber": "verits99",
+    "licence": "CC0-1.0",
+    "sha256": "9cf1c6355aab21238f28759e7827448b82137abe9369b505199c34063e503e3b"
+   },
+   "file": "scores/bach-brandenburg-2.mxl",
+   "sha256": "9d1b5865af36dbfffc7caf2426f2174cf81b9c78495b7024956ba5e098df6381",
+   "import": {
+    "soundTempo": true,
+    "instruments": {
+     "Haubois": "oboe"
+    }
+   }
+  },
+  {
+   "id": "bach-brandenburg-3-iii",
+   "title": "Brandenburg Concerto No. 3, BWV 1048: III. Allegro",
+   "composer": "Johann Sebastian Bach",
+   "year": "1721",
+   "scoring": "strings and harpsichord",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Bach,_Johann_Sebastian/Brandenburg_Concerto_No.3,_BWV.1048/3/Bach_BWV.1048_3.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "a9982936545dfae36a6d1572c2a2228ac0998fbbdb2c57ef2af0fcf9282d9db1"
+   },
+   "file": "scores/bach-brandenburg-3-iii.mxl",
+   "sha256": "65d344b240a5a7b2e571eb1d0ff870444cf12eb74c0a82f1c9b1f4d57c3d6a0b",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "bach-brandenburg-4-i",
+   "title": "Brandenburg Concerto No. 4, BWV 1049: I. Allegro",
+   "composer": "Johann Sebastian Bach",
+   "year": "1721",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Bach,_Johann_Sebastian/Brandenburg_Concerto_No.4,_BWV.1049/1/Bach_BWV.1049_1.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "caaea72f821ba33825e0adac509992e9d2cfd10e23b6b7be8ffbed67ba2aae3e"
+   },
+   "file": "scores/bach-brandenburg-4-i.mxl",
+   "sha256": "b38c13088082c2bb2bbe506b4e9cc1daec3ad831a57a5de525d840640a9b41b3",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "bach-brandenburg-4-iii",
+   "title": "Brandenburg Concerto No. 4, BWV 1049: III. Presto",
+   "composer": "Johann Sebastian Bach",
+   "year": "1721",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Bach,_Johann_Sebastian/Brandenburg_Concerto_No.4,_BWV.1049/3/Bach_BWV.1049_3.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "a6a202fb0f051e2e0b947e88c4a0e01a68cfa45883a540569403b1cb6aaa5145"
+   },
+   "file": "scores/bach-brandenburg-4-iii.mxl",
+   "sha256": "e3823a823da67c2c82dbdd83c3ef71038245bfe5975f07f008787bccf19eeda8",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "bach-gloria-in-excelsis",
+   "title": "Mass in B minor: Gloria in excelsis",
+   "composer": "Johann Sebastian Bach",
+   "year": "1749",
+   "scoring": "choir and orchestra",
+   "group": "voices",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Bach,_Johann_Sebastian/B_Minor_Mass,_BWV.232/04/Bach_BWV.232_04.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "5734109ae2549e51a8919c2c0f22df9c20ae1fdfa4c8768f026265afb7f13e89"
+   },
+   "file": "scores/bach-gloria-in-excelsis.mxl",
+   "sha256": "9cf7eef71890e01f1e966833bd1ef8977e1a1de794f2ca83518840e41d4e6de0"
+  },
+  {
+   "id": "vivaldi-spring-i",
+   "title": "The Four Seasons: Spring, I. Allegro",
+   "composer": "Antonio Vivaldi",
+   "year": "1725",
+   "scoring": "violin and strings",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/1/14/QmbCphpPU3FGYP3g354aGUHvbTm2qJPDLpCNqu3r6J1T1Q.mxl",
+    "musescore": "https://musescore.com/musikmann/scores/135805",
+    "transcriber": "musikmann",
+    "licence": "Public Domain",
+    "sha256": "9a799077ac79b3f19f502bc23311e7c325f7712153a5039984820d46575a7933"
+   },
+   "file": "scores/vivaldi-four-seasons.mxl",
+   "sha256": "52a27fbf7eba6f95e90333c4c4b8d8240b678ab29cc2103831196018115a315f",
+   "import": {
+    "soundTempo": true,
+    "bars": "1-84"
+   }
+  },
+  {
+   "id": "vivaldi-spring-iii",
+   "title": "The Four Seasons: Spring, III. Danza pastorale",
+   "composer": "Antonio Vivaldi",
+   "year": "1725",
+   "scoring": "violin and strings",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/1/14/QmbCphpPU3FGYP3g354aGUHvbTm2qJPDLpCNqu3r6J1T1Q.mxl",
+    "musescore": "https://musescore.com/musikmann/scores/135805",
+    "transcriber": "musikmann",
+    "licence": "Public Domain",
+    "sha256": "9a799077ac79b3f19f502bc23311e7c325f7712153a5039984820d46575a7933"
+   },
+   "file": "scores/vivaldi-four-seasons.mxl",
+   "sha256": "52a27fbf7eba6f95e90333c4c4b8d8240b678ab29cc2103831196018115a315f",
+   "import": {
+    "soundTempo": true,
+    "bars": "125-214"
+   }
+  },
+  {
+   "id": "vivaldi-summer-i",
+   "title": "The Four Seasons: Summer, I. Allegro non molto",
+   "composer": "Antonio Vivaldi",
+   "year": "1725",
+   "scoring": "violin and strings",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/1/14/QmbCphpPU3FGYP3g354aGUHvbTm2qJPDLpCNqu3r6J1T1Q.mxl",
+    "musescore": "https://musescore.com/musikmann/scores/135805",
+    "transcriber": "musikmann",
+    "licence": "Public Domain",
+    "sha256": "9a799077ac79b3f19f502bc23311e7c325f7712153a5039984820d46575a7933"
+   },
+   "file": "scores/vivaldi-four-seasons.mxl",
+   "sha256": "52a27fbf7eba6f95e90333c4c4b8d8240b678ab29cc2103831196018115a315f",
+   "import": {
+    "soundTempo": true,
+    "bars": "215-425"
+   }
+  },
+  {
+   "id": "vivaldi-autumn-i",
+   "title": "The Four Seasons: Autumn, I. Allegro",
+   "composer": "Antonio Vivaldi",
+   "year": "1725",
+   "scoring": "violin and strings",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/1/14/QmbCphpPU3FGYP3g354aGUHvbTm2qJPDLpCNqu3r6J1T1Q.mxl",
+    "musescore": "https://musescore.com/musikmann/scores/135805",
+    "transcriber": "musikmann",
+    "licence": "Public Domain",
+    "sha256": "9a799077ac79b3f19f502bc23311e7c325f7712153a5039984820d46575a7933"
+   },
+   "file": "scores/vivaldi-four-seasons.mxl",
+   "sha256": "52a27fbf7eba6f95e90333c4c4b8d8240b678ab29cc2103831196018115a315f",
+   "import": {
+    "soundTempo": true,
+    "bars": "581-696"
+   }
+  },
+  {
+   "id": "vivaldi-autumn-iii",
+   "title": "The Four Seasons: Autumn, III. The hunt",
+   "composer": "Antonio Vivaldi",
+   "year": "1725",
+   "scoring": "violin and strings",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/1/14/QmbCphpPU3FGYP3g354aGUHvbTm2qJPDLpCNqu3r6J1T1Q.mxl",
+    "musescore": "https://musescore.com/musikmann/scores/135805",
+    "transcriber": "musikmann",
+    "licence": "Public Domain",
+    "sha256": "9a799077ac79b3f19f502bc23311e7c325f7712153a5039984820d46575a7933"
+   },
+   "file": "scores/vivaldi-four-seasons.mxl",
+   "sha256": "52a27fbf7eba6f95e90333c4c4b8d8240b678ab29cc2103831196018115a315f",
+   "import": {
+    "soundTempo": true,
+    "bars": "743-900"
+   }
+  },
+  {
+   "id": "vivaldi-four-violins",
+   "title": "Concerto for Four Violins in B minor, RV 580",
+   "composer": "Antonio Vivaldi",
+   "year": "1711",
+   "scoring": "four violins and strings",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/2/40/Qmcrp42Eo7rnyYwn77ioiyihTQ8UUEFVqS2ppmLKgksi4D.mxl",
+    "musescore": "https://musescore.com/user/4741416/scores/2763836",
+    "transcriber": "Jr0119",
+    "licence": "CC0-1.0",
+    "sha256": "420ddd5a8c9cb5c95a720f3b356c820c39ab78c3331dace72d087c7eb9e1e3b7"
+   },
+   "file": "scores/vivaldi-four-violins.mxl",
+   "sha256": "4f42a0f83d807e27a4d0946e9df434b4ea031993efebf4fc13e0760af413cc3d",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "handel-zadok-the-priest",
+   "title": "Zadok the Priest, HWV 258",
+   "composer": "George Frideric Handel",
+   "year": "1727",
+   "scoring": "choir and orchestra",
+   "group": "voices",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/10/43/QmSSPy4PJZT4gMFmc3n74JWZWBc3RQnS8WNNT9zPm8Lzsc.mxl",
+    "musescore": "https://musescore.com/hmscomp/scores/1248731",
+    "transcriber": "hmscomp",
+    "licence": "CC0-1.0",
+    "sha256": "16009092dba03352abb6987429cf99b04bca3ea243664a24a6194a9f6c1bc94f"
+   },
+   "file": "scores/handel-zadok-the-priest.mxl",
+   "sha256": "1c20458803a91d0e1d09a15da523b1d20ef53f2dbb6788cd677adf46c85dbd54",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "handel-la-rejouissance",
+   "title": "Music for the Royal Fireworks: La Réjouissance",
+   "composer": "George Frideric Handel",
+   "year": "1749",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/4/39/QmeQEtytADCCbdVZxKCot2pFg6guzcEJvYNdekJrvfSXwc.mxl",
+    "musescore": "https://musescore.com/crichardson/scores/5769837",
+    "transcriber": "C_Richardson",
+    "licence": "CC0-1.0",
+    "sha256": "46c15143f63f15a51032adb43bf3c551c86b6b7ec92ef87829a93ab9c3565b92"
+   },
+   "file": "scores/handel-la-rejouissance.mxl",
+   "sha256": "6a7cdc9e588e22f68544e86b93df9ec52869dc4738a7eb4b8d05b3ebdda9901c",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "handel-conquering-hero",
+   "title": "Judas Maccabaeus: See, the conqu'ring hero comes",
+   "composer": "George Frideric Handel",
+   "year": "1747",
+   "scoring": "choir and orchestra",
+   "group": "voices",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/8/52/QmQxJifvSD9XMogTkp3bxAssMF6LHJoPNt6k7GWCEnqXQX.mxl",
+    "musescore": "https://musescore.com/user/58978/scores/391521",
+    "transcriber": "si021012",
+    "licence": "CC0-1.0",
+    "sha256": "ceb3b0792de1c8e13a1d8458ad6d1ecfa2a2bd715e8c31a65983b8a5b1f5f7ab"
+   },
+   "file": "scores/handel-conquering-hero.mxl",
+   "sha256": "fb567871a426256f418215e0e79ceaa81330e727b6b18299441eb38cbdaaf96f",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "purcell-dance-of-the-furies",
+   "title": "Dido and Aeneas: Echo Dance of the Furies",
+   "composer": "Henry Purcell",
+   "year": "1689",
+   "scoring": "strings and harpsichord",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/2/54/Qmcy66JYJeXaszrFsN7ZkxxVqhQXfUHh1LeUo1apXNwiXL.mxl",
+    "musescore": "https://musescore.com/user/2740/scores/4320236",
+    "transcriber": "aamann",
+    "licence": "CC0-1.0",
+    "sha256": "872fc508cc9d3e371f9f5aad5b6fa06016cf61bfb4bcf67df6a05408d20a2f14"
+   },
+   "file": "scores/purcell-dance-of-the-furies.mxl",
+   "sha256": "072a86bc193add04c4ff4cbf02e11a70140e65274bf0036fed7eae030ee425c4",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "purcell-witches-dance",
+   "title": "Dido and Aeneas: The Witches' Dance",
+   "composer": "Henry Purcell",
+   "year": "1689",
+   "scoring": "strings and harpsichord",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/2/12/QmcBefzx8FuVgLfwfwEH38YawMLVzmRgQ9gbheVuHCwKtQ.mxl",
+    "musescore": "https://musescore.com/user/2740/scores/4320591",
+    "transcriber": "aamann",
+    "licence": "CC0-1.0",
+    "sha256": "e211a44222646ea00bef40f8049b87eb48d17c7e6057d9b2c0f2bbd8115b40eb"
+   },
+   "file": "scores/purcell-witches-dance.mxl",
+   "sha256": "9f636ca2bc6e80e10a7013c0b88739da3c7699742d4eabbfc35ebccbc3efd84d",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "purcell-didos-lament",
+   "title": "Dido and Aeneas: Dido's Lament",
+   "composer": "Henry Purcell",
+   "year": "1689",
+   "scoring": "soprano and strings",
+   "group": "voices",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/1/51/QmbWZaCyqwmkrjesRMRNFaa6QjrCitT7fPvc5ACFggMvZU.mxl",
+    "musescore": "https://musescore.com/user/2740/scores/4320621",
+    "transcriber": "aamann",
+    "licence": "CC0-1.0",
+    "sha256": "d43783fb5842ebef2f5776c9a0bc1146a23839e2d605820e1a5c9f4c44378ade"
+   },
+   "file": "scores/purcell-didos-lament.mxl",
+   "sha256": "705525619ce38c65ad63d1673b905c41c6bdac6784224038750eb453478bc4be",
+   "import": {
+    "soundTempo": true,
+    "instruments": {
+     "Dido": "soprano_voice"
+    },
+    "tempo": 84
+   }
+  },
+  {
+   "id": "purcell-sailors-dance",
+   "title": "Dido and Aeneas: The Sailors' Dance",
+   "composer": "Henry Purcell",
+   "year": "1689",
+   "scoring": "strings and harpsichord",
+   "group": "orchestra",
+   "source": {
+    "corpus": "PDMX",
+    "url": "https://zenodo.org/records/15571083",
+    "path": "mxl/9/36/QmRpHNyov7WmqSKvQ8ornx3EcLav9JwCK3b7NQPEb9moqb.mxl",
+    "musescore": "https://musescore.com/user/2740/scores/4320561",
+    "transcriber": "aamann",
+    "licence": "CC0-1.0",
+    "sha256": "92c848a3ab3a4413f0326c4598edc6e56752298cc80b22845f7be3257890b66e"
+   },
+   "file": "scores/purcell-sailors-dance.mxl",
+   "sha256": "d5a7aab81bfae60199da5176469dbbfca663744fe70fb47bf77e7273c9021df7",
+   "import": {
+    "soundTempo": true
+   }
+  },
+  {
+   "id": "schubert-symphony-5-i",
+   "title": "Symphony No. 5, D. 485: I. Allegro",
+   "composer": "Franz Schubert",
+   "year": "1816",
+   "scoring": "orchestra",
+   "group": "orchestra",
+   "source": {
+    "corpus": "OpenScore Orchestra",
+    "url": "https://github.com/MarkGotham/Hauptstimme",
+    "path": "data/Schubert,_Franz/Symphony_No.5,_D.485/1/Schubert_D.485_1.mxl",
+    "commit": "8f677853c45b74ca0afcd79677e5379c06c82354",
+    "licence": "CC0-1.0",
+    "sha256": "2ad27c0a35c1371f9f7c33d6e79af3794c3778a74634674835cecb1fed6770a1"
+   },
+   "file": "scores/schubert-symphony-5-i.mxl",
+   "sha256": "9b56a671a4c11934fb90d82fef741333dc9e49a2865ff6acd898b9e060b9ffcd"
   }
  ]
 }

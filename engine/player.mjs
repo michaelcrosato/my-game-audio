@@ -7,6 +7,8 @@
 //   await player.music(song, { fade: 1 });       // the intro, then the loop forever
 //   player.layer('drums', 0, 2);                 // fade the drums layer out over 2 s
 //   player.cue('climax', { at: 'bar' });         // the next cue, from the next bar line
+//   player.intensity(0.8);                       // calm to full: the score's layers or tiers follow
+//   player.finish();                             // the score's own ending, from the next phrase
 //   player.sting(song.stingers.win ? 'win' : jingle, { at: 'beat' });
 //   player.onBeat(({ bar, beat }) => pulse());
 //
@@ -475,11 +477,12 @@ export function createPlayer(opts = {}) {
   function nextBoundary(inst, t, at) {
     if (!inst || inst.t0 == null || !at || at === 'now') return t;
     const d = inst.d;
+    const every = at === 'phrase' ? inst.song?.phrase ?? 4 : 1; // bars in a phrase
     const find = (list, start) => {
-      for (const bar of list) {
+      for (const [i, bar] of list.entries()) {
         const base = start + bar.t;
-        if (base + bar.dur < t - 1e-6) continue;
-        for (let k = 0; k < (at === 'bar' ? 1 : bar.beats); k++) {
+        if (base + bar.dur < t - 1e-6 || i % every) continue;
+        for (let k = 0; k < (at === 'beat' ? bar.beats : 1); k++) {
           const bt = base + beatAt(bar, k);
           if (bt >= t - 1e-6) return bt;
         }
@@ -505,6 +508,7 @@ export function createPlayer(opts = {}) {
    *   fade    seconds of crossfade from the music playing (default 0.05)
    *   at      'now' | 'beat' | 'bar': start on the playing music's next beat or bar (default 'now')
    *   layers  { name: gain } to start with (others keep their last gain, or 1)
+   *   intensity  0 to 1 (or 'calm', 'tense', 'full') to start with, for a score that offers it: see intensity()
    *   intro   false skips the intro
    * Resolves when the music is scheduled. Playing the song and cue already playing does nothing.
    */
@@ -521,7 +525,9 @@ export function createPlayer(opts = {}) {
   };
   async function playMusic(song, o) {
     if (!song) return P.stop(o);
-    const cue = o.cue ?? 'main', once = o.loop === false;
+    const once = o.loop === false;
+    if (o.intensity != null) o = { ...o, ...atIntensity(song, o.intensity, o) };
+    const cue = o.cue ?? 'main';
     // Snapshot the score for this request. A game may edit it between calls, share it between
     // players or pass a read-only song. Never attach a stale frozen copy to the caller's object.
     const frozen = freeze(song), songKey = cueKey(frozen, '');
@@ -551,7 +557,13 @@ export function createPlayer(opts = {}) {
     P.cur = inst;
     if (old) stopInstance(old, at, fade);
     ensureClock();
+    readyTiers(song, frozen, cue);
     return inst;
+  }
+  // the other strengths of the same music, rendered behind the one that plays, so that intensity() need not wait
+  function readyTiers(song, frozen, cue) {
+    (song.tiers ?? []).filter((t) => t.cue !== cue).reduce((p, t) => p.then(() => (P.cur?.song === song ? prepare(frozen, t.cue) : null)), Promise.resolve())
+      .catch((e) => { if (!R.closed && e.message !== 'cancelled') console.warn('my-game-audio: render failed:', e.message); });
   }
 
   // First play of a cue that is not cached: a worker streams the intro and the body's first passes, which play as
@@ -644,6 +656,7 @@ export function createPlayer(opts = {}) {
       retire(inst, at + 0.1);
       real.prev = inst.prev;
       P.cur = real;
+      readyTiers(song, frozen, cue);
     }).catch((e) => {
       if (inst.t0 == null) {
         rejectStart(e);
@@ -656,7 +669,8 @@ export function createPlayer(opts = {}) {
   /**
    * Change to another cue of the song playing, on its next bar line (default) or beat: `at` 'bar' | 'beat' | 'now'.
    * The new cue enters without its intro unless `intro: true`. `fade` (default 0.08 s) is how long the old cue takes
-   * to fade from the bar line.
+   * to fade from the bar line. `keep: true` goes on from the same bar of the new cue, not from its start: for cues that
+   * are the same music at different strengths (a song's `tiers`), whose bodies are equally long.
    */
   P.cue = async (name, o = {}) => {
     if (!P.cur && opening && !await opening.ready) return null;
@@ -671,7 +685,12 @@ export function createPlayer(opts = {}) {
     if (request !== token || !P.cur) return P.cur;
     const old = P.cur;
     const at = nextBoundary(old, P.ctx.currentTime + 0.05, o.at ?? 'bar');
-    const inst = startInstance(cur.song, cueKey(frozen, ''), d, at, { entry: !o.intro });
+    let t0 = at;
+    if (o.keep && old.d && Math.abs(old.d.body - d.body) < 0.02) {
+      const played = at - old.t0 - old.intro;
+      if (played > 0) t0 = at - (played % d.body);
+    }
+    const inst = startInstance(cur.song, cueKey(frozen, ''), d, at, { t0, entry: !o.intro, fadeIn: t0 < at ? o.fade ?? 0.08 : 0 });
     inst.prev = old;
     P.cur = inst;
     stopInstance(old, at, o.fade ?? 0.08);
@@ -709,9 +728,65 @@ export function createPlayer(opts = {}) {
   /** The layers of the music playing and their gains. */
   P.layers = () => (P.cur?.d ? layerGainsFor(P.cur.songKey, P.cur.d.layers) : {});
 
+  // What an intensity asks of a score: the gains of the layers it brings in one after another (`song.intensity`, a list
+  // of layer names), or the tier it has reached (`song.tiers`: [{ cue, from }], the same music at different strengths).
+  // A tier is left again only a little below the point where it was entered, so a value that trembles does not switch
+  const LEVELS = { calm: 0.15, tense: 0.55, full: 1 };
+  function atIntensity(song, x, { cue } = {}) {
+    x = typeof x === 'string' ? LEVELS[x] : x;
+    if (!Number.isFinite(x)) throw new Error("intensity: a number from 0 to 1, or 'calm', 'tense' or 'full'");
+    x = unit(x);
+    P._intensity = x;
+    if (song.tiers?.length) {
+      const i = song.tiers.findIndex((t) => t.cue === cue);
+      let to = song.tiers.findLastIndex((t) => x >= t.from);
+      if (i > to && x > song.tiers[i].from - 0.1) to = i;
+      return { cue: song.tiers[Math.max(0, to)].cue };
+    }
+    const names = song.intensity ?? [];
+    return { layers: Object.fromEntries(names.map((n, i) => [n, sinQuarter(Math.max(0, Math.min(1, x * names.length - i)))])) };
+  }
+  const sinQuarter = (x) => Math.round(Math.sin((x * Math.PI) / 2) * 1000) / 1000;
+  /**
+   * How intense the music playing is: 0 to 1, or 'calm', 'tense' or 'full'. The score says what that means, so a game
+   * needs no other control: its layers join one after another, or a fuller statement of the same music takes over from
+   * the next bar, in the same place. Louder comes in within a second and quieter takes three. Returns the value.
+   */
+  P.intensity = (x, { fade } = {}) => {
+    if (x === undefined) return P._intensity ?? 0;
+    const was = P._intensity ?? 0, song = P.cur?.song ?? opening?.song;
+    if (!song) throw new Error('no music is playing');
+    const want = atIntensity(song, x, { cue: P.cur?.cue });
+    if (want.cue) {
+      if (P.cur && !P.cur.once && want.cue !== P.cur.cue) P.cue(want.cue, { keep: true, fade: fade ?? 0.5 }).catch((e) => console.warn('my-game-audio:', e.message));
+    } else for (const [n, g] of Object.entries(want.layers)) P.layer(n, g, fade ?? (P._intensity >= was ? 0.8 : 3));
+    return P._intensity;
+  };
+  /**
+   * End the music as the score ends: from the next phrase (or `at` 'bar', 'beat', 'now') the loop gives way to the
+   * song's own closing bars (its stinger 'end'), or fades over two seconds when it has none. Resolves when it is
+   * scheduled, to { at, duration }.
+   */
+  P.finish = async ({ at = 'phrase' } = {}) => {
+    const cur = P.cur;
+    if (!cur) return null;
+    if (!cur.song.stingers?.end || cur.once) {
+      P.stop({ at, fade: 2 });
+      return { at: P.ctx.currentTime, duration: 2 };
+    }
+    const r = await P.sting('end', { at, duck: 1, gain: 1 });
+    if (P.cur === cur || P.cur?.songKey === cur.songKey) {
+      const last = P.cur;
+      nextRequest();
+      stopInstance(last, r.at, 0.12);
+      P.cur = null;
+    }
+    return r;
+  };
+
   /**
    * Play a short piece once over the music: the name of one of the playing song's `stingers` (sections), or a song
-   * (its form). `at` 'now' | 'beat' | 'bar'; `duck` the music's level under it (default 0.4); `gain` its level.
+   * (its form). `at` 'now' | 'beat' | 'bar' | 'phrase'; `duck` the music's level under it (default 0.4); `gain` its level.
    */
   P.sting = async (what, o = {}) => {
     const c = P.context(), b = buses();

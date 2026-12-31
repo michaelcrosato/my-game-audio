@@ -324,7 +324,7 @@ check(first.call < 20 && first.block < 100 && first.start < 20000,
   `a sound's first play leaves the page's thread free: sfx() returned in ${first.call.toFixed(1)} ms, the thread was never busy for more than ${first.block.toFixed(0)} ms, and the thunder started ${first.start.toFixed(0)} ms later`);
 
 // 5. a MusicXML score dropped on the page plays, streamed, within seconds: read in the browser, no Python
-const mxl = readFileSync(root + 'test/scores/Beethoven_Op.67_1.mxl');
+const mxl = readFileSync(root + 'library/scores/beethoven-symphony-5-i.mxl');
 const dt = await page.evaluateHandle(({ b64, name }) => {
   const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
   const d = new DataTransfer();

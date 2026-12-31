@@ -6,6 +6,7 @@ import { build } from './instruments.mjs';
 import { reverb, pingpong, chorus, compress, compressGain, limitGain, duck, limit, drive, CABS, eq, formant, dynlp, lufs } from './fx.mjs';
 import { arrange, critic } from './score.mjs';
 import { stageTaps, stage } from './stage.mjs';
+import { hallBus } from './hall.mjs';
 import { songOf } from './orchestra.mjs'; // also registers the woodwind, organ, ensemble and orchestral-percussion builders
 
 const now = () => (globalThis.performance ? performance.now() : Date.now());
@@ -195,7 +196,8 @@ export function createMix(song, N, { only = null, stems = null, scratch } = {}) 
 /** A bus's output (its wet signal alone) for its input: a reverb or a ping-pong delay. */
 export function busOut(name, spec, L, R, bpm, scratch) {
   const out = channels(L.length, scratch);
-  if (spec.type === 'reverb') reverb(L, R, out.L, out.R, spec);
+  if (spec.type === 'hall') hallBus(L, R, out.L, out.R, spec);
+  else if (spec.type === 'reverb') reverb(L, R, out.L, out.R, spec);
   else if (spec.type === 'delay') pingpong(L, R, out.L, out.R, { ...spec, time: noteTime(spec.time, bpm) });
   else throw new Error(`bus ${name}: unknown type ${spec.type}`);
   return out;
@@ -309,7 +311,7 @@ const RING = { piano: 25, pluck: 8, modal: 12, perc: 12, ensemble: 8 }; // secon
 // a plucked string that is not left to ring is damped within four mute times of its end (engine/instruments.mjs)
 export const ringOf = (spec) => (spec.type === 'piano' ? (spec.maxLen ?? 24) + 1 : spec.type === 'pluck' && !spec.ring ? Math.max(1, 4 * (spec.muteT ?? 0) + 0.1) : RING[spec.type] ?? 3);
 /** Seconds a bus keeps sounding after its input stops (reverb decay, delay repeats), plus a margin. */
-export const busTail = (s, bpm) => (s.type === 'reverb' ? (s.rt60 ?? 2.2) * 1.6 + (s.predelay ?? 0.02) : (naturalLog(1e-4) / naturalLog(s.feedback ?? 0.38)) * noteTime(s.time ?? 0.375, bpm)) + 0.3;
+export const busTail = (s, bpm) => (s.type === 'hall' ? (s.rt60 ?? 2.2) * 1.25 + 0.1 : s.type === 'reverb' ? (s.rt60 ?? 2.2) * 1.6 + (s.predelay ?? 0.02) : (naturalLog(1e-4) / naturalLog(s.feedback ?? 0.38)) * noteTime(s.time ?? 0.375, bpm)) + 0.3;
 
 export function renderStream(song, { onChunk, first = 3, window = 8, normDb = 0, log = () => {} } = {}) {
   if (![first, window].every((s) => Number.isFinite(s) && s * SR >= 1)) throw new Error('stream: first and window must span at least one sample');
@@ -456,7 +458,8 @@ export function renderStream(song, { onChunk, first = 3, window = 8, normDb = 0,
         mixEnd = e;
       }
       const [iL, iR, oL, oR] = [bus.L, bus.R, wL, wR].map((x) => x.subarray(0, e));
-      if (bus.spec.type === 'reverb') reverb(iL, iR, oL, oR, bus.spec);
+      if (bus.spec.type === 'hall') hallBus(iL, iR, oL, oR, bus.spec);
+      else if (bus.spec.type === 'reverb') reverb(iL, iR, oL, oR, bus.spec);
       else pingpong(iL, iR, oL, oR, { ...bus.spec, time: noteTime(bus.spec.time, song.bpm) });
     }
     if (mixEnd) {

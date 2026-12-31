@@ -115,7 +115,8 @@ test('strings: spiccato and col legno are short and struck; a sustained note is 
   assert.ok(tail(spicc) < 0.05, `spiccato ${tail(spicc)}`);
   assert.ok(tail(legno) < 0.05, `col legno ${tail(legno)}`);
   // col legno is mostly the stick's click: brighter at its start than a bowed attack
-  assert.ok(centroid(seg(legno, 0.3, 0.33)) > centroid(seg(plain, 0.3, 0.33)));
+  const start = (x) => centroid(seg(x, 0.288, 0.316)); // the window's middle on the note's start
+  assert.ok(start(legno) > 1.5 * start(plain), `col legno ${start(legno)} against ${start(plain)} Hz`);
 });
 
 test('strings: portamento slides from the last note; a slurred note glides only through a finger change', () => {
@@ -130,7 +131,12 @@ test('measured tremolo: bow strokes of the note value, in time (sixteenths at a 
   const trem = seg(note('violins', { dur: 1.2, tech: ['trem16'] }), 0.5, 1.4);
   const plain = seg(note('violins', { dur: 1.2 }), 0.5, 1.4);
   assert.ok(periodicity(trem, 0.125) > 0.25, `strokes every 0.125 s: ${periodicity(trem, 0.125)}`);
-  assert.ok(periodicity(trem, 0.125) > 2.5 * Math.max(0.02, periodicity(plain, 0.125)), `a plain note: ${periodicity(plain, 0.125)}`);
+  // how far the level moves within a stroke's length, beside a held note's own shimmer
+  const depth = (x) => {
+    const e = Array.from({ length: Math.floor(x.length / 220) }, (_, i) => rms(x.subarray(i * 220, i * 220 + 220)));
+    return Math.sqrt(e.reduce((a, v, i) => a + (v - (e[i - 12] ?? v)) ** 2, 0) / e.length) / rms(x);
+  };
+  assert.ok(depth(trem) > 1.4 * depth(plain), `strokes move the level by ${depth(trem)}, a held note by ${depth(plain)}`);
 });
 
 test('winds: tongued repeats speak each stroke; flutter-tongue chops the tone', () => {
