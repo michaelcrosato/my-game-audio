@@ -1,10 +1,11 @@
-# Use finished music in a game
+# Music, effects and voices for a game
 
 **[Choose by scene](../catalogue/README.md)** · [Machine-readable list](../catalogue/index.json) · [Player API](API.md)
 
-Pick at least one fitting ID. Keep the score and credit unchanged. Other scenes may be off.
-Game planners and builders never compose, transcribe, rearrange, retime, change instruments,
-cut passages or add music through effects or stingers. Correct any older plan that says to do so.
+The list has finished music: **loops** for scenes that last as long as the player takes, and whole pieces that play once.
+Pick by ID. Play at least one fitting score, unchanged, with its credit. Other scenes may be off.
+Game planners and builders never compose, transcribe, rearrange, retime, change instruments, cut passages or add music
+through effects. Correct any older plan that says to do so.
 Only a separate [music-team assignment](../arrangements/README.md) can create a new selection.
 
 ## 1. Pick and copy
@@ -12,29 +13,27 @@ Only a separate [music-team assignment](../arrangements/README.md) can create a 
 With a checkout, use Node 22 or newer. This export needs no package installation.
 
 ```sh
-node tools/arrange.mjs --list
-node tools/arrange.mjs --list --json
-node tools/arrange.mjs --inline pit-lane night-run
+node tools/arrange.mjs --list                          # by scene, then every ID; add --json for a program
+node tools/arrange.mjs --inline pit-lane open-road  # the IDs you chose
 ```
 
-Replace the IDs in the last command. Paste `out/arrangements/music.html` **once** near the end
-of the body. Use a classic script after it. The fragment supplies `MyGameAudio`, `gameAudio`
-and `gameScores`. No extra engine, imports or network requests.
+Paste `out/arrangements/music.html` **once** near the end of the body. Use a classic script after it. The fragment
+supplies `MyGameAudio`, `gameAudio` and `gameScores`. No extra engine, imports or network requests.
 
 **Only a plan and pack?** Follow `pack/README.md`. Read `pack/catalogue/README.md` or
 `pack/catalogue/index.json`. Paste `pack/engine.html.txt` once, then `pack/scores/ID.html.txt`
 for each chosen ID and `pack/player.html.txt` once. A shell can join them too.
 
 ```sh
-cat pack/engine.html.txt pack/scores/pit-lane.html.txt pack/scores/night-run.html.txt pack/player.html.txt > music.html
+cat pack/engine.html.txt pack/scores/pit-lane.html.txt pack/scores/open-road.html.txt pack/player.html.txt > music.html
 ```
 
-Use UTF-8 and keep the licence notice. Ship only these fragments inside the game.
-Do not copy the pack into the delivery. The player has no built-in list and cannot fetch a score by ID.
+Use UTF-8 and keep the licence notice. Ship only these fragments inside the game, not the pack itself.
+The player has no built-in list and cannot fetch a score by ID.
 
-## 2. Plan the scene
+## 2. Plan the scenes
 
-Use the [v0.30.1 offline pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.30.1/my-game-audio-0.30.1-pack.zip)
+Use the [v0.31.0 offline pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.31.0/my-game-audio-0.31.0-pack.zip)
 or run `node tools/arrange.mjs --pack` once from the trusted checkout. Stage the extracted or
 generated `pack/` directory next to the plan. Use the same pinned revision for every stage. Never substitute
 the current branch, a separately downloaded engine or a version tag with different contents.
@@ -44,21 +43,28 @@ verbatim. Replace the rows with the game's actual actions in play order. For exa
 
 | Scene | ID or off | Trigger and authored controls | Why |
 | --- | --- | --- | --- |
-| Garage | pit-lane | #garage groove=0.35 prepare=night-run | Give the crew room to speak. |
+| Garage | pit-lane | #garage groove=0.35 prepare=open-road | Relaxed keys leave room for setup sounds. |
 | Starting grid | off | #grid fade=0.3 | Hear the signal. |
-| Race | night-run | #go ready push=0 | Drive to the beat if ready. Otherwise keep the car alone. |
-| Last lap | night-run | #last push=0.8 fade=0.65 | Bring in the guitar without a restart. |
-| Results | off | #finish | Let the finish call through. |
+| Race | open-road | #go ready intensity=0.2..1 | A calm pulse under the car if ready, fuller as it gains speed. |
+| Results | off | #finish finish | The piece ends itself as the car crosses the line. |
 
 Each trigger begins with a real `#button-id` or `key:Space` style keyboard code. After a gesture,
 `wait:2` can follow an automatic transition. Use seconds for waits and fades, levels from 0 to 1.
-`prepare=ID` starts work on a future loop. `ready` skips a late start. Repeating the ID continues
-the same playback if present. Leave the base layer fixed. Do not add controls that the list lacks.
 
-**Fit is a listening decision.** Start with the opening, the action and the sounds that carry information.
-Try a complete scene with and without music at game volume. For example, Rossini's overture starts slowly.
-Its famous gallop is not a selectable entry. A pulse might work during an arcade sprint and mask tire slip
-in a simulation. You can use music just in the garage.
+| Token | What it does |
+| --- | --- |
+| `intensity=0.3` | A loop marked **I** in the list follows one number from calm to the whole orchestra. Repeat the ID with another number to move it. `intensity=0.2..1` is a number the game moves all the time, between those two |
+| `groove=0.35` | The level of one layer the list names, for the loops that have named layers |
+| `finish` | On the row that turns the music off: a loop marked **E** plays its own ending from the next phrase (at most four bars away). Others fade there |
+| `prepare=ID` | Renders a future loop in the background. `ready` on its row skips it if it is late |
+| `fade=0.3` | Seconds to fade in, over or out |
+
+Do not add controls that the list lacks.
+
+**Fit is a listening decision.** Start with the opening, the action and the sounds that carry information. The list says
+how each loop feels and what to beware of. Try a complete scene with and without music at game volume. A pulse might
+work during an arcade sprint and mask tire slip in a simulation. You can use music just in the garage.
+The loops were chosen and checked by measurement. No person has judged them yet: say what you hear.
 
 If nothing fits anywhere, keep the pinned section and replace its table with `MUSIC GAP:` and a
 specific reason. Leave music off for review. Missing assets, stale plans and playback failures need repair.
@@ -67,7 +73,7 @@ specific reason. Leave music off for review. Missing assets, stale plans and pla
 
 ```js
 const player = gameAudio;
-const garage = gameScores['pit-lane'], race = gameScores['night-run'];
+const garage = gameScores['pit-lane'], race = gameScores['open-road'];
 function enterGarage() {                           // user gesture
   player.unlock().catch(console.error);
   player.music(garage, { layers: { groove: 0.35 } }).catch(console.error);
@@ -75,21 +81,22 @@ function enterGarage() {                           // user gesture
 }
 function grid() { player.stop({ fade: 0.3 }); }
 function drive() {
-  if (player.ready(race)) player.music(race, { layers: { push: 0 } }).catch(console.error);
+  if (player.ready(race)) player.music(race, { intensity: 0.2 }).catch(console.error);
   else player.stop();                              // keep driving with effects only
 }
-function finalLap() {
-  if (player.cur?.song === race) player.layer('push', 0.8, 0.65);
+function speed(x) {                                // 0.2 to 1, as often as you like
+  if (player.cur?.song === race) player.intensity(x);
 }
-function finish() { player.stop(); }
+function finish() { player.finish().catch(console.error); }                // its own ending, or a fade
 ```
 
-Only those two scores loop. Specify starting gains on every entry because the player remembers
-them. Cold streams mix layers together until separate stems are available. Prefer preparing the
-next loop during loading. Never block gameplay on the render or launch it after a missed trigger.
+**Loops** go round until you change or stop them. Give the intensity or the layers on every entry, because the player
+remembers them. A loop that streams cold plays all its layers together until they are separate. Prefer preparing the
+next loop during loading. Where a scene starts loud, prepare and ask for that strength: `prepare(boss, { intensity: 1 })`,
+`ready(boss, { intensity: 1 })`. Never block gameplay on the render or launch it after a missed trigger.
 If scenes can change before scheduling finishes, check the active scene before applying pending actions.
 
-For a complete work, substitute the chosen ID, unlock on input and stream once.
+**Whole pieces** play once. Unlock on input and stream.
 
 ```js
 function enterGarden() {
@@ -99,8 +106,7 @@ function enterGarden() {
 ```
 
 `music()` switches songs. Leave silence after a complete work ends. `stop()` cancels a pending
-start too. No current selection offers a later entry, alternate cue, intro skip or stinger.
-Do not use `cue()` to change songs. Keep workers and streaming enabled. Use the default cache first.
+start too. Do not use `cue()` to change songs. Keep workers and streaming enabled. Use the default cache first.
 If a device stalls when saving a large loop, test `createPlayer({ cache: false })` in the player setup.
 It keeps the current session's decoded cues but renders again on reload. Compare [the measured tradeoff](AGENT_MUSIC_RESULTS.md)
 on target hardware. Keep the pinned engine and score blocks unchanged.
@@ -145,7 +151,8 @@ node tools/check-music.mjs "$WORK/PLAN.md" --pack "$WORK/pack" --game "$WORK/gam
 ## 5. Sound effects
 
 The library has 232 named sounds in twelve categories, each tested and loudness-matched, each with seeded takes so
-repeats vary. Prefer the existing nonmusical effects. The nine jingle presets require a music review. [AI_GUIDE.md](AI_GUIDE.md) lists them all ("Sound effects"), and
+repeats vary. Prefer the existing nonmusical effects. The nine jingle presets require a music review.
+[AI_GUIDE.md](AI_GUIDE.md) lists them all ("Sound effects"), and
 `MyGameAudio.SOUNDS[name].desc` says what each one is, in words a game can show as a caption.
 
 | You might call it | Library sounds |
@@ -206,12 +213,17 @@ so each turn stayed clear without overpowering the piano.
 
 ## 6. Voices
 
-`player.say(text, character, { emotion })` speaks the line in Animalese or Simlish-style gibberish: a blip per
-syllable, on the character's pitch and timbre. The music ducks while a character speaks, and
-`onSyllable(s, i)` fires as each syllable sounds, to reveal the text in time.
+`player.say(text, character, { emotion })` speaks a line. The music ducks while a character speaks, and
+`onSyllable(s, i)` fires as each syllable or word sounds, to reveal the text in time.
 
+- **Gibberish** (Animalese or Simlish style) is what most characters speak: a blip per syllable, on the character's pitch
+  and timbre. It suits long dialogue, works in any language and script, and leaves the story to the text.
+- **Words**, in English: `player.say('Final lap!', 'announcer')`. `announcer` and `computer` always say what is written, and
+  any character does with `{ words: true }`. Use it for a few short calls the player must catch without reading: a
+  countdown ("3, 2, 1, go!"), a distance ("100m to go"), a warning, a result. Show the text too. Say how a name is spoken
+  with `said: { Zhan: 'ZH AA1 N' }`.
 - Characters: `villager`, `hero`, `heroine`, `child`, `elder`, `merchant`, `giant`, `fairy`, `critter`, `robot`,
-  `monster`, `ghost`.
+  `monster`, `ghost`, `announcer`, `computer`.
 - Emotions: `neutral`, `happy`, `sad`, `angry`, `scared`, `surprised`. A question rises at its end.
 - A cast of your own: `MyGameAudio.voiceFor('Lena', 'heroine')` gives a named character a voice of their own, near
   the character it starts from and the same every time: `player.say(line, MyGameAudio.voiceFor('Lena', 'heroine'))`.

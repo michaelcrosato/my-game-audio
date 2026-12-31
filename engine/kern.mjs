@@ -233,7 +233,7 @@ export function importKern(text, opt = {}) {
   });
   if (!parts.length) throw new Error('kern: no **kern spine with notes');
   const score = { tpq: TPQ, parts, pedal: k.pedal, meta: { title, composer } };
-  const r = buildSong(score, { rooms: true, ...opt, title, fileName: opt.fileName ?? 'score.krn' }, opt.log);
+  const r = buildSong(score, { rooms: true, octaves: false, ...opt, title, fileName: opt.fileName ?? 'score.krn' }, opt.log);
   r.report.expansion = k.order;
   r.report.pickup = k.pickup / TPQ;
   if (!k.pedal.length && r.report.parts.some((p) => p.preset === 'piano')) {

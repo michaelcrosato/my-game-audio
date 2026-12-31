@@ -3,6 +3,7 @@
 // endings, ornaments and chord symbols.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { exportMidi, importMidi, parseMidi } from '../engine/midi.mjs';
 import { importABC, keyAccidentals } from '../engine/abc.mjs';
 import { importScore, scoreFormat } from '../engine/importers.mjs';
@@ -13,9 +14,10 @@ const still = (song) => ({ ...song, parts: Object.fromEntries(Object.entries(son
 // every note of an arrangement as "time:pitch", times to the millisecond
 const notesOf = (song) => Object.values(arrange(still(song)).parts).flatMap((p) => p.events.map((e) => `${e.t.toFixed(3)}:${e.midi ?? e.drum}`)).sort();
 
-for (const name of ['chiptune', 'beethoven5']) {
+const fifth = async () => (await importScore(readFileSync(new URL('../library/scores/beethoven-symphony-5-i.mxl', import.meta.url)), { fileName: 'fifth.mxl' })).song;
+for (const [name, load] of [['chiptune', () => loadSong('chiptune')], ['the Fifth', fifth]]) {
   test(`${name}: export to MIDI and import back, note for note`, async () => {
-    const song = await loadSong(name);
+    const song = await load();
     const bytes = exportMidi(song);
     const back = importMidi(bytes, { title: song.title });
     assert.deepEqual(arrange(back.song).errors, []);

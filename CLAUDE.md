@@ -1,14 +1,13 @@
 # my-game-audio repository rules
 
-**Game agents [choose finished music by ID](catalogue/README.md).** Follow
-[the game handoff](docs/GAMES.md). Run `node tools/arrange.mjs --inline pit-lane night-run`
-with the chosen IDs. Paste `out/arrangements/music.html` once or follow `pack/README.md`.
-Play at least one fitting score unchanged. Silence per scene is allowed. Whole-game gaps go
-to review. Never write or adapt game music, including stingers or melodies via effects.
+Agents make music, sound effects and voices here, as code. Three kinds of task, three sets of rules:
 
-Only a separate [music-team assignment](arrangements/README.md) can compose, make variations
-or approve new IDs. The studio turns sheet music into synthesized performances. Keep the
-[handoff](docs/HANDOFF.md) current and record measured results and listening limits.
+- **A game** [chooses finished music by ID](catalogue/README.md) and follows [the game guide](docs/GAMES.md). It never writes
+  or adapts music. `node tools/arrange.mjs --inline pit-lane open-road` exports the chosen IDs.
+- **Music** is written as sheet music ([AI_GUIDE.md](docs/AI_GUIDE.md)) or cut from the public-domain library, and joins the
+  game list by [these steps](arrangements/README.md).
+- **The engine and tools** follow the rules below. Keep the [handoff](docs/HANDOFF.md) current, and record what was measured
+  and what nobody has listened to yet.
 
 ## Scope: this repository only
 
@@ -31,8 +30,8 @@ or approve new IDs. The studio turns sheet music into synthesized performances. 
 4. Only CC0 or public-domain scores and encodings are committed, with their source, licence and commit recorded in
    the song. Material under non-commercial, share-alike or unstated licences is generated locally and ignored.
 5. Downloaded scores and corpora are untrusted: keep them in `scores/` (ignored), read them with `python3 -I` or the
-   JavaScript importer, pass paths as arguments, and never run code from them. `test/scores/` holds the CC0 scores
-   the tests read, each listed with its source, licence and commit in its README.
+   importers, pass paths as arguments, and never run code from them. A score joins `library/scores/` through
+   `tools/intake.mjs` and `npm run library -- check ID`, which refuses a transcription whose parts clash.
 6. Before a pull request: `npm test` and `npm run check` pass, at least one affected song is rendered, and its
    numbers are checked with the ears. A change that alters rendered samples bumps `engine/version.mjs` and
    `package.json`, says so in `CHANGELOG.md`, and rewrites the golden hashes (`npm run golden -- --write`).
@@ -49,11 +48,13 @@ or approve new IDs. The studio turns sheet music into synthesized performances. 
   their conditions.
 - New instruments get a preset, a range, a calibrated gain (`tools/orchestra_calibrate.mjs`) and a bar in
   `songs/rollcall.mjs`.
+- A new loop is a row in `library/loops.mjs`: `npm run loops -- find SCORE`, then `-- render ID` until it passes, then
+  `npm run catalogue`.
 
 ## Commands
 
 ```sh
-npm test                                       # the test suite (node:test), about 4.6 minutes on four cores
+npm test                                       # the test suite (node:test), about 3 minutes on four cores
 npm run golden                                 # which songs render differently from test/golden.json
 npm run check                                  # quick health check of every song
 npm run build                                  # dist/my-game-audio.js and .mjs (commit them)
@@ -67,11 +68,12 @@ npm run ears -- quest.abc                      # sheet music: the import, the sc
 npm run take -- quest.abc                      # keep this version in takes/: checked, scored; five takes at most
 npm run takes                                  # every piece's takes and its best; listen, heard, rescore
 npm run library                                # the public-domain library: check, render, score, page
+npm run loops                                  # the loop library: list, find SCORE, render ID, measure
+npm run catalogue                              # the game list, made from both (commit it); -- --check says if it is current
 npm run sfx -- match [--try mine.mjs]          # the 232 sound effects: does each sound like its description (CLAP)
 node tools/render.mjs <song> [--stems] [--workers N]  # out/<song>.wav and .json; parts on N threads (default: cores)
 node tools/render.mjs quartet.abc              # a score file, once start to end: out/quartet.wav
 python3 tools/ears.py out/<song>.wav           # loudness, peaks, balance, key, tempo, clicks
-node tools/import.mjs SCORE.mxl songs/<name>.mjs   # MusicXML to a song (JavaScript; the Python one agrees)
+node tools/import.mjs SCORE.mxl songs/<name>.mjs   # MusicXML to a song
 node tools/convert.mjs IN OUT                  # .abc / .mid / .mxl to a song, or a song .mjs to .mid
-python3 -I tools/import_orchestra.py SCORE.mxl songs/<name>.mjs
 ```

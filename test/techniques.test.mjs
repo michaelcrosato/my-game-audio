@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SR, panGains } from '../engine/dsp.mjs';
-import { build, syllableParts } from '../engine/instruments.mjs';
+import { build } from '../engine/instruments.mjs';
+import { syllableParts, vowelFor } from '../engine/singer.mjs';
 import { parseLine, arrange, TECHNIQUES } from '../engine/score.mjs';
 import { stageTaps, SEATS } from '../engine/stage.mjs';
 import { renderSong, renderStream } from '../engine/render.mjs';
@@ -115,7 +116,8 @@ test('strings: spiccato and col legno are short and struck; a sustained note is 
   assert.ok(tail(spicc) < 0.05, `spiccato ${tail(spicc)}`);
   assert.ok(tail(legno) < 0.05, `col legno ${tail(legno)}`);
   // col legno is mostly the stick's click: brighter at its start than a bowed attack
-  assert.ok(centroid(seg(legno, 0.3, 0.33)) > centroid(seg(plain, 0.3, 0.33)));
+  const start = (x) => centroid(seg(x, 0.288, 0.316)); // the window's middle on the note's start
+  assert.ok(start(legno) > 1.5 * start(plain), `col legno ${start(legno)} against ${start(plain)} Hz`);
 });
 
 test('strings: portamento slides from the last note; a slurred note glides only through a finger change', () => {
@@ -130,7 +132,12 @@ test('measured tremolo: bow strokes of the note value, in time (sixteenths at a 
   const trem = seg(note('violins', { dur: 1.2, tech: ['trem16'] }), 0.5, 1.4);
   const plain = seg(note('violins', { dur: 1.2 }), 0.5, 1.4);
   assert.ok(periodicity(trem, 0.125) > 0.25, `strokes every 0.125 s: ${periodicity(trem, 0.125)}`);
-  assert.ok(periodicity(trem, 0.125) > 2.5 * Math.max(0.02, periodicity(plain, 0.125)), `a plain note: ${periodicity(plain, 0.125)}`);
+  // how far the level moves within a stroke's length, beside a held note's own shimmer
+  const depth = (x) => {
+    const e = Array.from({ length: Math.floor(x.length / 220) }, (_, i) => rms(x.subarray(i * 220, i * 220 + 220)));
+    return Math.sqrt(e.reduce((a, v, i) => a + (v - (e[i - 12] ?? v)) ** 2, 0) / e.length) / rms(x);
+  };
+  assert.ok(depth(trem) > 1.4 * depth(plain), `strokes move the level by ${depth(trem)}, a held note by ${depth(plain)}`);
 });
 
 test('winds: tongued repeats speak each stroke; flutter-tongue chops the tone', () => {
@@ -157,7 +164,7 @@ test('choir: a syllable\'s consonants: s before the beat, t as a burst, a final 
   assert.deepEqual(syllableParts('schoen').onset.map((p) => p[0]), ['sch']);
   assert.deepEqual(syllableParts('freun').onset.map((p) => p[0]), ['f', 'r']);
   assert.deepEqual(syllableParts('freun').coda.map((p) => p[0]), ['n']);
-  const sing = (syl, vowel = 'a') => note('soprano_choir', { midi: 67, dur: 0.8, vowel, ...(syl ? { syl } : {}) });
+  const sing = (syl, vowel = 'a') => note('soprano_voice', { midi: 67, dur: 0.8, vowel, ...(syl ? { syl } : {}) });
   const a = sing(null), sa = sing('sa'), ta = sing('ta'), as = sing('as'), ma = sing('ma');
   // the s sounds in the 90 ms before the note, high in the spectrum
   assert.ok(rms(seg(sa, 0.21, 0.29)) > 20 * rms(seg(a, 0.21, 0.29)) + 1e-6);
@@ -165,8 +172,12 @@ test('choir: a syllable\'s consonants: s before the beat, t as a burst, a final 
   assert.ok(rms(seg(ta, 0.28, 0.3)) > rms(seg(ta, 0.21, 0.26)), 'the t is a short burst just before the vowel');
   // a final s: the vowel stops and the hiss sounds at the note's end
   assert.ok(centroid(seg(as, 1.03, 1.09)) > 4000, `final s at ${centroid(seg(as, 1.03, 1.09))} Hz`);
-  const ha = sing('ha');
-  assert.ok(rms(seg(ma, 0.3, 0.33)) < 0.7 * rms(seg(ha, 0.3, 0.33)), 'the m hums before the vowel opens');
+  // the m hums before the beat, and the vowel opens on it
+  const hum = rms(seg(ma, 0.255, 0.295)), open = rms(seg(ma, 0.36, 0.42));
+  assert.ok(hum > 4 * rms(seg(a, 0.255, 0.295)) && hum < 0.6 * open, `hum ${hum}, vowel ${open}, before a plain note ${rms(seg(a, 0.255, 0.295))}`);
+  // ü is a vowel of its own: the rounded lips of a u, the high tongue of an i
+  const high = (syl, v) => band(seg(sing(syl, v), 0.5, 0.9), 1600, 3500);
+  assert.ok(high('blüh', 'u') > 3 * high('bluh', 'u'), `${high('blüh', 'u')} against ${high('bluh', 'u')}`);
 });
 
 test('the hall: reflections by seat and by stage depth', () => {
@@ -219,4 +230,24 @@ test('the limiter holds true peaks (between samples) under its ceiling, even for
     }
   }
   assert.ok(20 * Math.log10(tp) < -1.5, `true peak ${(20 * Math.log10(tp)).toFixed(2)} dBTP against a -2 dB ceiling`);
+});
+
+test('choir: the ü of für as a score gives it, German ue and oe, and the y and qu that are consonants', () => {
+  const event = (text) => arrange({ bpm: 60, instruments: { v: 'soprano_voice' }, parts: { v: { inst: 'v' } }, sections: { A: { bars: 1, parts: { v: `| G4:16@${text} |` } } }, form: ['A'] }).parts.v.events[0];
+  const vowels = (list) => list.split(' ').map((w) => vowelFor(event(w), 'a')).join(' ');
+  assert.equal(vowels('für grün blüh fuer mueh schön schoen'), 'ü ü ü ü ü ö ö');
+  assert.equal(vowels('blue true quel guer quam qui goes toe coe you yes'), 'u u e e a i o o e u e');
+  const onset = (syl) => syllableParts(syl).onset.map((p) => p[0]).join(' ');
+  assert.deepEqual([onset('you'), onset('yes'), onset('quel'), onset('ky'), onset('u')], ['y', 'y', 'qu', 'k', '']);
+  // für is not fir: the tongue is as high, but the lips are round
+  const sing = (syl, vowel) => note('soprano_voice', { midi: 67, dur: 0.8, vowel, syl }), high = (x) => band(seg(x, 0.5, 0.9), 2100, 3400) / band(seg(x, 0.5, 0.9), 200, 900);
+  assert.ok(high(sing('für', 'i')) < 0.8 * high(sing('fir', 'i')), `${high(sing('für', 'i'))} beside ${high(sing('fir', 'i'))}`);
+});
+
+test('choir: joined notes part alike whether the next syllable starts with an l or with a vowel', () => {
+  const last = (syl) => {
+    const x = note('soprano_voice', { midi: 67, dur: 0.6, next: 0.6, vowel: 'a', syl }); // the next note comes as this one ends
+    return 20 * Math.log10(rms(seg(x, 0.88, 0.9)) / rms(seg(x, 0.6, 0.8)));
+  };
+  assert.ok(Math.abs(last('la') - last('a')) < 4, `${last('la').toFixed(1)} dB and ${last('a').toFixed(1)} dB at the end of the note`);
 });

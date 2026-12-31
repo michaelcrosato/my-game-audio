@@ -5,7 +5,7 @@
 // in parallel (engine/parallel.mjs).
 // Messages out: { id, type: 'cue', ... } | { id, type: 'chunk', ... } | { id, type: 'done' } | { id, type: 'error', message }.
 import { log10 } from './math.mjs';
-import { renderCue, renderOnce, estimateNorm, cuesOf, layersOf } from './loop.mjs';
+import { renderCue, renderOnce, estimateNorm, cuesOf, layersOf, cueForm, masterFor } from './loop.mjs';
 import { renderStream } from './render.mjs';
 import { renderSfx } from './sfx.mjs';
 import { speak } from './voice.mjs';
@@ -51,7 +51,7 @@ export function handle(msg, post) {
           parts[name] = { ...p, gain: (p.gain ?? 0) + 20 * log10(gain) };
         }
       }
-      const s = { ...song, parts, form: msg.form ?? [...(msg.entry ? [] : def.intro), ...def.body, ...def.body, ...def.body] };
+      const s = { ...song, parts, master: masterFor(song, def), ...(msg.form ? { form: msg.form } : cueForm(def, { entry: msg.entry })) };
       renderStream(s, {
         normDb, first: msg.first ?? 2, window: msg.window ?? 6,
         onChunk: (c) => post({ id, type: 'chunk', L: c.L, R: c.R, start: c.start, total: c.total, sr: c.sr, normDb }, [c.L.buffer, c.R.buffer]),

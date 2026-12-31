@@ -4,6 +4,95 @@ All notable changes to my-game-audio. Versions follow [semantic versioning](http
 alters the rendered samples of existing songs bumps the version, says so here, and rewrites `test/golden.json`
 (`npm run golden -- --write`).
 
+## 0.31.0 (2026-12-31)
+
+An orchestra that is measured, not drawn; 141 loops cut from real scores; characters that say real words. Every song that
+has strings, brass, winds or a choir sounds different, so the golden hashes of those songs changed. Piano, band, synth and
+chiptune songs play as before. No person has judged the new sound or the loops yet. The numbers below come from
+recordings and from listening models, and say what is closer to a recording, not what is beautiful.
+
+### The orchestra
+
+- **Strings, brass and woodwinds play from the measured spectra of real instruments** at three loudnesses
+  (`engine/tone.mjs`, `engine/spectra.json`, 2.3 KB gzipped, no samples). They were a sawtooth through a filter. Against
+  2,300 recorded notes of 14 instruments, their partials are now off by 4 dB, from 9.5. A loud horn gets brighter, where
+  it got duller. A soloist's violin or cello has a wooden body whose resonances the vibrato sweeps over.
+- **Notes are joined as players join them.** A new bow or tongue stroke leaves a short dip, a slur a shallow one, a
+  section's players enter a little apart, and phrases rise and fall.
+- **A concert hall, computed** (`engine/hall.mjs`): its answer to a hand clap is worked out in code, and the music is
+  multiplied into it. It replaces the reverb for the orchestra and streams sample for sample.
+- **Cymbals, tam-tams, triangles and bells** from measured bands (`engine/metal.mjs`), and a bagpipe.
+- **Every singer has a throat of their own** (`engine/singer.mjs`): five resonances set by the vowel, louder
+  is brighter, a consonant comes before the beat and its vowel on it. The old vowel arrived a tenth of a second late.
+  German ö and ü are vowels, and the Latin "quam" and "qui" are sung on a and i. They were sung on u.
+- Similarity to professional recordings of orchestras (CLAP) went from 0.83 to 0.89 on six pieces, and from 0.69 to 0.75
+  on eleven solo, chamber and choral ones. Audiobox enjoyment of those eleven rose from 6.8 to 7.1. A solo cello suite
+  went from 4.5 to 6.3.
+- Songs saved with an older version play on the new instruments at the level they were written for (`engine/older.mjs`).
+  The hand-made piano performances keep the room that listeners preferred them in.
+
+### Loops
+
+- **141 loops, for ten kinds of scene** ([the list](catalogue/README.md)): whole bars of a score at one tempo that lead back
+  into themselves. 81 have an ending to play when the scene is over. Four are ladders: the same tune stated again and
+  again, each time fuller, one tier for each strength. Before, two scores looped.
+- `player.intensity(0 to 1)` turns a loop up or down whatever it offers: layers that come in, or tiers. A game may call it at
+  every frame: a tier takes over at a bar line, in the same place, and the music clock goes on. `player.finish()` leaves the
+  loop at the end of its phrase and plays its ending. `prepare(song, { intensity: 1 })` and `ready` take a strength too.
+- `music(song)` for the song that already plays leaves it alone, whichever tier it has reached.
+- `findLoops(song)`, `findLadders(song)` and `judgeLoop(song, bars)` say which bars of any score would loop, and why.
+  `loopOf`, `tiersOf` and `excerpt` cut them. A loop's cue may have a loudness of its own.
+- `npm run loops` lists, finds, renders and measures them. Each one passed: within 1 LU of its loudness, no click, a level
+  step at the seam no greater than its own bar lines have, and a range that sits under a game.
+
+### The library
+
+- **211 scores, 111 of them new**, most of them for full orchestra (CC0): movements of Beethoven's symphonies 3 and 5 to 9,
+  Brahms's 1 to 4, Dvořák's 8 and 9 and Mozart's Requiem, pieces from *The Planets*, *Pictures at an Exhibition*, *Swan
+  Lake* and *The Nutcracker*, *Coriolan*, *Egmont*, the prelude to *Rheingold* and more. Each is kept with its source,
+  licence and hash.
+- `discord(arr)` finds parts in the wrong key or out of step. Three transcriptions failed it and were left out.
+- `verdi-la-donna-e-mobile` has another source: the old file carried a copyright notice.
+
+### Voices
+
+- **`player.say(line, who, { words: true })` says the words**, in English, in any character's voice, from a model of the
+  vocal tract (`engine/speech.mjs`, `engine/spelling.mjs`). `announcer` and `computer` always do. Gibberish stays the
+  default for the others. A speech recogniser understood 96% of the announcer's words, and 86 to 96% of the others'. The
+  vocal tract's settings were tuned against it, and it (90% from 87%) and a second one (92% from 90%) then understood
+  sixty lines that had no part in that better.
+- **It reads what a game writes**: "100m to go", "Lap 1:05.3", "3, 2, 1, go!", "Press X", "Nooooo!". 99.9% of the 5,000
+  commonest words in film dialogue come out as a dictionary says them, compound names such as Stormcaller as their two words.
+- `said: { Zhan: 'ZH AA1 N' }` says how a name is spoken. `wordsOf(line)` shows how a line will be.
+- **Gibberish follows any script**: Cyrillic, Greek, kana, hangul, Chinese characters and others. They were silent.
+
+### Importing scores
+
+- Octaves the instrument proves wrong are put right, and listed in `report.moved`: horns and bass clarinets in the old
+  bass clef notation, trumpets and horns transposed the wrong way, timpani in no drum's octave. It touched 45 parts of
+  the library, among them the horns of nine Beethoven and Brahms movements.
+- A flute part that turns to the piccolo, or an oboe to the English horn, becomes two parts.
+- Cellos and double basses on one staff both play it. Mozart's Requiem had no double basses.
+- `transpose: { Timpani: -5 }` moves a part whose file has it in the wrong key. The critic says which, and by how much.
+- A `<transpose>` that gives semitones and no steps is read (its part was dropped), and basset horns are clarinets.
+- **Bars are played by their place in the file, not by their number.** A file whose second movement counts from 1 again played
+  the first one twice: the library's Prelude and Fugue in C never came to its fugue, and a third of Vivaldi's Winter was
+  other bars of it. A bar split by a repeat sign came back as the pickup.
+- A D.C. goes back to its own movement, a refrain comes back after each verse (La Marseillaise), and what follows is played.
+- D.C. and D.S. jumps are always taken, and dynamics are read where they are written. A quartet or a sonata gets
+  soloists, an orchestra sections (`strings: 'solo'` or `'section'` decides).
+
+### Checks
+
+- The listening check (`npm run ears`) takes half the time, with the same numbers. A recording that ends while it sounds,
+  as a loop does, is no longer called a click.
+- The studio's bowing and reverb controls work on the new instruments and hall. Its Speak panel can say words.
+
+### Removed
+
+- The Python importers (`tools/import_orchestra.py`, `import_score.py`, `kern.py`), the `compat` option that copied them,
+  and `songs/beethoven5`, `ode`, `schubert5`, `brahms3` and `brandenburg3`, which the library has as scores.
+
 ## 0.30.1 (2026-12-26)
 
 What a score says is what plays. Most of these faults gave no warning: a tune came out with its voices out of step, or an

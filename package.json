@@ -1,6 +1,6 @@
 {
   "name": "my-game-audio",
-  "version": "0.30.1",
+  "version": "0.31.0",
   "description": "Choose finished game music by ID, render approved scores in code and play sound effects and voices offline. A separate music studio supports sheet music and performance checks.",
   "type": "module",
   "private": true,
@@ -24,6 +24,7 @@
     "take": "node tools/takes.mjs save",
     "takes": "node tools/takes.mjs",
     "library": "node tools/library.mjs",
+    "loops": "node tools/loops.mjs",
     "arrange": "node tools/arrange.mjs",
     "sfx": "node tools/sfx.mjs",
     "compare": "node tools/compare.mjs",

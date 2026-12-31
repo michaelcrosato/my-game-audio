@@ -30,7 +30,7 @@ test('a flam is a softer hit 30 ms before the drum hit', () => {
 test('grace notes sound just before their note on a flute and on violins', () => {
   assert.ok(power(r.L, r.R, 2.85, 2.94) < -150);
   assert.ok(power(r.L, r.R, 2.95, 2.999) > -30, 'the flute\'s grace note sounds before the beat');
-  assert.ok(power(r.L, r.R, 4.8, 4.88) < -150);
+  assert.ok(power(r.L, r.R, 4.8, 4.87) < -150); // a section's first player is some 15 ms ahead of the beat
   assert.ok(power(r.L, r.R, 4.9, 4.999) > -35, 'the violins\' two grace notes sound before the beat');
 });
 

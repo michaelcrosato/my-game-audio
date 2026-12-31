@@ -1,32 +1,33 @@
-# Game agents choose finished music
+# For agents
 
-**Start with the [approved game list](catalogue/README.md) or [JSON](catalogue/index.json).**
-Pick by ID. Play at least one fitting score with its credit unchanged. Individual scenes can be off.
-Read [the game handoff](docs/GAMES.md) before planning, building, repairing or translating.
+This repository makes music, sound effects and voices from code and sheet music. What you may do depends on your task.
 
-- **From a checkout**, run `node tools/arrange.mjs --inline pit-lane night-run`. Substitute the chosen IDs.
-  Paste `out/arrangements/music.html` once. It includes one engine and the chosen scores.
-- **From the offline pack**, read `pack/catalogue/README.md`. Copy the Music section from
-  `pack/HANDOFF.md` into the plan and supply your own four-column rows. Follow `pack/README.md`.
-  The host can generate this folder with `node tools/arrange.mjs --pack`.
-- **Check the handoff** before build and test real gestures in the packaged and translated games.
-  Compare with music off. Preserve host mute, volume, effects and voices. Use the 10% music default.
-  Only `night-run` and `pit-lane` loop. Stream every other ID once with `loop: false`.
-- **No composition in game work**, even when a previous plan or example asks for it. No score edits,
-  transcriptions, unlisted starts, variations, custom stingers or tunes on the effects bus.
-  Correct conflicting plans. If nothing fits, leave music off and report **MUSIC GAP** with a reason for
-  review. A missing pack, stale revision or playback failure needs repair.
+## Building a game
 
-## Separate music-team work
+**Choose finished music by ID** from [the list by scene](catalogue/README.md) ([JSON](catalogue/index.json)). Read
+[the game guide](docs/GAMES.md) before planning, building, repairing or translating.
 
-Only a music-team assignment can create, adapt or approve scores. See [studio workflow](arrangements/README.md),
-[author guide](docs/AI_GUIDE.md) and [API](docs/API.md). An export from the studio stays outside the game list
-until reviewed. `node tools/ears.mjs music.abc` checks cues and stingers. Add `--strict` to reject import
-warnings and critic notes or `--once` for a complete performance.
+- **From a checkout**: `node tools/arrange.mjs --inline pit-lane open-road` with your IDs. Paste
+  `out/arrangements/music.html` once. It has one engine, the scores and a player.
+- **From the offline pack**: read `pack/catalogue/README.md`, copy the Music section of `pack/HANDOFF.md` into the plan with
+  your own rows, and follow `pack/README.md`. The host makes the folder with `node tools/arrange.mjs --pack`.
+- **Loops** go round for as long as the scene lasts. `intensity` moves one marked I from calm to the whole orchestra.
+  `finish` plays the ending of one marked E. **Whole pieces** play once: `loop: false`.
+- Play at least one fitting score, credit and notes unchanged. Any scene can be silent. Keep the 10% music default and the
+  host's mute, volume, effects and voices.
+- **Do not compose**, even when an older plan asks: no score edits, transcriptions, unlisted starts, variations or tunes made
+  of effects. If nothing fits, leave music off and report **MUSIC GAP** with a reason. A missing pack, a stale
+  revision or a playback failure is a fault to repair.
+- Check the plan before building and the game after packaging and translating (section 4 of the guide).
 
-## Repository work
+## Making music
 
-Read [CLAUDE.md](CLAUDE.md) and [HANDOFF.md](docs/HANDOFF.md). No audio files. Preserve deterministic renders,
-the golden hashes and the advisory 200 KiB gzip [benchmark policy](benchmarks/README.md).
-Use Node 22 or later. Run `npm ci` for tests and validation, `npm run catalogue -- --check` for freshness,
-`npm test` and `npm run check`. Browser checks use Playwright Chromium with `npm run music:test` and `npm run page:test`.
+A music assignment writes or adapts scores. [AI_GUIDE.md](docs/AI_GUIDE.md) teaches it, [API.md](docs/API.md) has every
+function, and [arrangements/README.md](arrangements/README.md) says how a piece gets on the game list.
+`npm run ears -- music.abc` checks a score and its sound. Write sheet music, not audio code.
+
+## Changing this repository
+
+Read [CLAUDE.md](CLAUDE.md) and the [handoff](docs/HANDOFF.md). No audio files, deterministic renders, golden hashes kept on
+purpose, Node 22 or later. `npm ci`, then `npm test` and `npm run check`. Browser checks: `npm run music:test` and
+`npm run page:test`.

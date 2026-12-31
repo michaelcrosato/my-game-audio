@@ -1,23 +1,29 @@
-// voice.mjs: characters that speak gibberish (Animalese / Simlish style) from their dialogue. The text is split
-// into syllables; each becomes a short formant-voiced blip on the syllable's vowel, with a burst or hiss for its
-// consonants, on a pitch contour shaped by punctuation and emotion. Nothing is recorded: a glottal-like source
-// through the vowel formants of fx.mjs, moved by the character's size.
+// voice.mjs: characters that speak, in gibberish or in words. Nothing is recorded.
 //
 //   const v = speak('Hello there! Is that a sword?', 'villager', { emotion: 'happy' });
 //   v.L, v.R, v.seconds, v.syllables  // [{ t, dur, text, from, to }]: when each syllable sounds, and its letters
+//   speak('Final lap!', 'announcer');              // the words themselves, in English
+//   speak('Halt!', 'giant', { words: true });      // any character can
+//
+// Gibberish (Animalese / Simlish style) is made from the dialogue: the text is split into syllables, and each becomes a
+// short formant-voiced blip on the syllable's vowel, with a burst or hiss for its consonants, on a pitch contour shaped
+// by punctuation and emotion: a glottal-like source through the vowel formants of fx.mjs, moved by the character's size.
+// Words come from a model of the vocal tract (speech.mjs), which spelling.mjs tells how each word is said.
 //
 // The same text, character and seed always say it the same way; the seed defaults to a hash of the text.
 import { exp, sin, cos } from './math.mjs';
 import { pow, SR, TAU, rng, hash, db, clamp, Saw, Biquad, OnePole, SVF, svfG } from './dsp.mjs';
 import { FORMANTS } from './fx.mjs';
 import { sfxLoudness } from './sfx.mjs';
+import { wordsOf } from './spelling.mjs';
+import { utter } from './speech.mjs';
 
 /**
  * Character profiles. pitch: the speaking pitch (Hz); speed: syllables per second; size: formant scale (smaller
  * creatures have higher formants, above 1); range: semitones of pitch movement; voice: the formant table (soprano
  * alto tenor bass); breath: aspiration noise; buzz: the source's brightness (0..1); shake: vibrato depth
- * (semitones, an old or frightened voice); style: 'simlish' (syllables with consonants) or 'animalese' (one quick
- * blip per letter).
+ * (semitones, an old or frightened voice); style: 'simlish' (syllables with consonants), 'animalese' (one quick
+ * blip per letter) or 'words' (says what is written).
  */
 export const VOICES = {
   villager: { pitch: 210, speed: 9, size: 1.05, range: 4, voice: 'alto', breath: 0.05, buzz: 0.6 },
@@ -32,6 +38,8 @@ export const VOICES = {
   robot: { pitch: 120, speed: 9, size: 1.0, range: 0, voice: 'tenor', breath: 0, buzz: 1, square: true },
   monster: { pitch: 62, speed: 6, size: 0.68, range: 4, voice: 'bass', breath: 0.15, buzz: 0.85, growl: 0.5 },
   ghost: { pitch: 260, speed: 6, size: 1.1, range: 5, voice: 'alto', breath: 0.35, buzz: 0.2, shake: 0.6 },
+  announcer: { pitch: 112, speed: 9, size: 0.98, range: 3.5, voice: 'tenor', breath: 0.05, buzz: 0.62, style: 'words' },
+  computer: { pitch: 196, speed: 8.5, size: 1, range: 2, voice: 'soprano', breath: 0.05, buzz: 0.6, style: 'words' },
 };
 
 /** Emotions: pitch shift (semitones), range multiplier, speed multiplier, loudness (dB), brightness, tremolo. */
@@ -43,6 +51,23 @@ export const EMOTIONS = {
   scared: { shift: 4, range: 1.3, speed: 1.25, gain: -1, bright: 0, tremolo: 9 },
   surprised: { shift: 4, range: 1.6, speed: 1, gain: 2, bright: 0.15 },
 };
+
+// What an emotion does to a spoken voice besides: how pressed the voice is (rd, times), its breath (dB), a tremble
+const SPOKEN = {
+  neutral: {}, happy: { rd: 0.9 }, sad: { rd: 1.6, breath: 8, fall: 1.3 }, angry: { rd: 0.7, breath: -4, crisp: 3 },
+  scared: { rd: 1.3, breath: 6, tremble: [9, 0.35] }, surprised: { breath: 2 },
+};
+// The size of a head (a man's: 1) by the range its voice sings in
+const HEAD = { soprano: 1.17, alto: 1.13, tenor: 1.01, bass: 0.96 };
+/**
+ * A character's profile as a vocal tract (speech.mjs). The extremes come some of the way back: past a small child's pitch
+ * and head, or a very large one's, nobody can follow the words.
+ */
+const tractOf = (V) => ({
+  f0: V.pitch > 300 ? 300 + 0.25 * (V.pitch - 300) : V.pitch, size: clamp((HEAD[V.voice] ?? 1.1) * (1 + 0.8 * (V.size - 1)), 0.78, 1.28), range: V.range / 3.5,
+  rd: clamp(2.3 - 2.5 * (V.buzz ?? 0.6), 0.5, 2), breath: Math.min(-14, 70 * (V.breath ?? 0.05) - 38),
+  ...(V.shake ? { tremble: [5.5, V.shake] } : {}), ...(V.growl ? { growl: [31, V.growl] } : {}), ...(V.square ? { flat: true } : {}),
+});
 
 const VOWELS = 'aeiouy';
 const isV = (c) => VOWELS.includes(c);
@@ -57,26 +82,70 @@ function vowelOf(nuc) {
   return c === 'y' ? 'i' : 'aeiou'.includes(c) ? c : 'a';
 }
 
+// Other alphabets, letter for letter in Latin ones, for gibberish that follows what is written. w: a letter with no sound
+const LATIN = new Map();
+for (const [theirs, ours] of [
+  ['абвгдеёжзийклмнопрстуфхцчшщъыьэюяіїєґў', 'abvgdeojziwklmnoprstufhscsswiweuaiiegw'], ['αβγδεζηθικλμνξοπρσςτυφχψω', 'avgdezitiklmnxoprsstifhpo'],
+  ['æœøıłđðþß', 'eeoilddts'],
+]) [...theirs].forEach((c, i) => LATIN.set(c, ours[i]));
+// kana from ぁ on, and the parts of a hangul syllable: the consonant each starts with (-: none) and its vowel (-: none of its own)
+const KANA = ['----------kgkgkgkgkgszszszszsztdtd-tdtdtdnnnnnhbphbphbphbphbpmmmmmyyyyyyrrrrrwwwwwnvkk', 'aaiiuueeooaaiiuueeooaaiiuueeooaaii-uueeooaiueoaaaiiiuuueeeoooaiueoaauuooaiueoaaieo-uae'];
+const HANGUL = ['ggnddlmbbss-jjcktph', 'aeaeoeoeoaeeouoeiuuii'];
+/** A letter that is a syllable by itself, as [consonant, vowel]: kana, hangul or a Chinese character. Else null. */
+function syllabic(c) {
+  const u = c.codePointAt(0), k = u >= 0x30a1 && u <= 0x30f6 ? u - 0x30a1 : u >= 0x3041 && u <= 0x3096 ? u - 0x3041 : -1;
+  if (k >= 0) return [KANA[0][k], KANA[1][k]];
+  if (u >= 0xac00 && u <= 0xd7a3) return [HANGUL[0][Math.floor((u - 0xac00) / 588)], HANGUL[1][Math.floor((u - 0xac00) / 28) % 21]];
+  if (c === 'ー' || c === '々') return ['-', '-'];
+  if (/\p{Script=Han}/u.test(c)) return ['kstnhmrg-'[u % 9], 'aiueo'[u % 5]];
+  return null;
+}
+
 /**
  * Split text into syllables: [{ text, from, to, vowel, onset, coda, word, end }]. `end` marks punctuation after the
  * syllable's word ('.', '?', '!', ',', or '' within a sentence). Digits and symbols are skipped; a word with no vowel
- * is one syllable on 'a'.
+ * is one syllable on 'a'. Any script: Cyrillic, Greek, kana and hangul by their own sounds, a Chinese character as one
+ * syllable, and an alphabet that is not known here (Arabic, Hebrew, Hindi, Thai) as one for every two letters.
  */
 export function syllables(text) {
   const out = [];
-  const re = /[A-Za-zÀ-ÖØ-öø-ÿ]+(?:['’][A-Za-zÀ-ÖØ-öø-ÿ]+)*|[.?!,;:…]+/g;
+  const re = /[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*|[.?!,;:…。、！？，；：؟،؛।]+/gu;
   let m, word = 0;
   while ((m = re.exec(text))) {
     const tok = m[0];
-    if (/^[.?!,;:…]+$/.test(tok)) {
-      if (out.length) out[out.length - 1].end = tok.includes('?') ? '?' : tok.includes('!') ? '!' : tok.includes('.') || tok.includes('…') ? '.' : ',';
+    if (!/^\p{L}|^\p{M}/u.test(tok)) {
+      if (out.length) out[out.length - 1].end = /[?？؟]/.test(tok) ? '?' : /[!！]/.test(tok) ? '!' : /[.…。।]/.test(tok) ? '.' : ',';
       continue;
     }
     // Analyze the letters alone, then map boundaries back to the original dialogue for captions.
-    const letters = [...tok.matchAll(/[^'’]/g)];
-    const w = letters.map((l) => l[0]).join('');
-    const lower = w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-    const groups = lower.match(/[aeiouy]+|[^aeiouy]+/g) ?? [lower];
+    const letters = [...tok.matchAll(/[^'’\p{M}]/gu)];
+    if (!letters.length) continue;
+    const at = (k) => (k < letters.length ? letters[k].index : tok.length), first = out.length;
+    const put = (a, b, more) => out.push({ text: tok.slice(at(a), at(b)), from: m.index + at(a), to: m.index + at(b), onset: '', coda: '', word, end: '', ...more });
+    if (letters.some(([c]) => syllabic(c))) {
+      letters.forEach(([c], k) => {
+        const [onset, vowel] = syllabic(c) ?? ['-', '-'];
+        if (vowel !== '-') put(k, k + 1, { onset: onset === '-' ? '' : onset, vowel });
+        else if (out.length > first) { // a long vowel, a doubled consonant or a final n belongs to the syllable before it
+          const s = out.at(-1);
+          s.to = m.index + at(k + 1);
+          s.text = text.slice(s.from, s.to);
+        }
+      });
+      if (out.length === first) put(0, letters.length, { vowel: 'a' });
+      word++;
+      continue;
+    }
+    const lower = letters.map(([c]) => {
+      const l = c.toLowerCase().normalize('NFD')[0];
+      return LATIN.get(c.toLowerCase()) ?? LATIN.get(l) ?? l;
+    }).join('');
+    if (lower.length !== letters.length || !/[a-z]/.test(lower)) { // a script with no table here
+      for (let k = 0; k < letters.length; k += 2) put(k, Math.min(k + 2, letters.length), { onset: 'kstnhmbdg'[letters[k][0].codePointAt(0) % 9], vowel: 'aiueo'[(letters[k + 1] ?? letters[k])[0].codePointAt(0) % 5] });
+      word++;
+      continue;
+    }
+    const groups = lower.match(/[aeiouy]+|[^aeiouy]+/g);
     // each vowel group is a nucleus: it takes the last consonant before it as its onset (the first syllable takes
     // them all), and the last syllable keeps the trailing consonants
     const nuclei = [];
@@ -87,25 +156,21 @@ export function syllables(text) {
     });
     // a final silent e after one consonant (there, time, blade) belongs to the syllable before it
     const lastG = groups[groups.length - 1];
-    if (nuclei.length > 1 && lastG === 'e' && lower.length > 3 && (groups[groups.length - 2] ?? '').length === 1) nuclei.pop();
+    if (nuclei.length > 1 && lastG === 'e' && lower.length > 3 && (groups[groups.length - 2] ?? '').length === 1 && letters.at(-1)[0] < '\u0250') nuclei.pop();
     if (!nuclei.length) {
-      out.push({ text: tok, from: m.index, to: m.index + tok.length, vowel: 'a', onset: lower, coda: '', word, end: '' });
+      put(0, letters.length, { vowel: 'a', onset: lower });
       word++;
       continue;
     }
     let starts = nuclei.map((n, k) => {
       if (k === 0) return 0;
       const prev = groups[n.gi - 1] ?? '';
-      return n.from - Math.min(prev.length, prev.length > 1 ? 1 : prev.length);
+      return n.from - Math.min(prev.length, 1);
     });
     starts = starts.map((s, k) => (k > 0 && s < nuclei[k - 1].to ? nuclei[k - 1].to : s));
     nuclei.forEach((n, k) => {
       const a = starts[k], b = k + 1 < nuclei.length ? starts[k + 1] : lower.length;
-      const from = letters[a].index, to = letters[b]?.index ?? tok.length;
-      out.push({
-        text: tok.slice(from, to), from: m.index + from, to: m.index + to,
-        vowel: vowelOf(lower.slice(n.from, n.to)), onset: lower.slice(a, n.from), coda: lower.slice(n.to, b), word, end: '',
-      });
+      put(a, b, { vowel: vowelOf(lower.slice(n.from, n.to)), onset: lower.slice(a, n.from), coda: lower.slice(n.to, b) });
     });
     word++;
   }
@@ -137,23 +202,53 @@ export function voiceFor(name, base = 'villager') {
   };
 }
 
+/** A mono voice brought to its level (loudness, dB), its peaks under -1 dBFS, and placed: { L, R, seconds }. */
+function placed(y, level, pan) {
+  const N = y.length, L = new Float32Array(N), R = new Float32Array(N);
+  const gl = cos(((clamp(pan, -1, 1) + 1) * Math.PI) / 4), gr = sin(((clamp(pan, -1, 1) + 1) * Math.PI) / 4);
+  for (let i = 0; i < N; i++) {
+    L[i] = y[i] * gl;
+    R[i] = y[i] * gr;
+  }
+  const cur = sfxLoudness(L, R);
+  let g = cur > -90 ? db(level - cur) : 1;
+  let peak = 0;
+  for (let i = 0; i < N; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
+  if (peak * g > db(-1)) g = db(-1) / peak;
+  for (let i = 0; i < N; i++) {
+    L[i] *= g;
+    R[i] *= g;
+  }
+  return { L, R, seconds: N / SR };
+}
+
 /**
  * Speak `text` as a character: a name from VOICES or a profile object (fields as in VOICES). Options: emotion (a
- * name from EMOTIONS), seed, level (loudness, default -20), pan. Returns { L, R, seconds, syllables }.
+ * name from EMOTIONS), words (true: say what is written, in English; false: gibberish; by default as the character's
+ * style has it), said (how names are said, `{ Zhan: 'ZH AA1 N' }`), seed, level (loudness, default -20), pan. Returns
+ * { L, R, seconds, syllables }; in words, `syllables` has one entry for each word.
  */
-export function speak(text, character = 'villager', { emotion = 'neutral', seed, level = -20, pan = 0 } = {}) {
+export function speak(text, character = 'villager', { emotion = 'neutral', words, said, seed, level = -20, pan = 0 } = {}) {
+  text = String(text ?? '');
   const V = { ...VOICES.villager, ...(typeof character === 'string' ? VOICES[character] : character) };
   if (typeof character === 'string' && !Object.hasOwn(VOICES, character)) throw new Error(`speak: no voice "${character}" (voices: ${Object.keys(VOICES).join(', ')}); for a character of your own, pass voiceFor('${character}', 'villager') or a profile`);
   const E = Object.hasOwn(EMOTIONS, emotion) ? EMOTIONS[emotion] : EMOTIONS.neutral;
   if (![V.speed, V.pitch, V.size].every((v) => Number.isFinite(v) && v > 0)) throw new Error('voice: speed, pitch and size must be positive');
-  const r = rng(seed ?? hash(text + '\u0000' + JSON.stringify(V)));
-  const sy = syllables(text);
+  const first = seed ?? hash(text + '\u0000' + JSON.stringify(V));
+  const sy = syllables(text), spoken = words ?? V.style === 'words', line = spoken ? wordsOf(text, said) : [];
+  if (spoken && !line.length && !sy.length) return { L: new Float32Array(1), R: new Float32Array(1), seconds: 1 / SR, syllables: [] };
+  if (line.length) { // a line in another script than English has no words here: it is gibberish in any voice
+    const mood = SPOKEN[Object.hasOwn(SPOKEN, emotion) ? emotion : 'neutral'];
+    const v = utter(line, tractOf(V), { rate: clamp(V.speed / 9, 0.75, 1.12) * E.speed, emotion: { shift: E.shift, range: E.range, ...mood }, seed: first });
+    return { ...placed(v.y, level + (E.gain ?? 0), pan), syllables: line.flatMap((w, i) => (v.words[i] ? [{ ...v.words[i], text: w.text, from: w.from, to: w.to }] : [])) };
+  }
+  const r = rng(first);
   const animalese = V.style === 'animalese';
   // in Animalese every letter is its own quick blip
   const units = animalese
-    ? sy.flatMap((s) => [...s.text.matchAll(/[^'’]/g)].map((m, k, all) => {
-        const c = m[0].normalize('NFD')[0].toLowerCase(), from = s.from + m.index;
-        return { ...s, text: m[0], from, to: from + 1, vowel: isV(c) ? vowelOf(c) : s.vowel, onset: isV(c) ? '' : c, coda: '', end: k === all.length - 1 ? s.end : '' };
+    ? sy.flatMap((s) => [...s.text.matchAll(/[^'’\p{M}]/gu)].map((m, k, all) => {
+        const l = m[0].normalize('NFD')[0].toLowerCase(), c = LATIN.get(l) ?? l, from = s.from + m.index;
+        return { ...s, text: m[0], from, to: from + m[0].length, vowel: isV(c) ? vowelOf(c) : s.vowel, onset: isV(c) ? '' : c, coda: '', end: k === all.length - 1 ? s.end : '' };
       }))
     : sy;
   const speed = V.speed * E.speed;
@@ -243,24 +338,8 @@ export function speak(text, character = 'villager', { emotion = 'neutral', seed,
       if (k < N) y[k] += out * env;
     }
   }
-  // level: brought to the voice level, peaks kept under -1 dBFS
-  const L = new Float32Array(N), R = new Float32Array(N);
-  const gl = cos(((clamp(pan, -1, 1) + 1) * Math.PI) / 4), gr = sin(((clamp(pan, -1, 1) + 1) * Math.PI) / 4);
-  for (let i = 0; i < N; i++) {
-    L[i] = y[i] * gl;
-    R[i] = y[i] * gr;
-  }
-  const cur = sfxLoudness(L, R);
-  let g = cur > -90 ? db(level + (E.gain ?? 0) - cur) : 1;
-  let peak = 0;
-  for (let i = 0; i < N; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
-  if (peak * g > db(-1)) g = db(-1) / peak;
-  for (let i = 0; i < N; i++) {
-    L[i] *= g;
-    R[i] *= g;
-  }
   return {
-    L, R, seconds: N / SR,
+    ...placed(y, level + (E.gain ?? 0), pan),
     syllables: plan.map((p) => ({ t: p.t, dur: p.dur, text: p.u.text, from: p.u.from, to: p.u.to, semis: p.semis })),
   };
 }

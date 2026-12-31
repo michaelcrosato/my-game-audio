@@ -61,7 +61,9 @@ export function vowelOf(text, prev = null) {
   const m = new RegExp(`[${VOWEL_LETTERS}]+`).exec(t);
   if (!m) return prev;
   let run = m[0];
-  if (run[0] === 'y' && run.length > 1) run = run.slice(1);
+  // the y of "yes" and the u of "quam" and "guer-ra" are consonants
+  if (run.length > 1 && (run[0] === 'y' || (run[0] === 'u' && 'qg'.includes(t[m.index - 1])))) run = run.slice(1);
+  if (/^(t|h|f|d|w|j|r|g)oe?s?$/.test(t) && run === 'oe') return 'o'; // English toe, woe and goes: elsewhere oe is Latin (coe-lum)
   return DIGRAPH_VOWEL[run.slice(0, 2)] ?? SINGLE_VOWEL[run[0]] ?? prev;
 }
 
@@ -411,6 +413,63 @@ function curve(points, dflt = 0.7) {
   };
 }
 
+// How a player shades a line the score says nothing about, as offsets in level (1/24 is a decibel). Rises into the middle
+// of every eight bars and every four, falls away at their ends (the phrase arch of the KTH performance rules, at half
+// its default strength), and a high note a little louder than a low one. Where the marks already move the music, the
+// arch steps back to a fifth of itself. Measured on recordings, lyrical movements swell and fade by 2.5 to 3.3 dB
+// between marks, where a score played as printed moves 1.3.
+const ARCH = [[8, 1.5, 3.5], [4, 1.5, 2.5]]; // bars, dB down at the start and at the end
+const STRIDE = 0.05; // seconds between points of the finished curve
+function phraseShape(P, level, timeline, passes) {
+  const notes = P.events.filter((e) => e.midi != null && e.ci === 0).sort((a, b) => a.t - b.t);
+  if (!notes.length || !timeline.length) return null;
+  const n = Math.ceil(timeline.at(-1).t1 / STRIDE) + 2, out = new Float32Array(n);
+  // every pass by itself, so a loop is shaped alike each time round, whatever came before it
+  const starts = [...new Set([0, ...passes])].sort((a, b) => a - b);
+  let i = 0, note = 0;
+  for (const [k, from] of starts.entries()) {
+    const to = Math.min(starts[k + 1] ?? timeline.length, timeline.length);
+    if (from >= to) continue;
+    const t1 = timeline[to - 1].t1, long = (bar) => timeline[bar].t1 - timeline[bar].t0;
+    const mine = notes.filter((e) => e.t >= timeline[from].t0 - 1e-4 && e.t < t1 - 1e-4), middle = mine.reduce((a, e) => a + e.midi, 0) / (mine.length || 1);
+    const first = from + (to - from > 1 && long(from) < 0.8 * long(from + 1) ? 1 : 0); // a short first bar is an upbeat: phrases start after it
+    const group = (bar, bars) => {
+      const a = first + Math.floor((bar - first) / bars) * bars, z = Math.min(a + bars, to);
+      return [timeline[a].t0, timeline[z - 1].t1];
+    };
+    const gates = new Map(); // how far each eight bars are already shaped by their marks: 1 not at all, 0.2 fully
+    const gateAt = (bar) => {
+      const [a, z] = bar < first ? [timeline[from].t0, timeline[first].t0] : group(bar, ARCH[0][0]);
+      if (!gates.has(a)) {
+        let sum = 0, sq = 0;
+        for (let j = 0; j < 24; j++) {
+          const v = 24 * level(a + ((z - a) * (j + 0.5)) / 24);
+          sum += v;
+          sq += v * v;
+        }
+        gates.set(a, Math.max(0.2, 1 - Math.sqrt(Math.max(0, sq / 24 - (sum / 24) ** 2)) / 3));
+      }
+      return gates.get(a);
+    };
+    for (let bar = from; i < n; i++) {
+      const t = i * STRIDE;
+      if (t >= t1 && to < timeline.length) break;
+      while (bar < to - 1 && timeline[bar + 1].t0 <= t) bar++;
+      while (note < notes.length - 1 && notes[note + 1].t <= t + 1e-4) note++;
+      let dB = 0;
+      if (bar >= first) for (const [bars, rise, fall] of ARCH) {
+        const [a, z] = group(bar, bars), x = clamp((t - a) / (z - a), 0, 1), turn = 0.55;
+        dB -= x < turn ? rise * ((turn - x) / turn) ** 2 : fall * ((x - turn) / (1 - turn)) ** 2;
+      } else dB = -2.6;
+      out[i] = (gateAt(bar) * (dB + 2.6) + clamp(0.25 * (notes[note].midi - middle), -2.5, 2.5)) / 24;
+    }
+  }
+  return (t) => {
+    const x = clamp(t / STRIDE, 0, n - 1.001), i = Math.floor(x);
+    return out[i] + (out[i + 1] - out[i]) * (x - i);
+  };
+}
+
 /**
  * A song as plain data that can be posted to a worker, stored and hashed: part lines written as functions of the
  * song are called and replaced by the text they return.
@@ -428,6 +487,91 @@ export function freeze(song) {
 // ---------------------------------------------------------------------------------------------------------------
 // Arrangement: sections in form order -> timed note events per part, dynamics curves, trigger lists.
 // ---------------------------------------------------------------------------------------------------------------
+/**
+ * How the parts of an arrangement sound against each other, at every sixteenth of a second: { pairs, worst, parts }.
+ * `pairs`: the mean number of notes a semitone apart that sound at once (0.1 to 0.6 in a full score by anyone from Bach to
+ * Holst; over 0.7, some parts are in the wrong key). `worst`: the twenty seconds with the most, { t, pairs } (up to 2;
+ * over 2.5, some parts are out of step there). `parts`: the lanes that clash with the others where they are and would
+ * fit `by` semitones away, as { lane, clash, by }: a horn or a clarinet whose transposition is wrong or left out.
+ */
+// The notes of a major seventh (with a ninth or a sixth) or a minor ninth, with their third and fifth, are a semitone apart
+// and in tune. By the twelve bits of what sounds: 1 for such a chord, 2 for anything else
+const CHORDS = new Uint8Array(4096);
+function isChord(bits) {
+  if (!CHORDS[bits]) {
+    CHORDS[bits] = 2;
+    for (let r = 0; r < 12; r++) {
+      const m = ((bits >> r) | (bits << (12 - r))) & 4095;
+      if (((m & 0x91) === 0x91 && !(m & ~0xa95)) || ((m & 0x89) === 0x89 && !(m & ~0x48d))) CHORDS[bits] = 1;
+    }
+  }
+  return CHORDS[bits] === 1;
+}
+export function discord(arr) {
+  const GRID = 0.0625, N = Math.ceil(arr.duration / GRID) + 1, all = new Uint16Array(N * 12), lanes = [];
+  const pc = (m) => ((m % 12) + 12) % 12, bitsAt = (row) => {
+    let bits = 0;
+    for (let c = 0; c < 12; c++) if (all[row + c]) bits |= 1 << c;
+    return bits;
+  };
+  for (const [lane, p] of Object.entries(arr.parts)) {
+    const own = new Map();
+    for (const e of p.events) {
+      if (typeof e.midi !== 'number') continue;
+      const a = Math.round((e.t + 0.02) / GRID), b = Math.max(a + 1, Math.round((e.t + Math.min(e.dur, 2)) / GRID));
+      for (let i = a; i < b && i < N; i++) {
+        const k = i * 12 + pc(e.midi);
+        own.set(k, (own.get(k) ?? 0) + 1);
+        all[k]++;
+      }
+    }
+    if (own.size) lanes.push([lane, own]);
+  }
+  const cells = new Uint32Array(N + 1), pairs = new Uint32Array(N + 1); // running totals
+  for (let i = 0; i < N; i++) {
+    let n = 0, near = 0;
+    for (let c = 0; c < 12; c++) if (all[i * 12 + c]) {
+      n++;
+      if (all[i * 12 + ((c + 1) % 12)]) near++;
+    }
+    cells[i + 1] = cells[i] + (n > 1 ? 1 : 0);
+    pairs[i + 1] = pairs[i] + (n > 1 && near && !isChord(bitsAt(i * 12)) ? near : 0);
+  }
+  const W = Math.min(N, 20 / GRID), worst = { t: 0, pairs: 0 };
+  for (let i = 0; i + W <= N; i += 8) {
+    const n = cells[i + W] - cells[i], x = (pairs[i + W] - pairs[i]) / Math.max(1, n);
+    if (n > W / 4 && x > worst.pairs) Object.assign(worst, { t: i * GRID, pairs: x });
+  }
+  // the part that would gain most by moving is the wrong one; it is moved, and the rest are asked again
+  const parts = [], asked = lanes.length > 3 ? lanes.filter(([, own]) => own.size >= 10 / GRID) : []; // fewer: too little to tell
+  while (asked.length) {
+    let found = null;
+    for (const [lane, own] of asked) {
+      const clash = new Float64Array(12), fit = new Float64Array(12);
+      for (const k of own.keys()) {
+        const c = k % 12, row = k - c, others = (x) => all[row + pc(x)] > (own.get(row + pc(x)) ?? 0);
+        if ((others(c + 1) || others(c - 1)) && isChord(bitsAt(row))) {
+          fit[0]++;
+          continue;
+        }
+        for (let d = 0; d < 12; d++) {
+          if (others(c + d + 1) || others(c + d - 1)) clash[d]++;
+          if (others(c + d)) fit[d]++;
+        }
+      }
+      const good = Array.from(fit, (f, d) => (f - clash[d]) / own.size), best = good.indexOf(Math.max(...good)), gain = good[best] - good[0];
+      if (good[0] < -0.2 && gain > (found?.gain ?? 0.5)) found = { lane, own, gain, clash: clash[0] / own.size, by: best > 6 ? best - 12 : best };
+    }
+    if (!found) break;
+    const { lane, own, clash, by } = found;
+    parts.push({ lane, clash, by });
+    asked.splice(asked.findIndex(([l]) => l === lane), 1);
+    for (const [k, n] of own) all[k] -= n;
+    for (const [k, n] of own) all[k - (k % 12) + pc((k % 12) + by)] += n;
+  }
+  return { pairs: pairs[N] / Math.max(1, cells[N]), worst, parts };
+}
+
 /**
  * Arrange a song: its sections in form order as timed note events per part, with dynamics curves and triggers.
  * `errors` are what stop it playing. By default what can be repaired is, and listed in `repairs` (a bar that does not
@@ -642,13 +786,21 @@ export function arrange(song, { strict = false } = {}) {
     }
   });
   // finish events: sort, humanize, next/prev, level
+  // players shape a phrase the score leaves flat. A song on a stage is played so (`phrasing: 0` for as marked)
+  const phrasing = song.phrasing ?? (song.stage ? 1 : 0);
+  // phrases are counted from here: the start, and each pass of a loop (loop.mjs says where they begin in the form)
+  const passes = (song.passes ?? [0]).map((i) => starts[i]?.bar0).filter((b) => b != null);
   for (const [p, P] of Object.entries(parts)) {
     const part = song.parts[p];
     const lv = curve(P.dyn, part.level ?? 0.7);
     // song.dynamics stretches the range between the marks (1: pp to ff is about 17 dB; 1.4: about 24 dB, as an
-    // orchestra in a hall), keeping ff where it is
+    // orchestra in a hall), keeping ff where it is. { range: 0.6, about: 0.55 } draws the marks together around a
+    // level instead, as a loop under a game needs
     const k = song.dynamics ?? 1;
-    P.levelAt = k === 1 ? lv : (t) => clamp(1 - (1 - lv(t)) * k, 0, 1);
+    P.levelRaw = lv;
+    const shape = phrasing ? phraseShape(P, lv, timeline, passes) : null;
+    const marked = k === 1 ? lv : typeof k === 'object' ? (t) => clamp((k.about ?? 0.6) + (lv(t) - (k.about ?? 0.6)) * (k.range ?? 1), 0, 1) : (t) => clamp(1 - (1 - lv(t)) * k, 0, 1);
+    P.levelAt = shape ? (t) => clamp(marked(t) + phrasing * shape(t), 0, 1) : marked;
     const hz = part.humanize ?? 0;
     for (const e of P.events) {
       const h = (((e.seed >>> 8) % 1000) / 1000 - 0.5) * 2;
@@ -768,5 +920,6 @@ export function critic(song, arr = arrange(song)) {
       if (uniq === 1 && !/drum|perc|hat|kick|noise/.test(key) && !drumLane(key)) warnings.push(`${key}: all ${bars.length} bars identical; vary one (a turn or a fill in the last bar), or write the bar once and repeat the section in the form`);
     }
   }
+  for (const { lane, clash, by } of discord(arr).parts) warnings.push(`${lane}: ${Math.round(100 * clash)}% of its notes clash with another part's, and ${Math.abs(by)} semitone${Math.abs(by) > 1 ? 's' : ''} ${by > 0 ? 'higher' : 'lower'} they would fit; check its key, or the transposition its file gives it`);
   return { warnings, report };
 }

@@ -1,11 +1,21 @@
 # Music-team editions and approval
 
 **Game builders [choose an approved ID](../catalogue/README.md)** and follow
-[the game guide](../docs/GAMES.md). Run `node tools/arrange.mjs --inline pit-lane night-run`
+[the game guide](../docs/GAMES.md). Run `node tools/arrange.mjs --inline pit-lane open-road`
 with the chosen IDs or use `pack/README.md`. Game agents keep the score and credit unchanged.
 The rest of this page is for the music team.
 
-## Approve a new selection
+## Add a loop from the library
+
+A loop cut from a library score joins the game list on its measurements, marked there as not yet heard by a person.
+
+1. Find the bars: `npm run loops -- find SCORE`. A `written` join is one the composer made. Judge the rest by the notes.
+2. Add a row to `library/loops.mjs`: its bars, an ending if the piece has one near, the scenes it suits, how it feels, and
+   what to beware of. Say what the game's writer needs to know, not what the piece is famous for.
+3. `npm run loops -- render ID` until it passes, then `npm run catalogue`. Commit `library/loops.json` too.
+4. When someone has listened to it in a game, write down what they heard, and change or drop the row.
+
+## Approve a new composition, edition or arrangement
 
 1. Work separately from the game task. Start with a [source score](../library/README.md) when
    suitable. Record the work, encoding, licence, source revision and every change. Use a new ID
@@ -23,6 +33,8 @@ The rest of this page is for the music team.
    Keep its export for the studio. A test fails if a library piece or edition is in neither place.
 
 ## Choose for the scene
+
+These are the in-house editions. [The game list](../catalogue/README.md) has every loop and piece, by scene.
 
 | Scene to try | Score ID | What to listen for |
 | --- | --- | --- |

@@ -1,25 +1,24 @@
 {
- "note": "Orchestra presets for engine/orchestra.mjs and tools/import_score.py. gain and send are dB; pan is -1 (left) to 1 (right), seated as a modern orchestra from the audience.",
+ "note": "Orchestra presets for engine/orchestra.mjs and the importers. gain and send are dB; pan is -1 (left) to 1 (right), seated as a modern orchestra from the audience.",
  "instruments": {
   "violins": {
    "family": "strings",
    "spec": {
-    "type": "strings",
-    "players": 6,
-    "detune": 5,
+    "type": "tone",
+    "spectrum": "violin",
+    "kind": "bow",
+    "players": 12,
+    "detune": 6,
+    "timing": 0.03,
+    "spread": 0.32,
     "vib": [
      5.8,
-     0.16,
-     0.25
+     0.2,
+     0.22
     ],
-    "attack": 0.11,
-    "release": 0.35,
-    "noise": 0.05,
-    "spread": 0.2,
-    "bright": [
-     6,
-     32
-    ]
+    "attack": 0.1,
+    "release": 0.22,
+    "reach": 24
    },
    "range": [
     55,
@@ -27,70 +26,8 @@
    ],
    "pan": -0.5,
    "send": -12,
-   "gain": -3.2,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       180,
-       0.7
-      ],
-      [
-       "peak",
-       280,
-       1.5,
-       3
-      ],
-      [
-       "peak",
-       480,
-       1.2,
-       2
-      ],
-      [
-       "peak",
-       1000,
-       1,
-       -2
-      ],
-      [
-       "peak",
-       2800,
-       1.4,
-       3.5
-      ],
-      [
-       "peak",
-       4500,
-       1,
-       -1.5
-      ],
-      [
-       "lp",
-       12000,
-       0.7
-      ]
-     ]
-    ],
-    [
-     "dynlp",
-     3500,
-     14000
-    ],
-    [
-     "eq",
-     [
-      [
-       "hs",
-       5500,
-       0.7,
-       -12
-      ]
-     ]
-    ]
-   ],
+   "gain": -7.8,
+   "fx": [],
    "aliases": [
     "violin",
     "violino",
@@ -120,22 +57,21 @@
   "violas": {
    "family": "strings",
    "spec": {
-    "type": "strings",
-    "players": 5,
-    "detune": 5,
+    "type": "tone",
+    "spectrum": "viola",
+    "kind": "bow",
+    "players": 9,
+    "detune": 6,
+    "timing": 0.03,
+    "spread": 0.28,
     "vib": [
      5.5,
-     0.15,
+     0.18,
      0.25
     ],
-    "attack": 0.11,
-    "release": 0.35,
-    "noise": 0.05,
-    "spread": 0.2,
-    "bright": [
-     5,
-     26
-    ]
+    "attack": 0.1,
+    "release": 0.22,
+    "reach": 23
    },
    "range": [
     48,
@@ -143,87 +79,17 @@
    ],
    "pan": 0.15,
    "send": -12,
-   "gain": -8.3,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       120,
-       0.7
-      ],
-      [
-       "peak",
-       230,
-       1.4,
-       3
-      ],
-      [
-       "peak",
-       400,
-       1.2,
-       2
-      ],
-      [
-       "peak",
-       900,
-       1,
-       -2
-      ],
-      [
-       "peak",
-       2200,
-       1.4,
-       2.5
-      ],
-      [
-       "lp",
-       10000,
-       0.7
-      ]
-     ]
-    ],
-    [
-     "dynlp",
-     3000,
-     10000
-    ],
-    [
-     "eq",
-     [
-      [
-       "peak",
-       1000,
-       1,
-       4.3
-      ],
-      [
-       "peak",
-       2000,
-       1,
-       5.8
-      ],
-      [
-       "peak",
-       4000,
-       1,
-       -8.3
-      ],
-      [
-       "peak",
-       8000,
-       1,
-       -9
-      ]
-     ]
-    ]
-   ],
+   "gain": -8.7,
+   "fx": [],
    "aliases": [
     "viola",
+    "violas",
     "viole",
     "bratsche",
     "bratschen",
+    "bratsj",
+    "bratsjer",
+    "altviool",
     "alto (viola)",
     "altos",
     "vla",
@@ -239,22 +105,21 @@
   "cellos": {
    "family": "strings",
    "spec": {
-    "type": "strings",
-    "players": 5,
-    "detune": 5,
+    "type": "tone",
+    "spectrum": "cello",
+    "kind": "bow",
+    "players": 8,
+    "detune": 6,
+    "timing": 0.03,
+    "spread": 0.26,
     "vib": [
      5.2,
-     0.14,
-     0.3
+     0.17,
+     0.28
     ],
-    "attack": 0.11,
-    "release": 0.35,
-    "noise": 0.05,
-    "spread": 0.2,
-    "bright": [
-     4,
-     20
-    ]
+    "attack": 0.1,
+    "release": 0.24,
+    "reach": 20
    },
    "range": [
     36,
@@ -262,76 +127,8 @@
    ],
    "pan": 0.4,
    "send": -12,
-   "gain": -4.1,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       55,
-       0.7
-      ],
-      [
-       "peak",
-       110,
-       1.3,
-       3
-      ],
-      [
-       "peak",
-       220,
-       1.2,
-       2
-      ],
-      [
-       "peak",
-       600,
-       1,
-       -1.5
-      ],
-      [
-       "peak",
-       1500,
-       1.4,
-       2
-      ],
-      [
-       "lp",
-       8000,
-       0.7
-      ]
-     ]
-    ],
-    [
-     "dynlp",
-     2000,
-     8000
-    ],
-    [
-     "eq",
-     [
-      [
-       "ls",
-       180,
-       0.7,
-       -9
-      ],
-      [
-       "peak",
-       1500,
-       0.8,
-       6
-      ],
-      [
-       "peak",
-       4500,
-       1,
-       -6
-      ]
-     ]
-    ]
-   ],
+   "gain": -7.2,
+   "fx": [],
    "aliases": [
     "cello",
     "celli",
@@ -339,6 +136,13 @@
     "violoncelli",
     "violoncelle",
     "violoncelles",
+    "viola da gamba",
+    "viole da gamba",
+    "viole de gambe",
+    "viole di gamba",
+    "basse de viole",
+    "bass viol",
+    "gamba",
     "vc",
     "vlc"
    ],
@@ -352,22 +156,21 @@
   "basses": {
    "family": "strings",
    "spec": {
-    "type": "strings",
-    "players": 4,
+    "type": "tone",
+    "spectrum": "bass",
+    "kind": "bow",
+    "players": 6,
     "detune": 5,
+    "timing": 0.03,
+    "spread": 0.2,
     "vib": [
      4.8,
      0.1,
      0.35
     ],
     "attack": 0.11,
-    "release": 0.35,
-    "noise": 0.05,
-    "spread": 0.2,
-    "bright": [
-     2.5,
-     10
-    ]
+    "release": 0.26,
+    "reach": 21
    },
    "range": [
     24,
@@ -375,59 +178,8 @@
    ],
    "pan": 0.6,
    "send": -12,
-   "gain": -3,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       30,
-       0.7
-      ],
-      [
-       "peak",
-       65,
-       1.2,
-       3
-      ],
-      [
-       "peak",
-       140,
-       1.2,
-       1.5
-      ],
-      [
-       "peak",
-       450,
-       1,
-       -2
-      ],
-      [
-       "lp",
-       7000,
-       0.7
-      ]
-     ]
-    ],
-    [
-     "eq",
-     [
-      [
-       "peak",
-       3200,
-       0.8,
-       -10
-      ],
-      [
-       "peak",
-       630,
-       1.2,
-       -7
-      ]
-     ]
-    ]
-   ],
+   "gain": -7.5,
+   "fx": [],
    "aliases": [
     "contrabass",
     "contrabasses",
@@ -458,24 +210,19 @@
   "violin_solo": {
    "family": "strings",
    "spec": {
-    "type": "strings",
-    "players": 1,
-    "detune": 0,
+    "type": "tone",
+    "spectrum": "violin",
+    "kind": "bow",
     "vib": [
-     5.8,
-     0.144,
-     0.18
-    ],
-    "attack": 0.11,
-    "release": 0.35,
-    "noise": 0.05,
-    "spread": 0,
-    "bright": [
      6,
-     32
+     0.26,
+     0.2
     ],
-    "timing": 0,
-    "drift": 4
+    "attack": 0.075,
+    "release": 0.2,
+    "drift": 5,
+    "swell": 3,
+    "reach": 24
    },
    "range": [
     55,
@@ -483,70 +230,8 @@
    ],
    "pan": 0.05,
    "send": -14,
-   "gain": -8.8,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       180,
-       0.7
-      ],
-      [
-       "peak",
-       280,
-       1.5,
-       3
-      ],
-      [
-       "peak",
-       480,
-       1.2,
-       2
-      ],
-      [
-       "peak",
-       1000,
-       1,
-       -2
-      ],
-      [
-       "peak",
-       2800,
-       1.4,
-       3.5
-      ],
-      [
-       "peak",
-       4500,
-       1,
-       -1.5
-      ],
-      [
-       "lp",
-       12000,
-       0.7
-      ]
-     ]
-    ],
-    [
-     "dynlp",
-     3500,
-     14000
-    ],
-    [
-     "eq",
-     [
-      [
-       "hs",
-       5500,
-       0.7,
-       -12
-      ]
-     ]
-    ]
-   ],
+   "gain": -12.7,
+   "fx": [],
    "aliases": [],
    "gm": [],
    "sounds": []
@@ -554,24 +239,19 @@
   "viola_solo": {
    "family": "strings",
    "spec": {
-    "type": "strings",
-    "players": 1,
-    "detune": 0,
+    "type": "tone",
+    "spectrum": "viola",
+    "kind": "bow",
     "vib": [
-     5.5,
-     0.135,
-     0.18
+     5.6,
+     0.24,
+     0.22
     ],
-    "attack": 0.11,
-    "release": 0.35,
-    "noise": 0.05,
-    "spread": 0,
-    "bright": [
-     5,
-     26
-    ],
-    "timing": 0,
-    "drift": 4
+    "attack": 0.08,
+    "release": 0.2,
+    "drift": 5,
+    "swell": 3,
+    "reach": 23
    },
    "range": [
     48,
@@ -579,82 +259,8 @@
    ],
    "pan": 0.05,
    "send": -14,
-   "gain": -11.9,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       120,
-       0.7
-      ],
-      [
-       "peak",
-       230,
-       1.4,
-       3
-      ],
-      [
-       "peak",
-       400,
-       1.2,
-       2
-      ],
-      [
-       "peak",
-       900,
-       1,
-       -2
-      ],
-      [
-       "peak",
-       2200,
-       1.4,
-       2.5
-      ],
-      [
-       "lp",
-       10000,
-       0.7
-      ]
-     ]
-    ],
-    [
-     "dynlp",
-     3000,
-     10000
-    ],
-    [
-     "eq",
-     [
-      [
-       "peak",
-       1000,
-       1,
-       4.3
-      ],
-      [
-       "peak",
-       2000,
-       1,
-       5.8
-      ],
-      [
-       "peak",
-       4000,
-       1,
-       -8.3
-      ],
-      [
-       "peak",
-       8000,
-       1,
-       -9
-      ]
-     ]
-    ]
-   ],
+   "gain": -12.8,
+   "fx": [],
    "aliases": [],
    "gm": [],
    "sounds": []
@@ -662,24 +268,19 @@
   "cello_solo": {
    "family": "strings",
    "spec": {
-    "type": "strings",
-    "players": 1,
-    "detune": 0,
+    "type": "tone",
+    "spectrum": "cello",
+    "kind": "bow",
     "vib": [
-     5.2,
-     0.126,
-     0.18
+     5.4,
+     0.22,
+     0.25
     ],
-    "attack": 0.11,
-    "release": 0.35,
-    "noise": 0.05,
-    "spread": 0,
-    "bright": [
-     4,
-     20
-    ],
-    "timing": 0,
-    "drift": 4
+    "attack": 0.08,
+    "release": 0.22,
+    "drift": 5,
+    "swell": 3,
+    "reach": 20
    },
    "range": [
     36,
@@ -687,76 +288,8 @@
    ],
    "pan": 0.05,
    "send": -14,
-   "gain": -8.4,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       55,
-       0.7
-      ],
-      [
-       "peak",
-       110,
-       1.3,
-       3
-      ],
-      [
-       "peak",
-       220,
-       1.2,
-       2
-      ],
-      [
-       "peak",
-       600,
-       1,
-       -1.5
-      ],
-      [
-       "peak",
-       1500,
-       1.4,
-       2
-      ],
-      [
-       "lp",
-       8000,
-       0.7
-      ]
-     ]
-    ],
-    [
-     "dynlp",
-     2000,
-     8000
-    ],
-    [
-     "eq",
-     [
-      [
-       "ls",
-       180,
-       0.7,
-       -9
-      ],
-      [
-       "peak",
-       1500,
-       0.8,
-       6
-      ],
-      [
-       "peak",
-       4500,
-       1,
-       -6
-      ]
-     ]
-    ]
-   ],
+   "gain": -12,
+   "fx": [],
    "aliases": [],
    "gm": [],
    "sounds": []
@@ -784,7 +317,7 @@
    ],
    "pan": -0.5,
    "send": -11,
-   "gain": 0.7,
+   "gain": 0.5,
    "fx": [
     [
      "eq",
@@ -861,7 +394,7 @@
    ],
    "pan": 0.15,
    "send": -11,
-   "gain": -1.2,
+   "gain": -1.4,
    "fx": [
     [
      "eq",
@@ -930,7 +463,7 @@
    ],
    "pan": 0.4,
    "send": -11,
-   "gain": -3,
+   "gain": -3.2,
    "fx": [
     [
      "eq",
@@ -999,7 +532,7 @@
    ],
    "pan": 0.6,
    "send": -11,
-   "gain": -3.8,
+   "gain": -3.9,
    "fx": [
     [
      "eq",
@@ -1042,26 +575,17 @@
   "flute": {
    "family": "woodwinds",
    "spec": {
-    "type": "wind",
-    "source": "sine",
-    "harm": [
-     0.32,
-     0.12,
-     0.05
-    ],
-    "breath": 0.06,
-    "breathBand": [
-     1800,
-     6500
-    ],
-    "chiff": 0.8,
+    "type": "tone",
+    "spectrum": "flute",
+    "kind": "air",
     "vib": [
-     5.3,
-     0.13,
+     5.1,
+     0.1,
      0.25
     ],
     "attack": 0.05,
-    "release": 0.1,
+    "release": 0.12,
+    "reach": 15,
     "scoop": 0.04
    },
    "range": [
@@ -1070,42 +594,8 @@
    ],
    "pan": -0.2,
    "send": -9,
-   "gain": -12.5,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       200,
-       0.7
-      ],
-      [
-       "peak",
-       2500,
-       1,
-       1.5
-      ]
-     ]
-    ],
-    [
-     "eq",
-     [
-      [
-       "peak",
-       4000,
-       1,
-       4.2
-      ],
-      [
-       "peak",
-       8000,
-       1,
-       6.9
-      ]
-     ]
-    ]
-   ],
+   "gain": -12.2,
+   "fx": [],
    "aliases": [
     "flute",
     "flutes",
@@ -1132,27 +622,19 @@
   "piccolo": {
    "family": "woodwinds",
    "spec": {
-    "type": "wind",
-    "source": "sine",
-    "harm": [
-     0.2,
-     0.06,
-     0.02
-    ],
-    "breath": 0.05,
-    "breathBand": [
-     3000,
-     9000
-    ],
-    "chiff": 0.8,
+    "type": "tone",
+    "spectrum": "flute",
+    "kind": "air",
+    "shift": 1.7,
     "vib": [
-     5.3,
-     0.13,
-     0.25
+     5.4,
+     0.08,
+     0.2
     ],
-    "attack": 0.05,
+    "attack": 0.04,
     "release": 0.1,
-    "scoop": 0.04
+    "reach": 15,
+    "scoop": 0.03
    },
    "range": [
     74,
@@ -1160,19 +642,8 @@
    ],
    "pan": -0.25,
    "send": -9,
-   "gain": -11.8,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       400,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "gain": -11.9,
+   "fx": [],
    "aliases": [
     "piccolo",
     "ottavino",
@@ -1191,27 +662,19 @@
   "recorder": {
    "family": "woodwinds",
    "spec": {
-    "type": "wind",
-    "source": "sine",
-    "harm": [
-     0.15,
-     0.05,
-     0.01
-    ],
-    "breath": 0.035,
-    "breathBand": [
-     1800,
-     6500
-    ],
-    "chiff": 0.5,
+    "type": "tone",
+    "spectrum": "flute",
+    "kind": "air",
+    "shift": 1.15,
     "vib": [
-     5,
+     4.8,
      0.04,
      0.4
     ],
-    "attack": 0.05,
-    "release": 0.1,
-    "scoop": 0.04
+    "attack": 0.035,
+    "release": 0.09,
+    "reach": 8,
+    "scoop": 0.03
    },
    "range": [
     60,
@@ -1219,20 +682,10 @@
    ],
    "pan": -0.2,
    "send": -9,
-   "gain": -12.8,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       250,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "gain": -14.2,
+   "fx": [],
    "aliases": [
+    "ocarina",
     "recorder",
     "flauto dolce",
     "blockflote",
@@ -1248,26 +701,18 @@
   "oboe": {
    "family": "woodwinds",
    "spec": {
-    "type": "wind",
-    "source": "saw",
-    "bright": [
-     2.5,
-     12
-    ],
-    "breath": 0.012,
-    "breathBand": [
-     1000,
-     3500
-    ],
-    "chiff": 0.3,
+    "type": "tone",
+    "spectrum": "oboe",
+    "kind": "reed",
     "vib": [
-     5.5,
-     0.07,
-     0.3
+     5.2,
+     0.09,
+     0.25
     ],
-    "attack": 0.035,
-    "release": 0.08,
-    "scoop": 0.05
+    "attack": 0.04,
+    "release": 0.1,
+    "reach": 16,
+    "scoop": 0.04
    },
    "range": [
     58,
@@ -1275,59 +720,8 @@
    ],
    "pan": 0.05,
    "send": -9,
-   "gain": -11.3,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       230,
-       0.7
-      ],
-      [
-       "peak",
-       1150,
-       1.4,
-       6
-      ],
-      [
-       "peak",
-       2900,
-       1.6,
-       4
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ],
-    [
-     "eq",
-     [
-      [
-       "hs",
-       2500,
-       0.7,
-       -14
-      ],
-      [
-       "peak",
-       1400,
-       1.2,
-       8
-      ],
-      [
-       "peak",
-       700,
-       1,
-       -6
-      ]
-     ]
-    ]
-   ],
+   "gain": -11.2,
+   "fx": [],
    "aliases": [
     "oboe",
     "oboes",
@@ -1347,26 +741,19 @@
   "english_horn": {
    "family": "woodwinds",
    "spec": {
-    "type": "wind",
-    "source": "saw",
-    "bright": [
-     2.2,
-     10
-    ],
-    "breath": 0.012,
-    "breathBand": [
-     1000,
-     3500
-    ],
-    "chiff": 0.3,
+    "type": "tone",
+    "spectrum": "oboe",
+    "kind": "reed",
+    "shift": 0.72,
     "vib": [
-     5.5,
-     0.07,
-     0.3
+     5.1,
+     0.09,
+     0.28
     ],
-    "attack": 0.035,
-    "release": 0.08,
-    "scoop": 0.05
+    "attack": 0.045,
+    "release": 0.11,
+    "reach": 16,
+    "scoop": 0.04
    },
    "range": [
     52,
@@ -1374,36 +761,8 @@
    ],
    "pan": 0.1,
    "send": -9,
-   "gain": -10.9,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       160,
-       0.7
-      ],
-      [
-       "peak",
-       950,
-       1.4,
-       6
-      ],
-      [
-       "peak",
-       2400,
-       1.6,
-       3
-      ],
-      [
-       "lp",
-       8000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "gain": -12,
+   "fx": [],
    "aliases": [
     "english horn",
     "cor anglais",
@@ -1421,26 +780,17 @@
   "clarinet": {
    "family": "woodwinds",
    "spec": {
-    "type": "wind",
-    "source": "square",
-    "duty": 0.5,
-    "bright": [
-     2.2,
-     11
-    ],
-    "breath": 0.012,
-    "breathBand": [
-     1200,
-     4000
-    ],
-    "chiff": 0.2,
+    "type": "tone",
+    "spectrum": "clarinet",
+    "kind": "reed",
     "vib": [
      5,
-     0,
-     1
+     0.02,
+     0.8
     ],
-    "attack": 0.04,
-    "release": 0.09,
+    "attack": 0.045,
+    "release": 0.11,
+    "reach": 24,
     "scoop": 0.02
    },
    "range": [
@@ -1449,65 +799,8 @@
    ],
    "pan": -0.1,
    "send": -9,
-   "gain": -14.2,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       140,
-       0.7
-      ],
-      [
-       "peak",
-       1500,
-       1,
-       3
-      ],
-      [
-       "peak",
-       3000,
-       1.5,
-       2
-      ],
-      [
-       "lp",
-       8500,
-       0.7
-      ]
-     ]
-    ],
-    [
-     "eq",
-     [
-      [
-       "peak",
-       1000,
-       1,
-       3.1
-      ],
-      [
-       "peak",
-       2000,
-       1,
-       -4.9
-      ],
-      [
-       "peak",
-       4000,
-       1,
-       -9
-      ],
-      [
-       "peak",
-       8000,
-       1,
-       -2.1
-      ]
-     ]
-    ]
-   ],
+   "gain": -12.2,
+   "fx": [],
    "aliases": [
     "clarinet",
     "clarinets",
@@ -1517,6 +810,14 @@
     "klarinetten",
     "clarinette",
     "clarinettes",
+    "basset horn",
+    "basset horns",
+    "bassett horn",
+    "corno di bassetto",
+    "corni di bassetto",
+    "bassetthorn",
+    "bassetthorner",
+    "cor de basset",
     "cl",
     "kl"
    ],
@@ -1530,26 +831,17 @@
   "bass_clarinet": {
    "family": "woodwinds",
    "spec": {
-    "type": "wind",
-    "source": "square",
-    "duty": 0.5,
-    "bright": [
-     2,
-     9
-    ],
-    "breath": 0.012,
-    "breathBand": [
-     1200,
-     4000
-    ],
-    "chiff": 0.2,
+    "type": "tone",
+    "spectrum": "bass_clarinet",
+    "kind": "reed",
     "vib": [
-     5,
-     0,
-     1
+     4.6,
+     0.02,
+     0.8
     ],
-    "attack": 0.04,
-    "release": 0.09,
+    "attack": 0.05,
+    "release": 0.12,
+    "reach": 24,
     "scoop": 0.02
    },
    "range": [
@@ -1558,30 +850,8 @@
    ],
    "pan": -0.05,
    "send": -9,
-   "gain": -13.3,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       50,
-       0.7
-      ],
-      [
-       "peak",
-       800,
-       1,
-       3
-      ],
-      [
-       "lp",
-       6000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "gain": -12.7,
+   "fx": [],
    "aliases": [
     "bass clarinet",
     "clarinetto basso",
@@ -1597,26 +867,18 @@
   "bassoon": {
    "family": "woodwinds",
    "spec": {
-    "type": "wind",
-    "source": "saw",
-    "bright": [
-     1.8,
-     9
-    ],
-    "breath": 0.01,
-    "breathBand": [
-     600,
-     2500
-    ],
-    "chiff": 0.2,
+    "type": "tone",
+    "spectrum": "bassoon",
+    "kind": "reed",
     "vib": [
      5,
-     0.05,
-     0.35
+     0.1,
+     0.3
     ],
-    "attack": 0.04,
-    "release": 0.09,
-    "scoop": 0.04
+    "attack": 0.045,
+    "release": 0.11,
+    "reach": 16,
+    "scoop": 0.03
    },
    "range": [
     34,
@@ -1624,83 +886,8 @@
    ],
    "pan": 0.15,
    "send": -9,
-   "gain": -6.3,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       50,
-       0.7
-      ],
-      [
-       "peak",
-       480,
-       1.2,
-       6
-      ],
-      [
-       "peak",
-       1150,
-       1.4,
-       4
-      ],
-      [
-       "peak",
-       2600,
-       1.6,
-       2
-      ],
-      [
-       "lp",
-       6000,
-       0.7
-      ]
-     ]
-    ],
-    [
-     "eq",
-     [
-      [
-       "peak",
-       250,
-       1,
-       -9
-      ],
-      [
-       "peak",
-       500,
-       1,
-       3.3
-      ],
-      [
-       "peak",
-       1000,
-       1,
-       -2.7
-      ],
-      [
-       "peak",
-       2000,
-       1,
-       -9
-      ],
-      [
-       "peak",
-       4000,
-       1,
-       -8.3
-      ],
-      [
-       "peak",
-       8000,
-       1,
-       5.1
-      ]
-     ]
-    ]
-   ],
+   "gain": -12.9,
+   "fx": [],
    "aliases": [
     "bassoon",
     "bassoons",
@@ -1723,26 +910,19 @@
   "contrabassoon": {
    "family": "woodwinds",
    "spec": {
-    "type": "wind",
-    "source": "saw",
-    "bright": [
-     1.6,
-     7
-    ],
-    "breath": 0.01,
-    "breathBand": [
-     600,
-     2500
-    ],
-    "chiff": 0.2,
+    "type": "tone",
+    "spectrum": "bassoon",
+    "kind": "reed",
+    "shift": 0.6,
     "vib": [
-     5,
+     4.6,
      0.05,
-     0.35
+     0.5
     ],
-    "attack": 0.04,
-    "release": 0.09,
-    "scoop": 0.04
+    "attack": 0.06,
+    "release": 0.13,
+    "reach": 14,
+    "scoop": 0.03
    },
    "range": [
     22,
@@ -1750,36 +930,8 @@
    ],
    "pan": 0.2,
    "send": -9,
-   "gain": -8.8,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       25,
-       0.7
-      ],
-      [
-       "peak",
-       250,
-       1.2,
-       5
-      ],
-      [
-       "peak",
-       600,
-       1.4,
-       3
-      ],
-      [
-       "lp",
-       3500,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "gain": -12.8,
+   "fx": [],
    "aliases": [
     "contrabassoon",
     "contrafagotto",
@@ -1801,24 +953,16 @@
   "soprano_sax": {
    "family": "woodwinds",
    "spec": {
-    "type": "wind",
-    "source": "saw",
-    "bright": [
-     3,
-     16
-    ],
-    "breath": 0.03,
-    "breathBand": [
-     1500,
-     6000
-    ],
-    "chiff": 0.3,
+    "type": "tone",
+    "spectrum": "alto_sax",
+    "kind": "reed",
+    "shift": 1.45,
     "vib": [
-     5.5,
-     0.12,
-     0.3
+     5.2,
+     0.14,
+     0.25
     ],
-    "attack": 0.04,
+    "attack": 0.035,
     "release": 0.1,
     "scoop": 0.08
    },
@@ -1828,31 +972,11 @@
    ],
    "pan": 0,
    "send": -9,
-   "gain": -8.5,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       80,
-       0.7
-      ],
-      [
-       "peak",
-       1600,
-       1,
-       4
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "gain": -10.3,
+   "fx": [],
    "aliases": [
+    "sopranino saxophone",
+    "sopranino sax",
     "soprano saxophone",
     "soprano sax"
    ],
@@ -1866,24 +990,15 @@
   "alto_sax": {
    "family": "woodwinds",
    "spec": {
-    "type": "wind",
-    "source": "saw",
-    "bright": [
-     3,
-     16
-    ],
-    "breath": 0.03,
-    "breathBand": [
-     1500,
-     6000
-    ],
-    "chiff": 0.3,
+    "type": "tone",
+    "spectrum": "alto_sax",
+    "kind": "reed",
     "vib": [
-     5.5,
-     0.12,
-     0.3
+     5,
+     0.14,
+     0.25
     ],
-    "attack": 0.04,
+    "attack": 0.035,
     "release": 0.1,
     "scoop": 0.08
    },
@@ -1893,30 +1008,8 @@
    ],
    "pan": 0,
    "send": -9,
-   "gain": -7.7,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       80,
-       0.7
-      ],
-      [
-       "peak",
-       1600,
-       1,
-       4
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "gain": -10.6,
+   "fx": [],
    "aliases": [
     "alto saxophone",
     "alto sax",
@@ -1934,25 +1027,17 @@
   "tenor_sax": {
    "family": "woodwinds",
    "spec": {
-    "type": "wind",
-    "source": "saw",
-    "bright": [
-     3,
-     16
-    ],
-    "breath": 0.03,
-    "breathBand": [
-     1500,
-     6000
-    ],
-    "chiff": 0.3,
+    "type": "tone",
+    "spectrum": "alto_sax",
+    "kind": "reed",
+    "shift": 0.74,
     "vib": [
-     5.5,
-     0.12,
-     0.3
+     4.9,
+     0.14,
+     0.28
     ],
     "attack": 0.04,
-    "release": 0.1,
+    "release": 0.11,
     "scoop": 0.08
    },
    "range": [
@@ -1961,30 +1046,8 @@
    ],
    "pan": 0,
    "send": -9,
-   "gain": -7.1,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       80,
-       0.7
-      ],
-      [
-       "peak",
-       1600,
-       1,
-       4
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "gain": -10.7,
+   "fx": [],
    "aliases": [
     "tenor saxophone",
     "tenor sax"
@@ -1999,25 +1062,17 @@
   "baritone_sax": {
    "family": "woodwinds",
    "spec": {
-    "type": "wind",
-    "source": "saw",
-    "bright": [
-     3,
-     16
-    ],
-    "breath": 0.03,
-    "breathBand": [
-     1500,
-     6000
-    ],
-    "chiff": 0.3,
+    "type": "tone",
+    "spectrum": "alto_sax",
+    "kind": "reed",
+    "shift": 0.55,
     "vib": [
-     5.5,
-     0.12,
+     4.7,
+     0.1,
      0.3
     ],
-    "attack": 0.04,
-    "release": 0.1,
+    "attack": 0.045,
+    "release": 0.12,
     "scoop": 0.08
    },
    "range": [
@@ -2026,31 +1081,12 @@
    ],
    "pan": 0,
    "send": -9,
-   "gain": -6.4,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       80,
-       0.7
-      ],
-      [
-       "peak",
-       1600,
-       1,
-       4
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "gain": -10.9,
+   "fx": [],
    "aliases": [
+    "bass saxophone",
+    "bass sax",
+    "contrabass saxophone",
     "baritone saxophone",
     "baritone sax",
     "bari sax"
@@ -2062,28 +1098,64 @@
     "wind.reed.saxophone.baritone"
    ]
   },
+  "bagpipe": {
+   "family": "woodwinds",
+   "spec": {
+    "type": "tone",
+    "spectrum": "oboe",
+    "kind": "reed",
+    "vib": [
+     5,
+     0,
+     0.3
+    ],
+    "attack": 0.012,
+    "release": 0.04,
+    "reach": 3,
+    "drift": 2,
+    "swell": 0,
+    "gap": 0.12
+   },
+   "range": [
+    55,
+    86
+   ],
+   "pan": 0,
+   "send": -9,
+   "gain": -9.8,
+   "fx": [],
+   "aliases": [
+    "bagpipe",
+    "bagpipes",
+    "great highland bagpipe",
+    "highland bagpipe",
+    "dudelsack",
+    "cornemuse",
+    "gaita",
+    "uilleann pipes"
+   ],
+   "gm": [
+    109
+   ],
+   "sounds": [
+    "wind.pipes.bagpipes"
+   ]
+  },
   "horn": {
    "family": "brass",
    "spec": {
-    "type": "brass",
-    "players": 1,
-    "detune": 0,
-    "spread": 0,
-    "timing": 0,
-    "attack": 0.07,
-    "release": 0.25,
-    "scoop": 0.2,
-    "bright": [
-     1,
-     8
-    ],
-    "res": 0.15,
-    "breath": 0.015,
+    "type": "tone",
+    "spectrum": "horn",
+    "kind": "brass",
     "vib": [
      4.8,
      0.02,
      0.6
-    ]
+    ],
+    "attack": 0.05,
+    "release": 0.16,
+    "reach": 22,
+    "scoop": 0.15
    },
    "range": [
     34,
@@ -2091,53 +1163,8 @@
    ],
    "pan": -0.4,
    "send": -6,
-   "gain": -4.4,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       60,
-       0.7
-      ],
-      [
-       "peak",
-       380,
-       1,
-       2
-      ],
-      [
-       "peak",
-       1200,
-       1,
-       -2
-      ],
-      [
-       "lp",
-       4200,
-       0.7
-      ]
-     ]
-    ],
-    [
-     "eq",
-     [
-      [
-       "hs",
-       1400,
-       0.7,
-       -8
-      ],
-      [
-       "peak",
-       4500,
-       0.9,
-       -8
-      ]
-     ]
-    ]
-   ],
+   "gain": -9.3,
+   "fx": [],
    "aliases": [
     "horn",
     "horns",
@@ -2165,25 +1192,18 @@
   "trumpet": {
    "family": "brass",
    "spec": {
-    "type": "brass",
-    "players": 1,
-    "detune": 0,
-    "spread": 0,
-    "timing": 0,
-    "attack": 0.035,
-    "release": 0.2,
-    "scoop": 0.25,
-    "bright": [
-     1.6,
-     16
-    ],
-    "res": 0.25,
-    "breath": 0.02,
+    "type": "tone",
+    "spectrum": "trumpet",
+    "kind": "brass",
     "vib": [
      5.2,
-     0.03,
-     0.5
-    ]
+     0.05,
+     0.45
+    ],
+    "attack": 0.03,
+    "release": 0.13,
+    "reach": 20,
+    "scoop": 0.2
    },
    "range": [
     52,
@@ -2191,64 +1211,8 @@
    ],
    "pan": 0.2,
    "send": -7,
-   "gain": -5.2,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       150,
-       0.7
-      ],
-      [
-       "peak",
-       1400,
-       1,
-       2.5
-      ],
-      [
-       "peak",
-       3200,
-       1.4,
-       2
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ],
-    [
-     "eq",
-     [
-      [
-       "peak",
-       260,
-       0.8,
-       -10
-      ],
-      [
-       "peak",
-       1800,
-       1,
-       5
-      ],
-      [
-       "hs",
-       3500,
-       0.7,
-       -7
-      ],
-      [
-       "lp",
-       6000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "gain": -8.5,
+   "fx": [],
    "aliases": [
     "trumpet",
     "trumpets",
@@ -2257,7 +1221,7 @@
     "trompete",
     "trompeten",
     "trompette",
-    "trompettes",
+    "trompettes", "piccolo trumpet", "tromba piccola", "trompette piccolo", "piccolotrompete", "kleine trompete",
     "clarino",
     "clarini",
     "tpt",
@@ -2274,25 +1238,19 @@
   "cornet": {
    "family": "brass",
    "spec": {
-    "type": "brass",
-    "players": 1,
-    "detune": 0,
-    "spread": 0,
-    "timing": 0,
-    "attack": 0.04,
-    "release": 0.2,
-    "scoop": 0.22,
-    "bright": [
-     1.4,
-     12
-    ],
-    "res": 0.2,
-    "breath": 0.02,
+    "type": "tone",
+    "spectrum": "trumpet",
+    "kind": "brass",
+    "shift": 0.86,
     "vib": [
      5.2,
-     0.04,
-     0.45
-    ]
+     0.08,
+     0.4
+    ],
+    "attack": 0.035,
+    "release": 0.13,
+    "reach": 20,
+    "scoop": 0.15
    },
    "range": [
     52,
@@ -2300,30 +1258,8 @@
    ],
    "pan": 0.15,
    "send": -7,
-   "gain": -5.5,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       140,
-       0.7
-      ],
-      [
-       "peak",
-       1100,
-       1,
-       2
-      ],
-      [
-       "lp",
-       7500,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "gain": -9.2,
+   "fx": [],
    "aliases": [
     "cornet",
     "cornets",
@@ -2340,25 +1276,18 @@
   "trombone": {
    "family": "brass",
    "spec": {
-    "type": "brass",
-    "players": 1,
-    "detune": 0,
-    "spread": 0,
-    "timing": 0,
-    "attack": 0.05,
-    "release": 0.22,
-    "scoop": 0.2,
-    "bright": [
-     1.3,
-     13
-    ],
-    "res": 0.2,
-    "breath": 0.02,
+    "type": "tone",
+    "spectrum": "trombone",
+    "kind": "brass",
     "vib": [
-     5,
-     0.02,
-     0.6
-    ]
+     4.8,
+     0.03,
+     0.5
+    ],
+    "attack": 0.04,
+    "release": 0.14,
+    "reach": 23,
+    "scoop": 0.15
    },
    "range": [
     40,
@@ -2366,65 +1295,8 @@
    ],
    "pan": 0.4,
    "send": -7,
-   "gain": -8.4,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       60,
-       0.7
-      ],
-      [
-       "peak",
-       500,
-       1,
-       1.5
-      ],
-      [
-       "peak",
-       1500,
-       1.2,
-       2
-      ],
-      [
-       "lp",
-       7000,
-       0.7
-      ]
-     ]
-    ],
-    [
-     "eq",
-     [
-      [
-       "peak",
-       250,
-       1,
-       -6.8
-      ],
-      [
-       "peak",
-       500,
-       1,
-       3
-      ],
-      [
-       "peak",
-       1000,
-       1,
-       7.6
-      ],
-      [
-       "peak",
-       2000,
-       1,
-       5.9
-      ]
-     ]
-    ]
-   ],
+   "gain": -8.2,
+   "fx": [],
    "aliases": [
     "trombone",
     "trombones",
@@ -2445,25 +1317,19 @@
   "bass_trombone": {
    "family": "brass",
    "spec": {
-    "type": "brass",
-    "players": 1,
-    "detune": 0,
-    "spread": 0,
-    "timing": 0,
-    "attack": 0.055,
-    "release": 0.22,
-    "scoop": 0.18,
-    "bright": [
-     1.2,
-     11
-    ],
-    "res": 0.2,
-    "breath": 0.02,
+    "type": "tone",
+    "spectrum": "trombone",
+    "kind": "brass",
+    "shift": 0.86,
     "vib": [
-     5,
+     4.6,
      0.02,
-     0.6
-    ]
+     0.5
+    ],
+    "attack": 0.045,
+    "release": 0.15,
+    "reach": 23,
+    "scoop": 0.15
    },
    "range": [
     34,
@@ -2471,36 +1337,8 @@
    ],
    "pan": 0.45,
    "send": -7,
-   "gain": -3.7,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       40,
-       0.7
-      ],
-      [
-       "peak",
-       350,
-       1,
-       1.5
-      ],
-      [
-       "peak",
-       1200,
-       1.2,
-       1.5
-      ],
-      [
-       "lp",
-       5500,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "gain": -8.1,
+   "fx": [],
    "aliases": [
     "bass trombone",
     "bassposaune",
@@ -2515,25 +1353,18 @@
   "tuba": {
    "family": "brass",
    "spec": {
-    "type": "brass",
-    "players": 1,
-    "detune": 0,
-    "spread": 0,
-    "timing": 0,
-    "attack": 0.07,
-    "release": 0.25,
-    "scoop": 0.15,
-    "bright": [
-     3,
-     30
-    ],
-    "res": 0.15,
-    "breath": 0.015,
+    "type": "tone",
+    "spectrum": "tuba",
+    "kind": "brass",
     "vib": [
-     4.6,
+     4.5,
      0.02,
-     0.7
-    ]
+     0.5
+    ],
+    "attack": 0.055,
+    "release": 0.15,
+    "reach": 21,
+    "scoop": 0.12
    },
    "range": [
     26,
@@ -2541,59 +1372,8 @@
    ],
    "pan": 0.5,
    "send": -7,
-   "gain": -4.3,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       28,
-       0.7
-      ],
-      [
-       "peak",
-       250,
-       1,
-       2
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ],
-    [
-     "eq",
-     [
-      [
-       "peak",
-       1500,
-       0.8,
-       -12
-      ],
-      [
-       "hs",
-       6000,
-       0.7,
-       18
-      ],
-      [
-       "peak",
-       450,
-       1,
-       7
-      ],
-      [
-       "ls",
-       150,
-       0.7,
-       -8
-      ]
-     ]
-    ]
-   ],
+   "gain": -9.5,
+   "fx": [],
    "aliases": [
     "tuba",
     "tubas",
@@ -2612,25 +1392,19 @@
   "euphonium": {
    "family": "brass",
    "spec": {
-    "type": "brass",
-    "players": 1,
-    "detune": 0,
-    "spread": 0,
-    "timing": 0,
-    "attack": 0.06,
-    "release": 0.25,
-    "scoop": 0.15,
-    "bright": [
-     1.2,
-     9
-    ],
-    "res": 0.15,
-    "breath": 0.015,
+    "type": "tone",
+    "spectrum": "horn",
+    "kind": "brass",
+    "shift": 0.86,
     "vib": [
      5,
-     0.04,
-     0.5
-    ]
+     0.08,
+     0.4
+    ],
+    "attack": 0.05,
+    "release": 0.15,
+    "reach": 21,
+    "scoop": 0.12
    },
    "range": [
     34,
@@ -2638,30 +1412,8 @@
    ],
    "pan": 0.35,
    "send": -7,
-   "gain": -4.5,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       50,
-       0.7
-      ],
-      [
-       "peak",
-       400,
-       1,
-       2
-      ],
-      [
-       "lp",
-       4000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "gain": -9.4,
+   "fx": [],
    "aliases": [
     "euphonium",
     "baritone horn",
@@ -2676,25 +1428,18 @@
   "muted_trumpet": {
    "family": "brass",
    "spec": {
-    "type": "brass",
-    "players": 1,
-    "detune": 0,
-    "spread": 0,
-    "timing": 0,
-    "attack": 0.03,
-    "release": 0.18,
-    "scoop": 0.2,
-    "bright": [
-     2,
-     18
-    ],
-    "res": 0.3,
-    "breath": 0.02,
+    "type": "tone",
+    "spectrum": "trumpet",
+    "kind": "brass",
     "vib": [
      5.2,
-     0.03,
+     0.04,
      0.5
-    ]
+    ],
+    "attack": 0.028,
+    "release": 0.1,
+    "reach": 16,
+    "scoop": 0.1
    },
    "range": [
     52,
@@ -2702,25 +1447,31 @@
    ],
    "pan": 0.2,
    "send": -8,
-   "gain": -8.2,
+   "gain": -17.6,
    "fx": [
     [
      "eq",
      [
       [
        "hp",
-       700,
-       0.7
+       900,
+       0.8
       ],
       [
        "peak",
-       1800,
-       1.2,
+       1900,
+       1.1,
        6
       ],
       [
+       "peak",
+       3600,
+       1.2,
+       5
+      ],
+      [
        "lp",
-       5000,
+       8500,
        0.7
       ]
      ]
@@ -2741,42 +1492,59 @@
    "spec": {
     "type": "modal",
     "dyn": true,
-    "hardness": 900,
+    "hardness": 1100,
     "noise": 0.22,
     "noiseLP": 2500,
-    "velBright": 0.7,
+    "velBright": 0.5,
     "rollRate": 15,
     "gain": 0.9,
+    "damp": 0.5,
+    "tail": 1,
     "modes": [
      [
-      0.63,
-      0.55,
-      0.25
+      0.85,
+      0.5,
+      0.3
      ],
      [
       1,
       1,
-      2.2
+      4
+     ],
+     [
+      1.003,
+      0.35,
+      3.6
      ],
      [
       1.5,
-      0.55,
-      1.6
+      0.6,
+      6
+     ],
+     [
+      1.68,
+      0.2,
+      0.5
      ],
      [
       1.98,
-      0.35,
-      1.1
+      0.4,
+      4.3
+     ],
+     [
+      2.09,
+      0.15,
+      2.1
      ],
      [
       2.44,
-      0.22,
-      0.8
+      0.25,
+      4.5
      ],
      [
-      2.9,
+      2.89,
       0.12,
-      0.6
+      3.5
      ]
     ]
    },
@@ -2786,7 +1554,7 @@
    ],
    "pan": -0.05,
    "send": -6,
-   "gain": 4.4,
+   "gain": -0.2,
    "fx": [],
    "aliases": [
     "timpani",
@@ -2844,7 +1612,7 @@
    ],
    "pan": 0.35,
    "send": -7,
-   "gain": 5.2,
+   "gain": 4.8,
    "fx": [],
    "aliases": [
     "glockenspiel",
@@ -2895,7 +1663,7 @@
    ],
    "pan": 0.35,
    "send": -7,
-   "gain": 8.6,
+   "gain": 8.3,
    "fx": [],
    "aliases": [
     "xylophone",
@@ -2938,7 +1706,7 @@
     ]
    },
    "range": [
-    45,
+    36,
     96
    ],
    "pan": 0.3,
@@ -3048,7 +1816,7 @@
    ],
    "pan": 0.3,
    "send": -6,
-   "gain": 5.7,
+   "gain": 5.5,
    "fx": [],
    "aliases": [
     "tubular bells",
@@ -3099,7 +1867,7 @@
    ],
    "pan": -0.45,
    "send": -9,
-   "gain": 4.1,
+   "gain": 3.8,
    "fx": [],
    "aliases": [
     "celesta",
@@ -3148,7 +1916,7 @@
    ],
    "pan": 0.35,
    "send": -7,
-   "gain": -0.8,
+   "gain": -1.1,
    "fx": [],
    "aliases": [
     "crotales",
@@ -3171,7 +1939,7 @@
    ],
    "pan": -0.5,
    "send": -10,
-   "gain": 9,
+   "gain": 8.9,
    "fx": [],
    "aliases": [
     "piano",
@@ -3207,7 +1975,7 @@
    ],
    "pan": -0.6,
    "send": -10,
-   "gain": -4.5,
+   "gain": -4.6,
    "fx": [
     [
      "eq",
@@ -3260,7 +2028,7 @@
    ],
    "pan": -0.3,
    "send": -12,
-   "gain": -7.9,
+   "gain": -8.1,
    "fx": [
     [
      "eq",
@@ -3315,8 +2083,8 @@
     108
    ],
    "pan": 0,
-   "send": -4,
-   "gain": -9.4,
+   "send": -12,
+   "gain": -9.5,
    "fx": [],
    "aliases": [
     "organ",
@@ -3339,53 +2107,24 @@
    "family": "voices",
    "spec": {
     "type": "choir",
+    "voice": "soprano",
     "players": 8,
     "vib": [
-     5.2,
-     0.25,
-     0.35
+     5.6,
+     0.2,
+     0.3
     ],
-    "attack": 0.3,
-    "release": 0.6,
-    "tilt": 8,
-    "voice": "soprano"
+    "attack": 0.11,
+    "release": 0.3
    },
    "range": [
     60,
     81
    ],
    "pan": -0.35,
-   "send": -5,
-   "gain": 1.7,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       120,
-       0.7
-      ],
-      [
-       "peak",
-       350,
-       1,
-       -3
-      ],
-      [
-       "peak",
-       3000,
-       1.5,
-       3
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "send": -11,
+   "gain": -8.6,
+   "fx": [],
    "aliases": [
     "soprano",
     "sopran",
@@ -3403,53 +2142,24 @@
    "family": "voices",
    "spec": {
     "type": "choir",
+    "voice": "alto",
     "players": 8,
     "vib": [
-     5.2,
-     0.25,
-     0.35
+     5.6,
+     0.2,
+     0.3
     ],
-    "attack": 0.3,
-    "release": 0.6,
-    "tilt": 8,
-    "voice": "alto"
+    "attack": 0.11,
+    "release": 0.3
    },
    "range": [
     53,
     76
    ],
    "pan": -0.12,
-   "send": -5,
-   "gain": -0.6,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       120,
-       0.7
-      ],
-      [
-       "peak",
-       350,
-       1,
-       -3
-      ],
-      [
-       "peak",
-       3000,
-       1.5,
-       3
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "send": -11,
+   "gain": -8.8,
+   "fx": [],
    "aliases": [
     "alto",
     "alt",
@@ -3470,53 +2180,24 @@
    "family": "voices",
    "spec": {
     "type": "choir",
+    "voice": "tenor",
     "players": 8,
     "vib": [
-     5.2,
-     0.25,
-     0.35
+     5.6,
+     0.2,
+     0.3
     ],
-    "attack": 0.3,
-    "release": 0.6,
-    "tilt": 8,
-    "voice": "tenor"
+    "attack": 0.11,
+    "release": 0.3
    },
    "range": [
     48,
     69
    ],
    "pan": 0.12,
-   "send": -5,
-   "gain": 2.5,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       120,
-       0.7
-      ],
-      [
-       "peak",
-       350,
-       1,
-       -3
-      ],
-      [
-       "peak",
-       3000,
-       1.5,
-       3
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "send": -11,
+   "gain": -8.2,
+   "fx": [],
    "aliases": [
     "tenor",
     "tenore",
@@ -3532,53 +2213,24 @@
    "family": "voices",
    "spec": {
     "type": "choir",
+    "voice": "bass",
     "players": 8,
     "vib": [
-     5.2,
-     0.25,
-     0.35
+     5.6,
+     0.2,
+     0.3
     ],
-    "attack": 0.3,
-    "release": 0.6,
-    "tilt": 8,
-    "voice": "bass"
+    "attack": 0.11,
+    "release": 0.3
    },
    "range": [
     40,
     64
    ],
    "pan": 0.35,
-   "send": -5,
-   "gain": 5.2,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       120,
-       0.7
-      ],
-      [
-       "peak",
-       350,
-       1,
-       -3
-      ],
-      [
-       "peak",
-       3000,
-       1.5,
-       3
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "send": -11,
+   "gain": -8.6,
+   "fx": [],
    "aliases": [
     "bass (voice)",
     "basso (voce)",
@@ -3598,16 +2250,46 @@
     "type": "perc",
     "kit": {
      "bd": {
-      "type": "kick",
-      "f0": 44,
-      "f1": 68,
-      "pd": 0.05,
-      "d": 1.6,
-      "thump": 0.5,
-      "click": 0.05,
-      "gain": 2.0654,
+      "type": "bell",
+      "partials": [
+       [
+        39,
+        1,
+        4.2
+       ],
+       [
+        80,
+        0.75,
+        3.4
+       ],
+       [
+        121,
+        0.5,
+        2.6
+       ],
+       [
+        162,
+        0.36,
+        2.1
+       ],
+       [
+        204,
+        0.26,
+        1.7
+       ],
+       [
+        248,
+        0.19,
+        1.4
+       ]
+      ],
+      "noise": 0.5,
+      "noiseLP": 900,
+      "nd": 0.012,
+      "len": 4,
       "roll": "strokes",
-      "rollRate": 14
+      "rollRate": 14,
+      "gain": 1.0839
      },
      "sd": {
       "type": "snare",
@@ -3628,153 +2310,376 @@
       "rollRate": 20
      },
      "cym": {
-      "type": "metal",
-      "d": 3.5,
-      "bp": 6500,
-      "hp": 3000,
-      "q": 0.5,
-      "metal": 0.45,
-      "scale": 1.4,
-      "attack": 0.9,
+      "type": "plate",
+      "modes": 110,
+      "hiss": 7000,
+      "table": [
+       [
+        250,
+        -24,
+        2.5,
+        0.03
+       ],
+       [
+        500,
+        -20,
+        4,
+        0.05
+       ],
+       [
+        1000,
+        -20,
+        6,
+        0.05
+       ],
+       [
+        2000,
+        -16,
+        5.5,
+        0.08
+       ],
+       [
+        4000,
+        -8,
+        4.2,
+        0.08
+       ],
+       [
+        8000,
+        -11,
+        2.7,
+        0.06
+       ],
+       [
+        13000,
+        -10,
+        1.2,
+        0.05
+       ]
+      ],
+      "soft": 0.12,
+      "burst": [
+       0,
+       0.3
+      ],
+      "thump": [
+       260,
+       -9,
+       0.16
+      ],
+      "len": 4.5,
       "roll": "swell",
-      "gain": 1.1885
+      "gain": 0.537
      },
      "scym": {
-      "type": "metal",
-      "d": 2.6,
-      "bp": 5500,
-      "hp": 2500,
-      "q": 0.5,
-      "metal": 0.4,
-      "scale": 1.3,
-      "attack": 0.4,
+      "type": "plate",
+      "modes": 110,
+      "hiss": 7000,
+      "table": [
+       [
+        125,
+        -28,
+        8,
+        0.004
+       ],
+       [
+        250,
+        -13,
+        8,
+        0.01
+       ],
+       [
+        500,
+        -8,
+        5,
+        0.008
+       ],
+       [
+        1000,
+        -12,
+        7,
+        0.01
+       ],
+       [
+        2000,
+        -5,
+        6,
+        0.09
+       ],
+       [
+        4000,
+        0,
+        4.2,
+        0.1
+       ],
+       [
+        8000,
+        -12,
+        3.2,
+        0.15
+       ],
+       [
+        13000,
+        -26,
+        2.7,
+        0.2
+       ]
+      ],
+      "soft": 1.1,
+      "len": 4.5,
       "roll": "swell",
-      "gain": 0.8913
+      "gain": 0.5623
      },
      "tri": {
       "type": "bell",
       "partials": [
        [
-        2850,
-        1,
-        3.5
-       ],
-       [
-        4300,
-        0.6,
-        3
-       ],
-       [
-        5950,
-        0.45,
-        2.6
-       ],
-       [
-        7900,
-        0.3,
-        2.2
-       ],
-       [
-        9600,
+        1497,
         0.2,
-        1.8
+        9
+       ],
+       [
+        4201,
+        0.45,
+        9
+       ],
+       [
+        5715,
+        1,
+        5.5
+       ],
+       [
+        6897,
+        0.8,
+        4.2
+       ],
+       [
+        7778,
+        0.63,
+        3.6
+       ],
+       [
+        8273,
+        0.6,
+        3.2
+       ],
+       [
+        9332,
+        0.18,
+        2.9
+       ],
+       [
+        11174,
+        0.18,
+        2.4
+       ],
+       [
+        12109,
+        0.35,
+        2.1
+       ],
+       [
+        12482,
+        0.2,
+        2
        ]
       ],
-      "noise": 0.04,
-      "noiseLP": 9000,
-      "len": 3.6,
-      "gain": 0.3589,
-      "rollRate": 22
+      "noise": 0.05,
+      "noiseLP": 12000,
+      "len": 4.5,
+      "gain": 0.1496,
+      "rollRate": 14
      },
      "tam": {
-      "type": "bell",
-      "partials": [
+      "type": "plate",
+      "modes": 130,
+      "hiss": 9000,
+      "table": [
        [
-        73,
-        0.6,
-        8
+        62,
+        -5,
+        12,
+        0.01
        ],
        [
-        109,
-        0.8,
-        7
+        125,
+        -2,
+        18,
+        0.004
        ],
        [
-        161,
-        0.7,
-        6
+        250,
+        0,
+        16,
+        0.012
        ],
        [
-        247,
-        0.6,
-        6
+        500,
+        -6,
+        12,
+        0.02
        ],
        [
-        338,
-        0.5,
-        5
+        1000,
+        -7,
+        11,
+        0.05
        ],
        [
-        456,
-        0.4,
-        4
+        2000,
+        -12,
+        8,
+        0.15
        ],
        [
-        623,
-        0.35,
-        4
+        4000,
+        -24,
+        6,
+        0.35
        ],
        [
-        868,
-        0.25,
-        3
-       ],
-       [
-        1220,
-        0.2,
-        2.5
+        8000,
+        -48,
+        5,
+        0.45
        ]
       ],
-      "noise": 0.15,
-      "noiseLP": 1500,
-      "swell": 0.25,
-      "len": 8,
-      "gain": 0.7413,
-      "roll": "swell"
+      "soft": 1.2,
+      "len": 9,
+      "roll": "swell",
+      "gain": 0.2692
      },
      "tamb": {
-      "type": "noise",
-      "bp": 7500,
-      "q": 0.8,
-      "d": 0.25,
-      "gain": 1.8836,
+      "type": "plate",
+      "modes": 24,
+      "hiss": 3500,
+      "table": [
+       [
+        250,
+        -20,
+        0.12,
+        0.002
+       ],
+       [
+        1000,
+        -19,
+        0.2,
+        0.003
+       ],
+       [
+        2000,
+        -19,
+        0.35,
+        0.004
+       ],
+       [
+        4000,
+        -9,
+        0.8,
+        0.012
+       ],
+       [
+        8000,
+        -5,
+        0.9,
+        0.012
+       ],
+       [
+        13000,
+        0,
+        0.8,
+        0.012
+       ]
+      ],
+      "soft": 0.15,
+      "thump": [
+       300,
+       -14,
+       0.08
+      ],
+      "len": 0.9,
+      "gain": 0.5495,
       "rollRate": 16
      },
      "wb": {
       "type": "bell",
       "partials": [
        [
-        1050,
+        947,
         1,
         0.07
        ],
        [
-        2600,
-        0.4,
+        1042,
+        0.45,
+        0.06
+       ],
+       [
+        1388,
+        0.12,
+        0.05
+       ],
+       [
+        1904,
+        0.2,
+        0.05
+       ],
+       [
+        3143,
+        0.2,
         0.04
        ]
       ],
       "noise": 0.3,
       "noiseLP": 5000,
       "len": 0.12,
-      "gain": 3.6308
+      "gain": 2.1135
      },
      "cast": {
-      "type": "noise",
-      "bp": 2400,
-      "q": 1.2,
-      "d": 0.035,
-      "gain": 8.414
+      "type": "bell",
+      "partials": [
+       [
+        2050,
+        1,
+        0.035
+       ],
+       [
+        2108,
+        0.9,
+        0.035
+       ],
+       [
+        1783,
+        0.45,
+        0.03
+       ],
+       [
+        3075,
+        0.32,
+        0.03
+       ],
+       [
+        4746,
+        0.45,
+        0.025
+       ],
+       [
+        5318,
+        0.35,
+        0.02
+       ],
+       [
+        8200,
+        0.3,
+        0.015
+       ]
+      ],
+      "noise": 0.5,
+      "noiseLP": 9000,
+      "nd": 0.003,
+      "len": 0.06,
+      "gain": 1.4962,
+      "rollRate": 18
      },
      "sleigh": {
       "type": "noise",
@@ -3800,7 +2705,7 @@
       ],
       "noise": 0.1,
       "len": 0.5,
-      "gain": 1.6596
+      "gain": 1.0233
      },
      "whip": {
       "type": "noise",
@@ -3827,53 +2732,24 @@
    "family": "voices",
    "spec": {
     "type": "choir",
+    "voice": "soprano",
     "players": 1,
     "vib": [
-     5.2,
-     0.45,
-     0.25
+     5.8,
+     0.4,
+     0.45
     ],
-    "attack": 0.1,
-    "release": 0.6,
-    "tilt": 8,
-    "voice": "soprano"
+    "attack": 0.07,
+    "release": 0.25
    },
    "range": [
     60,
     84
    ],
    "pan": 0,
-   "send": -10,
-   "gain": 0.1,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       120,
-       0.7
-      ],
-      [
-       "peak",
-       350,
-       1,
-       -3
-      ],
-      [
-       "peak",
-       3000,
-       1.5,
-       5
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "send": -13,
+   "gain": -10.4,
+   "fx": [],
    "aliases": [],
    "gm": [],
    "sounds": []
@@ -3882,53 +2758,24 @@
    "family": "voices",
    "spec": {
     "type": "choir",
+    "voice": "alto",
     "players": 1,
     "vib": [
-     5.2,
-     0.45,
-     0.25
+     5.8,
+     0.4,
+     0.45
     ],
-    "attack": 0.1,
-    "release": 0.6,
-    "tilt": 8,
-    "voice": "alto"
+    "attack": 0.07,
+    "release": 0.25
    },
    "range": [
     53,
     77
    ],
    "pan": 0,
-   "send": -10,
-   "gain": -2,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       120,
-       0.7
-      ],
-      [
-       "peak",
-       350,
-       1,
-       -3
-      ],
-      [
-       "peak",
-       3000,
-       1.5,
-       5
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "send": -13,
+   "gain": -10.8,
+   "fx": [],
    "aliases": [],
    "gm": [],
    "sounds": []
@@ -3937,53 +2784,24 @@
    "family": "voices",
    "spec": {
     "type": "choir",
+    "voice": "tenor",
     "players": 1,
     "vib": [
-     5.2,
-     0.45,
-     0.25
+     5.8,
+     0.4,
+     0.45
     ],
-    "attack": 0.1,
-    "release": 0.6,
-    "tilt": 8,
-    "voice": "tenor"
+    "attack": 0.07,
+    "release": 0.25
    },
    "range": [
     48,
     72
    ],
    "pan": 0,
-   "send": -10,
-   "gain": 1.3,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       120,
-       0.7
-      ],
-      [
-       "peak",
-       350,
-       1,
-       -3
-      ],
-      [
-       "peak",
-       3000,
-       1.5,
-       5
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "send": -13,
+   "gain": -11,
+   "fx": [],
    "aliases": [],
    "gm": [],
    "sounds": []
@@ -3992,53 +2810,24 @@
    "family": "voices",
    "spec": {
     "type": "choir",
+    "voice": "bass",
     "players": 1,
     "vib": [
-     5.2,
-     0.45,
-     0.25
+     5.8,
+     0.4,
+     0.45
     ],
-    "attack": 0.1,
-    "release": 0.6,
-    "tilt": 8,
-    "voice": "bass"
+    "attack": 0.07,
+    "release": 0.25
    },
    "range": [
     40,
     66
    ],
    "pan": 0,
-   "send": -10,
-   "gain": 3.1,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       120,
-       0.7
-      ],
-      [
-       "peak",
-       350,
-       1,
-       -3
-      ],
-      [
-       "peak",
-       3000,
-       1.5,
-       5
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "send": -13,
+   "gain": -10.6,
+   "fx": [],
    "aliases": [],
    "gm": [],
    "sounds": []
@@ -4046,24 +2835,19 @@
   "contrabass_solo": {
    "family": "strings",
    "spec": {
-    "type": "strings",
-    "players": 1,
-    "detune": 0,
+    "type": "tone",
+    "spectrum": "bass",
+    "kind": "bow",
     "vib": [
      4.8,
-     0.09,
-     0.18
+     0.14,
+     0.3
     ],
-    "attack": 0.11,
-    "release": 0.35,
-    "noise": 0.05,
-    "spread": 0,
-    "bright": [
-     2.5,
-     10
-    ],
-    "timing": 0,
-    "drift": 4
+    "attack": 0.09,
+    "release": 0.24,
+    "drift": 4,
+    "swell": 2.5,
+    "reach": 21
    },
    "range": [
     24,
@@ -4071,59 +2855,8 @@
    ],
    "pan": 0.05,
    "send": -14,
-   "gain": -7.6,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       30,
-       0.7
-      ],
-      [
-       "peak",
-       65,
-       1.2,
-       3
-      ],
-      [
-       "peak",
-       140,
-       1.2,
-       1.5
-      ],
-      [
-       "peak",
-       450,
-       1,
-       -2
-      ],
-      [
-       "lp",
-       7000,
-       0.7
-      ]
-     ]
-    ],
-    [
-     "eq",
-     [
-      [
-       "peak",
-       3200,
-       0.8,
-       -10
-      ],
-      [
-       "peak",
-       630,
-       1.2,
-       -7
-      ]
-     ]
-    ]
-   ],
+   "gain": -13.1,
+   "fx": [],
    "aliases": [],
    "gm": [],
    "sounds": []
@@ -4146,7 +2879,7 @@
    ],
    "pan": -0.3,
    "send": -14,
-   "gain": -0.8,
+   "gain": -1,
    "fx": [
     [
      "eq",
@@ -4214,7 +2947,7 @@
    ],
    "pan": -0.35,
    "send": -14,
-   "gain": -1.7,
+   "gain": -2,
    "fx": [
     [
      "drive",
@@ -4296,7 +3029,7 @@
    ],
    "pan": -0.4,
    "send": -18,
-   "gain": 3.1,
+   "gain": 2.9,
    "fx": [
     [
      "drive",
@@ -4377,7 +3110,7 @@
    ],
    "pan": 0,
    "send": -24,
-   "gain": 6.2,
+   "gain": 6.1,
    "fx": [
     [
      "drive",
@@ -4550,7 +3283,7 @@
    ],
    "pan": 0.05,
    "send": -12,
-   "gain": -10.3,
+   "gain": -10.4,
    "fx": [],
    "aliases": [
     "synth lead",
@@ -4607,7 +3340,7 @@
    ],
    "pan": 0.18,
    "send": -12,
-   "gain": -0.7,
+   "gain": -0.8,
    "fx": [],
    "aliases": [
     "synth pluck",
@@ -4654,7 +3387,7 @@
    ],
    "pan": 0,
    "send": -7,
-   "gain": -13.9,
+   "gain": -14,
    "fx": [
     [
      "dynlp",
@@ -4786,7 +3519,7 @@
    ],
    "pan": -0.1,
    "send": -20,
-   "gain": -9.7,
+   "gain": -9.8,
    "fx": [],
    "aliases": [
     "pulse",
@@ -4999,14 +3732,15 @@
   }
  },
  "hall": {
-  "type": "reverb",
-  "rt60": 2.3,
-  "size": 1.4,
-  "predelay": 0.024,
-  "er": 0.45,
-  "hf": 0.5,
+  "type": "hall",
+  "rt60": 1.8,
+  "bass": 1.12,
+  "hf": 0.36,
+  "predelay": 0.014,
+  "swell": 0.014,
   "lowCut": 110,
-  "highCut": 9000
+  "highCut": 9000,
+  "level": 6
  },
  "master": {
   "lufs": -16,

@@ -1,13 +1,17 @@
-// Shared by the tests and tools/golden.mjs: the song list, the short excerpt every song is checked on, and hashes.
+// Shared by the tests and tools/golden.mjs: the songs and scores, the short excerpt each is checked on, and hashes.
 import { readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { renderSfx } from '../engine/sfx.mjs';
 import { SOUNDS } from '../engine/sounds.mjs';
 import { speak, VOICES } from '../engine/voice.mjs';
+import { readLibrary, loadPiece } from '../tools/library.mjs';
 
 export const SONGS_DIR = new URL('../songs/', import.meta.url);
 export const songNames = () => readdirSync(SONGS_DIR).filter((f) => f.endsWith('.mjs')).map((f) => f.slice(0, -4)).sort();
 export const loadSong = async (name) => (await import(new URL(`${name}.mjs`, SONGS_DIR))).default;
+// library scores under golden hashes: an orchestra, soloists, voices with an orchestra, strings with a harpsichord
+export const SCORES = ['beethoven-symphony-5-i', 'bach-brandenburg-3-i', 'boccherini-minuet', 'mozart-requiem-lacrimosa-orchestra', 'saint-saens-the-swan', 'holst-jupiter'];
+export const loadScore = async (id) => (await loadPiece(readLibrary().pieces.find((p) => p.id === id))).song;
 
 /** The first two sections of the form, with every effect, bus and the master chain: what the golden hashes cover. */
 export const excerpt = (song) => ({ ...song, form: song.form.slice(0, 2), tail: 1.5 });

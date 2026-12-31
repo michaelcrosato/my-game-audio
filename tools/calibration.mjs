@@ -10,7 +10,7 @@ export const TARGET = {
   violins: -20, violas: -21, cellos: -20, basses: -21, violin_solo: -24, viola_solo: -24, cello_solo: -23, contrabass_solo: -24,
   violins_pizz: -24, violas_pizz: -24, cellos_pizz: -23, basses_pizz: -23,
   flute: -24, piccolo: -23, recorder: -26, oboe: -23, english_horn: -24, clarinet: -24, bass_clarinet: -24, bassoon: -24,
-  contrabassoon: -24, soprano_sax: -22, alto_sax: -22, tenor_sax: -22, baritone_sax: -22,
+  contrabassoon: -24, soprano_sax: -22, alto_sax: -22, tenor_sax: -22, baritone_sax: -22, bagpipe: -22,
   horn: -21, trumpet: -20, cornet: -21, trombone: -20, bass_trombone: -20, tuba: -21, euphonium: -21, muted_trumpet: -24,
   timpani: -26, glockenspiel: -21, xylophone: -23, marimba: -24, vibraphone: -24, tubular_bells: -22, celesta: -26, crotales: -26,
   piano: -21, harp: -23, harpsichord: -28, organ: -20,

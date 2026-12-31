@@ -14,6 +14,10 @@ const race = plan(`| Garage | pit-lane | #garage groove=0.35 prepare=night-run |
 | Race | night-run | #go ready push=0 | Hear the engine. |
 | Last lap | night-run | #last push=0.8 fade=0.65 | More drive. |
 | Finish | off | #end fade=0.1 | Leave room for speech. |`);
+const chase = plan(`| Menu | temple | #menu prepare=ode-rising | Calm. |
+| Climb | ode-rising | #climb ready intensity=0.1 | Low strings alone. |
+| Summit | ode-rising | #summit intensity=1 | The whole orchestra, in the same bar. |
+| Home | off | #home finish | The symphony's own last bars. |`);
 const song = await inline(dance.ids);
 const loop = await inline(race.ids);
 const single = (play) => `<!doctype html><title>Farewell</title><button id="start">Start</button>
@@ -55,6 +59,40 @@ test('CLI inline menu and race survive a switch, continuous layer change, stop a
   }
 });
 
+test('intensity climbs from tier to tier in the same place, and finish plays the ending', { timeout: 400000 }, async () => {
+  const html = `<!doctype html><title>Climb</title><button id="menu">Menu</button><button id="climb">Climb</button><button id="summit">Top</button><button id="home">Home</button>
+${await inline(chase.ids)}<script>
+const p=gameAudio, menu=gameScores['temple'], climb=gameScores['ode-rising'], on=(id,f)=>document.getElementById(id).onclick=f;
+on('menu',()=>{ p.unlock(); p.music(menu); p.prepare(climb); });
+on('climb',()=>{ if (p.ready(climb)) p.music(climb,{intensity:0.1}); });
+on('summit',()=>{ if (p.cur?.song===climb) p.intensity(1); });
+on('home',()=>p.finish());
+</script>`;
+  const log = await probe(html, chase, 90000);
+  assert.deepEqual(log.scenes.map((s) => s.id), ['temple', 'ode-rising', 'ode-rising', 'off']);
+  assert.deepEqual([log.scenes[1].cue, log.scenes[2].cue, log.scenes[2].continued], ['main', 'tier4', true]);
+  await assert.rejects(probe(html.replace('p.intensity(1)', 'p.intensity(0.7)'), chase, 60000), /Unplanned intensity/);
+});
+
+test('a value the game moves all the time, a loop turned down once it has gone round, and pages that only look right', { timeout: 600000 }, async () => {
+  const game = async (rows, script) => {
+    const p = plan(rows);
+    return probe(`<!doctype html><title>Race</title>${['go', 'dip', 'end'].map((id) => `<button id="${id}">${id}</button>`).join('')}${await inline(p.ids)}<script>
+const p=gameAudio, race=gameScores['open-road'], on=(id,f)=>document.getElementById(id).onclick=f; ${script}</script>`, p, 60000);
+  };
+  // docs/GAMES.md, section 3: speed(x) at every frame
+  const moving = await game(`| Race | open-road | #go intensity=0.2..1 | A pulse that fills with the speed. |\n| Results | off | #end finish | Its own ending. |`,
+    `let x=0.2; on('go',()=>{ p.unlock(); p.music(race,{intensity:0.2}); setInterval(()=>{ x=Math.min(1,x+0.01); if (p.cur?.song===race) p.intensity(x); },50); }); on('end',()=>p.finish());`);
+  assert.deepEqual(moving.scenes.map((s) => s.id), ['open-road', 'off']);
+  const both = await game('| Race | open-road | #go intensity=0.3 brass=0.5 | A pulse with horns. |', `on('go',()=>{ p.unlock(); p.music(race,{intensity:0.3,layers:{brass:0.5}}); });`);
+  assert.equal(both.scenes[0].layers.brass, 0.5);
+  // the plan says finish, and the page only stops; the plan says calm, and the page plays everything
+  await assert.rejects(game(`| Race | open-road | #go intensity=0.3 | A pulse. |\n| End | off | #end finish | Its own ending. |`,
+    `on('go',()=>{ p.unlock(); p.music(race,{intensity:0.3}); }); on('end',()=>p.stop({fade:0}));`), /ends this loop with finish/);
+  await assert.rejects(probeLoud(game), /no verified/);
+});
+const probeLoud = (game) => game('| Talk | open-road | #go intensity=0 | Calm under speech. |', `on('go',()=>{ p.unlock(); p.music(race); });`);
+
 test('a one-shot is audible in the original and translation. Inert decoys and edits cannot pass', async () => {
   const play = 'p.music(s,{loop:false});';
   const page = single(play);
@@ -66,7 +104,7 @@ test('a one-shot is audible in the original and translation. Inert decoys and ed
   for (const [code, why] of [
     ["const fake=structuredClone(s); fake.sections.m1.parts.pno='| D4 |'; p.music(fake,{loop:false})", /edited score/],
     ["s.title='custom'; p.music(s,{loop:false}); s.title='Auld Lang Syne';", /edited score/],
-    [play + "p.sting('bonus').catch(()=>{});", /stinger/],
+    [play + "p.sting('bonus').catch(()=>{});", /Unapproved sting/],
     ["p.music(s)", /must play once/],
     ["p.music(s,{loop:false,intro:false})", /entry/],
     [play + "p.layer('brass',0)", /layer/],

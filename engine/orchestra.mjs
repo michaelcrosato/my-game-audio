@@ -1,106 +1,14 @@
-// orchestra.mjs: the rest of the orchestra (woodwinds, organ, ensembles of any instrument, orchestral percussion)
-// and the preset table that names every standard instrument (orchestra-presets.json). Nothing is sampled.
+// orchestra.mjs: the rest of the orchestra (organ, ensembles of any instrument, percussion without pitch), the preset
+// table that names every standard instrument (orchestra-presets.json), and the rooms. Nothing is sampled.
 //
-// The builders register themselves in instruments.mjs's BUILDERS, so `build({ type: 'wind', ... })` works anywhere
-// once this module is imported (render.mjs imports it).
+// The builders register themselves in instruments.mjs's BUILDERS, so `build({ type: 'organ', ... })` works anywhere
+// once this module is imported (render.mjs imports it). Strings, brass and woodwinds are in tone.mjs.
 import { exp, sin } from './math.mjs';
-import { pow, SR, TAU, rng, gauss, mtof, clamp, hash, Saw, Pulse, SVF, svfG, Biquad, ADSR, levelGain } from './dsp.mjs';
-import { BUILDERS, RANGES, build, hit, exp2s, noteLevels } from './instruments.mjs';
+import { pow, SR, TAU, rng, gauss, mtof, clamp, hash, Biquad, ADSR, levelGain } from './dsp.mjs';
+import { BUILDERS, RANGES, build, hit, noteLevels } from './instruments.mjs';
 import PRESETS from './orchestra-presets.json' with { type: 'json' };
-
-// ---------------------------------------------------------------------------------------------------------------
-// Woodwinds and saxophones: a source (band-limited saw for double reeds and saxophones, a square for the
-// clarinet's odd harmonics, near-sine for flutes) through a low-pass that opens with the dynamic, breath noise
-// in a band, a "chiff" on tongued attacks, delayed vibrato and a small scoop into pitch. The bore's formants are
-// applied per part as EQ (see the presets), since every note of a part shares them.
-// Articulations: ^ staccato, ! accent, _ slurred (no new attack), ~ or %flz flutter-tongue, %trem16 (etc.) tongued
-// repeats, double-tongued: each stroke speaks with its own chiff, every other one (the "k") softer.
-// ---------------------------------------------------------------------------------------------------------------
-export function wind(spec) {
-  const {
-    source = 'saw', harm = [0.3, 0.1, 0.04], duty = 0.5, bright = [2, 12], breath = 0.02, breathBand = [1500, 5000],
-    chiff = 0.3, vib = [5.2, 0.1, 0.3], attack = 0.045, release = 0.09, scoop = 0.06, gain = 1, players = 1,
-    detune = 4, timing = 0.012, spread = 0.12, range = [36, 96], flutter = 18,
-  } = spec;
-  const bc = Math.sqrt(breathBand[0] * breathBand[1]);
-  const bq = Math.max(0.3, bc / (breathBand[1] - breathBand[0]));
-  return {
-    range,
-    render(ev, out, ctx) {
-      const r = rng(ev.seed);
-      const a = ev.art;
-      const tech = ev.tech ?? [];
-      const stacc = a.includes('^'), acc = a.includes('!'), leg = a.includes('_') || ev.legato, trem = a.includes('~') || tech.includes('flz');
-      const measured = tech.find((k) => /^trem\d+$/.test(k));
-      const stroke = measured ? ((ev.quarter ?? 0.5) * 4) / Number(measured.slice(4)) : 0;
-      const att = leg ? 0.014 : stacc ? 0.018 : acc ? 0.022 : attack;
-      const rel = stacc ? 0.05 : release;
-      const durS = stacc ? Math.min(ev.dur * 0.55, 0.16) : ev.dur;
-      const onN = Math.max(1, Math.round(durS * SR));
-      const n = onN + Math.round(rel * SR * 1.25);
-      const lv = noteLevels(ev, ctx, n), gains = lv.map(levelGain);
-      const f0 = mtof(ev.midi);
-      const per = (gain / Math.sqrt(players)) * (0.55 + 0.45 * ev.vel) * (acc ? 1.15 : 1);
-      const i0b = Math.round(ev.t * SR);
-      const nP = ev.cn > 1 && players > 1 ? Math.max(1, Math.round(players / ev.cn)) : players;
-      for (let p = 0; p < nP; p++) {
-        const det = (players > 1 ? gauss(r) * detune : (r() - 0.5) * 1.5) / 100;
-        const i0 = i0b + (players > 1 ? Math.round(r() * timing * SR) : 0);
-        const [gl, gr] = ctx.pan(clamp(ev.pan + spread * (r() * 2 - 1), -1, 1));
-        const saw = new Saw(r()), pul = new Pulse(r());
-        let ph = r();
-        const env = new ADSR(att * (0.85 + r() * 0.3), 0.25, acc ? 0.8 : 0.92, rel);
-        const flt = new SVF();
-        const k = 2 * (1 - 0.97 * 0.12);
-        let g = svfG(f0 * bright[1]);
-        const nb = new Biquad('bp', bc, bq);
-        let vPh = r() * TAU;
-        const vInc = (TAU * vib[0] * (1 + (r() - 0.5) * 0.12)) / SR;
-        const fInc = (TAU * flutter) / SR;
-        let fPh = 0;
-        const sc = leg ? 0 : scoop * (0.6 + r() * 0.8);
-        const ch = leg ? 0 : chiff * (stacc || acc ? 1.4 : 1);
-        for (let s = 0; s < n; s++) {
-          const t = s / SR;
-          const e = env.next(s < onN);
-          const lvl = lv[s >> 6];
-          vPh += vInc;
-          const vd = vib[1] * clamp((t - vib[2]) / 0.25, 0, 1);
-          const fr = f0 * exp2s(det - sc * exp(-t / 0.03) + vd * sin(vPh));
-          let y;
-          if (source === 'sine') {
-            ph += fr / SR;
-            if (ph >= 1) ph -= 1;
-            const w = TAU * ph;
-            const hb = 0.45 + 0.9 * lvl * e;
-            y = sin(w) + hb * (harm[0] * sin(2 * w) + harm[1] * sin(3 * w) + harm[2] * sin(4 * w));
-          } else {
-            y = source === 'square' ? pul.next(fr / SR, duty) : saw.next(fr / SR);
-            if ((s & 15) === 0) g = svfG(Math.min(16000, fr * (bright[0] + (bright[1] - bright[0]) * pow(e, 1.2) * (0.3 + 0.7 * lvl))));
-            y = flt.tick(y, g, k);
-          }
-          let chiffNow = ch * exp(-t / 0.035), strokeAmp = 1;
-          if (stroke && t > 0) {
-            const st = t % stroke, kth = Math.floor(t / stroke) & 1;
-            chiffNow += chiff * (kth ? 0.6 : 1) * exp(-st / 0.02);
-            strokeAmp = (kth ? 0.85 : 1) * (0.35 + 0.65 * Math.min(1, st / 0.012)) * (1 - 0.3 * (st / stroke));
-          }
-          y += nb.tick(r() * 2 - 1) * breath * (0.5 * e + chiffNow);
-          let amp = e * gains[s >> 6] * per * strokeAmp;
-          if (trem) {
-            fPh += fInc;
-            amp *= 0.65 + 0.35 * sin(fPh);
-          }
-          y *= amp;
-          const i = i0 + s;
-          if (i >= out.L.length) break;
-          out.L[i] += y * gl;
-          out.R[i] += y * gr;
-        }
-      }
-    },
-  };
-}
+import './tone.mjs'; // registers the sustained instruments made from measured spectra
+import { isOlder, renewed, renewedSpec } from './older.mjs';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Pipe organ: ranks of flue pipes (foot ratios and levels), each a near-sine with a few harmonics, a breathy chiff
@@ -199,10 +107,10 @@ export function perc(spec) {
         hits.push([0, 0.8]);
       } else if (roll) {
         const rate = p.rollRate ?? rollRate;
-        for (let t = 0; t < ev.dur; t += 1 / rate) hits.push([t + (r() - 0.5) * 0.008, 0.55 + 0.3 * r()]);
+        for (let t = 0; t < ev.dur; t += 1 / rate) hits.push([Math.max(0, t + (r() - 0.5) * 0.008), 0.55 + 0.3 * r()]);
       } else hits.push([0, 1]);
       const [gl, gr] = ctx.pan(clamp(ev.pan + (p.pan ?? 0), -1, 1));
-      const len = p.len ?? (p.d ?? p.nd ?? 0.4) * 1.1 + (p.swell ?? 0);
+      const len = (p.len ?? (p.d ?? p.nd ?? 0.4) * 1.1) + (p.swell ?? 0);
       for (const [ht, hv] of hits) {
         const y = hit(p, hv * base, r, Math.max(0.02, len));
         const i0 = Math.round((ev.t + ht) * SR);
@@ -218,7 +126,8 @@ export function perc(spec) {
   };
 }
 
-Object.assign(BUILDERS, { wind, organ, ensemble, perc });
+Object.assign(BUILDERS, { organ, ensemble, perc });
+for (const type of ['strings', 'brass', 'wind']) BUILDERS[type] = (spec) => build(renewedSpec(spec)); // types of before 0.31.0
 for (const [name, p] of Object.entries(PRESETS.instruments)) if (p.range) RANGES[name] = p.range;
 
 /** The instrument spec of a preset, ready for a song's `instruments` table. */
@@ -294,7 +203,7 @@ const KITS = { drum_kit: GM_KIT, chip_noise: CHIP_KIT };
 // The songs games write by hand used raw synth types and no room: their first minutes scored 5.35 for enjoyment on
 // Audiobox (median of 15, 0.17.0); with the same notes on presets they scored 6.01, and in a room as well 6.13. So a
 // song may name a preset in place of a spec, and a room in one word.
-const SEEN = new WeakSet();
+const SEEN = new WeakSet(), RENEWED = new WeakMap();
 const MADE = new WeakMap();
 /**
  * A song as the renderers read it. An instrument named by a preset (`horn: 'trumpet'`, or `{ preset: 'trumpet', ... }`
@@ -304,6 +213,13 @@ const MADE = new WeakMap();
  */
 export function songOf(song) {
   if (!song || typeof song !== 'object' || SEEN.has(song)) return song;
+  if (isOlder(song)) {
+    const settings = JSON.stringify([song.instruments, song.parts]), was = RENEWED.get(song);
+    if (was && was.settings === settings && Object.keys(was.source).length === Object.keys(song).length && Object.keys(song).every((k) => song[k] === was.source[k])) return was.out;
+    const out = songOf(renewed(song));
+    RENEWED.set(song, { settings, source: { ...song }, out });
+    return out;
+  }
   const ins = song.instruments ?? {};
   const named = (s) => typeof s === 'string' || (s && typeof s === 'object' && typeof s.preset === 'string');
   // a drum kit with no kit of hits plays the band's (or the chip's noise channel its own): it used to stop the render

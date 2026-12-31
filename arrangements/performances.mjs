@@ -4,6 +4,10 @@ import { arrange } from '../engine/score.mjs';
 // pedal and repeats. These editions change how the musicians play them.
 const line = (cells) => '| ' + cells.join(' | ') + ' |';
 
+// The room the piano editions were made in, and preferred in by the people who compared them: a reverberator with early
+// reflections, whose walls answer sooner than the orchestra's hall does.
+const ROOM = { type: 'reverb', rt60: 2.3, size: 1.4, predelay: 0.024, er: 0.45, hf: 0.5, lowCut: 110, highCut: 9000 };
+
 export function concertPiano(song) {
   let found = false;
   for (const instrument of Object.values(song.instruments)) {
@@ -38,7 +42,7 @@ export function moonlight(song) {
     part.velVar = 0.075;
     part.sends.hall = id === 'pno2' ? -12 : -8;
   }
-  song.buses.hall.lowCut = 170;
+  song.buses.hall = { ...ROOM, lowCut: 170 };
   song.master.eq.push(['peak', 366, 0.72, -2.7]);
   for (const [i, name] of song.form.entries()) song.sections[name].tempo = line(phrases[i]);
   return song;
@@ -49,7 +53,7 @@ export function moonlight(song) {
 export function summer(song) {
   song.title = 'Summer, III · Short bows';
   for (const spec of Object.values(song.instruments)) {
-    if (spec.type === 'strings') Object.assign(spec, { shortBows: true, detune: 4.6, timing: 0.012, drift: 1.4 });
+    if (spec.kind === 'bow') Object.assign(spec, { shortBows: true, timing: 0.012 });
   }
   for (const p of Object.values(song.parts)) {
     p.velVar = 0.084;
@@ -103,7 +107,7 @@ export function pianist(song, { lean = Math.max(0.1, Math.min(1, (110 - song.bpm
   // with have most of), and a master that leaves the quiet alone
   delete song.stage;
   if (song.buses?.hall) {
-    song.buses.hall.er = 0.9;
+    song.buses.hall = { ...ROOM, er: 0.9 };
     for (const p of Object.keys(role)) song.parts[p].sends = { ...song.parts[p].sends, hall: -3 };
   }
   song.master = { lufs: -18, eq: [['hp', 25, 0.7]] };

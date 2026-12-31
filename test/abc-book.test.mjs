@@ -223,13 +223,13 @@ test('dynamics and hairpins inside a bar are read where they are written', () =>
   // one over a whole bar ends on the ff written where it closes
   assert.equal(Object.values(r.song.sections)[0].dyn.vn, '| p:2 f:2 | mp<:3 mf:1 | < | ff |');
   const arr = arrange(r.song);
-  const at = (t) => +arr.parts.vn.levelAt(t).toFixed(2);
+  const at = (t) => +arr.parts.vn.levelRaw(t).toFixed(2); // as marked, before the players shape it
   assert.deepEqual([at(1), at(3), at(4.5), at(7.5), at(10), at(12.5)], [0.32, 0.78, 0.47, 0.6, 0.76, 0.92]);
   // a diminuendo across a section's first bar starts again there from the level it began at
   const long = tune("[V:1] !f! c4 | c4 | c4 | !>(! c4 | c4 | !>)! !p! c4 |]");
   const lines = Object.values(long.song.sections).map((s) => s.dyn.vn);
   assert.deepEqual(lines, ['| f | - | - | > |', '| f> | p |']);
-  // dynamicsInBar: false reads one dynamic a bar, as for MusicXML, MIDI and Humdrum
+  // dynamicsInBar: false reads one dynamic a bar, as for MIDI and Humdrum
   assert.equal(Object.values(importABC(`X:1\nT:t\nM:4/4\nL:1/4\nK:C\nV:1 name="Violins"\n[V:1] !p! c d !f! e f |]\n`, { ...quiet, dynamicsInBar: false }).song.sections)[0].dyn.vn, '| p |');
 });
 

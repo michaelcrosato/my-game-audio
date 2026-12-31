@@ -17,7 +17,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { availableParallelism } from 'node:os';
-import { arrange, critic } from '../engine/score.mjs';
+import { arrange, critic, discord } from '../engine/score.mjs';
 import { importScore } from '../engine/importers.mjs';
 import { VERSION } from '../engine/version.mjs';
 import { createPool } from './workers.mjs';
@@ -108,11 +108,14 @@ async function check(ids) {
       const notes = arr.errors.length ? [] : critic(song, arr).warnings;
       const warns = imported?.report.warnings ?? [];
       const voices = imported ? voicesOf(imported) : Object.keys(song.instruments ?? {});
-      if (arr.errors.length) bad++;
+      // a transcription with parts in the wrong key or out of step is no use, however well it plays
+      const d = discord(arr), wrong = d.pairs > 0.7 || d.worst.pairs > 2.5;
+      if (wrong) notes.unshift(`the parts clash (${d.pairs.toFixed(2)} semitone pairs at a time; ${d.worst.pairs.toFixed(2)} at ${mmss(d.worst.t)}): the transcription is wrong somewhere`);
+      if (arr.errors.length || wrong) bad++;
       console.log(`${p.id.padEnd(36)} ${mmss(arr.duration).padStart(6)}  ${String(voices.length).padStart(2)} voices  ${String(warns.length).padStart(3)} warnings  ${String(notes.length).padStart(3)} notes${arr.errors.length ? `  ${arr.errors.length} ERRORS: ${arr.errors[0]}` : ''}`);
       if (ids.length) {
         for (const v of voices) console.log(`     ${v}`);
-        for (const w of warns.slice(0, 12)) console.log(`     warning: ${w}`);
+        for (const w of [...warns.slice(0, 12), ...(imported?.report.moved ?? [])]) console.log(`     warning: ${w}`);
         for (const n of notes.slice(0, 12)) console.log(`     note: ${n}`);
       }
     } catch (e) {

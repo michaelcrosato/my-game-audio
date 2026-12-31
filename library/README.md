@@ -16,8 +16,7 @@ npm run library -- page                  # out/library/index.html: a page to lis
 npm run library -- page --audio m4a      # the same with small AAC files (needs ffmpeg), in out/library/web/
 ```
 
-A whole render took about two and a half hours on four cores, in two jobs side by side: there are eight hours of
-music. `render --missing` renders only what has no measurement on this engine version; `--no-score` skips Audiobox,
+A whole render takes hours: there are more than fifteen hours of music. `render --missing` renders only what has no measurement on this engine version; `--no-score` skips Audiobox,
 and `score` adds it later, six pieces at a time.
 
 ## What is kept
@@ -26,7 +25,10 @@ and `score` adds it later, six pieces at a time.
   organ, voices, chamber, folk and carols), its score file and that file's SHA-256, where the score came from and
   under which licence, how it is imported (`import`), and what the engine made of it (`measured`: length,
   loudness, PASS or FAIL, the import's warnings and the critic's notes, the Audiobox scores of the first minute).
-- **`scores/`**: the score files, unchanged from their sources (`.mxl` MusicXML, `.mid` MIDI). Three pieces play the
+- **`loops.mjs`**: the loops cut from these scores and in-house editions, with the scenes they suit, and **`loops.json`**, what
+  was measured of each (`npm run loops`).
+- **`scores/`**: the score files (`.mxl` MusicXML, `.mid` MIDI). `tools/intake.mjs` takes page layout out of the large ones and
+  proves that not a note changed: `source.sha256` is the original's hash. Three pieces play the
   songs already in `songs/` (`beethoven_moonlight`, `mozart_alla_turca`, `joplin_entertainer`).
 - **No audio** (CLAUDE.md, rule 1). Renders go to `out/library/`, which git ignores.
 
@@ -37,7 +39,7 @@ died more than 70 years ago, the traditional tunes are older still, and each wor
 
 - **OpenScore Orchestra** (CC0): the full scores of symphonic movements that OpenScore's volunteers transcribed from
   public-domain editions, as the Hauptstimme corpus keeps them (github.com/MarkGotham/Hauptstimme, commit
-  `8f677853`; `source.path` names the file). The test scores and `songs/beethoven5.mjs` come from the same corpus.
+  `8f677853`; `source.path` names the file). **OpenScore Quartets** are its string quartets, CC0 too.
 - **PDMX** (CC0 entries only): the Public Domain MusicXML dataset (zenodo.org/records/15571083), scores that MuseScore
   users published as public domain. Only scores under CC0 with no licence conflict flagged are used, and only of works
   in the public domain: PDMX's own conflict check misses arrangements of copyrighted songs, so each work here was
@@ -53,6 +55,8 @@ died more than 70 years ago, the traditional tunes are older still, and each wor
   `<sound tempo>` beside each mark), not at the tempo its printed word suggests. A transcription's words can mislead:
   "Adagio" over an alla breve Ave verum, or a "Tempo di valse" the word table does not know.
 - Every MusicXML import takes its D.C., D.S., To Coda and Fine jumps (since 0.16.0): a minuet returns after its trio.
+- Octaves a file has wrong are put right by what the instrument can play, and `npm run library -- check ID` lists them. It
+  also fails a score whose parts clash: a transcription with parts in the wrong key or out of step.
 - A Mutopia MIDI file plays its repeats once: LilyPond writes repeats out only when asked. Für Elise and the first
   Gymnopédie come from complete PDMX scores for that reason; Träumerei plays its repeats once.
 - A part named after a character, or in a language the preset names do not cover, gets its instrument from
@@ -103,7 +107,7 @@ some renders. See [the audit](../docs/AUDIT.md) for the distinction between the 
 | 27 | Entry of the Gladiators | Julius Fučík | 1897 | band | 0:54 | PASS | 6.83 / 7.62 | [PDMX](https://zenodo.org/records/15571083) |
 | 28 | La Gioconda: Dance of the Hours | Amilcare Ponchielli | 1876 | orchestra | 3:38 | PASS | 6.97 / 8.02 | [PDMX](https://zenodo.org/records/15571083) |
 | 29 | Aida: Triumphal March | Giuseppe Verdi | 1871 | orchestra and choir | 12:03 | PASS | 6.90 / 7.70 | [PDMX](https://zenodo.org/records/15571083) |
-| 30 | Rigoletto: La donna è mobile | Giuseppe Verdi | 1851 | voice and strings | 2:27 | PASS | 5.64 / 6.61 | [PDMX](https://zenodo.org/records/15571083) |
+| 30 | Rigoletto: La donna è mobile | Giuseppe Verdi | 1851 | tenor and orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
 | 31 | Turandot: Nessun dorma | Giacomo Puccini | 1926 | orchestra | 3:18 | PASS | 7.18 / 7.94 | [PDMX](https://zenodo.org/records/15571083) |
 | 32 | Lakmé: Flower Duet | Léo Delibes | 1883 | orchestra | 4:49 | PASS | 6.76 / 7.30 | [PDMX](https://zenodo.org/records/15571083) |
 | 33 | String Quintet in E major: Minuet | Luigi Boccherini | 1771 | string quintet | 4:04 | PASS | 6.84 / 7.70 | [PDMX](https://zenodo.org/records/15571083) |
@@ -174,4 +178,115 @@ some renders. See [the audit](../docs/AUDIT.md) for the distinction between the 
 | 98 | 'O sole mio | Eduardo di Capua | 1898 | piano and voices | 2:17 | PASS | 7.36 / 7.70 | [PDMX](https://zenodo.org/records/15571083) |
 | 99 | What Shall We Do with the Drunken Sailor | Traditional sea shanty | 19th century | piano | 1:02 | PASS | 6.27 / 6.74 | [PDMX](https://zenodo.org/records/15571083) |
 | 100 | Korobeiniki | Traditional Russian | 1861 | accordion and clarinet | 1:07 | PASS | 6.80 / 7.96 | [PDMX](https://zenodo.org/records/15571083) |
+| 101 | String Quartet No. 12 "American", I. Allegro ma non troppo | Antonín Dvořák | 1893 | string quartet | - | not yet | - | [OpenScore Quartets](https://github.com/OpenScore/StringQuartets) |
+| 102 | String Quartet No. 14 "Death and the Maiden", I. Allegro | Franz Schubert | 1824 | string quartet | - | not yet | - | [OpenScore Quartets](https://github.com/OpenScore/StringQuartets) |
+| 103 | String Quartet No. 14 "Death and the Maiden", IV. Presto | Franz Schubert | 1824 | string quartet | - | not yet | - | [OpenScore Quartets](https://github.com/OpenScore/StringQuartets) |
+| 104 | String Quartet No. 2, III. Notturno | Alexander Borodin | 1881 | string quartet | - | not yet | - | [OpenScore Quartets](https://github.com/OpenScore/StringQuartets) |
+| 105 | String Quartet Op. 76 No. 3 "Emperor", II. Poco adagio | Joseph Haydn | 1797 | string quartet | - | not yet | - | [OpenScore Quartets](https://github.com/OpenScore/StringQuartets) |
+| 106 | Symphony No. 41 "Jupiter", I. Allegro vivace | Wolfgang Amadeus Mozart | 1788 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 107 | Capriccio espagnol: Alborada | Nikolai Rimsky-Korsakov | 1887 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 108 | Capriccio espagnol: Fandango asturiano | Nikolai Rimsky-Korsakov | 1887 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 109 | Concerto for Two Violins in D minor, I. Vivace | Johann Sebastian Bach | c. 1730 | two violins and strings | - | not yet | - | [Mutopia Project](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=3) |
+| 110 | Harpsichord Concerto in D minor, I. Allegro | Johann Sebastian Bach | c. 1738 | harpsichord and strings | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 111 | The Planets, Op. 32: IV. Jupiter, the Bringer of Jollity | Gustav Holst | 1916 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 112 | The Planets, Op. 32: III. Mercury, the Winged Messenger | Gustav Holst | 1916 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 113 | Pictures at an Exhibition (orch. Ravel): Promenade (opening) | Modest Mussorgsky | 1874, orch. 1922 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 114 | Pictures at an Exhibition (orch. Ravel): The Old Castle | Modest Mussorgsky | 1874, orch. 1922 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 115 | Pictures at an Exhibition (orch. Ravel): Bydlo (the ox-cart) | Modest Mussorgsky | 1874, orch. 1922 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 116 | Pictures at an Exhibition (orch. Ravel): Ballet of the Unhatched Chicks | Modest Mussorgsky | 1874, orch. 1922 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 117 | Pictures at an Exhibition (orch. Ravel): Catacombs | Modest Mussorgsky | 1874, orch. 1922 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 118 | Pictures at an Exhibition (orch. Ravel): The Hut on Hen's Legs (Baba Yaga) | Modest Mussorgsky | 1874, orch. 1922 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 119 | Pictures at an Exhibition (orch. Ravel): The Great Gate of Kiev | Modest Mussorgsky | 1874, orch. 1922 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 120 | The Nutcracker, Op. 71a: March | Pyotr Ilyich Tchaikovsky | 1892 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 121 | The Nutcracker, Op. 71a: Dance of the Sugar Plum Fairy | Pyotr Ilyich Tchaikovsky | 1892 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 122 | The Nutcracker, Op. 71a: Dance of the Reed Pipes | Pyotr Ilyich Tchaikovsky | 1892 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 123 | Swan Lake, Op. 20: Dance of the Little Swans | Pyotr Ilyich Tchaikovsky | 1876 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 124 | Swan Lake, Op. 20: Scene (the swan theme), for concert band | Pyotr Ilyich Tchaikovsky | 1876 | wind band | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 125 | The Nutcracker, Op. 71: Waltz of the Snowflakes | Pyotr Ilyich Tchaikovsky | 1892 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 126 | Symphony No. 4, IV. Allegro con fuoco | Pyotr Ilyich Tchaikovsky | 1878 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 127 | Romeo and Juliet, Fantasy Overture | Pyotr Ilyich Tchaikovsky | 1880 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 128 | The Nutcracker, Op. 71: Children's Galop and Entrance of the Parents | Pyotr Ilyich Tchaikovsky | 1892 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 129 | Symphony No. 9 "From the New World", III. Molto vivace | Antonín Dvořák | 1893 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 130 | Symphony No. 9 "From the New World", IV. Allegro con fuoco | Antonín Dvořák | 1893 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 131 | Symphony No. 8, I. Allegro con brio | Antonín Dvořák | 1889 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 132 | Symphony No. 3 "Eroica", Op. 55: II. Marcia funebre. Adagio assai | Ludwig van Beethoven | 1804 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 133 | Symphony No. 3 "Eroica", Op. 55: III. Scherzo. Allegro vivace – Trio | Ludwig van Beethoven | 1804 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 134 | Symphony No. 3 "Eroica", Op. 55: IV. Finale. Allegro molto | Ludwig van Beethoven | 1804 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 135 | Symphony No. 5, Op. 67: II. Andante con moto | Ludwig van Beethoven | 1808 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 136 | Symphony No. 5, Op. 67: III. Scherzo. Allegro - Trio | Ludwig van Beethoven | 1808 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 137 | Symphony No. 5, Op. 67: IV. Allegro | Ludwig van Beethoven | 1808 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 138 | Symphony No. 6 "Pastoral", Op. 68: III. Lustiges Zusammensein der Landleute. Allegro | Ludwig van Beethoven | 1808 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 139 | Symphony No. 6 "Pastoral", Op. 68: IV. Gewitter. Sturm. Allegro | Ludwig van Beethoven | 1808 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 140 | Symphony No. 6 "Pastoral", Op. 68: V. Hirtengesang. Frohe und dankbare Gefühle nach dem Sturm. Allegretto | Ludwig van Beethoven | 1808 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 141 | Symphony No. 7, Op. 92: I. Poco sostenuto - Vivace | Ludwig van Beethoven | 1812 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 142 | Symphony No. 7, Op. 92: III. Presto | Ludwig van Beethoven | 1812 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 143 | Symphony No. 7, Op. 92: IV. Allegro con brio | Ludwig van Beethoven | 1812 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 144 | Symphony No. 8, Op. 93: II. Allegretto scherzando | Ludwig van Beethoven | 1812 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 145 | Symphony No. 9, Op. 125: I. Allegro ma non troppo, un poco maestoso | Ludwig van Beethoven | 1824 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 146 | Egmont: Overture | Ludwig van Beethoven | 1810 | orchestra | - | not yet | - | [Mutopia Project](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=547) |
+| 147 | Coriolan Overture | Ludwig van Beethoven | 1807 | orchestra | - | not yet | - | [Mutopia Project](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=57) |
+| 148 | Symphony No. 1, Op. 68: I. Un poco sostenuto - Allegro | Johannes Brahms | 1876 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 149 | Symphony No. 3 in F major, III. Poco allegretto | Johannes Brahms | 1883 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 150 | Symphony No. 4, Op. 98: I. Allegro non troppo | Johannes Brahms | 1885 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 151 | Symphony No. 4, Op. 98: III. Allegro giocoso | Johannes Brahms | 1885 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 152 | Symphony No. 4, Op. 98: IV. Allegro energico e passionato | Johannes Brahms | 1885 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 153 | Symphony No. 2, Op. 73: IV. Allegro con spirito | Johannes Brahms | 1877 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 154 | In the Steppes of Central Asia | Alexander Borodin | 1880 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 155 | Symphony No. 104 "London": I. Adagio - Allegro | Joseph Haydn | 1795 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 156 | Symphony No. 25 in G minor, I. Allegro con brio | Wolfgang Amadeus Mozart | 1773 | orchestra | - | not yet | - | [Mutopia Project](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1380) |
+| 157 | Symphony No. 40, III. Menuetto: Allegretto | Wolfgang Amadeus Mozart | 1788 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 158 | Symphony No. 40, IV. Finale: Allegro assai | Wolfgang Amadeus Mozart | 1788 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 159 | The Magic Flute: Overture | Wolfgang Amadeus Mozart | 1791 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 160 | The Magic Flute: The Queen of the Night's aria | Wolfgang Amadeus Mozart | 1791 | soprano and orchestra | - | not yet | - | [Mutopia Project](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=266) |
+| 161 | Don Giovanni: the Commendatore scene | Wolfgang Amadeus Mozart | 1787 | three basses and orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 162 | Requiem, K. 626: Confutatis | Wolfgang Amadeus Mozart | 1791 | choir and orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 163 | Requiem, K. 626: Lacrimosa, with orchestra | Wolfgang Amadeus Mozart | 1791 | choir and orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 164 | Requiem, K. 626: Rex tremendae | Wolfgang Amadeus Mozart | 1791 | choir and orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 165 | German Dance, K. 605 No. 3 "Sleigh Ride" | Wolfgang Amadeus Mozart | 1791 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 166 | The Magic Flute: March of the Priests | Wolfgang Amadeus Mozart | 1791 | orchestra | - | not yet | - | [Mutopia Project](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=260) |
+| 167 | The Barber of Seville: Overture | Gioachino Rossini | 1816 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 168 | La gazza ladra: Overture (shortened) | Gioachino Rossini | 1817 | wind band | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 169 | Carmen: Prélude (with the Toreador theme) | Georges Bizet | 1875 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 170 | Carmen: Habanera, with chorus and orchestra | Georges Bizet | 1875 | mezzo-soprano, choir and orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 171 | Das Rheingold: Prelude | Richard Wagner | 1854 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 172 | Tannhäuser: Overture, opening (52 bars) | Richard Wagner | 1845 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 173 | The Blue Danube (An der schönen blauen Donau), Op. 314 | Johann Strauss II | 1867 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 174 | Künstlerleben (Artist's Life), Op. 316 | Johann Strauss II | 1867 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 175 | Sylvia: Pizzicato | Léo Delibes | 1876 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 176 | Orpheus in the Underworld: Can-can, for five instruments | Jacques Offenbach | 1858 | five instruments | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 177 | The Pirates of Penzance: the Pirate King's song | Arthur Sullivan | 1879 | baritone, choir and orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 178 | The Pirates of Penzance: the Major-General's song | Arthur Sullivan | 1879 | baritone, choir and orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 179 | Messa da Requiem: Sanctus | Giuseppe Verdi | 1874 | choir and orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 180 | Peer Gynt: Anitra's Dance | Edvard Grieg | 1875 | strings and triangle | - | not yet | - | [Mutopia Project](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=281) |
+| 181 | Peer Gynt: Åse's Death | Edvard Grieg | 1875 | strings | - | not yet | - | [Mutopia Project](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=247) |
+| 182 | Entry March of the Boyars | Johan Halvorsen | 1893 | wind band | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 183 | Csárdás | Vittorio Monti | 1904 | violin and orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 184 | Pavane, Op. 50 | Gabriel Fauré | 1887 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 185 | Pavane pour une infante défunte | Maurice Ravel | 1910 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 186 | The Carnival of the Animals: Aquarium (original scoring) | Camille Saint-Saëns | 1886 | flute, celesta, two pianos and strings | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 187 | Symphony No. 5, IV. Adagietto | Gustav Mahler | 1902 | strings and harp | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 188 | The Banks of Green Willow | George Butterworth | 1913 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 189 | Tarantella | Italian traditional | traditional | wind band | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 190 | Scotland the Brave | Scottish traditional | 1911 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 191 | La Marseillaise | Claude Joseph Rouget de Lisle | 1792, arr. 1830 | wind band | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 192 | We Three Kings | John Henry Hopkins Jr. | 1857 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 193 | Brandenburg Concerto No. 2 | Johann Sebastian Bach | 1721 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 194 | Brandenburg Concerto No. 3, BWV 1048: III. Allegro | Johann Sebastian Bach | 1721 | strings and harpsichord | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 195 | Brandenburg Concerto No. 4, BWV 1049: I. Allegro | Johann Sebastian Bach | 1721 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 196 | Brandenburg Concerto No. 4, BWV 1049: III. Presto | Johann Sebastian Bach | 1721 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 197 | Mass in B minor: Gloria in excelsis | Johann Sebastian Bach | 1749 | choir and orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
+| 198 | The Four Seasons: Spring, I. Allegro | Antonio Vivaldi | 1725 | violin and strings | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 199 | The Four Seasons: Spring, III. Danza pastorale | Antonio Vivaldi | 1725 | violin and strings | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 200 | The Four Seasons: Summer, I. Allegro non molto | Antonio Vivaldi | 1725 | violin and strings | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 201 | The Four Seasons: Autumn, I. Allegro | Antonio Vivaldi | 1725 | violin and strings | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 202 | The Four Seasons: Autumn, III. The hunt | Antonio Vivaldi | 1725 | violin and strings | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 203 | Concerto for Four Violins in B minor, RV 580 | Antonio Vivaldi | 1711 | four violins and strings | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 204 | Zadok the Priest, HWV 258 | George Frideric Handel | 1727 | choir and orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 205 | Music for the Royal Fireworks: La Réjouissance | George Frideric Handel | 1749 | orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 206 | Judas Maccabaeus: See, the conqu'ring hero comes | George Frideric Handel | 1747 | choir and orchestra | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 207 | Dido and Aeneas: Echo Dance of the Furies | Henry Purcell | 1689 | strings and harpsichord | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 208 | Dido and Aeneas: The Witches' Dance | Henry Purcell | 1689 | strings and harpsichord | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 209 | Dido and Aeneas: Dido's Lament | Henry Purcell | 1689 | soprano and strings | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 210 | Dido and Aeneas: The Sailors' Dance | Henry Purcell | 1689 | strings and harpsichord | - | not yet | - | [PDMX](https://zenodo.org/records/15571083) |
+| 211 | Symphony No. 5, D. 485: I. Allegro | Franz Schubert | 1816 | orchestra | - | not yet | - | [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) |
 <!-- /library:index -->

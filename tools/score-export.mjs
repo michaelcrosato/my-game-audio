@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { arrange, freeze } from '../engine/score.mjs';
 import { importMusicXML } from '../engine/musicxml.mjs';
 import { LICENCES, loadPiece, readLibrary, sha256 } from './library.mjs';
+import { loopOf, tiersOf } from '../engine/excerpt.mjs';
+import { LOOPS } from '../library/loops.mjs';
 import { nightRun } from '../arrangements/night-run.mjs';
 import { pitLane } from '../arrangements/pit-lane.mjs';
 import { concertPiano, moonlight, moonlightGrand, pianist, summer } from '../arrangements/performances.mjs';
@@ -44,8 +46,26 @@ async function withVoices(piece, file) {
   return freeze({ ...song, ...piece.adjust });
 }
 
+// A loop's own fields, which say how it is made; the rest of its entry describes it
+const MADE = ['bars', 'tiers', 'intro', 'ending', 'steady', 'range', 'layers', 'step'];
+/** The score of one of library/loops.mjs's entries, made from its piece's. */
+export function loopSong(entry, score) {
+  const how = Object.fromEntries(MADE.filter((k) => entry[k] !== undefined).map((k) => [k, entry[k]]));
+  return freeze({ ...(entry.tiers ? tiersOf : loopOf)(score, how), title: entry.title });
+}
+
 /** Return an independent score, its source credit and suggested playback mode. */
 export async function prepareScore(id, { concert = false, pianist: seat = false } = {}) {
+  const loop = LOOPS.find((l) => l.id === id);
+  if (loop) {
+    if (concert || seat) throw new Error('--concert and --pianist take a library score, not a loop');
+    const { song } = await prepareScore(loop.from);
+    const made = loopSong(loop, song);
+    made.credit = { ...song.credit, loop: id, ...(loop.tiers ? { tiers: loop.tiers } : { bars: loop.bars }) };
+    const { errors } = arrange(made, { strict: true });
+    if (errors.length) throw new Error(`${id} has score errors\n${errors.join('\n')}`);
+    return { song: made, loop: true };
+  }
   const edition = editions.find((e) => e.id === id);
   const from = edition?.voices ? JSON.parse(readFileSync(new URL('../compare/pieces.json', import.meta.url), 'utf8')) : readLibrary(dir);
   const piece = from.pieces.find((p) => p.id === (edition?.from ?? id));

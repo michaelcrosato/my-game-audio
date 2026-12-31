@@ -1,0 +1,3285 @@
+{
+ "about": "What `npm run loops -- render` measured of each loop in library/loops.mjs.",
+ "loops": {
+  "ode-rising": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 4,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 36,
+     "bars": 24,
+     "lufs": -20.51,
+     "range": 4.1,
+     "peak": -6.8,
+     "seam": 3.6,
+     "usual": 4,
+     "problems": []
+    },
+    "tier2": {
+     "seconds": 36,
+     "bars": 24,
+     "lufs": -19.01,
+     "range": 2.7,
+     "peak": -6.48,
+     "seam": 0.7,
+     "usual": 2.5,
+     "problems": []
+    },
+    "tier3": {
+     "seconds": 36,
+     "bars": 24,
+     "lufs": -17.49,
+     "range": 4.3,
+     "peak": -4.3,
+     "seam": 4.2,
+     "usual": 2.3,
+     "problems": []
+    },
+    "tier4": {
+     "seconds": 36,
+     "bars": 24,
+     "lufs": -16.01,
+     "range": 2.7,
+     "peak": -4.24,
+     "seam": 3.8,
+     "usual": 2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 18424
+  },
+  "allegretto-rising": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 4,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 37.9,
+     "bars": 24,
+     "lufs": -20.5,
+     "range": 2.1,
+     "peak": -6.34,
+     "seam": 1.2,
+     "usual": 2.2,
+     "problems": []
+    },
+    "tier2": {
+     "seconds": 37.9,
+     "bars": 24,
+     "lufs": -19.01,
+     "range": 2.3,
+     "peak": -6.32,
+     "seam": 2.1,
+     "usual": 2.7,
+     "problems": []
+    },
+    "tier3": {
+     "seconds": 37.9,
+     "bars": 24,
+     "lufs": -17.5,
+     "range": 6,
+     "peak": -2.21,
+     "seam": 1.9,
+     "usual": 2.8,
+     "problems": []
+    },
+    "tier4": {
+     "seconds": 37.9,
+     "bars": 24,
+     "lufs": -16.01,
+     "range": 2.4,
+     "peak": -3.23,
+     "seam": 3.7,
+     "usual": 2.8,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 22778
+  },
+  "mountain-king-rising": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 3,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 41.7,
+     "bars": 24,
+     "lufs": -19.01,
+     "range": 5.1,
+     "peak": -3.48,
+     "seam": 4.1,
+     "usual": 2.8,
+     "problems": []
+    },
+    "tier2": {
+     "seconds": 41.7,
+     "bars": 24,
+     "lufs": -17.51,
+     "range": 2.9,
+     "peak": -5.55,
+     "seam": 1.5,
+     "usual": 1.3,
+     "problems": []
+    },
+    "tier3": {
+     "seconds": 41.7,
+     "bars": 24,
+     "lufs": -16.01,
+     "range": 2.6,
+     "peak": -2.93,
+     "seam": 0.7,
+     "usual": 1.6,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 29432
+  },
+  "rhine-rising": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 4,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 48,
+     "bars": 24,
+     "lufs": -20.51,
+     "range": 3.8,
+     "peak": -8.95,
+     "seam": 3.6,
+     "usual": 1.8,
+     "problems": []
+    },
+    "tier2": {
+     "seconds": 48,
+     "bars": 24,
+     "lufs": -19.01,
+     "range": 2.4,
+     "peak": -7.93,
+     "seam": 1.9,
+     "usual": 1.5,
+     "problems": []
+    },
+    "tier3": {
+     "seconds": 48,
+     "bars": 24,
+     "lufs": -17.51,
+     "range": 2.5,
+     "peak": -5.51,
+     "seam": 0.3,
+     "usual": 1.6,
+     "problems": []
+    },
+    "tier4": {
+     "seconds": 48,
+     "bars": 24,
+     "lufs": -16.01,
+     "range": 3,
+     "peak": -4.32,
+     "seam": 0.6,
+     "usual": 1.3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 24306
+  },
+  "boyars": {
+   "engine": "0.31.0",
+   "layers": [
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 22.2,
+     "bars": 20,
+     "lufs": -16.02,
+     "range": 1,
+     "peak": -4.67,
+     "seam": 1.8,
+     "usual": 2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 5823
+  },
+  "summer-storm": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 117,
+     "bars": 91,
+     "lufs": -16,
+     "range": 3.8,
+     "peak": -3.42,
+     "seam": 1.2,
+     "usual": 2.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 17620
+  },
+  "winter-ice": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 56.5,
+     "bars": 16,
+     "lufs": -16.01,
+     "range": 3.9,
+     "peak": -2.81,
+     "seam": 0.9,
+     "usual": 2.3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 5561
+  },
+  "autumn-hunt": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 35,
+     "bars": 28,
+     "lufs": -16,
+     "range": 3.3,
+     "peak": -3.95,
+     "seam": 1,
+     "usual": 3.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 4460
+  },
+  "harvest-dance": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 56.7,
+     "bars": 26,
+     "lufs": -16.01,
+     "range": 2.9,
+     "peak": -4.63,
+     "seam": 0.4,
+     "usual": 1,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 6387
+  },
+  "spring-streams": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 87.3,
+     "bars": 40,
+     "lufs": -16,
+     "range": 7.5,
+     "peak": -3.61,
+     "seam": 1.9,
+     "usual": 2.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 11283
+  },
+  "d-minor-drive": {
+   "engine": "0.31.0",
+   "layers": [
+    "strings"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 64,
+     "bars": 32,
+     "lufs": -16,
+     "range": 3.8,
+     "peak": -2.56,
+     "seam": 0,
+     "usual": 1.6,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 8389
+  },
+  "two-violins": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 132,
+     "bars": 55,
+     "lufs": -16,
+     "range": 6.1,
+     "peak": -2,
+     "seam": 0.5,
+     "usual": 3.3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 15596
+  },
+  "brandenburg-engine": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 77.1,
+     "bars": 36,
+     "lufs": -16,
+     "range": 3.5,
+     "peak": -4.15,
+     "seam": 0.9,
+     "usual": 2.2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 12821
+  },
+  "brandenburg-whirl": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 99.7,
+     "bars": 36,
+     "lufs": -16,
+     "range": 4,
+     "peak": -4.32,
+     "seam": 0.3,
+     "usual": 1.6,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 15841
+  },
+  "brandenburg-morning": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys",
+    "winds"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 51.7,
+     "bars": 56,
+     "lufs": -16,
+     "range": 4.3,
+     "peak": -3.43,
+     "seam": 0.9,
+     "usual": 2.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 7348
+  },
+  "brandenburg-chase": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys",
+    "winds"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 45.9,
+     "bars": 44,
+     "lufs": -16,
+     "range": 3.4,
+     "peak": -2.82,
+     "seam": 1.2,
+     "usual": 2.4,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 6642
+  },
+  "brandenburg-festival": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 78,
+     "bars": 78,
+     "lufs": -16.01,
+     "range": 4.6,
+     "peak": -2.78,
+     "seam": 0.9,
+     "usual": 2.2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 10800
+  },
+  "gloria": {
+   "engine": "0.31.0",
+   "layers": [
+    "strings",
+    "voices",
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 69.8,
+     "bars": 76,
+     "lufs": -16,
+     "range": 3.1,
+     "peak": -3.88,
+     "seam": 2,
+     "usual": 3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 15078
+  },
+  "crowned": {
+   "engine": "0.31.0",
+   "layers": [
+    "voices",
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 27.3,
+     "bars": 20,
+     "lufs": -16.01,
+     "range": 2.8,
+     "peak": -5.08,
+     "seam": 1.9,
+     "usual": 3.1,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 6344
+  },
+  "fireworks": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 30.7,
+     "bars": 16,
+     "lufs": -16.01,
+     "range": 2.1,
+     "peak": -5.91,
+     "seam": 0,
+     "usual": 1.3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 7437
+  },
+  "conquering-hero": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 34.3,
+     "bars": 16,
+     "lufs": -16.01,
+     "range": 3.7,
+     "peak": -2.49,
+     "seam": 12.3,
+     "usual": 14.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 3921
+  },
+  "furies": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 32,
+     "bars": 12,
+     "lufs": -16.01,
+     "range": 2.9,
+     "peak": -3.83,
+     "seam": 0.4,
+     "usual": 2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 4213
+  },
+  "lament-ground": {
+   "engine": "0.31.0",
+   "layers": [
+    "voices"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 42.9,
+     "bars": 10,
+     "lufs": -16.01,
+     "range": 2.5,
+     "peak": -3.91,
+     "seam": 1,
+     "usual": 1.8,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 5759
+  },
+  "sailors": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 36,
+     "bars": 24,
+     "lufs": -16.01,
+     "range": 1.7,
+     "peak": -4.08,
+     "seam": 2.7,
+     "usual": 1.3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 4623
+  },
+  "g-minor-finale": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 28.1,
+     "bars": 32,
+     "lufs": -16.01,
+     "range": 2.5,
+     "peak": -4.83,
+     "seam": 2.3,
+     "usual": 2.2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 4985
+  },
+  "stern-minuet": {
+   "engine": "0.31.0",
+   "layers": [
+    "strings",
+    "brass"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 51.8,
+     "bars": 37,
+     "lufs": -16.01,
+     "range": 3,
+     "peak": -4.31,
+     "seam": 0.7,
+     "usual": 2.2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 9060
+  },
+  "little-g-minor": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 88.4,
+     "bars": 56,
+     "lufs": -16,
+     "range": 2.8,
+     "peak": -4.07,
+     "seam": 0.8,
+     "usual": 2.7,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 13272
+  },
+  "figaro-caper": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 28.8,
+     "bars": 24,
+     "lufs": -16.01,
+     "range": 2.4,
+     "peak": -5.12,
+     "seam": 0.1,
+     "usual": 2.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 6070
+  },
+  "dies-irae": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys",
+    "voices",
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 104.5,
+     "bars": 64,
+     "lufs": -16,
+     "range": 3.1,
+     "peak": -3.82,
+     "seam": 3.9,
+     "usual": 2.2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 31799
+  },
+  "confutatis": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys",
+    "voices",
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 44.3,
+     "bars": 12,
+     "lufs": -16,
+     "range": 8.1,
+     "peak": -2,
+     "seam": 3.7,
+     "usual": 3.1,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 10364
+  },
+  "lacrimosa": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys",
+    "voices",
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 115.2,
+     "bars": 16,
+     "lufs": -16,
+     "range": 5.7,
+     "peak": -2.8,
+     "seam": 2.8,
+     "usual": 2.4,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 28096
+  },
+  "king-of-dread": {
+   "engine": "0.31.0",
+   "layers": [
+    "strings",
+    "voices",
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 53.3,
+     "bars": 8,
+     "lufs": -16.01,
+     "range": 4.1,
+     "peak": -4.04,
+     "seam": 0.9,
+     "usual": 2.1,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 11918
+  },
+  "stone-guest": {
+   "engine": "0.31.0",
+   "layers": [
+    "voices",
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 38.4,
+     "bars": 16,
+     "lufs": -16.01,
+     "range": 2.8,
+     "peak": -4.44,
+     "seam": 0.9,
+     "usual": 2.8,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 7644
+  },
+  "queen-of-the-night": {
+   "engine": "0.31.0",
+   "layers": [
+    "strings",
+    "winds",
+    "brass"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 72,
+     "bars": 36,
+     "lufs": -16,
+     "range": 4.1,
+     "peak": -2.3,
+     "seam": 1.7,
+     "usual": 2.8,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 10081
+  },
+  "sleigh-ride": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 30,
+     "bars": 24,
+     "lufs": -16.01,
+     "range": 2.2,
+     "peak": -4.14,
+     "seam": 0.5,
+     "usual": 1.3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 7613
+  },
+  "temple": {
+   "engine": "0.31.0",
+   "layers": [
+    "strings",
+    "brass"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 59.1,
+     "bars": 16,
+     "lufs": -16.02,
+     "range": 3.4,
+     "peak": -3.61,
+     "seam": 3.7,
+     "usual": 2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 8380
+  },
+  "london-bustle": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 25.5,
+     "bars": 28,
+     "lufs": -16.01,
+     "range": 1.2,
+     "peak": -5.05,
+     "seam": 0.6,
+     "usual": 1.9,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 5412
+  },
+  "fate-drive": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 31.1,
+     "bars": 56,
+     "lufs": -16.01,
+     "range": 2.4,
+     "peak": -3.87,
+     "seam": 0.9,
+     "usual": 2.2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 5840
+  },
+  "fate-triumph": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 57.1,
+     "bars": 40,
+     "lufs": -16,
+     "range": 2.9,
+     "peak": -4.96,
+     "seam": 1.1,
+     "usual": 1.8,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 13393
+  },
+  "ghost-steps": {
+   "engine": "0.31.0",
+   "layers": [
+    "strings"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 22.5,
+     "bars": 36,
+     "lufs": -16.01,
+     "range": 3.1,
+     "peak": -2,
+     "seam": 2.2,
+     "usual": 2.3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 2980
+  },
+  "hero-scherzo": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 33.1,
+     "bars": 64,
+     "lufs": -16,
+     "range": 6.9,
+     "peak": -2.37,
+     "seam": 1.7,
+     "usual": 5.3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 4746
+  },
+  "hero-finale": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 31.6,
+     "bars": 40,
+     "lufs": -16,
+     "range": 3.8,
+     "peak": -4.52,
+     "seam": 1.3,
+     "usual": 3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 6519
+  },
+  "village-dance": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 32.7,
+     "bars": 36,
+     "lufs": -16.01,
+     "range": 2.3,
+     "peak": -5.16,
+     "seam": 1.4,
+     "usual": 2.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 5695
+  },
+  "thunderstorm": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 24,
+     "bars": 16,
+     "lufs": -16.01,
+     "range": 3,
+     "peak": -5.01,
+     "seam": 3.9,
+     "usual": 1.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 4851
+  },
+  "after-the-storm": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 32,
+     "bars": 16,
+     "lufs": -16.01,
+     "range": 4.7,
+     "peak": -4.76,
+     "seam": 0.9,
+     "usual": 2.2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 5917
+  },
+  "seventh-dance": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 36.7,
+     "bars": 44,
+     "lufs": -16.01,
+     "range": 1.5,
+     "peak": -5.28,
+     "seam": 0.2,
+     "usual": 1.8,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 7846
+  },
+  "seventh-vivace": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 46.2,
+     "bars": 40,
+     "lufs": -16,
+     "range": 3.2,
+     "peak": -3.61,
+     "seam": 0.2,
+     "usual": 3.2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 10001
+  },
+  "clockwork": {
+   "engine": "0.31.0",
+   "layers": [
+    "strings",
+    "winds"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 43.6,
+     "bars": 16,
+     "lufs": -15.99,
+     "range": 4.4,
+     "peak": -1.99,
+     "seam": 1.3,
+     "usual": 3.6,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 5845
+  },
+  "ninth-void": {
+   "engine": "0.31.0",
+   "layers": [
+    "strings",
+    "winds",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 54.5,
+     "bars": 40,
+     "lufs": -16.01,
+     "range": 3,
+     "peak": -4.79,
+     "seam": 2.2,
+     "usual": 2.3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 11282
+  },
+  "coriolan": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 89.6,
+     "bars": 56,
+     "lufs": -16,
+     "range": 5.2,
+     "peak": -2.7,
+     "seam": 3.5,
+     "usual": 2.6,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 15590
+  },
+  "egmont-victory": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 37.9,
+     "bars": 24,
+     "lufs": -16.01,
+     "range": 4.2,
+     "peak": -2.95,
+     "seam": 1.4,
+     "usual": 3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 8078
+  },
+  "titan": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 40,
+     "bars": 32,
+     "lufs": -16,
+     "range": 2.4,
+     "peak": -2.12,
+     "seam": 1.7,
+     "usual": 2.2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 9240
+  },
+  "open-road": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 40.4,
+     "bars": 32,
+     "lufs": -16,
+     "range": 3.5,
+     "peak": -2.63,
+     "seam": 1.5,
+     "usual": 2.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 8529
+  },
+  "autumn-waltz": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 51.4,
+     "bars": 24,
+     "lufs": -16,
+     "range": 3.6,
+     "peak": -2.5,
+     "seam": 2.9,
+     "usual": 2.7,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 7714
+  },
+  "restless": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 60,
+     "bars": 36,
+     "lufs": -16.01,
+     "range": 3.5,
+     "peak": -2,
+     "seam": 0.9,
+     "usual": 2.1,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 11125
+  },
+  "iron-ground": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 53.3,
+     "bars": 32,
+     "lufs": -16,
+     "range": 3.6,
+     "peak": -4.02,
+     "seam": 1.3,
+     "usual": 2.6,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 10144
+  },
+  "new-world-march": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 37.9,
+     "bars": 24,
+     "lufs": -16.01,
+     "range": 2.6,
+     "peak": -3.49,
+     "seam": 4.1,
+     "usual": 3.7,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 8794
+  },
+  "new-world-scherzo": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 36,
+     "bars": 48,
+     "lufs": -16,
+     "range": 7.9,
+     "peak": -2,
+     "seam": 1.5,
+     "usual": 3.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 7912
+  },
+  "campfire": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 60,
+     "bars": 10,
+     "lufs": -16,
+     "range": 3.6,
+     "peak": -2,
+     "seam": 1.6,
+     "usual": 3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 8916
+  },
+  "bohemian-finish": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 41.7,
+     "bars": 24,
+     "lufs": -16,
+     "range": 4.9,
+     "peak": -3.68,
+     "seam": 0.6,
+     "usual": 1.8,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 11895
+  },
+  "caravan": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 70.2,
+     "bars": 48,
+     "lufs": -16,
+     "range": 2.3,
+     "peak": -2,
+     "seam": 1,
+     "usual": 1.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 10436
+  },
+  "jupiter-hymn": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys",
+    "winds",
+    "brass"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 41.1,
+     "bars": 16,
+     "lufs": -16,
+     "range": 2.2,
+     "peak": -4.55,
+     "seam": 0.3,
+     "usual": 2.2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 10496
+  },
+  "mercury": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys",
+    "winds",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 23.6,
+     "bars": 32,
+     "lufs": -16.02,
+     "range": 6.9,
+     "peak": -1.99,
+     "seam": 4.3,
+     "usual": 4.1,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 4696
+  },
+  "old-castle": {
+   "engine": "0.31.0",
+   "layers": [
+    "strings"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 36,
+     "bars": 12,
+     "lufs": -16.01,
+     "range": 3,
+     "peak": -2.11,
+     "seam": 0.1,
+     "usual": 1.8,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 5050
+  },
+  "ox-cart": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys",
+    "winds",
+    "brass"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 32,
+     "bars": 20,
+     "lufs": -16,
+     "range": 4.2,
+     "peak": -2.64,
+     "seam": 3,
+     "usual": 3.6,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 5059
+  },
+  "unhatched-chicks": {
+   "engine": "0.31.0",
+   "layers": [
+    "strings",
+    "keys",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 54.3,
+     "bars": 76,
+     "lufs": -16,
+     "range": 3,
+     "peak": -1.99,
+     "seam": 0.1,
+     "usual": 2.9,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 11834
+  },
+  "baba-yaga": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys",
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 44.8,
+     "bars": 56,
+     "lufs": -16,
+     "range": 4.3,
+     "peak": -3.98,
+     "seam": 0.4,
+     "usual": 1.8,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 12106
+  },
+  "great-gate": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 27.4,
+     "bars": 16,
+     "lufs": -16.01,
+     "range": 1.3,
+     "peak": -5.42,
+     "seam": 1.6,
+     "usual": 2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 7149
+  },
+  "toy-march": {
+   "engine": "0.31.0",
+   "layers": [
+    "strings",
+    "winds",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 44.3,
+     "bars": 24,
+     "lufs": -16,
+     "range": 5.1,
+     "peak": -3.34,
+     "seam": 2.4,
+     "usual": 4.3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 10598
+  },
+  "sugar-plum": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 34.9,
+     "bars": 16,
+     "lufs": -16.02,
+     "range": 4,
+     "peak": -2,
+     "seam": 1.7,
+     "usual": 1.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 5972
+  },
+  "reed-pipes": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 32,
+     "bars": 16,
+     "lufs": -16,
+     "range": 1.7,
+     "peak": -2.46,
+     "seam": 0.9,
+     "usual": 1.7,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 3404
+  },
+  "little-swans": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 57.6,
+     "bars": 24,
+     "lufs": -16,
+     "range": 2.5,
+     "peak": -2,
+     "seam": 0.5,
+     "usual": 1.8,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 8641
+  },
+  "swan-theme": {
+   "engine": "0.31.0",
+   "layers": [
+    "strings",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 54.9,
+     "bars": 16,
+     "lufs": -16,
+     "range": 3,
+     "peak": -3.45,
+     "seam": 3,
+     "usual": 2.8,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 9060
+  },
+  "snowflakes": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys",
+    "voices",
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 96,
+     "bars": 96,
+     "lufs": -16.01,
+     "range": 5.4,
+     "peak": -3.87,
+     "seam": 4.7,
+     "usual": 2.1,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 18488
+  },
+  "festival-charge": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 37.9,
+     "bars": 24,
+     "lufs": -16,
+     "range": 1.7,
+     "peak": -4.81,
+     "seam": 0.8,
+     "usual": 1.1,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 11800
+  },
+  "star-crossed": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 40.6,
+     "bars": 22,
+     "lufs": -16.01,
+     "range": 2,
+     "peak": -3.99,
+     "seam": 2.4,
+     "usual": 1.7,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 7456
+  },
+  "barber-dash": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 26.7,
+     "bars": 20,
+     "lufs": -16.01,
+     "range": 3.7,
+     "peak": -4.32,
+     "seam": 0.2,
+     "usual": 3.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 6264
+  },
+  "magpie-march": {
+   "engine": "0.31.0",
+   "layers": [
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 37.9,
+     "bars": 18,
+     "lufs": -16.01,
+     "range": 7.2,
+     "peak": -2.65,
+     "seam": 0.1,
+     "usual": 3.4,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 6019
+  },
+  "toreador": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 27.8,
+     "bars": 32,
+     "lufs": -16.01,
+     "range": 1,
+     "peak": -4.24,
+     "seam": 1.5,
+     "usual": 1.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 6070
+  },
+  "habanera": {
+   "engine": "0.31.0",
+   "layers": [
+    "voices",
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 100,
+     "bars": 60,
+     "lufs": -16,
+     "range": 4.4,
+     "peak": -2,
+     "seam": 1.1,
+     "usual": 2.7,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 22669
+  },
+  "pilgrims": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 72,
+     "bars": 20,
+     "lufs": -16.01,
+     "range": 5,
+     "peak": -4.26,
+     "seam": 2.1,
+     "usual": 1.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 12908
+  },
+  "danube-waltz": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 22.2,
+     "bars": 24,
+     "lufs": -16.02,
+     "range": 4.3,
+     "peak": -2.9,
+     "seam": 2.6,
+     "usual": 3.1,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 6609
+  },
+  "artists-waltz": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 27,
+     "bars": 24,
+     "lufs": -16.01,
+     "range": 3.1,
+     "peak": -3.83,
+     "seam": 1.3,
+     "usual": 1.8,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 7764
+  },
+  "pizzicato": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys",
+    "winds",
+    "brass"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 41.7,
+     "bars": 24,
+     "lufs": -15.99,
+     "range": 2.5,
+     "peak": -1.96,
+     "seam": 1,
+     "usual": 1.3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 5150
+  },
+  "can-can": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 32,
+     "bars": 40,
+     "lufs": -16.01,
+     "range": 1.1,
+     "peak": -4.09,
+     "seam": 1.4,
+     "usual": 2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 6485
+  },
+  "anitra": {
+   "engine": "0.31.0",
+   "layers": [
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 99,
+     "bars": 88,
+     "lufs": -16,
+     "range": 2.6,
+     "peak": -2,
+     "seam": 2,
+     "usual": 1.8,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 18781
+  },
+  "aase": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 76.8,
+     "bars": 16,
+     "lufs": -16.01,
+     "range": 7.3,
+     "peak": -2.09,
+     "seam": 0.3,
+     "usual": 3.7,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 12520
+  },
+  "csardas": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 36,
+     "bars": 48,
+     "lufs": -16.01,
+     "range": 1.9,
+     "peak": -4.05,
+     "seam": 2.8,
+     "usual": 1.8,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 8359
+  },
+  "alborada": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 26.7,
+     "bars": 28,
+     "lufs": -16.02,
+     "range": 8.5,
+     "peak": -2.68,
+     "seam": 0.4,
+     "usual": 2.4,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 11817
+  },
+  "fandango": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 25.5,
+     "bars": 28,
+     "lufs": -16.01,
+     "range": 1.7,
+     "peak": -2.77,
+     "seam": 0.4,
+     "usual": 2.3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 7299
+  },
+  "pavane": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 72,
+     "bars": 24,
+     "lufs": -16,
+     "range": 1,
+     "peak": -2,
+     "seam": 0.4,
+     "usual": 1.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 12460
+  },
+  "aquarium": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys",
+    "winds",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 38.9,
+     "bars": 12,
+     "lufs": -16.01,
+     "range": 2.5,
+     "peak": -4.91,
+     "seam": 2.8,
+     "usual": 0.7,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 10421
+  },
+  "adagietto": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 56.7,
+     "bars": 13,
+     "lufs": -16,
+     "range": 3.6,
+     "peak": -2,
+     "seam": 7,
+     "usual": 6.7,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 7132
+  },
+  "green-willow": {
+   "engine": "0.31.0",
+   "layers": [
+    "strings",
+    "keys"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 28.8,
+     "bars": 16,
+     "lufs": -16.01,
+     "range": 3.4,
+     "peak": -2.49,
+     "seam": 4.5,
+     "usual": 6.2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 4187
+  },
+  "southern-dance": {
+   "engine": "0.31.0",
+   "layers": [
+    "strings",
+    "voices",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 73.8,
+     "bars": 80,
+     "lufs": -16,
+     "range": 5.6,
+     "peak": -4.77,
+     "seam": 1.6,
+     "usual": 2.4,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 15967
+  },
+  "highland-march": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 48,
+     "bars": 24,
+     "lufs": -16.01,
+     "range": 3.1,
+     "peak": -4.34,
+     "seam": 1.8,
+     "usual": 2.1,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 9067
+  },
+  "desert-kings": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys",
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 33.9,
+     "bars": 32,
+     "lufs": -16.01,
+     "range": 2.9,
+     "peak": -4.21,
+     "seam": 1,
+     "usual": 1.7,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 6806
+  },
+  "death-ride": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 58.2,
+     "bars": 99,
+     "lufs": -16.01,
+     "range": 7.3,
+     "peak": -2,
+     "seam": 0.2,
+     "usual": 5.6,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 4697
+  },
+  "string-nocturne": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 72,
+     "bars": 24,
+     "lufs": -16.01,
+     "range": 5.8,
+     "peak": -2.75,
+     "seam": 3.3,
+     "usual": 2.6,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 7639
+  },
+  "sunny-symphony": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 26,
+     "bars": 20,
+     "lufs": -16.02,
+     "range": 4.3,
+     "peak": -4.84,
+     "seam": 1.7,
+     "usual": 3.4,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 5056
+  },
+  "entertainer": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 80,
+     "bars": 48,
+     "lufs": -16,
+     "range": 1.8,
+     "peak": -2,
+     "seam": 2.9,
+     "usual": 2.1,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 12938
+  },
+  "maple-leaf": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 38.4,
+     "bars": 32,
+     "lufs": -16,
+     "range": 2.7,
+     "peak": -3.78,
+     "seam": 1.1,
+     "usual": 1.6,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 5340
+  },
+  "turkish-march": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 61,
+     "bars": 64,
+     "lufs": -16.01,
+     "range": 1.6,
+     "peak": -3.15,
+     "seam": 0.1,
+     "usual": 1.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 8278
+  },
+  "prelude-in-c": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 65.5,
+     "bars": 24,
+     "lufs": -16.01,
+     "range": 2.9,
+     "peak": -3.49,
+     "seam": 3.9,
+     "usual": 1.2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 7636
+  },
+  "jesu-joy": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 96,
+     "bars": 32,
+     "lufs": -16,
+     "range": 4.4,
+     "peak": -2.81,
+     "seam": 0.3,
+     "usual": 2.8,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 12385
+  },
+  "moldau": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 90,
+     "bars": 46,
+     "lufs": -16,
+     "range": 3.3,
+     "peak": -2.29,
+     "seam": 0.9,
+     "usual": 3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 10808
+  },
+  "danse-macabre": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys",
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 46.8,
+     "bars": 52,
+     "lufs": -15.98,
+     "range": 3.2,
+     "peak": -2.24,
+     "seam": 1,
+     "usual": 2.2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 9246
+  },
+  "minuet": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 30,
+     "bars": 16,
+     "lufs": -16.01,
+     "range": 4.4,
+     "peak": -3.01,
+     "seam": 4.8,
+     "usual": 2.9,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 3339
+  },
+  "flower-waltz": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 57.6,
+     "bars": 48,
+     "lufs": -16,
+     "range": 6.4,
+     "peak": -2,
+     "seam": 3.6,
+     "usual": 3.4,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 6350
+  },
+  "castle-fugue": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 80,
+     "bars": 20,
+     "lufs": -16,
+     "range": 8.9,
+     "peak": -2,
+     "seam": 0.9,
+     "usual": 3.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 9045
+  },
+  "valkyries": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 52.5,
+     "bars": 28,
+     "lufs": -16,
+     "range": 2.3,
+     "peak": -3.42,
+     "seam": 1.1,
+     "usual": 4,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 10257
+  },
+  "gnossienne": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 56.5,
+     "bars": 20,
+     "lufs": -16.01,
+     "range": 3.4,
+     "peak": -2,
+     "seam": 1.4,
+     "usual": 2.9,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 6393
+  },
+  "revolutionary": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 60,
+     "bars": 40,
+     "lufs": -16.01,
+     "range": 5.8,
+     "peak": -2,
+     "seam": 4,
+     "usual": 4.9,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 7810
+  },
+  "fur-elise": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 55,
+     "bars": 44,
+     "lufs": -16.01,
+     "range": 8.6,
+     "peak": -2,
+     "seam": 0.8,
+     "usual": 4.9,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 6156
+  },
+  "gymnopedie": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 99,
+     "bars": 44,
+     "lufs": -16.02,
+     "range": 9.8,
+     "peak": -2,
+     "seam": 1.2,
+     "usual": 6.1,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 8449
+  },
+  "cello-road": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 109.7,
+     "bars": 32,
+     "lufs": -16,
+     "range": 3.5,
+     "peak": -4.04,
+     "seam": 3.3,
+     "usual": 2.3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 10794
+  },
+  "alpine-storm": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 40,
+     "bars": 36,
+     "lufs": -16.01,
+     "range": 1.9,
+     "peak": -4.88,
+     "seam": 0.3,
+     "usual": 2.7,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 10852
+  },
+  "gallop": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 34.9,
+     "bars": 48,
+     "lufs": -16.01,
+     "range": 1.7,
+     "peak": -4.78,
+     "seam": 1.1,
+     "usual": 1.4,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 10649
+  },
+  "canon": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 96,
+     "bars": 16,
+     "lufs": -16,
+     "range": 4.2,
+     "peak": -3.02,
+     "seam": 2.2,
+     "usual": 1.8,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 14894
+  },
+  "moonlight": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 78.4,
+     "bars": 16,
+     "lufs": -18,
+     "range": 9.4,
+     "peak": -2,
+     "seam": 4.8,
+     "usual": 11.1,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 10762
+  },
+  "reverie": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 40,
+     "bars": 12,
+     "lufs": -16.02,
+     "range": 8.8,
+     "peak": -2,
+     "seam": 3.1,
+     "usual": 3.6,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 4547
+  },
+  "greensleeves-dance": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 38.9,
+     "bars": 48,
+     "lufs": -16,
+     "range": 7.2,
+     "peak": -2.73,
+     "seam": 0.7,
+     "usual": 2.8,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 5077
+  },
+  "sea-shanty": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 38.4,
+     "bars": 32,
+     "lufs": -16.01,
+     "range": 2,
+     "peak": -3.42,
+     "seam": 1.4,
+     "usual": 2.7,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 4703
+  },
+  "scarborough": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 62.2,
+     "bars": 57,
+     "lufs": -16,
+     "range": 4.3,
+     "peak": -2,
+     "seam": 3.9,
+     "usual": 3.7,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 6468
+  },
+  "air": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 96,
+     "bars": 12,
+     "lufs": -16.01,
+     "range": 3.7,
+     "peak": -4.28,
+     "seam": 3.2,
+     "usual": 1.7,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 10776
+  },
+  "swan": {
+   "engine": "0.31.0",
+   "layers": [
+    "strings"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 96,
+     "bars": 16,
+     "lufs": -16.01,
+     "range": 5.5,
+     "peak": -2,
+     "seam": 4,
+     "usual": 5.1,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 11434
+  },
+  "gladiators": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 30.5,
+     "bars": 28,
+     "lufs": -16,
+     "range": 2.3,
+     "peak": -4.47,
+     "seam": 0.3,
+     "usual": 1.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 5803
+  },
+  "stars-and-stripes": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 32,
+     "bars": 32,
+     "lufs": -16.01,
+     "range": 1.6,
+     "peak": -5.74,
+     "seam": 1.4,
+     "usual": 2,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 6446
+  },
+  "radetzky": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys",
+    "brass"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 40,
+     "bars": 20,
+     "lufs": -16.01,
+     "range": 2.9,
+     "peak": -3.94,
+     "seam": 1.2,
+     "usual": 3.3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 6366
+  },
+  "pomp": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 52.1,
+     "bars": 46,
+     "lufs": -16,
+     "range": 3.8,
+     "peak": -2.05,
+     "seam": 1.3,
+     "usual": 1.9,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 6119
+  },
+  "wedding-march": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 51.2,
+     "bars": 32,
+     "lufs": -16,
+     "range": 2.5,
+     "peak": -2.99,
+     "seam": 0.7,
+     "usual": 3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 7474
+  },
+  "palace-minuet": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 36,
+     "bars": 24,
+     "lufs": -16.01,
+     "range": 7.1,
+     "peak": -2,
+     "seam": 3.7,
+     "usual": 2.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 4115
+  },
+  "holly-carol": {
+   "engine": "0.31.0",
+   "layers": [
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 54.9,
+     "bars": 32,
+     "lufs": -16,
+     "range": 1.3,
+     "peak": -4.8,
+     "seam": 1.2,
+     "usual": 1.6,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 9829
+  },
+  "merry-christmas": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 27,
+     "bars": 24,
+     "lufs": -16.01,
+     "range": 2.5,
+     "peak": -3.94,
+     "seam": 0.6,
+     "usual": 2.7,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 3673
+  },
+  "holy-night": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 80,
+     "bars": 40,
+     "lufs": -16,
+     "range": 3.6,
+     "peak": -2.05,
+     "seam": 0.3,
+     "usual": 4,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 9062
+  },
+  "saints": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 28.8,
+     "bars": 24,
+     "lufs": -16.01,
+     "range": 1.4,
+     "peak": -3.96,
+     "seam": 1.2,
+     "usual": 3.3,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 4751
+  },
+  "brooms": {
+   "engine": "0.31.0",
+   "layers": [
+    "keys",
+    "winds",
+    "brass",
+    "drums"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 22.5,
+     "bars": 32,
+     "lufs": -15.99,
+     "range": 1.4,
+     "peak": -4.17,
+     "seam": 1.7,
+     "usual": 1.9,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 6001
+  },
+  "piano-builder": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 87.3,
+     "bars": 48,
+     "lufs": -16.01,
+     "range": 3.3,
+     "peak": -2.81,
+     "seam": 0.9,
+     "usual": 2.5,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 9827
+  },
+  "twinkle": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": true,
+   "cues": {
+    "main": {
+     "seconds": 40,
+     "bars": 40,
+     "lufs": -16.01,
+     "range": 2.1,
+     "peak": -4.07,
+     "seam": 0.6,
+     "usual": 2.8,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 4928
+  },
+  "night-piano": {
+   "engine": "0.31.0",
+   "layers": [
+    "winds"
+   ],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 96,
+     "bars": 16,
+     "lufs": -16,
+     "range": 3.6,
+     "peak": -2,
+     "seam": 3.1,
+     "usual": 2.4,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 12465
+  },
+  "bumblebee": {
+   "engine": "0.31.0",
+   "layers": [],
+   "tiers": 0,
+   "ending": false,
+   "cues": {
+    "main": {
+     "seconds": 35,
+     "bars": 42,
+     "lufs": -15.99,
+     "range": 7.7,
+     "peak": -2,
+     "seam": 0.5,
+     "usual": 4.6,
+     "problems": []
+    }
+   },
+   "problems": [],
+   "renderMs": 3909
+  }
+ }
+}

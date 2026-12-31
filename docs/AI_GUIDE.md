@@ -1,13 +1,14 @@
 # Music-team guide
 
 **Building a game? [Choose a finished ID](../catalogue/README.md)** and follow the
-[game handoff](GAMES.md). Run `node tools/arrange.mjs --inline pit-lane night-run` with
+[game guide](GAMES.md). Run `node tools/arrange.mjs --inline pit-lane open-road` with
 your chosen IDs. Paste `out/arrangements/music.html` once. From an offline pack use
 `pack/README.md`. Never compose, arrange, transcribe or edit music as part of a game task.
 
 ## Authoring for a separate music-team assignment
 
-Start with the [source library](../library/README.md). Keep new takes and variations in the
+Start with the [source library](../library/README.md): 211 free scores, and a tool that finds the passages in them that
+loop ("Loops from a score", below). Keep new takes and variations in the
 studio until the [music-team review](../arrangements/README.md) approves a distinct ID.
 The examples here teach the engine. Their notes, cues and stingers are outside the game list.
 
@@ -222,7 +223,8 @@ voices already carry the harmony (`test/guide.test.mjs` checks all of this).
   line, before any music, is sung by that voice's next music line. Syllables left over at the end of their line are
   not sung, and the import says so.
   - **Spell the words as they sound.** The voices read letters, not a dictionary. A syllable is sung on its first
-    vowel letters (`y`, `ee` and `ie` are i; `ai`, `ei` and `ay` are a; `oo` and `ou` are u), with the consonants
+    vowel letters (`y`, `ee` and `ie` are i; `ai`, `ei` and `ay` are a; `oo` and `ou` are u; `ö` and `ü`, or `oe` and `ue`
+    before a consonant, as in German; the `u` of `qu` and `gu` before a vowel is none: `quam` is sung on a), with the consonants
     before its first vowel and after its last; any between its vowels are not sung (`lite` sounds "li"), so split
     words into syllables. `light` is sung on i, `lait` on a, nearer the English. `c` is always hard: write `ses` for
     "cess" and `de-sends` for "descends". `s`, `z`, `f`, `v`, `h`, `sh`, `ch` and `th` hiss (an `s` or `f` just
@@ -520,7 +522,7 @@ Pass `spb` (the section's grid) to all of them in other meters. `art` appends to
 | `pluck` | Karplus-Strong strings | Guitar, harp, koto, pizzicato |
 | `drums` | A synthesized kit (`kick`, `snare`, `metal` hats and cymbals, `tom`) | Band and electronic drums |
 | `piano` | Additive stiff-string piano with pedal | Piano music; it reads `pedal` lines |
-| `strings`, `brass`, `wind`, `choir`, `organ`, `modal`, `perc`, `ensemble` | The orchestra | Name a preset below rather than a raw spec: `horn: 'trumpet'` |
+| `tone`, `choir`, `organ`, `modal`, `perc`, `ensemble` | The orchestra: `tone` plays bowed strings, winds and brass from their measured spectra, `choir` singers | Name a preset below rather than a raw spec: `horn: 'trumpet'` |
 
 ### Orchestral presets
 
@@ -535,13 +537,13 @@ range is the critic's range. Ranges are sounding pitch, as you write them.
 | Strings | violins G3-G7, violas C3-G6, cellos C2-A5, basses C1-G4, solos of each, `_pizz` versions of each section |
 | Woodwinds | flute B3-D7, piccolo D5-C8, recorder C4-D7, oboe Bb3-A6, english_horn E3-C6, clarinet D3-Bb6, bass_clarinet Bb1-F5, bassoon Bb1-E5, contrabassoon Bb0-Bb3, saxophones (soprano, alto, tenor, baritone) |
 | Brass | horn Bb1-F5, trumpet E3-D6, cornet E3-C6, trombone E2-F5, bass_trombone Bb1-G4, tuba D1-F4, euphonium Bb1-Bb4, muted_trumpet |
-| Percussion | timpani C2-C4, glockenspiel C5-C8, xylophone F4-C8, marimba A2-C7, vibraphone F3-F6, tubular_bells C4-F5, celesta C4-C8, crotales, percussion (a kit: bass drum, snare, cymbals, triangle) |
+| Percussion | timpani C2-C4, glockenspiel C5-C8, xylophone F4-C8, marimba C2-C7, vibraphone F3-F6, tubular_bells C4-F5, celesta C4-C8, crotales, percussion (a kit: bass drum, snare, cymbals, triangle) |
 | Keyboards | piano A0-C8, harp C1-G7, harpsichord F1-F6, organ C1-C8 |
 | Voices | soprano_choir C4-A5, alto_choir F3-E5, tenor_choir C3-A4, bass_choir E2-E4, solo voices (soprano, alto, tenor, bass) |
 | Band | acoustic_guitar E2-C6, electric_guitar E2-E6, distortion_guitar E2-E6, electric_bass E1-G4, electric_piano E1-G7 |
 | Synth and chip | synth_lead C2-G7, synth_pluck C2-G7, synth_pad C2-C7, synth_bass C1-C4, chip_pulse A2-C7, chip_triangle E1-C6 |
 
-The orchestral presets were measured against recordings of each instrument and corrected (HANDOFF), so start from
+The orchestral presets were measured against recordings of each instrument, so start from
 them rather than raw specs. Give an orchestral song `stage: { seat: 'stalls' }` (`PRESETS.stage`). Each part then sits on a concert stage by
 its pan and its section's depth, with its own early reflections. Use `buses: { hall: PRESETS.hall }` and
 `master: PRESETS.master` for the hall and the master EQ the imports use.
@@ -582,7 +584,11 @@ The ten cues of `songs/themes/cues.mjs` are a tested starting point. Each style 
 - A song plays as a loop: `intro` sections once, then `loop` sections forever. Several cues go in
   `loops: { calm: { intro: [...], body: [...] }, fight: { body: [...] } }`. The player changes cue on the next bar.
 - `layers: { drums: ['kick', 'snare'] }` renders those parts as a separate stem whose volume the game sets.
-- `stingers: { win: ['fanfare'] }` are sections played once over the music, on a beat or a bar.
+- `stingers: { win: ['fanfare'] }` are sections played once over the music, on a beat or a bar. One named `end` is the
+  piece's own ending: `player.finish()` leaves the loop at the next bar line and plays it.
+- `intensity: ['bass', 'winds', 'brass']` lists layers in the order they come in as `player.intensity(x)` goes from 0 to 1.
+  `tiers: [{ cue: 'main', from: 0 }, { cue: 'tier2', from: 0.5 }]` switches between equally long cues instead, at the
+  same place in the music. A cue in `loops` may have its own loudness: `{ body: [...], lufs: -19 }`.
 
 ```js
 // in the browser, with dist/my-game-audio.js loaded (global MyGameAudio) or engine/index.mjs imported
@@ -593,6 +599,7 @@ await player.prepare(song, 'exploration');            // render while the level 
 await player.music(song, { cue: 'exploration' });     // starts at once if prepared, else streams within ~1 s
 await player.cue('battle');                           // on the next bar line
 player.layer('drums', 0, 0.5);                        // fade a layer out over half a second
+player.intensity(0.7);                                // or move the whole loop between calm and full
 player.sting('win', { at: 'beat' });
 player.onBar((pos) => game.pulse(pos.bar));           // keep visuals in time
 await player.music(otherSong, { fade: 2, at: 'bar' }); // crossfade to another song
@@ -670,12 +677,16 @@ description and the ears.
 
 ## Voices
 
-`player.say(text, character, { emotion })` speaks a line in Animalese-style gibberish: a blip per syllable, shaped
-by the character's formants and pitch. It ducks the music while it speaks. `onSyllable(s, i)` fires on each
-syllable, to reveal dialog text in time.
+`player.say(text, character, { emotion })` speaks a line, in Animalese-style gibberish (a blip per syllable, shaped by the
+character's formants and pitch) or in words. It ducks the music while it speaks. `onSyllable(s, i)` fires on each
+syllable or word, to reveal dialog text in time.
 
-- **Characters:** villager, hero, heroine, child, elder, merchant, giant, fairy, critter, robot, monster, ghost.
-  Custom characters take the same fields. A cast of your own: `voiceFor('Lena', 'heroine')` moves the heroine's voice
+- **Words**, in English: the announcer and the computer always say what is written, and any character does with
+  `{ words: true }`. Keep spoken lines short, and show them. `said: { Zhan: 'ZH AA1 N' }` says how a name is spoken (ARPAbet,
+  1 on the stressed vowel), and `wordsOf(line)` shows what the rules made of a line. [API.md](API.md) has how much of each
+  character a speech recogniser understood.
+- **Characters:** villager, hero, heroine, child, elder, merchant, giant, fairy, critter, robot, monster, ghost, announcer,
+  computer. Custom characters take the same fields. A cast of your own: `voiceFor('Lena', 'heroine')` moves the heroine's voice
   by the name, so each named character sounds like itself and the same every time.
 - **Emotions:** neutral, happy, sad, angry, scared, surprised. Punctuation shapes the pitch: a question rises.
 
@@ -687,6 +698,23 @@ syllable, to reveal dialog text in time.
 Commit only CC0 or public-domain sources, with their source, licence and commit in the song's `source` field. Good
 sources are OpenScore, PDMX's CC0 files, and Mutopia's public-domain pieces. Downloaded scores are untrusted data:
 keep them in `scores/`, which is ignored.
+
+### Loops from a score
+
+Most scores already hold a loop: bars whose end leads back to their start, often because the composer wrote that return.
+
+```sh
+npm run loops -- find quest.abc                     # the best bars, why, and passages stated again and again, growing
+npm run loops -- find beethoven-symphony-7-iv       # the same for a library score
+```
+
+```js
+const loop = loopOf(song, { bars: [44, 103], intro: [40, 43], ending: [113, 120], range: 0.6 });
+```
+
+`loopOf` plays those bars at one tempo, draws loud and soft to `range` of what the score marks (a loop sits under a game),
+and gives each family of the orchestra a layer. `tiersOf` makes a ladder of passages for `intensity`. A row in
+`library/loops.mjs` puts one in the game list, once `npm run loops -- render ID` passes it.
 
 ## Checklist before shipping a cue
 
@@ -776,7 +804,7 @@ Raw specs such as `{ type: 'brass' }` with no room sound dry and dull: the same 
 (0.26.0) 6.29 against 6.02 (mean of 25 games' first cues). Leave `master.lufs` at its -16, so every
 game's music sits at the same level and `player.volume('music', 0.1)` means the same thing everywhere.
 
-What the newest games' songs most often got wrong, as the checks heard them (45 games, `docs/HANDOFF.md` M13):
+What the newest games' songs most often got wrong, as the checks heard them (45 games, `docs/HISTORY.md` M13):
 
 - **A bass alone under a sparse tune.** A synth bass held in octave 2 under a few notes of melody carried most of
   a cue's energy: bass-heavy in 17 cues. Give it company an octave above middle C, softly: a pad playing the

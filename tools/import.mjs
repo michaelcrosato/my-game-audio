@@ -1,6 +1,5 @@
 // node tools/import.mjs SCORE.mxl songs/name.mjs [--bars 93-331] [--tempo 160] [--title "..."] [--key "D major"] [--source "..."]
-// MusicXML (.mxl or .musicxml) to a song file with engine/musicxml.mjs: no Python, no music21. It writes what
-// tools/import_orchestra.py writes (test/musicxml.test.mjs checks the two agree), in seconds instead of minutes.
+// MusicXML (.mxl or .musicxml) to a song file with engine/musicxml.mjs.
 // Without an output path it prints the parts' presets and writes nothing. Scores are untrusted input: it only reads
 // them.
 import { readFileSync, writeFileSync } from 'node:fs';

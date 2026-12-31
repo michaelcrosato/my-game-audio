@@ -17,7 +17,7 @@ const DEPTH_BY_NAME = {
   glockenspiel: 9,
 };
 const DEPTH_BY_FAMILY = { strings: 3, woodwinds: 6.5, brass: 8.5, percussion: 10, keyboards: 4, voices: 11 };
-const DEPTH_BY_TYPE = { strings: 3, wind: 6.5, brass: 8.5, choir: 11, modal: 9.5, perc: 10, drums: 10, piano: 2, pluck: 4, organ: 12 };
+const DEPTH_BY_TYPE = { bow: 3, reed: 6.5, air: 6.5, brass: 8.5, strings: 3, wind: 6.5, choir: 11, modal: 9.5, perc: 10, drums: 10, piano: 2, pluck: 4, organ: 12 };
 const C = 343; // speed of sound, m/s
 
 /** How deep in the stage a part sits (metres from the front edge): `part.depth`, or its section's usual place. */
@@ -28,7 +28,7 @@ export function stageDepth(song, part) {
   if (rn && DEPTH_BY_NAME[rn] != null) return DEPTH_BY_NAME[rn];
   const fam = rn && PRESETS.instruments[rn]?.family;
   if (fam && DEPTH_BY_FAMILY[fam] != null) return DEPTH_BY_FAMILY[fam];
-  return DEPTH_BY_TYPE[spec.type] ?? 5;
+  return DEPTH_BY_TYPE[spec.kind ?? spec.type] ?? 5;
 }
 
 /**

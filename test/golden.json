@@ -1,24 +1,25 @@
 {
-  "version": "0.28.0",
-  "note": "SHA-256 of the first two sections of each song, rendered with all effects; of every library sound (seed 1) and of one line from every voice. Written by tools/golden.mjs.",
+  "version": "0.31.0",
+  "note": "SHA-256 of the first two sections of each song and of six library scores, rendered with all effects; of every library sound (seed 1) and of one line from every voice. Written by tools/golden.mjs.",
   "songs": {
-    "beethoven5": "82daf007e73a88d4ac312dfae56867adb86765e84cc79f50160b9a81d533705f",
     "beethoven_moonlight": "330330897c9e6785b9c79c4d59ee876c4b4a7b051f2d1765487808d7a79adf37",
-    "brahms3": "488069484c5589d5f64bfc2b0c43913afa7d1b7dad0cac6726e38cf23035a813",
-    "brandenburg3": "4779aa03aa723b430ffe1dd1a9a180cd0ccc13a162b2cb69c3d37d6a50432681",
     "chiptune": "7af8c51f2433b355e9907ae8a0b02633eeb98278936b7338d5c827e1f18aa54c",
     "electronic": "afd97d7c2d3b9bb796c34804723b38abff8af741fb5bd085b1f32eeff28e7351",
     "joplin_entertainer": "f564666bd20e739a4eca92ac39162e8b3dd538b9ff5eee4eb8ca1e17b90378c7",
-    "lantern_road": "b7057dcc84ce616da7ce3c3b83774f8a1af434dc0f402ad6ae507609aa4d8552",
+    "lantern_road": "a115a24164bbcc2e9394682c4f8d3530ed13bc1dd23dfabdffbb02913fa3c6da",
     "mozart_alla_turca": "4d985dd03a8da027976695b544ab04e928ecc49a16a21eadfdef96f4a1e615bd",
-    "ode": "c57bd33965020d59e54d41414e0d55d2ad332f11b1be32d4b4060cbaf22e5684",
-    "orchestral": "6d33c1f6dd1f7fb332b003254ed5900de684444353e4d9052c1f4ffee6181c38",
+    "orchestral": "d5c218a361f9cbb4b4a042b26b4622d7c78fab15a75af80a9d0d649682841a35",
     "rock": "f97dc68968e1de8cbf1cc89ed4f1d557f2491c2c66391b5a218b0314a5c4c547",
-    "rollcall": "31c87d59fb06317266f62dc5bb60ddbba2a65bfb24e25ebfce3bc5edcca941e3",
-    "schubert5": "dcbed823237266e3e8a5ee2a00c5cb981961c4fcfa59f8c456910979446e182d",
+    "rollcall": "66ca54aa86293552a0e2a22ccebaf0b0048084911edd17750a272bc29ebc586f",
     "set_chiptune": "0c0849192c9cfe32817bde59a788cd2b8b8570f34dea33c9863f7525645c90ab",
-    "set_orchestral": "22c5316836e61f7b14ec1c82cf741b842522b1f6e40a2bb7ca8c422e1fe7c65e",
-    "set_synthwave": "447b9ffef23f5e87bb27ab6913e90e80ed4420ee4bcd6a2dd6768d33fce218d5"
+    "set_orchestral": "72728cd3b50eb2b0f0f8c9ed56e8fcbc7cc6f2020f9438c30a49a79f094d4d9a",
+    "set_synthwave": "447b9ffef23f5e87bb27ab6913e90e80ed4420ee4bcd6a2dd6768d33fce218d5",
+    "beethoven-symphony-5-i": "79355a64e3d577a07198e335a0c8363dbda082a1040d09d99b69482a4a6b4fc2",
+    "bach-brandenburg-3-i": "3e5145251da23bbd9bd5c41af108455b036dea66dc12867b8ca5e2bd32dba71c",
+    "boccherini-minuet": "ada4ad9b6c66c410e23b7e05c436549c67bf88e07203bd086f025aaf4241f3c3",
+    "mozart-requiem-lacrimosa-orchestra": "74ef1e210790e16351bf7f89baeec3802ef9c93aa43f113bfa41e599237932d1",
+    "saint-saens-the-swan": "f859f54e35a1073241d68290f841181f056f8a226093cc9836d623fc3a3ab356",
+    "holst-jupiter": "f454091d5d1eeeea509ad77f32b2de5662fc809a0b06224fbabcdc68aa39030e"
   },
   "sounds": {
     "sfx:ui_click": "c03f07a6905fe865758a5b89b59d7d32b41885e9f8765f20b3dde13723ab3b72",
@@ -264,6 +265,8 @@
     "voice:critter": "eb238b1fca43fbefb946a28ddd07c28f04c41b0e5e2cf768147cf1c0e1452dfb",
     "voice:robot": "a66eb3b19812019da5924767bccfc16106a85728d727a49e5c152005cb254b80",
     "voice:monster": "db329ee1f27cfd91b8d977e12a08e4cfb2108359e6b2533547fcaed324167722",
-    "voice:ghost": "613421870980e0d3a62b3ae4ee9f2bd8e62a0df7db29920f5b2de39e860102f4"
+    "voice:ghost": "613421870980e0d3a62b3ae4ee9f2bd8e62a0df7db29920f5b2de39e860102f4",
+    "voice:announcer": "002ef8d728ac12837730ba8cd5b9b68292440d411b3c99432524a49cf6ea7afb",
+    "voice:computer": "4810bf807dc47349835ae8de08d07ac91f997e0cbd65d6414862c3da25241b43"
   }
 }

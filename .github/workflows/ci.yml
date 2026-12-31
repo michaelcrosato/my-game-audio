@@ -78,10 +78,8 @@ jobs:
             out/benchmark/results.json
             out/benchmark/report.md
           if-no-files-found: error
-  importers:
-    # the JavaScript MusicXML importer against tools/import_orchestra.py (music21) on the test scores, the JavaScript
-    # kern reader and piano importer against tools/kern.py and tools/import_score.py, and the JavaScript ears against
-    # tools/ears.py
+  python:
+    # the tools that need Python: the comparison's converters (music21), and tools/ears.py against the JavaScript ears
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -93,13 +91,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - run: pip install music21==10.5.2
+      - run: pip install music21==10.5.2 numpy scipy pyloudnorm matplotlib
       - run: npm ci
-      - run: node --test test/musicxml-python.test.mjs test/kern.test.mjs test/import-score.test.mjs
-        env:
-          MGA_PYTHON: '1'
-      - run: pip install numpy scipy pyloudnorm matplotlib
-      - run: node --test test/ears.test.mjs
+      - run: node --test test/compare.test.mjs test/ears.test.mjs
         env:
           MGA_PYTHON: '1'
   cues:

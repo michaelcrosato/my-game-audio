@@ -136,3 +136,22 @@ test('voiceFor: a cast from names, each its own voice and the same every time, n
   assert.throws(() => voiceFor('Lena', 'diva'), /no voice "diva"/);
   assert.throws(() => speak('Hi there', 'lena'), /voiceFor\('lena'/);
 });
+
+test('gibberish follows any script: a syllable for each vowel, kana, hangul or Chinese character, with its letters', () => {
+  const as = (text) => syllables(text).map((s) => s.text + s.end).join(' ');
+  assert.equal(as('Привет, мир!'), 'При вет, мир!');
+  assert.equal(as('Καλημέρα κόσμε'), 'Κα λη μέ ρα κόσ με');
+  assert.equal(as('こんにちは、カッコー！'), 'こん に ち は、'.replace('、', ',') + ' カッ コー!');
+  assert.equal(as('你好，世界。'), '你 好, 世 界.');
+  assert.equal(as('안녕하세요?'), '안 녕 하 세 요?');
+  assert.equal(as('Cześć, Łukasz'), 'Cześć, Łu kasz');
+  assert.deepEqual(syllables('안녕하세요').map((s) => s.vowel).join(''), 'aoaeo');
+  for (const text of ['Привет, мир!', 'こんにちは', '你好', '안녕', 'مرحبا بالعالم', 'שלום', 'नमस्ते दुनिया', 'สวัสดี', 'æble', 'ø', 'e\u0301te\u0301']) {
+    for (const who of ['villager', 'fairy', 'announcer']) { // words fall back to gibberish where there are no English ones
+      const v = speak(text, who);
+      assert.ok(v.syllables.length && v.L.some((x) => Math.abs(x) > 0.02), `${who}: ${text}`);
+      for (const s of v.syllables) assert.equal(text.slice(s.from, s.to), s.text);
+    }
+  }
+  assert.deepEqual(speak(3, 'villager').syllables, []);
+});
