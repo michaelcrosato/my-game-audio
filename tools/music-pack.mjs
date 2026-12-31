@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { engineText, inlineJSON, listFiles, scoreHash, selection, trustedList } from './game-list.mjs';
 import { prepareScore } from './score-export.mjs';
 
-export const rule = 'Choose only finished music from this pinned My Game Audio list. Play at least one fitting ID. Other scenes may be off. Keep each score and credit intact. Never compose, transcribe, rearrange, edit, retime, re-orchestrate or add music, including stingers or melodies via effects. Use only listed starts, modes and layers. Switch, fade or stop freely. Generate effects and Animalese-style voices in code. Start music at 10%, respect host levels and mute, and verify after a gesture. If nothing fits, report MUSIC GAP with a reason and leave music off for review. A missing asset or failed render is an integration error.';
+export const rule = 'Choose only finished music from this pinned My Game Audio list. Play at least one fitting ID. Other scenes may be off. Keep each score and credit intact. Never compose, transcribe, rearrange, edit, retime, re-orchestrate or add music, including stingers or melodies via effects. Use only listed starts, modes, layers, intensity and finish. Switch, fade or stop freely. Generate effects and character voices in code. Start music at 10%, respect host levels and mute, and verify after a gesture. If nothing fits, report MUSIC GAP with a reason and leave music off for review. A missing asset or failed render is an integration error.';
 
 export const heading = '| Scene | ID or off | Trigger and authored controls | Why |';
 export const separator = '| --- | --- | --- | --- |';
@@ -28,17 +28,18 @@ ${binding(list)}
 
 ${heading}
 ${separator}
-| Garage | pit-lane | #garage groove=0.35 prepare=night-run | Relaxed keys leave room for setup sounds. |
+| Garage | pit-lane | #garage groove=0.35 prepare=open-road | Relaxed keys leave room for setup sounds. |
 | Grid | off | #grid fade=0.3 | Hear the starting signal. |
-| Race | night-run | #drive ready push=0 | Keep the pulse under the car if ready, otherwise engine only. |
-| Last lap | night-run | #surge push=0.8 fade=0.65 | Lift the guitar if already playing without restarting. |
-| Finish | off | #finish | Make room for the announcer. |
+| Race | open-road | #drive ready intensity=0.3 | A calm pulse under the car if ready, otherwise engine only. |
+| Last lap | open-road | #surge intensity=1 | The whole orchestra, without restarting. |
+| Finish | off | #finish finish | The piece ends itself as the car crosses the line. |
 
 ## Row syntax
 
 Use an actual clickable #element-id, key:Space (a keyboard code) or wait:2 (seconds after the previous action) in play order. Start with a gesture.
-Optional tokens are fade=seconds, a listed layer=0..1, prepare=ID for a future loop, or ready to skip that loop if late.
-Only use ready after an earlier prepare. Repeating a playing ID means keep playing and adjust its layer. A missed start stays off.
+Optional tokens are fade=seconds, intensity=0..1 (loops marked I in the list), a listed layer=0..1, prepare=ID for a future loop, or ready to skip that loop if late.
+On a row that turns the music off, finish plays the piece's own ending (loops marked E, others fade).
+Only use ready after an earlier prepare. Repeating a playing ID means keep playing and change its intensity or layer. A missed start stays off.
 Mode follows the ID. A complete work streams once. Use off to fade or stop. List every chosen ID where it plays.
 Silence for a scene needs a reason too. No placeholders. Test each scene with music off.
 `;
@@ -58,31 +59,33 @@ On input, call unlock immediately, let the game advance, and handle render error
 Keep effects running when music is off. Never resume a missed start in the middle of a scene.
 
 \`\`\`js
-const p = gameAudio, garage = gameScores['pit-lane'], race = gameScores['night-run'];
+const p = gameAudio, garage = gameScores['pit-lane'], race = gameScores['open-road'];
 function enterGarage() {                          // from a tap or key
   p.unlock().catch(console.error);
   p.music(garage, {layers:{groove:0.35}}).catch(console.error);
   p.prepare(race).catch(console.error);           // never await in the game loop
 }
 function startRace() {
-  if (p.ready(race)) p.music(race, {layers:{push:0}, fade:0.2}).catch(console.error);
+  if (p.ready(race)) p.music(race, {intensity:0.3, fade:0.2}).catch(console.error);
   else p.stop({fade:0.2});                       // car only
 }
 function lastLap() {
-  if (p.cur?.song === race) p.layer('push', 0.8, 0.65);
+  if (p.cur?.song === race) p.intensity(1);
 }
-function finish() { p.stop({fade:0.3}); }
+function finish() { p.finish().catch(console.error); }
 \`\`\`
 
-For **all other IDs** call \`gameAudio.music(gameScores['satie-gymnopedie-1'], {loop:false}).catch(console.error)\`
-with the chosen ID on a gesture after \`gameAudio.unlock()\`. These stream once. Do not call prepare on them.
-Use \`music()\` for a different score. No ID here has alternate cues, intro skips, offsets or stingers.
-Keep the base layer fixed. Specify layer gains on entry, since a player's previous settings persist.
-On a cold start a layer change can take effect only when the individual stems become available.
+**Loops** go round for ever. One marked I in the list follows \`intensity\` from 0 (calm) to 1 (the whole orchestra).
+One marked E has the piece's own ending, which \`finish()\` plays from the next phrase. The others fade out.
+**Complete pieces** stream once: \`gameAudio.music(gameScores['satie-gymnopedie-1'], {loop:false}).catch(console.error)\`
+with the chosen ID on a gesture after \`gameAudio.unlock()\`. Do not call prepare on them.
+Use \`music()\` for a different score. Keep the base layer fixed. Set the intensity or layers on entry, since a player's
+previous settings persist. On a cold start a change can take effect only when the individual stems become available.
 
 Music starts at 0.1. Use \`gameAudio.volume('music', level)\` for the host setting and \`gameAudio.mute('music', on)\`
 for the music toggle. \`gameAudio.mute('master', on)\` covers the whole game. Test off, back on and leaving a scene during loading.
-Use \`gameAudio.sfx('coin')\` and \`gameAudio.say('Well done!', 'villager')\` for feedback or route your code effects to
+Use \`gameAudio.sfx('coin')\` for feedback, \`gameAudio.say('Well done!', 'villager')\` for dialogue in gibberish and
+\`gameAudio.say('Final lap!', 'announcer')\` for a short call in real words, or route your code effects to
 \`gameAudio.bus('sfx')\`. Never build a tune with effects. Use \`gameAudio.dispose()\` on final teardown.
 Keep repeated clicks quiet, for instance \`gameAudio.sfx('button', { volume: 0.2 })\`. Musical jingles require review.
 If saving a loop causes long frames on a target device, the host can test \`createPlayer({cache:false})\` in the setup script.

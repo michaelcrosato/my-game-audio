@@ -35,7 +35,7 @@ for them.
 ## History
 
 The first `/goal` (2026-11-15) grew the seed prototype into the library through milestones M0 to M6 of
-`docs/HANDOFF.md`. Its last item opened pull requests in two other repositories, a game engine's adapter and a game
+`docs/HISTORY.md`. Its last item opened pull requests in two other repositories, a game engine's adapter and a game
 brief's audio rule, which the owner merged. It was met on 2026-11-16. Its text is in git history:
 
 ```sh

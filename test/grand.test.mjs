@@ -164,7 +164,8 @@ test('Moonlight on the grand is the first movement games can pick: every written
     assert.deepEqual(song.sections[name].parts, parts, name);
   }
   const listed = JSON.parse(read('../catalogue/index.json')).tracks.map((t) => t.id);
-  assert.deepEqual(listed.filter((id) => id.includes('moonlight')), ['moonlight-grand', 'beethoven-moonlight-iii']);
+  assert.deepEqual(listed.filter((id) => id.includes('moonlight')).sort(), ['beethoven-moonlight-iii', 'moonlight', 'moonlight-grand']);
+  assert.equal((await prepareScore('moonlight')).song.instruments.piano.tone, 'grand', 'the loop is made of the performance the owner chose');
 });
 
 test('any library piano score with its MusicXML can be auditioned with the pianist', async () => {

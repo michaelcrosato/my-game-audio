@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SR, panGains } from '../engine/dsp.mjs';
-import { build, syllableParts } from '../engine/instruments.mjs';
+import { build } from '../engine/instruments.mjs';
+import { syllableParts } from '../engine/singer.mjs';
 import { parseLine, arrange, TECHNIQUES } from '../engine/score.mjs';
 import { stageTaps, SEATS } from '../engine/stage.mjs';
 import { renderSong, renderStream } from '../engine/render.mjs';
@@ -163,7 +164,7 @@ test('choir: a syllable\'s consonants: s before the beat, t as a burst, a final 
   assert.deepEqual(syllableParts('schoen').onset.map((p) => p[0]), ['sch']);
   assert.deepEqual(syllableParts('freun').onset.map((p) => p[0]), ['f', 'r']);
   assert.deepEqual(syllableParts('freun').coda.map((p) => p[0]), ['n']);
-  const sing = (syl, vowel = 'a') => note('soprano_choir', { midi: 67, dur: 0.8, vowel, ...(syl ? { syl } : {}) });
+  const sing = (syl, vowel = 'a') => note('soprano_voice', { midi: 67, dur: 0.8, vowel, ...(syl ? { syl } : {}) });
   const a = sing(null), sa = sing('sa'), ta = sing('ta'), as = sing('as'), ma = sing('ma');
   // the s sounds in the 90 ms before the note, high in the spectrum
   assert.ok(rms(seg(sa, 0.21, 0.29)) > 20 * rms(seg(a, 0.21, 0.29)) + 1e-6);
@@ -171,8 +172,12 @@ test('choir: a syllable\'s consonants: s before the beat, t as a burst, a final 
   assert.ok(rms(seg(ta, 0.28, 0.3)) > rms(seg(ta, 0.21, 0.26)), 'the t is a short burst just before the vowel');
   // a final s: the vowel stops and the hiss sounds at the note's end
   assert.ok(centroid(seg(as, 1.03, 1.09)) > 4000, `final s at ${centroid(seg(as, 1.03, 1.09))} Hz`);
-  const ha = sing('ha');
-  assert.ok(rms(seg(ma, 0.3, 0.33)) < 0.7 * rms(seg(ha, 0.3, 0.33)), 'the m hums before the vowel opens');
+  // the m hums before the beat, and the vowel opens on it
+  const hum = rms(seg(ma, 0.255, 0.295)), open = rms(seg(ma, 0.36, 0.42));
+  assert.ok(hum > 4 * rms(seg(a, 0.255, 0.295)) && hum < 0.6 * open, `hum ${hum}, vowel ${open}, before a plain note ${rms(seg(a, 0.255, 0.295))}`);
+  // ü is a vowel of its own: the rounded lips of a u, the high tongue of an i
+  const high = (syl, v) => band(seg(sing(syl, v), 0.5, 0.9), 1600, 3500);
+  assert.ok(high('blüh', 'u') > 3 * high('bluh', 'u'), `${high('blüh', 'u')} against ${high('bluh', 'u')}`);
 });
 
 test('the hall: reflections by seat and by stage depth', () => {

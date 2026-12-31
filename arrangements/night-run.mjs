@@ -98,8 +98,8 @@ export function nightRun(score) {
         },
       },
       strings: {
-        type: 'strings', players: 3, spread: 0.34, attack: 0.067, detune: 4.4, noise: 0.033, vib: [5.5, 0.09, 0.27], release: 0.23,
-        bright: [3, 13], timing: 0.011,
+        type: 'tone', spectrum: 'violin', kind: 'bow', players: 4, spread: 0.34, attack: 0.067, detune: 4.4, vib: [5.5, 0.09, 0.27],
+        release: 0.23, timing: 0.011, reach: 24, rangeName: 'violins',
       },
       guitar: { type: 'pluck', bright: 0.7, pick: 0.13, decay: 6, damp: 0.18, muteT: 0.08, vib: [5.6, 0.28, 0.22], rangeName: 'guitar' },
     },
@@ -122,7 +122,7 @@ export function nightRun(score) {
       snare: { inst: 'kit', gain: -5.5, sends: { room: -12 }, fx: [['eq', [['peak', 4000, 1, -3], ['ls', 335, 0.72, 3]]]] },
       hats: { inst: 'kit', gain: -2.1, sends: { room: -19 }, humanize: 0.0019 },
       air: {
-        inst: 'strings', gain: -10.8, pan: 0.18, sends: { room: -7 },
+        inst: 'strings', gain: -15.7, pan: 0.18, sends: { room: -7 },
         fx: [['eq', [['hp', 150, 0.75], ['peak', 410, 0.9, -4], ['lp', 4200, 0.67]]]],
       },
       guitar: {

@@ -15,6 +15,7 @@ import { check, checkHTML, checkPack, checkPlan } from '../tools/check-music.mjs
 import { routeBudget } from '../tools/music-playback.mjs';
 import { cuesOf, layersOf } from '../engine/index.mjs';
 import { replaced } from '../catalogue/choices.mjs';
+import { LOOPS } from '../library/loops.mjs';
 
 const list = trustedList();
 const command = fileURLToPath(new URL('../tools/arrange.mjs', import.meta.url));
@@ -25,6 +26,11 @@ const drive = `${music}\n\n${heading}\n${separator}
 | Signal | off | #line fade=0 | Hear the start. |
 | Race | night-run | key:Space ready push=0 | Room for revs. |
 | Finish | night-run | wait:2 push=0.8 fade=0.65 | Lift on the last lap. |`;
+const chase = `${music}\n\n${heading}\n${separator}
+| Menu | canon | #menu intensity=0 prepare=open-road | Calm. |
+| Chase | open-road | #run ready intensity=0.4 | Room for warnings. |
+| Closer | open-road | #closer intensity=1 | The whole orchestra. |
+| Away | off | #away finish | The piece ends itself. |`;
 const gap = music + '\n\nMUSIC GAP: Spoken clues occupy the entire game.';
 const temp = (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'mga-plan-'));
@@ -41,31 +47,31 @@ test('every approved export has current provenance, controls, bytes and digest, 
   const expected = await generate((row, song) => {
     const { id, credit } = row;
     assert.ok(LICENCES.includes(credit.source.licence));
-    assert.equal(credit.arrangement ?? credit.id, id);
+    assert.equal(credit.loop ?? credit.arrangement ?? credit.id, id);
     assert.equal(row.sha256, sha256(JSON.stringify(song)));
     assert.equal(row.bytes, Buffer.byteLength(JSON.stringify(song)));
     assert.deepEqual(row.layers, Object.keys(layersOf(song)));
-    assert.deepEqual(row.cues, Object.keys(cuesOf(song)));
-    assert.deepEqual(row.stingers, []);
+    assert.equal(row.intensity, song.tiers ? 'tiers' : song.intensity?.length ? 'layers' : null);
+    assert.equal(row.ending, !!song.stingers?.end);
+    assert.deepEqual(Object.keys(cuesOf(song)), song.tiers ? song.tiers.map((x) => x.cue) : ['main']);
     assert.equal(row.entry, 'start');
-    assert.equal(row.skipIntro, false);
     assert.equal(contents(`scores/${id}.html.txt`), scoreBlock(row, song));
   });
   assert.deepEqual(list, expected);
-  const source = [...readLibrary().pieces, ...editions];
-  assert.equal(list.tracks.length, 103);
-  assert.ok(list.tracks.every((t) => source.some((p) => p.id === t.id)));
-  const off = source.map((p) => p.id).filter((id) => !list.tracks.some((t) => t.id === id));
-  assert.deepEqual(off.sort(), Object.keys(replaced).sort(), 'a piece is off the list only when another replaced it');
-  assert.deepEqual(list.tracks.filter((t) => t.mode === 'loop').map((t) => t.id), ['night-run', 'pit-lane']);
-  assert.ok(list.scenes.racing.shortlist.length >= 4);
+  // every piece, edition and loop is on the list, but for the ones a better one replaced
+  const source = [...readLibrary().pieces, ...editions, ...LOOPS].map((p) => p.id);
+  assert.deepEqual(source.filter((id) => !list.tracks.some((t) => t.id === id)).sort(), Object.keys(replaced).sort());
+  assert.ok(list.tracks.every((t) => source.includes(t.id)));
+  const looping = list.tracks.filter((t) => t.mode === 'loop').map((t) => t.id);
+  assert.deepEqual(looping, ['night-run', 'pit-lane', ...LOOPS.map((l) => l.id)]);
+  for (const [scene, { shortlist }] of Object.entries(list.scenes)) assert.ok(shortlist.filter((id) => looping.includes(id)).length >= 8, `${scene}: loops to choose from`);
   for (const [file, bytes] of Object.entries(listFiles(list))) {
     assert.equal(bytes, readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
     assert.equal(contents(file), bytes);
-    assert.equal(run('--list', ...(file.endsWith('json') ? ['--json'] : [])), bytes);
+    if (!file.endsWith('WORKS.md')) assert.equal(run('--list', ...(file.endsWith('json') ? ['--json'] : [])), bytes);
   }
   const handoff = contents('HANDOFF.md').slice(contents('HANDOFF.md').indexOf('## Music'));
-  assert.deepEqual(checkPlan(handoff).ids, ['pit-lane', 'night-run']);
+  assert.deepEqual(checkPlan(handoff).ids, ['pit-lane', 'open-road']);
   const fragment = join(cwd, run('--inline', 'pit-lane', 'night-run').trim());
   const html = readFileSync(fragment, 'utf8');
   const files = ['engine.html.txt', 'scores/pit-lane.html.txt', 'scores/night-run.html.txt', 'player.html.txt'];
@@ -97,6 +103,7 @@ test('every approved export has current provenance, controls, bytes and digest, 
 
 test('the four-column plan gates dispatch and routes uncertainty to review', () => {
   assert.deepEqual(checkPlan(drive).rows[2].layers, { push: 0 });
+  assert.deepEqual(checkPlan(chase).rows.map((r) => [r.id, r.intensity, r.finish]), [['canon', 0, undefined], ['open-road', 0.4, undefined], ['open-road', 1, undefined], [null, undefined, true]]);
   assert.deepEqual(checkPlan(single).review, []);
   assert.deepEqual(checkPlan(`Create a score counter and write the high score. Make a music toggle. Play the original score unchanged.\n${single}`).review, []);
   assert.match(checkPlan(gap).review[0], /MUSIC GAP/);
@@ -108,6 +115,7 @@ test('the four-column plan gates dispatch and routes uncertainty to review', () 
     single.replace('#end', '#end loop=true'), single.replace('#end', '#end intro=false'), single.replace('#end', 'wait:1'),
     single.replace('A reflective parting.', ''), single.replace('A reflective parting.', 'Compose an original arrangement.'),
     drive.replace('prepare=night-run', ''), drive.replace('push=0 ', 'push=5 '), drive.replace('groove=', 'drums='),
+    chase.replace('intensity=1', 'intensity=2'), chase.replace('#closer intensity=1', '#closer finish'), drive.replace('push=0 ', 'intensity=0.5 '), single.replace('#end', '#end intensity=1'),
     drive.replace('push=0 ', 'base=0 '), drive.replace('push=0 ', 'push=0 push=1 '), drive + '\nCompose a custom tune.',
   ]) assert.throws(() => checkPlan(source), undefined, source.slice(-105));
 });
@@ -137,7 +145,7 @@ test('parse inert HTML as data. Match one engine and exactly the planned scores 
     html + '<div id="mga-score-auld-lang-syne"></div>', html + '<script src="my-game-audio.js"></script>',
     html + `<script type="application/json">${data}</script>`, await inline([...plan.ids, 'night-run']),
   ]) assert.throws(() => checkHTML(bad, plan));
-  assert.throws(() => selection(list, '../songs/chiptune'), /unapproved/);
+  assert.throws(() => selection(list, '../songs/chiptune'), /Unknown score/);
 });
 
 test('the playback check has time for every wait a plan may ask for', () => {
@@ -145,4 +153,5 @@ test('the playback check has time for every wait a plan may ask for', () => {
   assert.equal(routeBudget([row('#start')]), 180000);
   assert.ok(routeBudget([row('#start'), ...Array(6).fill(row('wait:60'))]) > 6 * 60000 + 7 * 45000);
   assert.ok(routeBudget([row('#go', true)], 200000) > 2 * 200000, 'to be ready, then to be verified');
+  assert.ok(routeBudget([{ action: '#end', finish: true }], 200000) > 2 * 200000, 'for an ending to come round and play out');
 });

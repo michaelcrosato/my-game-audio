@@ -14,6 +14,10 @@ const race = plan(`| Garage | pit-lane | #garage groove=0.35 prepare=night-run |
 | Race | night-run | #go ready push=0 | Hear the engine. |
 | Last lap | night-run | #last push=0.8 fade=0.65 | More drive. |
 | Finish | off | #end fade=0.1 | Leave room for speech. |`);
+const chase = plan(`| Menu | temple | #menu prepare=ode-rising | Calm. |
+| Climb | ode-rising | #climb ready intensity=0.1 | Low strings alone. |
+| Summit | ode-rising | #summit intensity=1 | The whole orchestra, in the same bar. |
+| Home | off | #home finish | The symphony's own last bars. |`);
 const song = await inline(dance.ids);
 const loop = await inline(race.ids);
 const single = (play) => `<!doctype html><title>Farewell</title><button id="start">Start</button>
@@ -55,6 +59,21 @@ test('CLI inline menu and race survive a switch, continuous layer change, stop a
   }
 });
 
+test('intensity climbs from tier to tier in the same place, and finish plays the ending', { timeout: 400000 }, async () => {
+  const html = `<!doctype html><title>Climb</title><button id="menu">Menu</button><button id="climb">Climb</button><button id="summit">Top</button><button id="home">Home</button>
+${await inline(chase.ids)}<script>
+const p=gameAudio, menu=gameScores['temple'], climb=gameScores['ode-rising'], on=(id,f)=>document.getElementById(id).onclick=f;
+on('menu',()=>{ p.unlock(); p.music(menu); p.prepare(climb); });
+on('climb',()=>{ if (p.ready(climb)) p.music(climb,{intensity:0.1}); });
+on('summit',()=>{ if (p.cur?.song===climb) p.intensity(1); });
+on('home',()=>p.finish());
+</script>`;
+  const log = await probe(html, chase, 90000);
+  assert.deepEqual(log.scenes.map((s) => s.id), ['temple', 'ode-rising', 'ode-rising', 'off']);
+  assert.deepEqual([log.scenes[1].cue, log.scenes[2].cue, log.scenes[2].continued], ['main', 'tier4', true]);
+  await assert.rejects(probe(html.replace('p.intensity(1)', 'p.intensity(0.7)'), chase, 60000), /Unplanned intensity/);
+});
+
 test('a one-shot is audible in the original and translation. Inert decoys and edits cannot pass', async () => {
   const play = 'p.music(s,{loop:false});';
   const page = single(play);
@@ -66,7 +85,7 @@ test('a one-shot is audible in the original and translation. Inert decoys and ed
   for (const [code, why] of [
     ["const fake=structuredClone(s); fake.sections.m1.parts.pno='| D4 |'; p.music(fake,{loop:false})", /edited score/],
     ["s.title='custom'; p.music(s,{loop:false}); s.title='Auld Lang Syne';", /edited score/],
-    [play + "p.sting('bonus').catch(()=>{});", /stinger/],
+    [play + "p.sting('bonus').catch(()=>{});", /Unapproved sting/],
     ["p.music(s)", /must play once/],
     ["p.music(s,{loop:false,intro:false})", /entry/],
     [play + "p.layer('brass',0)", /layer/],

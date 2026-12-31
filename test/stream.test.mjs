@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderSong, renderStream, streamable } from '../engine/render.mjs';
 import { lufs } from '../engine/fx.mjs';
-import { songNames, loadSong, excerpt, dry, diffDb, sha256 } from './helpers.mjs';
+import { SR } from '../engine/dsp.mjs';
+import { songNames, loadSong, excerpt, dry, diffDb } from './helpers.mjs';
 
 function streamed(song, normDb, N, opts = {}) {
   const L = new Float32Array(N), R = new Float32Array(N);
@@ -27,16 +28,17 @@ test('a stream wraps across rests and pads a final tail longer than its mix buff
   const song = {
     bpm: 154, meter: [4, 4], grid: 4, seed: 17, tail: 19.5,
     form: ['a', 'rest', 'rest', 'rest', 'rest', 'rest', 'rest', 'a', 'a', 'rest', 'a'],
-    instruments: { v: { type: 'strings', players: 1, drift: 2.2 } },
+    instruments: { v: { type: 'tone', spectrum: 'violin', kind: 'bow', drift: 2.2 } },
     parts: { v: { inst: 'v' } },
     sections: { a: { bars: 1, parts: { v: '| .:2 E4:2 |' } }, rest: { bars: 1, parts: { v: '| .:4 |' } } },
     master: { comp: { threshold: -22 } },
   };
-  // Match the original full-length stream buffers in v0.28.0, with
-  // non-integer window boundaries and a first window shorter than pre-roll.
+  // non-integer window boundaries and a first window shorter than the pre-roll, against one window over the whole piece
   const s = streamed(song, 0.43, 1615950, { first: 0.13, window: 0.72 });
   assert.equal(s.chunks, 24);
-  assert.equal(sha256(s.L, s.R), 'e8575ea8281e4ef3f3e9b8ba1b1951096fb3c39f92937f55369b14e859d56420');
+  const whole = streamed(song, 0.43, 1615950, { first: 40, window: 40 });
+  assert.ok(diffDb(whole.L, whole.R, s.L, s.R) < -55, `${diffDb(whole.L, whole.R, s.L, s.R).toFixed(1)} dB`);
+  assert.ok(s.L.subarray(-SR).every((x) => x === 0), 'the tail ends in silence');
 });
 
 for (const name of songNames()) {

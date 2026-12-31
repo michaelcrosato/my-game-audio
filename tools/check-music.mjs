@@ -32,7 +32,7 @@ function conflict(s) {
   });
 }
 
-function parseControls(text, track, prepared, first) {
+function parseControls(text, track, prepared, first, playing) {
   const [action, ...tokens] = text.split(/\s+/);
   const wait = action.startsWith('wait:') && decimal.test(action.slice(5)) && +action.slice(5) <= 60;
   if (!/^#[A-Za-z][\w-]*$|^key:[A-Za-z][\w]*$/.test(action) && !(wait && !first)) {
@@ -47,8 +47,10 @@ function parseControls(text, track, prepared, first) {
     if (token === 'ready' && track?.mode === 'loop' && prepared.has(track.id)) controls.ready = true;
     else if (name === 'prepare' && value) controls.prepare = value;
     else if (name === 'fade' && decimal.test(value) && +value <= 60) controls.fade = +value;
+    else if (name === 'intensity' && track?.intensity && decimal.test(value) && +value <= 1) controls.intensity = +value;
+    else if (token === 'finish' && !track && playing?.mode === 'loop') controls.finish = true;
     else if (name !== 'base' && track?.layers.includes(name) && decimal.test(value) && +value <= 1) controls.layers[name] = +value;
-    else fail(`Unsupported ${token} for ${track?.id ?? 'off'}. Use listed layers at 0..1, fade, prepare or ready after preparation. Mode and start are fixed.`);
+    else fail(`Unsupported ${token} for ${track?.id ?? 'off'}. Use a listed layer or intensity at 0..1, fade, prepare, ready after preparation, or finish on the row that turns a loop off. Mode and start are fixed.`);
   }
   return controls;
 }
@@ -79,6 +81,7 @@ export function checkPlan(text, list = trustedList()) {
     fail('Use the exact four-column heading and divider in pack/HANDOFF.md.');
   }
   const rows = [], prepared = new Set();
+  let playing = null;
   for (const line of table) {
     const fields = cells(line);
     if (!line.startsWith('|') || !line.endsWith('|') || fields.length !== 4 || fields.some((x) => !x || /^(?:tbd|todo|-|\?)$/i.test(x))) {
@@ -87,7 +90,8 @@ export function checkPlan(text, list = trustedList()) {
     const [scene, value, trigger, why] = fields;
     const id = value === 'off' ? null : value;
     const track = id && selection(list, id);
-    const controls = parseControls(trigger, track, prepared, !rows.length);
+    const controls = parseControls(trigger, track, prepared, !rows.length, playing);
+    playing = track;
     if (controls.prepare) {
       if (selection(list, controls.prepare).mode !== 'loop' || controls.prepare === id) fail('Prepare a different, future loop only. Complete works stream once.');
       prepared.add(controls.prepare);
@@ -115,7 +119,7 @@ export function checkPack(dir, list = trustedList()) {
   const common = commonFiles(list);
   for (const [sub, names] of [
     ['', ['catalogue', 'scores', ...Object.keys(common).filter((n) => !n.includes('/'))]],
-    ['catalogue', ['README.md', 'index.json']],
+    ['catalogue', ['README.md', 'WORKS.md', 'index.json']],
     ['scores', list.tracks.map((t) => t.id + '.html.txt')],
   ]) {
     const path = dir && join(dir, sub);

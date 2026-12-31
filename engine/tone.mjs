@@ -1,4 +1,5 @@
-// tone.mjs: the instruments that sustain (bowed strings, brass, woodwinds) from their measured spectra. Nothing is
+// tone.mjs: the instruments that sustain (bowed strings, brass, woodwinds) from their measured spectra, and singers from
+// the shape of their throats (singer.mjs). Nothing is
 // sampled: spectra.json holds how loud each instrument is at each frequency, played softly, moderately and loudly, as
 // fitted to recorded notes, and every waveform here is computed from those curves.
 //
@@ -17,6 +18,7 @@ import { exp, sin, cos, naturalLog } from './math.mjs';
 import { pow, SR, TAU, rng, gauss, mtof, db, clamp, hash, levelGain } from './dsp.mjs';
 import { BUILDERS } from './instruments.mjs';
 import { fft } from './hall.mjs';
+import { singer, syllable, consonants, vowelFor } from './singer.mjs';
 import SPECTRA from './spectra.json' with { type: 'json' };
 
 const BLOCK = 64; // samples between control values: pitch, loudness and the crossfades glide in straight lines between
@@ -112,9 +114,9 @@ function partials(sound, midi, at) {
   const key = `${midi}:${at}`;
   let out = sound.partials.get(key);
   if (!out) {
-    const f0 = mtof(midi), rows = rowsOf(sound.spectrum, midi);
+    const f0 = mtof(midi), rows = sound.voice ? null : rowsOf(sound.spectrum, midi);
     out = new Float64Array(Math.max(1, Math.floor(Math.min(16500, SR * 0.45) / f0)) + 1);
-    for (let k = 1; k < out.length; k++) out[k] = onCurve((k % 2 ? rows.odd : rows.even)[at], (k * f0) / sound.shift) + sound.curve(k * f0, k);
+    for (let k = 1; k < out.length; k++) out[k] = rows ? onCurve((k % 2 ? rows.odd : rows.even)[at], (k * f0) / sound.shift) + sound.curve(k * f0, k) : sound.voice.source(k * f0, k, at);
     sound.partials.set(key, out);
   }
   return out;
@@ -131,6 +133,8 @@ function waves(sound, midi, at, seed) {
   if (old) return old;
   const { nodes: M, body, swing } = sound, f0 = mtof(midi), level = partials(sound, midi, at);
   const K = level.length - 1, wood = sound.box && box(sound.spectrum, seed);
+  // what the level of a partial depends on besides its number: the box, the bore or the throat it passes through
+  const shape = sound.voice ? sound.voice.throat(sound.vowel, seed, f0) : wood ? (f) => body * boxAt(wood, f) : (f) => body * grain(seed, f);
   const bend = Array.from({ length: M }, (_, e) => pow(swing, (2 * e) / (M - 1) - 1));
   let n = 256;
   while (n < 16 * K && n < 4096) n *= 2;
@@ -139,7 +143,7 @@ function waves(sound, midi, at, seed) {
   for (let k = 1; k <= K; k++) {
     const f = k * f0, w = heard(f);
     for (let e = 0; e < M; e++) {
-      const a = db(level[k] + body * (wood ? boxAt(wood, f * bend[e]) : grain(seed, f * bend[e])));
+      const a = db(level[k] + shape(f * bend[e]));
       amp[e][k] = a;
       power += (a * a * w) / M;
     }
@@ -221,6 +225,7 @@ const KINDS = {
   brass: { body: 1.2, swell: 1.6, scatter: 0.25, chiff: 2, late: 0.9, join: [32, 17, 0.055, 0.05], shake: [0.6, 0.12] },
   reed: { body: 2, swell: 1.4, scatter: 0.6, chiff: 2, late: 0.5, join: [24, 10, 0.045, 0.06], shake: [1.2, 0.2] },
   air: { body: 1.5, swell: 1.4, scatter: 1, chiff: 3.5, late: 0.4, join: [22, 9, 0.045, 0.08], shake: [1.2, 0.45] },
+  voice: { body: 0, swell: 2.4, scatter: 0.35, chiff: 0, late: 0.3, join: [12, 1, 0.05, 0.05], shake: [0.8, 0.1] },
 };
 
 const shakeOf = (vib, kind) => (vib[1] > 0.03 ? kind.shake : [0, 0]);
@@ -232,7 +237,8 @@ const shakeOf = (vib, kind) => (vib[1] > 0.03 ? kind.shake : [0, 0]);
  * `reach` (dB from pp to ff: a violin's is wide, a flute's narrow); `drift` (cents a player's pitch wanders), `swell`
  * (dB), `scoop` (semitones into the note), `muted`, `shortBows` (quick plain notes lifted off the string), and `noise`
  * (bow or breath, beside what a close microphone measured), `gap` (how deep the level falls between joined notes: 0 for
- * a bagpipe, whose bag never stops blowing).
+ * a bagpipe, whose bag never stops blowing). A `kind: 'voice'` has a `voice` (soprano, alto, tenor, bass) and a `vowel`
+ * for the notes that name none, instead of a spectrum.
  */
 export function tone(spec) {
   const kind = KINDS[spec.kind ?? 'bow'];
@@ -243,15 +249,17 @@ export function tone(spec) {
     vib = [5.6, 0.2, 0.25], attack = 0.09, release = 0.18, reach: span = 17, noise = 0, drift = 3, swell = kind.swell,
     scoop = 0, gap = 1, flutter = kind === KINDS.brass ? 24 : 18, gain = 1, range = [24, 108], muted = false,
   } = spec;
+  const sung = kind === KINDS.voice ? singer(spec.voice, { solo }) : null;
   const wooden = bow && solo && !!BOXES[spectrum], body = spec.body ?? (wooden ? 1 : kind.body);
   const widest = Math.max(0.02, vib[1] * 1.3), swing = pow(2, widest / 12); // the widest any player swings, each way
-  const nodes = wooden && vib[1] >= 0.02 ? Math.max(2, Math.ceil((widest * 200) / 20) + 1) : 2; // at most 20 cents apart
-  const kit = hash(`${spectrum}:${shift}`), slope = span / 0.72, sounds = new Map();
+  const nodes = (wooden || sung) && vib[1] >= 0.02 ? Math.max(2, Math.ceil((widest * 200) / (wooden ? 20 : 40)) + 1) : 2; // at most 20 cents apart, or 40
+  const kit = hash(sung ? `voice:${spec.voice}` : `${spectrum}:${shift}`), slope = span / 0.72, sounds = new Map();
   const soundOf = (name) => {
     let S = sounds.get(name);
     if (!S) {
       const own = CURVES[name];
-      S = { spectrum, shift, body, box: wooden, nodes, swing, scatter: kind.scatter, partials: new Map(), curve: muted ? (f, k) => own(f, k) + MUTE(f) : own, key: `${spectrum}:${shift}:${body}:${wooden}:${nodes}:${widest}:${muted}:${name}` };
+      if (sung) S = { voice: sung, vowel: name, nodes, swing, scatter: kind.scatter, partials: new Map(), key: `voice:${spec.voice}:${solo}:${nodes}:${widest}:${name}` };
+      else S = { spectrum, shift, body, box: wooden, nodes, swing, scatter: kind.scatter, partials: new Map(), curve: muted ? (f, k) => own(f, k) + MUTE(f) : own, key: `${spectrum}:${shift}:${body}:${wooden}:${nodes}:${widest}:${muted}:${name}` };
       sounds.set(name, S);
     }
     return S;
@@ -262,21 +270,24 @@ export function tone(spec) {
   return {
     range,
     render(ev, out, ctx) {
+      // a syllable: the vowel starts on the beat, and what comes before it takes its time from the note before
+      const beat = Math.round(ev.t * SR), words = sung && ev.syl ? syllable(ev.syl, ev.dur) : null;
+      if (words) ev = { ...ev, t: ev.t - words.early, dur: ev.dur + words.early };
       const r = rng(ev.seed), a = ev.art, tech = ev.tech ?? [], has = (t) => tech.includes(t);
       const stacc = a.includes('^'), acc = a.includes('!'), leg = a.includes('_');
       const spicc = bow && has('spicc'), legno = bow && has('legno'), port = has('port'), rip = !bow && has('rip');
       const roll = a.includes('~') || has('flz'); // unmeasured: a tremolo on strings, flutter-tongue on winds
       const measured = tech.find((k) => /^trem\d+$/.test(k));
       const stroke = measured ? ((ev.quarter ?? 0.5) * 4) / Number(measured.slice(4)) : 0;
-      const sound = soundOf(a.includes('*') && bow ? 'harmonic' : has('pont') ? 'pont' : has('tasto') ? 'tasto' : 'plain');
+      const sound = soundOf(sung ? vowelFor(ev, spec.vowel ?? 'a') : a.includes('*') && bow ? 'harmonic' : has('pont') ? 'pont' : has('tasto') ? 'tasto' : 'plain');
       const plain = !stacc && !spicc && !legno;
 
-      // the shape of the note: a short note never spends more than a third of itself arriving
-      const att = legno ? 0.002 : spicc ? 0.008 : stacc ? Math.min(0.022, attack) : acc ? Math.min(0.032, attack) : Math.min(attack, 0.34 * ev.dur);
-      const rel = legno || spicc ? 0.12 : stacc ? 0.1 : release; // (seconds to fall 60 dB)
       // shortBows: quick notes the score leaves plain are lifted off, up to three tenths of their length
       const lift = spec.shortBows && bow && !a && !tech.length && !ev.slurNext && ev.dur < 0.35 ? Math.min(1, (0.35 - ev.dur) / 0.18) : 0;
-      const durS = lift ? ev.dur * (1 - 0.3 * lift) : legno ? Math.min(ev.dur, 0.09) : spicc ? Math.min(ev.dur * 0.5, 0.12) : stacc ? Math.min(ev.dur * 0.55, 0.22) : ev.dur;
+      // the shape of the note: a short note never spends more than a third of itself arriving
+      const usual = legno ? 0.002 : spicc ? 0.008 : stacc ? Math.min(0.022, attack) : acc ? Math.min(0.032, attack) : Math.min(attack, 0.34 * ev.dur);
+      const att = usual + lift * (Math.min(usual, 0.18 * ev.dur) - usual), rel = legno || spicc ? 0.12 : stacc ? 0.1 : release; // (s to fall 60 dB)
+      const durS = lift ? ev.dur * (1 - 0.3 * lift) : legno ? Math.min(ev.dur, 0.09) : spicc ? Math.min(ev.dur * 0.5, 0.12) : stacc ? Math.min(ev.dur * 0.55, 0.22) : words ? words.early + words.ends : ev.dur;
       const dieT = legno ? 0.05 : spicc ? 0.08 : 0, floor = acc ? 0.72 : 0.9, settle = acc ? 0.12 : 0.3;
       // the gap between joined notes, shallower and quicker in fast ones
       const [byStroke, bySlur, fall, climb] = kind.join, brisk = Math.min(1, ev.dur / 0.3), depth = gap * (0.5 + 0.5 * brisk);
@@ -304,13 +315,14 @@ export function tone(spec) {
       const env = new Float64Array(nB + 1), amp = new Float64Array(nB + 1), bright = new Float64Array(nB + 1);
       const hotter = (acc ? 0.35 : 0) + (has('brassy') ? 0.9 : 0) + (spicc || stacc ? 0.1 : 0), mf = levelGain(0.6);
       for (let b = 0; b <= nB; b++) {
-        const t = (b * BLOCK) / SR, e = envAt(t), x = Math.min(1, t / Math.max(0.01, ev.dur));
+        const t = (b * BLOCK) / SR, open = words ? words.gate(t) : 1, e = envAt(t) * open, x = Math.min(1, t / Math.max(0.01, ev.dur));
         const lv = clamp(ctx.levelAt(ev.t + t) + arc * (1.7 * sin(Math.PI * pow(x, 0.85)) - 0.85), 0, 1);
         env[b] = e;
         amp[b] = e * mf * db(slope * (lv - 0.6));
         // pp, mf and ff sit at levels 0.2, 0.6 and 0.92. The top of the spectrum arrives after the note does
-        bright[b] = (lv < 0.6 ? (lv - 0.2) / 0.4 : 1 + (lv - 0.6) / 0.32) + hotter - kind.late * (1 - Math.min(1, e));
+        bright[b] = (lv < 0.6 ? (lv - 0.2) / 0.4 : 1 + (lv - 0.6) / 0.32) + hotter - kind.late * (1 - Math.min(1, e)) - 0.6 * (1 - open);
       }
+      if (words?.noises.length) consonants(words.noises, out, beat, 1.4 * gain * (0.55 + 0.45 * ev.vel) * mf * db(slope * (ctx.levelAt(ev.t) - 0.6)), ev.seed);
 
       let soft = 3, hard = 0;
       for (const x of bright) {
@@ -326,7 +338,7 @@ export function tone(spec) {
       const ripT = rip ? Math.min(0.22, 0.5 * ev.dur) : 0, i0 = Math.round(ev.t * SR), N = out.L.length;
       const still = a.includes('*') ? 0.4 : 1, [shakeDb, shakeBright] = shakeOf(vib, kind);
       // a section enters scattered, a little ahead of the beat, and closer together in fast or slurred notes
-      const apart = Math.min(timing, 0.1 * ev.dur) * (leg || stroke ? 0.4 : 1) * (stacc || spicc || legno ? 0.5 : 1), lead = solo ? 0 : 0.25 * att;
+      const apart = Math.min(timing, 0.1 * ev.dur) * (leg || stroke ? 0.4 : 1) * (stacc || spicc || legno ? 0.5 : 1) * (words ? 0.5 : 1), lead = solo || words ? 0 : 0.25 * att; // a consonant brings singers together
       for (let p = 0; p < nP; p++) {
         const seat = (((ev.ci || 0) * nP) + p) % players;
         const base = (solo ? (r() - 0.5) * 2 : clamp(gauss(r), -2, 2) * detune) / 100;
@@ -435,4 +447,9 @@ export function tone(spec) {
   };
 }
 BUILDERS.tone = tone;
+/** Singers: a section or a soloist (`players: 1`), as `{ type: 'choir', voice, vowel, players, vib, attack, release }`. */
+BUILDERS.choir = ({ type, voice = 'alto', ...spec }) => {
+  const solo = spec.players === 1;
+  return tone({ kind: 'voice', voice, players: 8, detune: solo ? 0 : 11, drift: solo ? 6 : 9, timing: solo ? 0 : 0.028, spread: 0.35, reach: 20, scoop: solo ? 0.12 : 0, ...spec });
+};
 export { SPECTRA };

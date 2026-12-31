@@ -105,6 +105,7 @@ export function excerpt(song, { from = 1, to, steady = false, prefix = '', loop 
     i += n;
   }
 
+  if (loop) toTheEnd(sections, form);
   const out = freeze({ ...song, sections, form });
   for (const k of ['loops', 'loop', 'intro', 'layers', 'stingers']) delete out[k];
   if (one) out.bpm = one;
@@ -138,6 +139,21 @@ function levelled(cell, levelAt, t0, bar) {
   if (cell === '-' || cell === '') return Math.abs(later - now) > 0.03 ? `${mark}${later > now ? '<' : '>'}` : mark;
   if (/^[<>]/.test(cell)) return mark + cell;
   return cell.replace(/^\./, mark);
+}
+const LEVELS = ['ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff'];
+/**
+ * A much softer mark on the last bar of a passage gets the score ready for what comes next. A loop goes back to its own
+ * start, and would sink for that bar each time round: there, the level before it holds.
+ */
+function toTheEnd(sections, form) {
+  const end = sections[form.at(-1)];
+  if (!end.dyn || form.indexOf(form.at(-1)) < form.length - 1) return;
+  for (const [p, text] of Object.entries(end.dyn)) {
+    const c = cellsOf(text), before = [...form.slice(0, -1).flatMap((k) => cellsOf(sections[k].dyn?.[p] ?? '')), ...c.slice(0, -1)];
+    // after a diminuendo the soft mark is where the music was going
+    const was = before.slice(-3).some((x) => x.includes('>')) ? null : before.filter((x) => x && x !== '-').at(-1)?.match(/\b[mpf]+\b/g)?.at(-1);
+    if (was && LEVELS.indexOf(c.at(-1)) >= 0 && LEVELS.indexOf(c.at(-1)) <= LEVELS.indexOf(was) - 2) end.dyn[p] = line([...c.slice(0, -1), c.length > 1 ? '-' : was]);
+  }
 }
 /** The song without the parts that never play, and without the instruments nobody is left to play. */
 function pruned(song) {
@@ -211,11 +227,36 @@ export function loopOf(song, { bars, intro = null, ending = null, steady = true,
     const L = familyLayers(body);
     if (L.intensity.length) Object.assign(out, L);
   } else if (layers) Object.assign(out, layers);
-  if (range !== 1) {
-    // the middle of what is played, weighed by the notes
-    let sum = 0, n = 0;
-    for (const { events } of Object.values(arrange({ ...body, dynamics: 1 }).parts)) for (const e of events) { sum += e.level; n++; }
-    out.dynamics = { range, about: round(sum / n, 100) };
-  }
+  if (range !== 1) out.dynamics = { range, about: middleOf([body]) };
   return { ...out, ...fields };
+}
+/** The middle level of what songs play, weighed by the notes. */
+function middleOf(songs) {
+  let sum = 0, n = 0;
+  for (const s of songs) for (const { events } of Object.values(arrange({ ...s, dynamics: 1 }).parts)) for (const e of events) { sum += e.level; n++; }
+  return round(sum / n, 100);
+}
+
+/**
+ * A loop at several strengths, from a passage a composer states again and again, each time fuller: `tiers` [[from, to],
+ * ...], quietest first, equally long. Each is a cue ('main', 'tier2', ...) that player.intensity() reaches in turn, in
+ * the same place of the music and at the same tempo (a number for `steady`, else the first tier's). Each is `step`
+ * (1.5) LU louder than the one before, up to `lufs` (-16).
+ */
+export function tiersOf(song, { tiers, ending = null, steady = true, range = 0.6, lufs = -16, step = 1.5, ...fields }) {
+  const arr = arrange(song), T = tiers.length;
+  const first = excerpt(song, { from: tiers[0][0], to: tiers[0][1], steady, prefix: 't1_', loop: true }, arr), bpm = first.bpm;
+  const each = [first, ...tiers.slice(1).map((at, i) => excerpt(song, { from: at[0], to: at[1], steady: bpm, prefix: `t${i + 2}_`, loop: true }, arr))];
+  const lengths = each.map((s) => arrange(s).duration);
+  if (Math.max(...lengths) - Math.min(...lengths) > 0.01) throw new Error(`tiers: they last ${lengths.map((x) => x.toFixed(2)).join(', ')} s, and must be equally long`);
+  const end = ending && excerpt(song, { from: ending[0], to: ending[1], prefix: 'end_' }, arr), all = [...each, end].filter(Boolean);
+  const names = Object.keys(song.parts).filter((p) => all.some((s) => s.parts[p])), used = new Set(names.map((p) => song.parts[p].inst));
+  return {
+    ...first, sections: Object.assign({}, ...all.map((s) => s.sections)),
+    parts: Object.fromEntries(names.map((p) => [p, song.parts[p]])), instruments: Object.fromEntries(Object.entries(song.instruments).filter(([k]) => used.has(k))),
+    form: each.flatMap((s) => s.form),
+    loops: Object.fromEntries(each.map((s, i) => [i ? `tier${i + 1}` : 'main', { body: s.form, lufs: lufs - step * (T - 1 - i) }])),
+    tiers: each.map((_, i) => ({ cue: i ? `tier${i + 1}` : 'main', from: round(i / T, 100) })),
+    ...(end ? { stingers: { end: end.form } } : {}), ...(range !== 1 ? { dynamics: { range, about: middleOf(each) } } : {}), ...fields,
+  };
 }

@@ -486,6 +486,70 @@ export function freeze(song) {
 // Arrangement: sections in form order -> timed note events per part, dynamics curves, trigger lists.
 // ---------------------------------------------------------------------------------------------------------------
 /**
+ * How the parts of an arrangement sound against each other, at every sixteenth of a second: { pairs, worst, parts }.
+ * `pairs`: the mean number of notes a semitone apart that sound at once (0.1 to 0.6 in a full score by anyone from Bach to
+ * Holst; over 0.7, some parts are in the wrong key). `worst`: the twenty seconds with the most, { t, pairs } (up to 2;
+ * over 2.5, some parts are out of step there). `parts`: the lanes that clash with the others where they are and would
+ * fit `by` semitones away, as { lane, clash, by }: a horn or a clarinet whose transposition is wrong or left out.
+ */
+export function discord(arr) {
+  const GRID = 0.0625, N = Math.ceil(arr.duration / GRID) + 1, all = new Uint16Array(N * 12), lanes = [];
+  const pc = (m) => ((m % 12) + 12) % 12;
+  for (const [lane, p] of Object.entries(arr.parts)) {
+    const own = new Map();
+    for (const e of p.events) {
+      if (typeof e.midi !== 'number') continue;
+      const a = Math.round((e.t + 0.02) / GRID), b = Math.max(a + 1, Math.round((e.t + Math.min(e.dur, 2)) / GRID));
+      for (let i = a; i < b && i < N; i++) {
+        const k = i * 12 + pc(e.midi);
+        own.set(k, (own.get(k) ?? 0) + 1);
+        all[k]++;
+      }
+    }
+    if (own.size) lanes.push([lane, own]);
+  }
+  const cells = new Uint32Array(N + 1), pairs = new Uint32Array(N + 1); // running totals
+  for (let i = 0; i < N; i++) {
+    let n = 0, near = 0;
+    for (let c = 0; c < 12; c++) if (all[i * 12 + c]) {
+      n++;
+      if (all[i * 12 + ((c + 1) % 12)]) near++;
+    }
+    cells[i + 1] = cells[i] + (n > 1 ? 1 : 0);
+    pairs[i + 1] = pairs[i] + (n > 1 ? near : 0);
+  }
+  const W = Math.min(N, 20 / GRID), worst = { t: 0, pairs: 0 };
+  for (let i = 0; i + W <= N; i += 8) {
+    const n = cells[i + W] - cells[i], x = (pairs[i + W] - pairs[i]) / Math.max(1, n);
+    if (n > W / 4 && x > worst.pairs) Object.assign(worst, { t: i * GRID, pairs: x });
+  }
+  // the part that would gain most by moving is the wrong one; it is moved, and the rest are asked again
+  const parts = [], asked = lanes.length > 3 ? lanes.filter(([, own]) => own.size >= 10 / GRID) : []; // fewer: too little to tell
+  while (asked.length) {
+    let found = null;
+    for (const [lane, own] of asked) {
+      const clash = new Float64Array(12), fit = new Float64Array(12);
+      for (const k of own.keys()) {
+        const c = k % 12, row = k - c, others = (x) => all[row + pc(x)] > (own.get(row + pc(x)) ?? 0);
+        for (let d = 0; d < 12; d++) {
+          if (others(c + d + 1) || others(c + d - 1)) clash[d]++;
+          if (others(c + d)) fit[d]++;
+        }
+      }
+      const good = Array.from(fit, (f, d) => (f - clash[d]) / own.size), best = good.indexOf(Math.max(...good)), gain = good[best] - good[0];
+      if (good[0] < -0.2 && gain > (found?.gain ?? 0.5)) found = { lane, own, gain, clash: clash[0] / own.size, by: best > 6 ? best - 12 : best };
+    }
+    if (!found) break;
+    const { lane, own, clash, by } = found;
+    parts.push({ lane, clash, by });
+    asked.splice(asked.findIndex(([l]) => l === lane), 1);
+    for (const [k, n] of own) all[k] -= n;
+    for (const [k, n] of own) all[k - (k % 12) + pc((k % 12) + by)] += n;
+  }
+  return { pairs: pairs[N] / Math.max(1, cells[N]), worst, parts };
+}
+
+/**
  * Arrange a song: its sections in form order as timed note events per part, with dynamics curves and triggers.
  * `errors` are what stop it playing. By default what can be repaired is, and listed in `repairs` (a bar that does not
  * add up is padded with rest or cut at the bar line, a part with too few bars repeats to fill its section, an unknown
@@ -833,5 +897,6 @@ export function critic(song, arr = arrange(song)) {
       if (uniq === 1 && !/drum|perc|hat|kick|noise/.test(key) && !drumLane(key)) warnings.push(`${key}: all ${bars.length} bars identical; vary one (a turn or a fill in the last bar), or write the bar once and repeat the section in the form`);
     }
   }
+  for (const { lane, clash, by } of discord(arr).parts) warnings.push(`${lane}: ${Math.round(100 * clash)}% of its notes clash with another part's, and ${Math.abs(by)} semitone${Math.abs(by) > 1 ? 's' : ''} ${by > 0 ? 'higher' : 'lower'} they would fit; check its key, or the transposition its file gives it`);
   return { warnings, report };
 }

@@ -33,42 +33,46 @@ They do not say what is beautiful.
 
 ### 1. Loops first
 
-- [ ] `findLoops` and `findLadders`: which bars of any score would loop, and why (`engine/loopfind.mjs`).
-- [ ] `excerpt` and `loopOf`: bars out of any score as a cue, with its intro, its ending, one tempo, an even level and a
+- [x] `findLoops` and `findLadders`: which bars of any score would loop, and why (`engine/loopfind.mjs`).
+- [x] `excerpt` and `loopOf`: bars out of any score as a cue, with its intro, its ending, one tempo, an even level and a
       layer for each family (`engine/excerpt.mjs`).
       *299 excerpts from all 100 pieces play exactly the notes of their bars.*
-- [ ] `player.intensity(0 to 1)`: one control for a game, whatever a loop offers underneath (layers, or tiers from a
-      ladder).
-- [ ] **A loop library of 60 or more**, every scene covered, chosen by the finder, checked in audio: no click, the level
+- [x] `player.intensity(0 to 1)`: one control for a game, whatever a loop offers underneath (layers, or tiers from a
+      ladder). `player.finish()` plays the piece's own ending.
+- [x] **A loop library of 60 or more**, every scene covered, chosen by the finder, checked in audio: no click, the level
       at the seam no further apart than at the loop's own bar lines, -16 LUFS, a narrow range.
-- [ ] The catalogue, pack, plan checker and guide put loops first.
+      *141 loops from 140 scores, 17 or more for each of ten scenes, 81 with an ending, 4 ladders. All pass.*
+- [x] The catalogue, pack, plan checker and guide put loops first.
 
 ### 2. The orchestra
 
-- [ ] Strings, woodwinds and brass from their measured spectra, at three loudnesses, with their own bow and breath noise
+- [x] Strings, woodwinds and brass from their measured spectra, at three loudnesses, with their own bow and breath noise
       (`engine/tone.mjs`, `engine/spectra.json`, 2.3 KB gzipped). *Partials off by 4.0 dB, from 9.5.*
-- [ ] A concert hall by convolution, its response computed in code (`engine/hall.mjs`): exact when streaming, and no
+- [x] A concert hall by convolution, its response computed in code (`engine/hall.mjs`): exact when streaming, and no
       slower than the reverb it replaces.
-- [ ] Players who differ: pitch, vibrato, attack and phrasing, until the blur matches recordings.
-- [ ] Accepted when similarity to real recordings passes the sampled orchestra's on the same notes, enjoyment does not
-      fall, and rendering is no slower.
+- [x] Players who differ: pitch, vibrato, attack and phrasing. *Closer, and still tidier than recordings.*
+- [x] Accepted when similarity to real recordings passes the sampled orchestra's on the same notes, enjoyment does not
+      fall, and rendering is no slower. *0.89, from 0.83; enjoyment up by 0.2 on average.*
 
 ### 3. The repertoire
 
-- [ ] Full orchestral scores (CC0) for the works that are here only as piano reductions, and new ones for what games ask
-      for: battle, boss, chase, voyage, triumph.
-- [ ] Loops from them.
+- [x] Full orchestral scores (CC0) for the works that are here only as piano reductions, and new ones for what games ask
+      for: battle, boss, chase, voyage, triumph. *111 new scores. 114 were taken in, and three transcriptions left out
+      again: a third of their bars had six or more different notes sounding at once.*
+- [x] Loops from them.
 
 ### 4. Voices
 
-- [ ] Characters that speak real words, from one model of the vocal tract, beside the gibberish they speak now.
-- [ ] Choirs and soloists sung by the same model.
+- [x] Characters that speak real words, from one model of the vocal tract, beside the gibberish they speak now.
+      *A speech recogniser understood 97% of the announcer's words.*
+- [x] Choirs and soloists with a throat each, whose vowel lands on the beat.
 
 ### 5. Speed, faults, words
 
 - [ ] Rendering faster where the profile says it pays, with the same samples on every engine.
 - [ ] Independent reviews of the player, the effects, the importers and the tools, every confirmed fault fixed with a test.
-- [ ] Rules and guides rewritten for the agents who read them: shorter, current, loops first. The handoff keeps what is
+      *The importers so far: wrong octaves in 47 parts of 31 library scores.*
+- [x] Rules and guides rewritten for the agents who read them: shorter, current, loops first. The handoff keeps what is
       true today, and its history moves out of the way.
 
 ### 6. Shipped

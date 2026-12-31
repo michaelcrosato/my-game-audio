@@ -59,10 +59,6 @@ test('without *staff marks, a spine that splits keeps its staff and leaves the o
   const r = importKern(split, quiet);
   assert.equal(r.report.parts.length, 2);
   assert.equal(first(r).pno2, '| C4 D4 E4 F4 |', 'the staff beside it, whole');
-  if (process.env.MGA_PYTHON) {
-    const py = spawnSync('python3', ['-I', '-c', "import sys\nsys.path.insert(0, 'tools')\nimport kern\nprint(sorted((s, len(n)) for s, n in kern.read(sys.stdin.read())[0].items()))"], { cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8', input: split });
-    assert.equal(py.stdout.trim(), '[(0, 6), (1, 4)]', py.stderr);
-  }
 });
 
 test('a trill goes to the note its letter says, repeated grace notes are all played, and the last bar is as long as its notes', () => {

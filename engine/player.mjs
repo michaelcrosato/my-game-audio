@@ -1064,14 +1064,15 @@ export function createPlayer(opts = {}) {
   }
 
   /**
-   * Say a line of dialogue in gibberish through the voice bus: `character` a name from VOICES or a profile. The music
-   * ducks while the voice speaks. Options: emotion, seed, volume, pan, onSyllable(syllable, index) (called as each
-   * syllable sounds: reveal the text up to syllable.to). Resolves when it starts, to { duration, syllables, done
-   * (a promise), stop() }.
+   * Say a line of dialogue through the voice bus: `character` a name from VOICES or a profile. It is gibberish unless the
+   * character speaks in words (the announcer, the computer) or `words: true` asks for them. The music ducks while the
+   * voice speaks. Options: emotion, words, said (how names are said, { Zhan: 'ZH AA1 N' }), seed, volume, pan,
+   * onSyllable(syllable, index) (called as each syllable, or word, sounds: reveal the text up to syllable.to). Resolves
+   * when it starts, to { duration, syllables, done (a promise), stop() }.
    */
   P.say = async (text, character = 'villager', o = {}) => {
     const c = P.context(), b = buses();
-    const m = await Q.run({ type: 'speak', text, character, opts: { emotion: o.emotion, seed: o.seed } }, null, true).promise;
+    const m = await Q.run({ type: 'speak', text, character, opts: { emotion: o.emotion, words: o.words, said: o.said, seed: o.seed } }, null, true).promise;
     const buf = toBuffer(m.L, m.R);
     const src = c.createBufferSource();
     src.buffer = buf;

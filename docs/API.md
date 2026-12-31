@@ -34,7 +34,7 @@ one screen; the fields are:
 | `form` | Section names in playing order; a section may appear more than once |
 | `master` | `{ lufs: -16, ceiling: -2, eq, comp }`. `lufs: false` keeps the raw level (calibration). Game music keeps -16, so every game's music sits at the same level and the game sets its volume (`player.volume('music', v)`) |
 | `intro`, `loop` | Section names: as game music the song plays `intro` once, then `loop` forever, seamlessly |
-| `loops` | Several cues: `{ calm: { intro: ['in'], body: ['A', 'B'] }, fight: { body: ['C'] } }`; a game changes cue on the next bar. Without `loops` or `loop`, the whole `form` loops |
+| `loops` | Several cues: `{ calm: { intro: ['in'], body: ['A', 'B'] }, fight: { body: ['C'], lufs: -14 } }`; a game changes cue on the next bar. `lufs` gives a cue a loudness of its own. Without `loops` or `loop`, the whole `form` loops |
 | `layers` | `{ drums: ['kick', 'snare'], strings: ['violins'] }`: groups of parts rendered as separate stems, whose gains a game sets as it plays; parts in no layer are the layer `base` |
 | `stingers` | `{ win: ['fanfare'] }`: sections played once over the music (`player.sting('win')`). One named `end` is the music's own ending, which `player.finish()` plays |
 | `intensity` | Names of layers, in the order they join as `player.intensity()` goes from 0 to 1 |
@@ -138,6 +138,13 @@ becomes the stinger `end`. It plays at one tempo (`steady: false` keeps the scor
 (`layers: false` for none, or give your own `{ layers, intensity }`). Not a note is changed. Any other field is set on
 the song.
 
+### `tiersOf(song, { tiers, ending, steady, range, lufs, step })`
+
+A loop at several strengths, from a passage the composer states again and again, each time fuller (see `findLadders`):
+`tiers: [[93, 116], [117, 140], ...]`, quietest first and equally long. Each becomes a cue that `player.intensity()`
+reaches in turn, at the same place in the music and the same tempo. Each is `step` (1.5) LU louder than the one before, up
+to `lufs` (-16).
+
 ### `familyLayers(song)`
 
 `{ layers, intensity }` for a score: the family that carries the bars most fully is the base, and the others join it in
@@ -148,7 +155,12 @@ the order an orchestra builds up.
 The passages of a score that would loop, best first: `{ bars, whole, seconds, score, join, ending, gap, range, density,
 key, bpm, meter }`. `join: 'written'` means that the composer already goes from the last bar to the first somewhere in
 the piece (a repeat, a return), so the seam is in the score; `'estimated'` means that the cut only looks right. `gap` is
-the longest wait for a new note, `range` how far apart its loud and soft bars are (dB). Seconds from 12 to 150 by default.
+the longest wait for a new note, `range` how far apart its loud and soft bars are and `jump` how far the level moves
+across the seam (dB). Seconds from 12 to 150 by default.
+
+### `judgeLoop(song, bars)`
+
+Bars `[from, to]` judged the same way, whatever comes out.
 
 ### `findLadders(song, { share, top })`
 
@@ -206,7 +218,7 @@ speaks, default 0.6). The music starts at 10% (`volume('music')` is 0.1, as ever
 | `duck(on, { depth, fade })` | Holds the music down (a pause screen, a dialog) |
 | `sfx(nameOrSpec, { volume, pan, pitch, loop, fade, at, bus })` | Plays a sound effect through the sfx bus: a name from `SOUNDS` or a spec. Each play takes the next of several seeded takes, rendered in a worker, so repeats vary; a sound's first play starts when its first take is ready (20 to 460 ms in Chromium), and its handle works meanwhile, so `preload` the sounds a level uses. Ambient beds loop. `at: 'beat'` puts it on the music's beat. Returns `{ stop(fade), set({ volume, pan }), duration, playing }` |
 | `define(name, spec)`, `sounds()`, `preload(names)` | Adds a named sound; lists the names; renders sounds ahead of their first play, in a worker, and resolves when they are ready (await it before an `OfflineAudioContext` render) |
-| `say(text, character, { emotion, seed, volume, pan, onSyllable })` | Speaks a line in gibberish through the voice bus, ducking the music meanwhile; `onSyllable(s, i)` fires as each syllable sounds (reveal `text.slice(0, s.to)`). Resolves when it starts to `{ duration, syllables, done, stop() }` |
+| `say(text, character, { emotion, words, said, seed, volume, pan, onSyllable })` | Speaks a line through the voice bus, in gibberish or in words (`speak`), ducking the music meanwhile; `onSyllable(s, i)` fires as each syllable or word sounds (reveal `text.slice(0, s.to)`). Resolves when it starts to `{ duration, syllables, done, stop() }` |
 | `unlock()` | Resumes the context after the first tap or key (browsers start audio suspended) |
 | `stats`, `dispose()` | Counters for renders, streams and cache hits. Disposal stops all audio, cancels queued work and releases workers and the cache connection. It closes only a context it created |
 
@@ -301,7 +313,7 @@ The names of the library's sounds in a category, or all of them.
 
 ## Sheet music
 
-### `importMusicXML(input, { title, key, source, tempo, bars, expression, pedal, soundTempo, instruments, strings, voices, dynamicsInBar, fileName, log })`
+### `importMusicXML(input, { title, key, source, tempo, bars, expression, pedal, soundTempo, instruments, strings, voices, transpose, octaves, dynamicsInBar, fileName, log })`
 
 Reads a MusicXML full score (`.mxl` bytes, `.musicxml` bytes or text) and returns `{ song, text, report }`: the song
 object, the same song as an ES module to save in `songs/`, and what was read (bars, each part's preset and note
@@ -312,10 +324,8 @@ and fermatas into a tempo line, and meter changes into sections; keeps each part
 slurs, staccatos, accents, ties, grace notes, trills, tremolos, pizzicato and arco, and mutes; and gives voices the
 vowels of their lyrics. `bars: 'A-B'` imports bars A to B counted as played, starting at the tempo and the dynamics the
 whole piece has reached there. `tempo` is the tempo the piece or the excerpt starts at, in quarter notes a minute, in
-place of the score's; the marks after it keep their proportions. It writes
-the same songs as `tools/import_orchestra.py` (Python and music21) with `compat: true`, in seconds:
-`node tools/import.mjs SCORE.mxl songs/name.mjs` from a shell. By default it also reads what music21 leaves out:
-several instruments on one percussion staff, harmonics (`*`), glissandi and slides (written out as runs), mordents
+place of the score's; the marks after it keep their proportions. From a shell:
+`node tools/import.mjs SCORE.mxl songs/name.mjs`. It also reads several instruments on one percussion staff, harmonics (`*`), glissandi and slides (written out as runs), mordents
 and turns, arpeggio marks (`&`), "a 2", "1." and "2." on a shared wind or brass staff (two players, `_2` lanes),
 breath marks and caesuras, cue notes (not played) against small print (played), fermatas that hold their note (a
 `hold` line) instead of slowing their whole bar, tempo words in the beat their meter counts, and sustain pedal marks
@@ -334,6 +344,20 @@ character or a player, which no name, sound ID or MIDI program places. `strings:
 string part is one player or many, where the importer's own choice is wrong: it seats soloists when the title names a
 quartet, a sonata and so on, or when the strings are no more than a trio beside a piano, a harp or a voice.
 
+Score files get octaves and instruments wrong more often than notes. The importer repairs what the instrument itself
+proves, and lists each repair in `report.moved` (an empty list is left out):
+
+- A horn or bass clarinet in the bass clef goes up an octave when it is written the old way (as Beethoven, Brahms and
+  Wagner did) and would lie under the instrument's lowest note.
+- A wind or brass part a file puts an octave or two from where the instrument plays moves back, together with every part
+  of its kind in the same transposition: a trumpet in F a fifth below its notes, a horn in C at its written pitch. A few
+  notes out of range are left alone, so Bach's high trumpet stays high. Timpani notes fold into the drums' two octaves.
+- A player who changes instrument in the part (flute to piccolo, oboe to English horn) becomes two parts.
+- Cellos and double basses written on one staff ("Violoncello e Basso", "Bassi") both play it, an octave apart.
+
+`octaves: false` turns the first, second and last of these off. `transpose: { Timpani: -5 }` moves a named part by
+semitones, for a file whose part is in the wrong key: `critic` says which one, and by how much.
+
 ### `readMusicXMLText(input)`
 
 The MusicXML text of a file: unzips an `.mxl` archive (its container names the score), decodes bytes, or returns text.
@@ -347,7 +371,7 @@ indexes into `measures`, each `{ forward, backward, times, endings }`.
 
 The preset for a part: `[preset, percussion token or null, how it was chosen]`.
 
-### `importMidi(bytes, { title, key, grid, tempo, bars, pedal, dynamic, log })`
+### `importMidi(bytes, { title, key, grid, tempo, bars, pedal, dynamic, instruments, transpose, octaves, log })`
 
 A Standard MIDI File to a song, laid out like a MusicXML import: one part per track and channel, presets by track
 name or General MIDI program, the tempo and meter maps (a bar plays at its fastest tempo, and a slower run inside it
@@ -356,8 +380,9 @@ level, drums (channel 10) on a General MIDI band kit, the sustain pedal (control
 `pedal: 'bass'` and no controller 64, a pedal that changes with the bass (as `importMusicXML`). Notes snap to `grid` steps per quarter note, by default the
 coarsest grid every onset fits (a file written on a grid) or that a played file's onsets are within 0.035 of a
 quarter of on average. `dynamic: 'pp'` makes the file's commonest level pp and moves the others with it, for a file
-whose velocities follow a player's touch rather than the score's marks. Band, synth and chip instruments get their
-room (`report.room`, as `importABC`). Returns `{ song, text, report }`.
+whose velocities follow a player's touch rather than the score's marks. `instruments`, `transpose` and `octaves` work as
+in `importMusicXML`, by track name. Band, synth and chip instruments get their room (`report.room`, as `importABC`).
+Returns `{ song, text, report }`.
 
 ### `exportMidi(song, { ppq })`
 
@@ -397,7 +422,7 @@ effect with `source` naming them all), and `%%delay [3/16] [-9]` adds a send to 
 
 Dynamics and hairpins are read where they are written, within the bar (`dyn` lines such as `'| p:2 f:2 | mp<:3
 mf:1 |'`); a hairpin closed with no dynamic arrives one level above or below the one it began at.
-`dynamicsInBar: false` reads one dynamic a bar instead, as the MusicXML, MIDI and Humdrum importers do.
+`dynamicsInBar: false` reads one dynamic a bar instead, as the MIDI and Humdrum importers do.
 
 Several voices: `V:` lines in the header (`V:2 name="Cello"`), then the music either under each `V:` line or line by
 line with `[V:2]` at the start. Each voice's instrument comes from its name (`"Violins"`, `"Electric Bass"`, `"Synth
@@ -462,10 +487,23 @@ ABC text with more than one tune, or a `%%cue` or `%%stinger` line, is read as a
 
 ## Voices
 
-### `speak(text, character, { emotion, seed, level, pan })`
+### `speak(text, character, { emotion, words, said, seed, level, pan })`
 
-Says `text` in gibberish: `{ L, R, seconds, syllables }`, where each syllable is `{ t, dur, text, from, to, semis }`
-(when it sounds, its letters in the text, its pitch in semitones). `character` is a name from `VOICES` or a profile.
+Says `text`: `{ L, R, seconds, syllables }`, where each syllable is `{ t, dur, text, from, to }` (when it sounds, its
+letters in the text). `character` is a name from `VOICES` or a profile. Most characters speak gibberish, made from the
+line's syllables. `words: true` has any of them say what is written, in English, from a model of the vocal tract: then
+`syllables` has one entry for each word. `announcer` and `computer` always do, unless `words: false`.
+
+A speech recogniser given 25 game lines without a hint understood 97% of the announcer's words, 92 to 96% of those of
+the hero, heroine, villager, giant, computer, robot and ghost, and 82 to 91% of the other five's. Short lines with no context ("Power up!") are the hardest, for people too: show the text as well.
+
+`said: { Zhan: 'ZH AA1 N' }` says how a name is spoken, in ARPAbet, with 1 on the stressed vowel. The rules guess any word
+the list does not have, and guess names worst. `wordsOf` shows what they made of a line.
+
+### `wordsOf(line, said)`
+
+How a line is said in words: `[{ text, from, to, word, phones, small, end }]`. `phones` lists `[sound, stress]` pairs,
+numbers, ordinals, percentages and "x2" are written out, and `HP` is spelled.
 
 ### `syllables(text)`
 
@@ -481,9 +519,10 @@ speed and size within 10% and 6%. `speak(text, voiceFor('Lena', 'heroine'))`, or
 
 ### `VOICES`
 
-Character profiles: `villager hero heroine child elder merchant giant fairy critter robot monster ghost`. A profile
+Character profiles: `villager hero heroine child elder merchant giant fairy critter robot monster ghost announcer
+computer`. A profile
 is `{ pitch (Hz), speed (syllables/s), size (formant scale), range (semitones), voice (soprano alto tenor bass),
-breath, buzz, shake, growl, square, style ('simlish' or 'animalese') }`; pass your own object for a new character.
+breath, buzz, shake, growl, square, style ('simlish', 'animalese' or 'words') }`; pass your own object for a new character.
 
 ### `EMOTIONS`
 
@@ -520,9 +559,19 @@ The checks an agent runs before rendering. Returns `{ warnings, report }`. The w
 - melody, harmony and bass notes that miss the section's chords on the beat (a slash chord's bass note is in the
   chord; a bass is checked on the strong beats only, so it may pass or lead into the next chord between them);
 - part lines whose bars are all identical (not a lane on a drum kit, percussion or the chip's noise channel: a
-  groove repeats).
+  groove repeats);
+- a part that clashes with the others where it is and would fit some semitones away (`discord`): a transposing
+  instrument whose file has its key wrong.
 
 `report` gives each part's event count, range and chord-tone share.
+
+### `discord(arr)`
+
+How the parts of an arrangement (`arrange(song)`) sound against each other: `{ pairs, worst, parts }`. `pairs` is the mean
+number of notes a semitone apart that sound at once. The library's 211 scores lie between 0 and 0.64 (Holst's *Mercury*);
+the transcriptions it turned away, with parts in the wrong key or out of step, had 0.8 to 1.8. `worst` is the twenty
+seconds with the most, `{ t, pairs }` (up to 1.9 in the library, 3.7 and more in those). `parts` names the lanes in the
+wrong key: `{ lane, clash, by }`, the share of its notes that clash and how many semitones to move it.
 
 ### `TECHNIQUES`
 

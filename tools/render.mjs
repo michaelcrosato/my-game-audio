@@ -3,7 +3,7 @@
 // or a score file (quartet.abc, piece.krn, piece.mid, score.mxl), whose voices and import warnings are printed
 // first. Parts render in parallel on N worker threads (default: one per core; --workers 1 renders on this thread);
 // the samples are the same either way.
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { renderSong, wav } from '../engine/render.mjs';
 import { renderSongParallel } from '../engine/parallel.mjs';
@@ -31,6 +31,8 @@ for (const arg of args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '
   if (imported) printImport(arg, imported);
   const res = pool ? await renderSongParallel(song, { run: pool.run, stems: wantStems }) : renderSong(song, { log: console.log, stems: wantStems });
   if (wantStems) {
+    // stems of an earlier render, whose parts may have had other names, would be measured with these
+    rmSync(`out/stems/${name}`, { recursive: true, force: true });
     mkdirSync(`out/stems/${name}`, { recursive: true });
     for (const [p, b] of Object.entries(res.stems)) writeFileSync(`out/stems/${name}/${p}.wav`, wav(b.L, b.R));
     // where each section starts and ends, so npm run ears -- out/stems/<name> can give each part's level by section

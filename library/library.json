@@ -6578,6 +6578,9 @@
     "instruments": {
      "konigindernacht:": "soprano_voice",
      "Channel 6": "violas"
+    },
+    "transpose": {
+     "timpani:": -5
     }
    }
   },
@@ -6825,51 +6828,6 @@
    }
   },
   {
-   "id": "wagner-fafner-fight",
-   "title": "Siegfried: the fight with the dragon Fafner",
-   "composer": "Richard Wagner",
-   "year": "1871",
-   "scoring": "orchestra",
-   "group": "orchestra",
-   "source": {
-    "corpus": "PDMX",
-    "url": "https://zenodo.org/records/15571083",
-    "path": "mxl/5/6/Qmf7xTLm5uCXDbmKiG8fM3qooWYhqRHBgEHhCinNppiFXJ.mxl",
-    "musescore": "https://musescore.com/score/5081039",
-    "licence": "CC0-1.0",
-    "sha256": "5a9cec84731e2025a396c8fcf1f201a0f11850f0729598d34078a1d10b8d2aab"
-   },
-   "file": "scores/wagner-fafner-fight.mxl",
-   "sha256": "c377eef90466697b4c04abcc622cbfa9b83fa6e01dd113ce2663795c304a0bc7",
-   "import": {
-    "soundTempo": true,
-    "instruments": {
-     "Contrabasse Posaunen.": "bass_trombone"
-    }
-   }
-  },
-  {
-   "id": "wagner-forest-murmurs",
-   "title": "Siegfried: Forest Murmurs",
-   "composer": "Richard Wagner",
-   "year": "1871",
-   "scoring": "orchestra",
-   "group": "orchestra",
-   "source": {
-    "corpus": "PDMX",
-    "url": "https://zenodo.org/records/15571083",
-    "path": "mxl/4/10/QmeAuU1wRybWFSKmeNqCqq3hD8RVisVnuExv29x7nHkNeK.mxl",
-    "musescore": "https://musescore.com/score/5404338",
-    "licence": "CC0-1.0",
-    "sha256": "80810dd6759024f88d4ff4c277e70a6673e236a16bd4aa29ca1812b29a80f41f"
-   },
-   "file": "scores/wagner-forest-murmurs.mxl",
-   "sha256": "a0cddc30ad5f8099bbc14c85e41c5a904226019d59770cb7d636210f1ce12a6e",
-   "import": {
-    "soundTempo": true
-   }
-  },
-  {
    "id": "wagner-rheingold-prelude",
    "title": "Das Rheingold: Prelude",
    "composer": "Richard Wagner",
@@ -6892,27 +6850,6 @@
      "CONTRABASS_POSAUNE.": "bass_trombone",
      "1 CONTRABASS_TUBA.": "tuba"
     }
-   }
-  },
-  {
-   "id": "wagner-klingsors-castle",
-   "title": "Parsifal: Prelude to Act II (Klingsor's magic castle)",
-   "composer": "Richard Wagner",
-   "year": "1882",
-   "scoring": "orchestra",
-   "group": "orchestra",
-   "source": {
-    "corpus": "PDMX",
-    "url": "https://zenodo.org/records/15571083",
-    "path": "mxl/16/5/QmY6WMtfD8J78NL7m1T8wDDvYg9EP1FUbKpxpoQPEAFyWC.mxl",
-    "musescore": "https://musescore.com/score/5081032",
-    "licence": "CC0-1.0",
-    "sha256": "de70794a7e32df6589b6a702003455d2bf00fed3bd9062d820477a44583e75c7"
-   },
-   "file": "scores/wagner-klingsors-castle.mxl",
-   "sha256": "2975c13a783454b89b9946b53a80baa6f2e7be4f6be208f78d604006add11f15",
-   "import": {
-    "soundTempo": true
    }
   },
   {
@@ -7389,10 +7326,7 @@
    "file": "scores/we-three-kings.mxl",
    "sha256": "0ca1af83f832929b6d242291a6585ac8447ba569464038a63540287bbc9444a3",
    "import": {
-    "soundTempo": true,
-    "instruments": {
-     "Ocarina": "recorder"
-    }
+    "soundTempo": true
    }
   },
   {

@@ -5,6 +5,7 @@
 import { exp, sin, cos, log10 } from './math.mjs';
 import { SR } from './dsp.mjs';
 import { lufs } from './fx.mjs';
+import { fft } from './hall.mjs';
 
 export const EAR_BANDS = [['sub', 20, 60], ['bass', 60, 250], ['low-mid', 250, 500], ['mid', 500, 2000], ['high-mid', 2000, 6000], ['air', 6000, 20000]];
 // key profiles: Bellman-Budge (the share of each scale degree in the chords of tonal music). Over the 31 tonal cues of
@@ -15,36 +16,6 @@ const KEY_MINOR = [18.16, 0.69, 12.99, 13.34, 1.07, 11.15, 1.38, 21.07, 7.49, 1.
 const NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const dB = (x) => 20 * log10(x + 1e-12);
 
-// an in-place radix-2 FFT of re/im (length a power of two)
-function fft(re, im) {
-  const n = re.length;
-  for (let i = 1, j = 0; i < n; i++) {
-    let bit = n >> 1;
-    for (; j & bit; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) {
-      [re[i], re[j]] = [re[j], re[i]];
-      [im[i], im[j]] = [im[j], im[i]];
-    }
-  }
-  for (let len = 2; len <= n; len <<= 1) {
-    const ang = (-2 * Math.PI) / len, wr = cos(ang), wi = sin(ang), half = len >> 1;
-    for (let i = 0; i < n; i += len) {
-      let cr = 1, ci = 0;
-      for (let k = 0; k < half; k++) {
-        const a = i + k, b = a + half;
-        const xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
-        re[b] = re[a] - xr;
-        im[b] = im[a] - xi;
-        re[a] += xr;
-        im[a] += xi;
-        const t = cr * wr - ci * wi;
-        ci = cr * wi + ci * wr;
-        cr = t;
-      }
-    }
-  }
-}
 const hann = (n) => Float64Array.from({ length: n }, (_, i) => 0.5 - 0.5 * cos((2 * Math.PI * i) / n));
 /** Magnitude spectra of frames of x (Hann window `n`, hop `hop`); calls each(k, mag) for frame k. */
 function frames(x, n, hop, each, pad = false) {
@@ -52,16 +23,26 @@ function frames(x, n, hop, each, pad = false) {
   if (x.length < n) pad = true;
   const off = pad ? n / 2 : 0; // centred frames, as scipy's stft pads its ends
   const count = pad ? Math.floor(x.length / hop) + 1 : Math.max(0, Math.floor((x.length - n) / hop) + 1);
-  for (let k = 0; k < count; k++) {
+  const take = (to, k) => {
     const s = k * hop - off;
-    for (let i = 0; i < n; i++) {
-      const j = s + i;
-      re[i] = j >= 0 && j < x.length ? x[j] * w[i] : 0;
-      im[i] = 0;
-    }
+    for (let i = 0; i < n; i++) to[i] = k < count && s + i >= 0 && s + i < x.length ? x[s + i] * w[i] : 0;
+  };
+  // two frames in one transform, one in the real part and one in the imaginary: their spectra come apart by symmetry
+  for (let k = 0; k < count; k += 2) {
+    take(re, k);
+    take(im, k + 1);
     fft(re, im);
-    for (let i = 0; i <= n / 2; i++) mag[i] = Math.hypot(re[i], im[i]);
+    for (let i = 0; i <= n / 2; i++) {
+      const j = (n - i) & (n - 1), a = re[i] + re[j], b = im[i] - im[j];
+      mag[i] = 0.5 * Math.sqrt(a * a + b * b);
+    }
     each(k, mag);
+    if (k + 1 >= count) break;
+    for (let i = 0; i <= n / 2; i++) {
+      const j = (n - i) & (n - 1), a = im[i] + im[j], b = re[j] - re[i];
+      mag[i] = 0.5 * Math.sqrt(a * a + b * b);
+    }
+    each(k + 1, mag);
   }
   return count;
 }
@@ -240,7 +221,7 @@ export function ears(L, R = L, { sr = SR } = {}) {
   // "nothing after" holds for the first 50 ms. A lone spike is short, too: a hit that rings for a millisecond (a rim
   // click in a quiet count-in, its samples swinging by more than the threshold) is a drum, not a click. And it is
   // lone: nothing in the 10 ms after it jumps half as far (a quiet chip hi-hat's noise keeps jumping; its first
-  // sample can be four times its level)
+  // sample can be four times its level). Where the recording ends nothing is known of what comes after
   const w = Math.round(0.01 * sr), ms = Math.round(0.001 * sr);
   const sq = new Float64Array(n + 1);
   for (let i = 0; i < n; i++) sq[i + 1] = sq[i] + mid[i] * mid[i];
@@ -252,7 +233,7 @@ export function ears(L, R = L, { sr = SR } = {}) {
     const post = Math.sqrt((sq[Math.min(n, i + 1 + w)] - sq[i + 1]) / w);
     const later = Math.sqrt((sq[Math.min(n, i + 1 + 5 * w)] - sq[i + 1]) / (5 * w));
     const ring = Math.sqrt((sq[Math.min(n, i + 1 + ms)] - sq[i + 1]) / ms);
-    if (post < 0.003 && pre > 0.02) clicks++;
+    if (post < 0.003 && pre > 0.02 && i + 1 + w <= n) clicks++;
     else if (pre < 0.005 && post < 0.25 * d && later < 0.25 * d && ring < 0.25 * d) {
       let tail = 0;
       for (let j = i + 1 + ms; j < Math.min(n - 1, i + 1 + w); j++) tail = Math.max(tail, Math.abs(mid[j + 1] - mid[j]));
@@ -268,11 +249,11 @@ export function ears(L, R = L, { sr = SR } = {}) {
   };
   const flags = [];
   if (tp > -1) flags.push(`true peak ${tp.toFixed(1)} dBTP is above -1 dBTP`);
-  // each says what to do: the newest games' songs carried these most (M13 in docs/HANDOFF.md). The low mids are the
+  // each says what to do: the newest games' songs carried these most (M13 in docs/HISTORY.md). The low mids are the
   // octave from middle C up: in 20 of the games' 27 muddy cues a lone melody carried them, in 7 close chords
   if (balance['low-mid'] > 30) flags.push(`low-mids carry ${balance['low-mid']}% of the energy: may sound muddy; if chords or a pad crowd the octave around middle C, thin, open or raise them and keep them out of the bass's octave (a melody there is fine)`);
   // no flag for a dark sound: little above 6 kHz is the piano's, the strings' and the brass's nature, and brightening
-  // such cues scored lower on Audiobox, not higher (0.26.1, docs/HANDOFF.md); the balance still reports the air
+  // such cues scored lower on Audiobox, not higher (0.26.1, docs/HISTORY.md); the balance still reports the air
   if (balance.air > 25) flags.push(`${balance.air}% energy above 6 kHz: may sound harsh; soften the hats and cymbals, or choose a darker instrument`);
   if (balance.sub + balance.bass > 65) flags.push('bass-heavy: sub + bass above 65%; move the bass line up an octave, or take the low notes out of the chords');
   if (corr < 0.1) flags.push(`stereo correlation ${corr.toFixed(2)}: phasey or too wide`);

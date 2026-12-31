@@ -1,6 +1,7 @@
 // Shared by the loop tests: mixing stems, playback as a player hears it, and the seam measurements.
 import assert from 'node:assert/strict';
-import { renderCue, cuesOf, tailOf } from '../engine/loop.mjs';
+import { renderCue, cuesOf, tailOf, cueForm } from '../engine/loop.mjs';
+import { songOf } from '../engine/orchestra.mjs';
 import { mixParts } from '../engine/render.mjs';
 import { arrange } from '../engine/score.mjs';
 import { SR } from '../engine/dsp.mjs';
@@ -53,15 +54,14 @@ export async function cueOf(name, cue = 'main') {
 
 /** The cue, dry and unmastered, against a continuous render of its intro and three passes of its body. */
 export async function checkFold(name, cue) {
-  const song = await loadSong(name);
+  const { room, ...song } = songOf(await loadSong(name)); // the room's own settings are in it now
   const parts = Object.fromEntries(Object.entries(song.parts).map(([k, p]) => [k, { ...p, sends: {} }]));
   const dry = { ...song, parts, buses: {}, master: { lufs: false } };
   const def = cuesOf(dry)[cue];
   const r = renderCue(dry, { cue });
-  const form = [...def.intro, ...def.body, ...def.body, ...def.body];
-  const arr = arrange({ ...dry, form });
+  const whole = { ...dry, ...cueForm(def) }, arr = arrange(whole);
   const N = Math.ceil((arr.duration + tailOf(dry)) * SR);
-  const ref = mixParts({ ...dry, form }, arr, N);
+  const ref = mixParts(whole, arr, N);
   const head = mixOf(r.head), loop = mixOf(r.loop);
   const TI = Math.round(r.intro * SR), Lb = loop.L.length;
   const d1 = diffDb(slice(ref, 0, head.L.length), head);

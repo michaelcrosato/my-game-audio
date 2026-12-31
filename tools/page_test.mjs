@@ -23,7 +23,7 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { LINE } from '../test/helpers.mjs';
+import { LINE, loadScore } from '../test/helpers.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 execFileSync('node', ['tools/build.mjs'], { cwd: root, stdio: 'inherit' });
@@ -595,7 +595,10 @@ check(phone.ms > 2 * desk.ms, 'the CPU slowdown took effect');
 // Native math has differed even across V8 releases. Compare the bytes from the game
 // bundle with the very same reference buffers used by the Node tests.
 const golden = JSON.parse(readFileSync(join(root, 'test/golden.json')));
-const mismatches = await within(480000, 'browser render hashes', async ({ golden, line }) => {
+// the library scores with a hash that the page does not carry
+const carried = await page.evaluate(() => Object.keys(window.demo.songs));
+const others = Object.fromEntries(await Promise.all(Object.keys(golden.songs).filter((id) => !carried.includes(id)).map(async (id) => [id, await loadScore(id)])));
+const mismatches = await within(480000, 'browser render hashes', async ({ golden, line, others }) => {
   const A = window.MyGameAudio, failed = [];
   async function match(id, expected, { L, R }) {
     const both = new Float32Array(L.length + R.length);
@@ -606,7 +609,7 @@ const mismatches = await within(480000, 'browser render hashes', async ({ golden
     if (hex !== expected) failed.push(id);
   }
   for (const [id, hash] of Object.entries(golden.songs)) {
-    const s = window.demo.songs[id];
+    const s = window.demo.songs[id] ?? others[id];
     await match(id, hash, A.renderSong({ ...s, form: s.form.slice(0, 2), tail: 1.5 }));
   }
   for (const [id, hash] of Object.entries(golden.sounds)) {
@@ -614,7 +617,7 @@ const mismatches = await within(480000, 'browser render hashes', async ({ golden
     await match(id, hash, kind === 'sfx' ? A.renderSfx(A.SOUNDS[name], { seed: 1 }) : A.speak(line, name));
   }
   return failed;
-}, { golden, line: LINE });
+}, { golden, line: LINE, others });
 check(!mismatches.length, `Chromium matches Node's ${Object.keys(golden.songs).length} song and ${Object.keys(golden.sounds).length} sound and voice hashes${mismatches.length ? ': different ' + mismatches.join(', ') : ''}`);
 
 // no console errors

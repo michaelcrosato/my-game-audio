@@ -3,10 +3,9 @@
 // ev: { t, dur, midi | drum, vel, art, seed, pan, level, next, ci, prevMidi, legato }
 // out: { L, R } part buffers. ctx: { pan(p) -> [gl, gr], levelAt(t) -> 0..1 }
 import { tanh, exp, sin, cos } from './math.mjs';
-import { pow, SR, TAU, rng, gauss, mtof, db, clamp, Saw, Pulse, SVF, svfG, Biquad, OnePole, ADSR, levelGain } from './dsp.mjs';
+import { pow, SR, TAU, rng, mtof, db, clamp, Saw, Pulse, SVF, svfG, Biquad, OnePole, ADSR, levelGain } from './dsp.mjs';
 import { piano } from './piano.mjs';
 import { plate } from './metal.mjs';
-import { formant } from './fx.mjs';
 
 export const exp2s = (s) => {
   // 2^(s/12) for small s (|s| < 2 semitones): quadratic approximation, < 0.2 cent error.
@@ -381,170 +380,6 @@ export function pluck(spec) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Choir: an ensemble of glottal sources (saw, tilted), each with its own vibrato and jitter. With spec.voice
-// (soprano, alto, tenor, bass) every note is sung on its own vowel (token suffix @a @e @i @o @u, default spec.vowel)
-// or syllable (@freu: its consonants too); without it, a part fx 'formant' sets one vowel for the whole part.
-// ---------------------------------------------------------------------------------------------------------------
-// Consonants by spelling, longest first: [letters, kind, band centre Hz, Q, seconds, level]. Kinds: f fricative
-// (shaped noise), p plosive (a burst), v voiced (the vowel's own sound, dipped and darkened), r a tapped r.
-const PHONES = [
-  ['tsch', 'f', 3000, 1.2, 0.11, 0.45], ['sch', 'f', 3000, 1.2, 0.1, 0.45], ['ch', 'f', 2400, 0.8, 0.08, 0.3],
-  ['sh', 'f', 3000, 1.2, 0.1, 0.45], ['th', 'f', 5500, 0.6, 0.06, 0.15], ['ph', 'f', 4500, 0.5, 0.07, 0.22],
-  ['ck', 'p', 2200, 1.4, 0.025, 0.5], ['qu', 'p', 2200, 1.4, 0.025, 0.5], ['ng', 'v', 0, 0, 0.06, 0],
-  ['s', 'f', 6500, 1.6, 0.09, 0.5], ['ß', 'f', 6500, 1.6, 0.09, 0.5], ['z', 'f', 6000, 1.4, 0.08, 0.45],
-  ['x', 'f', 6000, 1.4, 0.08, 0.4], ['c', 'p', 2200, 1.4, 0.025, 0.5], ['k', 'p', 2200, 1.4, 0.025, 0.5],
-  ['g', 'p', 2000, 1.2, 0.02, 0.3], ['t', 'p', 4500, 0.9, 0.018, 0.6], ['d', 'p', 3500, 0.9, 0.015, 0.35],
-  ['p', 'p', 900, 0.9, 0.015, 0.45], ['b', 'p', 700, 0.9, 0.012, 0.3], ['f', 'f', 4500, 0.5, 0.07, 0.22],
-  ['v', 'f', 4500, 0.5, 0.06, 0.15], ['h', 'f', 1600, 0.4, 0.05, 0.18], ['w', 'v', 0, 0, 0.05, 0],
-  ['m', 'v', 0, 0, 0.06, 0], ['n', 'v', 0, 0, 0.06, 0], ['l', 'v', 0, 0, 0.05, 0], ['j', 'v', 0, 0, 0.04, 0],
-  ['y', 'v', 0, 0, 0.04, 0], ['r', 'r', 0, 0, 0.05, 0],
-];
-const SUNG_VOWELS = /[aeiouyäöüéèêëàâáíîïóôúûœæ]+/g;
-const phonesOf = (letters) => {
-  const out = [];
-  for (let i = 0; i < letters.length;) {
-    const ph = PHONES.find(([sp]) => letters.startsWith(sp, i));
-    if (!ph) i++;
-    else {
-      out.push(ph);
-      i += ph[0].length;
-    }
-  }
-  return out;
-};
-/** A sung syllable's consonants: those before its first vowel (onset) and after its last (coda). */
-export function syllableParts(syl) {
-  const t = (syl ?? '').toLowerCase();
-  const runs = [...t.matchAll(SUNG_VOWELS)];
-  if (!runs.length) return { onset: phonesOf(t), coda: [] };
-  const first = runs[0], last = runs[runs.length - 1];
-  // a leading y before a vowel is a consonant (ja, you); a vowel run of only "y" after consonants is the vowel
-  return { onset: phonesOf(t.slice(0, first.index)), coda: phonesOf(t.slice(last.index + last[0].length)) };
-}
-
-export function choir(spec) {
-  const {
-    players = 6, detune = 9, vib = [5.2, 0.24, 0.35], release = 0.5, breath = 0.03, spread = 0.35,
-    timing = 0.03, tilt = 6, gain = 1, range = [36, 84], voice = null, vowel = 'a',
-  } = spec;
-  return {
-    range,
-    render(ev, out, ctx) {
-      const r = rng(ev.seed);
-      const onN = Math.round(ev.dur * SR);
-      const n = onN + Math.round(release * SR * 1.2);
-      const gains = noteLevels(ev, ctx, n).map(levelGain);
-      const f0 = mtof(ev.midi);
-      const per = (gain / Math.sqrt(players)) * (0.55 + 0.45 * ev.vel);
-      // a syllable's consonants (with a voice type): the vowel starts sooner after a consonant, and stops for a final one
-      const sy = voice && ev.syl ? syllableParts(ev.syl) : null;
-      const attack = sy?.onset.length ? Math.min(spec.attack ?? 0.28, 0.09) : spec.attack ?? 0.28;
-      const i0b = Math.round(ev.t * SR);
-      const span = n + Math.ceil(timing * SR) + 1;
-      // with a voice type the note is sung into a scratch buffer, then shaped by its own vowel
-      const dst = voice ? { L: new Float32Array(span), R: new Float32Array(span) } : out;
-      const base = voice ? 0 : i0b;
-      for (let p = 0; p < players; p++) {
-        const det = gauss(r) * detune;
-        const i0 = base + Math.round(r() * timing * SR);
-        const [gl, gr] = ctx.pan(clamp(ev.pan + spread * (r() * 2 - 1), -1, 1));
-        const osc = new Saw(r());
-        const env = new ADSR(attack * (0.8 + r() * 0.4), 0.6, 0.92, release);
-        const tl = new OnePole(Math.min(12000, f0 * tilt));
-        const vRate = vib[0] * (1 + (r() - 0.5) * 0.14);
-        const vDepth = vib[1] * (0.7 + r() * 0.6);
-        let vPh = r() * TAU;
-        const vInc = (TAU * vRate) / SR;
-        let jit = 0;
-        for (let s = 0; s < n; s++) {
-          const t = s / SR;
-          const e = env.next(s < onN);
-          vPh += vInc;
-          if ((s & 255) === 0) jit = jit * 0.9 + (r() - 0.5) * 0.02;
-          const semis = det / 100 + jit + vDepth * Math.min(1, t / vib[2]) * sin(vPh);
-          let y = tl.lp(osc.next((f0 * exp2s(semis)) / SR));
-          y += (r() * 2 - 1) * breath * e;
-          y *= e * gains[s >> 6] * per;
-          const i = i0 + s;
-          if (i >= dst.L.length) break;
-          dst.L[i] += y * gl;
-          dst.R[i] += y * gr;
-        }
-      }
-      if (voice) {
-        const v = ev.vowel ?? vowel;
-        const th = Math.min(12000, f0 * tilt);
-        formant(dst.L, voice, v, f0, th);
-        formant(dst.R, voice, v, f0, th);
-        if (sy) consonants(sy, ev, dst, out, i0b, onN, span, gain * (0.55 + 0.45 * ev.vel) * gains[0]);
-        const m = Math.min(span, out.L.length - i0b);
-        for (let s = 0; s < m; s++) {
-          out.L[i0b + s] += dst.L[s];
-          out.R[i0b + s] += dst.R[s];
-        }
-      }
-    },
-  };
-}
-
-/**
- * Sing a syllable's consonants around its vowel (already in `dst`, which starts at the note): fricatives and plosives
- * of the onset sound just before the note, so the vowel lands on the beat; voiced ones (m n l r w j) dip and darken
- * the vowel's start; a final consonant stops the vowel and sounds at the note's end.
- */
-function consonants({ onset, coda }, ev, dst, out, i0b, onN, span, amp) {
-  const r = rng(ev.seed ^ 0x5bd1e995);
-  const noise = (ph, at, L) => {
-    const [, kind, fc, q, dur, level] = ph;
-    const bp = new Biquad('bp', fc, q), m = Math.round(dur * SR);
-    for (let s = 0; s < m; s++) {
-      const x = s / m;
-      const env = kind === 'p' ? exp(-x * 5) : Math.min(1, x / 0.2) * Math.min(1, (1 - x) / 0.25);
-      const y = bp.tick(r() * 2 - 1) * env * level * amp * 1.4;
-      const i = at + s;
-      if (i < 0 || i >= L) continue;
-      out.L[i] += y * (1 + 0.1 * (r() - 0.5));
-      out.R[i] += y * (1 + 0.1 * (r() - 0.5));
-    }
-  };
-  // the onset: unvoiced consonants in turn before the note, voiced ones over the vowel's start
-  const unv = onset.filter((ph) => ph[1] === 'f' || ph[1] === 'p');
-  let at = i0b - Math.round(unv.reduce((a, ph) => a + ph[4], 0) * SR);
-  for (const ph of unv) {
-    noise(ph, at, out.L.length);
-    at += Math.round(ph[4] * SR);
-  }
-  const voiced = onset.filter((ph) => ph[1] === 'v' || ph[1] === 'r');
-  if (voiced.length) {
-    const m = Math.min(span, Math.round(voiced.reduce((a, ph) => a + ph[4], 0) * SR));
-    const tap = voiced.some((ph) => ph[1] === 'r');
-    for (let s = 0; s < m; s++) {
-      const x = s / m;
-      let g = 0.25 + 0.75 * x * x;
-      if (tap) g *= 0.6 + 0.4 * cos((TAU * 25 * s) / SR);
-      dst.L[s] *= g;
-      dst.R[s] *= g;
-    }
-  }
-  if (!coda.length) return;
-  // the coda: the vowel closes (to a hum for m n l, to silence before the others), then the consonant sounds
-  const unvC = coda.filter((ph) => ph[1] === 'f' || ph[1] === 'p');
-  const cDur = Math.round(unvC.reduce((a, ph) => a + ph[4], 0) * SR);
-  const close = Math.max(0, onN - cDur), fade = Math.round(0.05 * SR);
-  const floor = unvC.length ? 0 : 0.4;
-  for (let s = Math.max(0, close - fade); s < span; s++) {
-    const g = s < close ? 1 - (1 - floor) * ((s - (close - fade)) / fade) : floor;
-    dst.L[s] *= g;
-    dst.R[s] *= g;
-  }
-  at = i0b + close;
-  for (const ph of unvC) {
-    noise(ph, at, out.L.length);
-    at += Math.round(ph[4] * SR);
-  }
-}
-
-// ---------------------------------------------------------------------------------------------------------------
 // Modal synthesis: a bank of two-pole resonators excited by mallet strikes. Timpani, glockenspiel, celesta.
 // Art ~ makes a roll (repeated strikes at rollRate for the note's length).
 // ---------------------------------------------------------------------------------------------------------------
@@ -745,7 +580,7 @@ export function drums(spec) {
   };
 }
 
-export const BUILDERS = { chip, va, fm, pluck, choir, modal, drums, piano };
+export const BUILDERS = { chip, va, fm, pluck, modal, drums, piano }; // tone.mjs adds `tone` and `choir`
 
 // The types with no dynamics of their own: a plucked string, an FM or analog synth, the chip, a drum kit
 const NO_DYN = new Set(['pluck', 'fm', 'va', 'chip', 'drums']);

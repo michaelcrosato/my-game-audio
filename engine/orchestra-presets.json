@@ -1,5 +1,5 @@
 {
- "note": "Orchestra presets for engine/orchestra.mjs and tools/import_score.py. gain and send are dB; pan is -1 (left) to 1 (right), seated as a modern orchestra from the audience.",
+ "note": "Orchestra presets for engine/orchestra.mjs and the importers. gain and send are dB; pan is -1 (left) to 1 (right), seated as a modern orchestra from the audience.",
  "instruments": {
   "violins": {
    "family": "strings",
@@ -678,6 +678,7 @@
    "gain": -14.2,
    "fx": [],
    "aliases": [
+    "ocarina",
     "recorder",
     "flauto dolce",
     "blockflote",
@@ -802,6 +803,14 @@
     "klarinetten",
     "clarinette",
     "clarinettes",
+    "basset horn",
+    "basset horns",
+    "bassett horn",
+    "corno di bassetto",
+    "corni di bassetto",
+    "bassetthorn",
+    "bassetthorner",
+    "cor de basset",
     "cl",
     "kl"
    ],
@@ -959,6 +968,8 @@
    "gain": -10.3,
    "fx": [],
    "aliases": [
+    "sopranino saxophone",
+    "sopranino sax",
     "soprano saxophone",
     "soprano sax"
    ],
@@ -1066,6 +1077,9 @@
    "gain": -10.9,
    "fx": [],
    "aliases": [
+    "bass saxophone",
+    "bass sax",
+    "contrabass saxophone",
     "baritone saxophone",
     "baritone sax",
     "bari sax"
@@ -1685,7 +1699,7 @@
     ]
    },
    "range": [
-    45,
+    36,
     96
    ],
    "pan": 0.3,
@@ -2062,7 +2076,7 @@
     108
    ],
    "pan": 0,
-   "send": -4,
+   "send": -12,
    "gain": -9.5,
    "fx": [],
    "aliases": [
@@ -2086,53 +2100,24 @@
    "family": "voices",
    "spec": {
     "type": "choir",
+    "voice": "soprano",
     "players": 8,
     "vib": [
-     5.2,
-     0.25,
-     0.35
+     5.6,
+     0.2,
+     0.3
     ],
-    "attack": 0.3,
-    "release": 0.6,
-    "tilt": 8,
-    "voice": "soprano"
+    "attack": 0.11,
+    "release": 0.3
    },
    "range": [
     60,
     81
    ],
    "pan": -0.35,
-   "send": -5,
-   "gain": 1.5,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       120,
-       0.7
-      ],
-      [
-       "peak",
-       350,
-       1,
-       -3
-      ],
-      [
-       "peak",
-       3000,
-       1.5,
-       3
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "send": -11,
+   "gain": -8.6,
+   "fx": [],
    "aliases": [
     "soprano",
     "sopran",
@@ -2150,53 +2135,24 @@
    "family": "voices",
    "spec": {
     "type": "choir",
+    "voice": "alto",
     "players": 8,
     "vib": [
-     5.2,
-     0.25,
-     0.35
+     5.6,
+     0.2,
+     0.3
     ],
-    "attack": 0.3,
-    "release": 0.6,
-    "tilt": 8,
-    "voice": "alto"
+    "attack": 0.11,
+    "release": 0.3
    },
    "range": [
     53,
     76
    ],
    "pan": -0.12,
-   "send": -5,
-   "gain": -0.8,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       120,
-       0.7
-      ],
-      [
-       "peak",
-       350,
-       1,
-       -3
-      ],
-      [
-       "peak",
-       3000,
-       1.5,
-       3
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "send": -11,
+   "gain": -8.8,
+   "fx": [],
    "aliases": [
     "alto",
     "alt",
@@ -2217,53 +2173,24 @@
    "family": "voices",
    "spec": {
     "type": "choir",
+    "voice": "tenor",
     "players": 8,
     "vib": [
-     5.2,
-     0.25,
-     0.35
+     5.6,
+     0.2,
+     0.3
     ],
-    "attack": 0.3,
-    "release": 0.6,
-    "tilt": 8,
-    "voice": "tenor"
+    "attack": 0.11,
+    "release": 0.3
    },
    "range": [
     48,
     69
    ],
    "pan": 0.12,
-   "send": -5,
-   "gain": 2.4,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       120,
-       0.7
-      ],
-      [
-       "peak",
-       350,
-       1,
-       -3
-      ],
-      [
-       "peak",
-       3000,
-       1.5,
-       3
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "send": -11,
+   "gain": -8.2,
+   "fx": [],
    "aliases": [
     "tenor",
     "tenore",
@@ -2279,53 +2206,24 @@
    "family": "voices",
    "spec": {
     "type": "choir",
+    "voice": "bass",
     "players": 8,
     "vib": [
-     5.2,
-     0.25,
-     0.35
+     5.6,
+     0.2,
+     0.3
     ],
-    "attack": 0.3,
-    "release": 0.6,
-    "tilt": 8,
-    "voice": "bass"
+    "attack": 0.11,
+    "release": 0.3
    },
    "range": [
     40,
     64
    ],
    "pan": 0.35,
-   "send": -5,
-   "gain": 5.2,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       120,
-       0.7
-      ],
-      [
-       "peak",
-       350,
-       1,
-       -3
-      ],
-      [
-       "peak",
-       3000,
-       1.5,
-       3
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "send": -11,
+   "gain": -8.6,
+   "fx": [],
    "aliases": [
     "bass (voice)",
     "basso (voce)",
@@ -2827,53 +2725,24 @@
    "family": "voices",
    "spec": {
     "type": "choir",
+    "voice": "soprano",
     "players": 1,
     "vib": [
-     5.2,
-     0.45,
-     0.25
+     5.8,
+     0.4,
+     0.45
     ],
-    "attack": 0.1,
-    "release": 0.6,
-    "tilt": 8,
-    "voice": "soprano"
+    "attack": 0.07,
+    "release": 0.25
    },
    "range": [
     60,
     84
    ],
    "pan": 0,
-   "send": -10,
-   "gain": 0,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       120,
-       0.7
-      ],
-      [
-       "peak",
-       350,
-       1,
-       -3
-      ],
-      [
-       "peak",
-       3000,
-       1.5,
-       5
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "send": -13,
+   "gain": -10.4,
+   "fx": [],
    "aliases": [],
    "gm": [],
    "sounds": []
@@ -2882,53 +2751,24 @@
    "family": "voices",
    "spec": {
     "type": "choir",
+    "voice": "alto",
     "players": 1,
     "vib": [
-     5.2,
-     0.45,
-     0.25
+     5.8,
+     0.4,
+     0.45
     ],
-    "attack": 0.1,
-    "release": 0.6,
-    "tilt": 8,
-    "voice": "alto"
+    "attack": 0.07,
+    "release": 0.25
    },
    "range": [
     53,
     77
    ],
    "pan": 0,
-   "send": -10,
-   "gain": -2.2,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       120,
-       0.7
-      ],
-      [
-       "peak",
-       350,
-       1,
-       -3
-      ],
-      [
-       "peak",
-       3000,
-       1.5,
-       5
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "send": -13,
+   "gain": -10.8,
+   "fx": [],
    "aliases": [],
    "gm": [],
    "sounds": []
@@ -2937,53 +2777,24 @@
    "family": "voices",
    "spec": {
     "type": "choir",
+    "voice": "tenor",
     "players": 1,
     "vib": [
-     5.2,
-     0.45,
-     0.25
+     5.8,
+     0.4,
+     0.45
     ],
-    "attack": 0.1,
-    "release": 0.6,
-    "tilt": 8,
-    "voice": "tenor"
+    "attack": 0.07,
+    "release": 0.25
    },
    "range": [
     48,
     72
    ],
    "pan": 0,
-   "send": -10,
-   "gain": 1.3,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       120,
-       0.7
-      ],
-      [
-       "peak",
-       350,
-       1,
-       -3
-      ],
-      [
-       "peak",
-       3000,
-       1.5,
-       5
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "send": -13,
+   "gain": -11,
+   "fx": [],
    "aliases": [],
    "gm": [],
    "sounds": []
@@ -2992,53 +2803,24 @@
    "family": "voices",
    "spec": {
     "type": "choir",
+    "voice": "bass",
     "players": 1,
     "vib": [
-     5.2,
-     0.45,
-     0.25
+     5.8,
+     0.4,
+     0.45
     ],
-    "attack": 0.1,
-    "release": 0.6,
-    "tilt": 8,
-    "voice": "bass"
+    "attack": 0.07,
+    "release": 0.25
    },
    "range": [
     40,
     66
    ],
    "pan": 0,
-   "send": -10,
-   "gain": 3.1,
-   "fx": [
-    [
-     "eq",
-     [
-      [
-       "hp",
-       120,
-       0.7
-      ],
-      [
-       "peak",
-       350,
-       1,
-       -3
-      ],
-      [
-       "peak",
-       3000,
-       1.5,
-       5
-      ],
-      [
-       "lp",
-       9000,
-       0.7
-      ]
-     ]
-    ]
-   ],
+   "send": -13,
+   "gain": -10.6,
+   "fx": [],
    "aliases": [],
    "gm": [],
    "sounds": []

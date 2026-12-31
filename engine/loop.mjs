@@ -26,10 +26,11 @@ const now = () => (globalThis.performance ? performance.now() : Date.now());
 /**
  * The cues of a song: name -> { intro: [section names], body: [section names] }. A song names them in `loops`
  * (`{ main: { intro: ['intro'], body: ['A', 'B'] }, tense: { body: ['C'] } }`), or gives one with `intro` and `loop`;
- * a song with neither loops its whole form.
+ * a song with neither loops its whole form. A cue of `loops` may have a loudness of its own (`lufs`), beside the
+ * master's: the quiet and the full statement of one tune are not equally loud.
  */
 export function cuesOf(song) {
-  if (song.loops) return Object.fromEntries(Object.entries(song.loops).map(([k, v]) => [k, { intro: v.intro ?? [], body: v.body }]));
+  if (song.loops) return Object.fromEntries(Object.entries(song.loops).map(([k, v]) => [k, { intro: v.intro ?? [], body: v.body, ...(v.lufs != null ? { lufs: v.lufs } : {}) }]));
   if (song.loop) return { main: { intro: song.intro ?? [], body: song.loop } };
   return { main: { intro: [], body: song.form } };
 }
@@ -62,6 +63,9 @@ export function tailOf(song) {
   for (const b of Object.values(song.buses ?? {})) t = Math.max(t, busTail(b, song.bpm));
   return t;
 }
+
+/** A song's master for one of its cues, which may be meant to be quieter or louder than the others. */
+export const masterFor = (song, def) => ({ ...(song.master ?? {}), ...(def.lufs != null && song.master?.lufs !== false ? { lufs: def.lufs } : {}) });
 
 /** Bars of an arrangement as { t, dur, beats } (seconds from its start; beats per bar). */
 function barsOf(arr) {
@@ -232,7 +236,7 @@ function* cueSteps(song, { cue = 'main', log = () => {} } = {}) {
   }
 
   // the master: on this thread (renderCue) or in the pool (renderCueParallel), the same samples either way
-  const mastered = yield { master: { head, loop, entry, Tw, M: song.master ?? {} } };
+  const mastered = yield { master: { head, loop, entry, Tw, M: masterFor(song, def) } };
   const { head: headM, loop: loopM, normDb } = mastered;
   const entryM = mastered.entry ?? headM;
 
@@ -297,7 +301,7 @@ export function estimateNorm(song, { cue = 'main', seconds = 3 } = {}) {
   song = songOf(song);
   const def = cuesOf(song)[cue];
   if (!def) throw new Error(`no cue "${cue}"`);
-  const M = song.master ?? {};
+  const M = masterFor(song, def);
   if (M.lufs === false) return 0;
   const arr = checkSong(song, def.body);
   // A rest longer than the preview should not leave the whole streamed piece at raw gain.

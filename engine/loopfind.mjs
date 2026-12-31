@@ -226,13 +226,8 @@ function meters(bars) {
   });
 }
 
-/**
- * The passages of a song that would loop, best first: [{ bars: [from, to] (1-based, as played), whole (bars of music),
- * seconds, score (of 100), join: 'written' | 'estimated', ending: 'open' (on the dominant), 'running' or 'closed' (a
- * full stop), gap (the longest wait for a new note, s), range (dB between its loud and soft bars), key, bpm, meter }].
- * `min` and `max` bound the length in seconds, `top` the number returned.
- */
-export function findLoops(song, { min = 12, max = 150, top = 6 } = {}) {
+// Everything a passage of a song is judged by: { bars, meter, like, at(s, e) }, where at() judges bars [s, e)
+function study(song, max) {
   const bars = readBars(steadied(song)), N = bars.length, meter = meters(bars);
   // the longest loop in bars, for a table no bigger than it need be
   let reach = 8;
@@ -255,8 +250,27 @@ export function findLoops(song, { min = 12, max = 150, top = 6 } = {}) {
     }
     return w ? x / Math.max(w, 0.67) : 0;
   };
+  const at = (s, e, any = true) => {
+    const seconds = bars[e - 1].t1 - bars[s].t0, whole = bars.slice(s, e).reduce((x, b) => x + b.beats, 0) / meter[s];
+    const after = e < N ? agree(s, e, 1) : 0, before = agree(s, e, -1);
+    const written = clamp((0.97 * Math.max(after, before) + 0.03 * Math.min(after, before) - 0.55) / 0.45);
+    const key = keyOf(bars, s, e), z = ends[e - 1].last, a = ends[s].first, home = tonic(a, key.root);
+    const harmony = dominant(z, key.root) && home ? 1 : dominant(z, key.root) || (z && a && (a.root - z.root + 12) % 12 === 5) ? 0.9
+      : tonic(z, key.root) && home ? 0.75 : (moves.get(moveOf(e - 1, s)) ?? 0) / Math.max(1, N - 1) > 0.01 ? 0.7 : 0.4;
+    if (!any && written < 0.16 && !(harmony >= 0.75 && home)) return null;
+    return judge(bars, s, e, { seconds, whole: Math.round(whole * 100) / 100, written, key, harmony, z, like, edge });
+  };
+  return { bars, meter, like, at };
+}
 
-  const found = [];
+/**
+ * The passages of a song that would loop, best first: [{ bars: [from, to] (1-based, as played), whole (bars of music),
+ * seconds, score (of 100), join: 'written' | 'estimated', ending: 'open' (on the dominant), 'running' or 'closed' (a
+ * full stop), gap (the longest wait for a new note, s), range (dB between its loud and soft bars), jump (dB across the
+ * seam), key, bpm, meter }]. `min` and `max` bound the length in seconds, `top` the number returned.
+ */
+export function findLoops(song, { min = 12, max = 150, top = 6 } = {}) {
+  const { bars, meter, like, at } = study(song, max), N = bars.length, found = [];
   for (let s = 0; s < N - 3; s++) {
     let beats = 0;
     for (let e = s + 1; e <= N && meter[e - 1] === meter[s]; e++) {
@@ -265,17 +279,20 @@ export function findLoops(song, { min = 12, max = 150, top = 6 } = {}) {
       if (seconds > max) break;
       // a whole number of bars in all: an upbeat at one end is made up at the other
       if (seconds < min || whole < 4 || Math.abs(whole - Math.round(whole)) > 0.01) continue;
-      const after = e < N ? agree(s, e, 1) : 0, before = agree(s, e, -1);
-      const written = clamp((0.97 * Math.max(after, before) + 0.03 * Math.min(after, before) - 0.55) / 0.45);
-      const key = keyOf(bars, s, e), z = ends[e - 1].last, a = ends[s].first, home = tonic(a, key.root);
-      const harmony = dominant(z, key.root) && home ? 1 : dominant(z, key.root) || (z && a && (a.root - z.root + 12) % 12 === 5) ? 0.9
-        : tonic(z, key.root) && home ? 0.75 : (moves.get(moveOf(e - 1, s)) ?? 0) / Math.max(1, N - 1) > 0.01 ? 0.7 : 0.4;
-      if (written < 0.16 && !(harmony >= 0.75 && home)) continue;
-      found.push(judge(bars, s, e, { seconds, whole: Math.round(whole), written, key, harmony, z, like, edge }));
+      const c = at(s, e, false);
+      if (c) found.push(c);
     }
   }
   found.sort((a, b) => b.score - a.score || a.s - b.s);
   return chosen(found, like, top).map(({ s, e, n, ...rest }) => ({ bars: [s + 1, e], ...rest }));
+}
+
+/** Bars [from, to] of a song judged as findLoops judges the ones it finds, whatever comes out. */
+export function judgeLoop(song, [from, to]) {
+  const { bars, at } = study(song, 150);
+  if (!(from >= 1 && to > from && to <= bars.length)) throw new Error(`bars ${from} to ${to} of ${bars.length}`);
+  const { s, e, n, ...rest } = at(from - 1, to);
+  return { bars: [from, to], ...rest };
 }
 
 function judge(bars, s, e, { seconds, whole, written, key, harmony, z, like, edge }) {
@@ -317,7 +334,7 @@ function judge(bars, s, e, { seconds, whole, written, key, harmony, z, like, edg
   return {
     s, e, n, whole, seconds: round(seconds), score: round(score, 10), join: written >= 0.9 ? 'written' : 'estimated',
     ending: dominant(z, key.root) ? 'open' : tonic(z, key.root) && last >= beat * 0.95 ? 'closed' : 'running',
-    gap: round(gap), range: round(range, 10), density: round(mean(inside.map((b) => b.density)), 10),
+    gap: round(gap), range: round(range, 10), jump: round(Math.abs(Z.level - A.level), 10), density: round(mean(inside.map((b) => b.density)), 10),
     key: `${NAMES[key.root]} ${key.mode}`, bpm: round(inside.map((b) => b.bpm).sort((a, b) => a - b)[n >> 1], 10), meter: Math.max(...inside.map((b) => b.beats)),
   };
 }

@@ -100,12 +100,12 @@ for (const id of ['night-run', 'pit-lane']) {
 }
 
 test('short bows separate a quick run while preserving explicit articulations and long notes', async () => {
-  const { strings } = await import('../engine/instruments.mjs');
+  const { presetSpec, build } = await import('../engine/index.mjs');
   const { panGains, SR } = await import('../engine/dsp.mjs');
   function play(shortBows, patch) {
     const out = { L: new Float32Array(SR), R: new Float32Array(SR) };
     const ctx = { levelAt: () => 0.65, pan: panGains };
-    strings({ shortBows, players: 1, timing: 0 }).render({
+    build({ ...presetSpec('violins'), shortBows, players: 1, timing: 0 }).render({
       t: 0, dur: 0.106, midi: 67, pan: 0, ci: 0, cn: 1, vel: 0.8, art: '', seed: 83, ...patch,
     }, out, ctx);
     return out.L;

@@ -74,7 +74,7 @@ addEventListener('hashchange', () => show(location.hash.slice(1)));
 
 // --- instrument families: the roll's colours and the Tune view's dots ------------------------------------------------
 const FAMILIES = { strings: 'Strings', woodwinds: 'Woodwinds', brass: 'Brass', percussion: 'Percussion', keyboards: 'Keys', voices: 'Voices', band: 'Band', synth: 'Synth', chip: 'Chip' };
-const BY_TYPE = { chip: 'chip', va: 'synth', fm: 'synth', pluck: 'band', strings: 'strings', brass: 'brass', choir: 'voices', modal: 'percussion', drums: 'percussion', perc: 'percussion', piano: 'keyboards', wind: 'woodwinds', organ: 'keyboards', ensemble: 'strings' };
+const BY_TYPE = { chip: 'chip', va: 'synth', fm: 'synth', pluck: 'band', bow: 'strings', reed: 'woodwinds', air: 'woodwinds', strings: 'strings', brass: 'brass', choir: 'voices', modal: 'percussion', drums: 'percussion', perc: 'percussion', piano: 'keyboards', wind: 'woodwinds', organ: 'keyboards', ensemble: 'strings' };
 const rootStyle = getComputedStyle(document.documentElement);
 const COLOR = Object.fromEntries(Object.keys(FAMILIES).map((f) => [f, rootStyle.getPropertyValue(`--${f}`).trim() || '#999']));
 const PRESET = A.PRESETS.instruments;
@@ -85,7 +85,7 @@ function familyOf(song, part) {
   if (name && PRESET[name]) return PRESET[name].family;
   if (name === 'drum_kit') return 'percussion';
   if (name === 'chip_noise') return 'chip';
-  return BY_TYPE[ins?.type] ?? 'keyboards';
+  return BY_TYPE[ins?.kind ?? ins?.type] ?? 'keyboards';
 }
 // a part whose notes are drum hits, not pitches: transposing leaves it be, the roll draws it on the floor
 function unpitched(song, part) {
@@ -513,13 +513,13 @@ $('#sfx-q').addEventListener('input', filterSfx);
 for (const v of Object.keys(A.VOICES)) $('#voice').append(h('option', { value: v }, v));
 for (const e of Object.keys(A.EMOTIONS)) $('#emotion').append(h('option', { value: e }, e));
 let speechRequest = 0;
-demo.say = async (text, voice, emotion) => {
+demo.say = async (text, voice, emotion, speaks = '') => {
   const request = ++speechRequest;
   demo.speaking?.stop();
   await player.unlock();
   $('#speaker').textContent = voice;
   $('#dialog-text').textContent = '';
-  const v = await player.say(text, voice, { emotion, onSyllable: (s) => {
+  const v = await player.say(text, voice, { emotion, ...(speaks ? { words: speaks === 'words' } : {}), onSyllable: (s) => {
     if (speechRequest === request) $('#dialog-text').textContent = text.slice(0, s.to);
   } });
   if (request !== speechRequest) {
@@ -534,7 +534,7 @@ demo.say = async (text, voice, emotion) => {
   });
   return v;
 };
-$('#say').addEventListener('click', () => demo.say($('#line').value, $('#voice').value, $('#emotion').value));
+$('#say').addEventListener('click', () => demo.say($('#line').value, $('#voice').value, $('#emotion').value, $('#speaks').value));
 
 // --- Write: sheet music in, music out ----------------------------------------------------------------------------------
 const FORMAT_NAME = { abc: 'ABC', musicxml: 'MusicXML', midi: 'MIDI', kern: 'Humdrum **kern', song: 'Song (text score)' };
@@ -950,7 +950,7 @@ function swapInstrument(song, lane, preset) {
     p.gain = r2((p.gain ?? 0) - (baked.gain ?? 0));
     const to = PRESET[preset];
     if (p.sends && baked.send != null && to?.send != null) for (const k of Object.keys(p.sends)) {
-      if (song.buses?.[k]?.type === 'reverb') p.sends[k] = r2(p.sends[k] + to.send - baked.send);
+      if (isRoom(song.buses?.[k])) p.sends[k] = r2(p.sends[k] + to.send - baked.send);
     }
   }
   // Keep the kick-driven volume changes written in the score when replacing the tone.
@@ -958,7 +958,12 @@ function swapInstrument(song, lane, preset) {
 }
 // Keep preset references so the renderer still applies their calibrated
 // levels and effects. A baked instrument already carries its own settings.
-const instrumentType = (ins) => ins?.type ?? PRESET[presetName(ins)]?.spec.type;
+// 'piano', 'bow' (all bowed strings), 'pluck'...
+const instrumentType = (ins) => {
+  const spec = ins?.type ? ins : PRESET[presetName(ins)]?.spec;
+  return spec?.kind ?? spec?.type;
+};
+const isRoom = (bus) => bus?.type === 'reverb' || bus?.type === 'hall';
 function tunedSong() {
   const b = tune.base, s = tune.s, song = structuredClone(b);
   const f = s.tempo / 100;
@@ -999,7 +1004,7 @@ function tunedSong() {
     if (song.layers) for (const k of Object.keys(song.layers)) song.layers[k] = song.layers[k].filter((l) => !out.has(l));
   }
   if (s.reverb) for (const p of Object.values(song.parts)) if (p.sends) for (const k of Object.keys(p.sends)) {
-    if (song.buses?.[k]?.type === 'reverb' || (song.room && k === 'hall')) p.sends[k] = r2(p.sends[k] + s.reverb);
+    if (isRoom(song.buses?.[k]) || (song.room && k === 'hall')) p.sends[k] = r2(p.sends[k] + s.reverb);
   }
   if (s.dynamics !== (b.dynamics ?? 1)) song.dynamics = s.dynamics;
   if (s.piano || s.bows) {
@@ -1007,7 +1012,7 @@ function tunedSong() {
       const ins = song.instruments[key], type = instrumentType(ins);
       const spec = typeof ins === 'string' ? { preset: ins } : ins;
       if (type === 'piano' && s.piano) song.instruments[key] = { ...spec, tone: s.piano };
-      if (type === 'strings' && s.bows) song.instruments[key] = { ...spec, shortBows: s.bows === 'short' };
+      if (type === 'bow' && s.bows) song.instruments[key] = { ...spec, shortBows: s.bows === 'short' };
     }
   }
   song.seed = s.seed;
@@ -1087,7 +1092,7 @@ function paintParts() {
   const box = $('#t-parts'), b = tune.base, s = tune.s;
   const types = new Set(tune.groups.flatMap(({ id, lanes }) => lanes.map((lane) =>
     instrumentType(s.groups[id]?.preset ?? instOf(b, lane)))));
-  for (const [name, type] of [['piano', 'piano'], ['bows', 'strings']]) {
+  for (const [name, type] of [['piano', 'piano'], ['bows', 'bow']]) {
     const show = types.has(type);
     $(`#t-${name}-l`).hidden = !show;
     if (!show) delete s[name];

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { importMusicXML, readMusicXMLText, parseXML, readScore, playOrder, mapPart, CONCERT_DYNAMICS } from '../engine/musicxml.mjs';
-import { arrange } from '../engine/score.mjs';
+import { arrange, critic, discord } from '../engine/score.mjs';
 
 const fixture = (n) => readFileSync(new URL(n.endsWith('.mxl') ? `../library/scores/${n}` : `./scores/${n}`, import.meta.url));
 const FIFTH = 'beethoven-symphony-5-i.mxl', NINTH = 'beethoven-symphony-9-iv.mxl';
@@ -206,4 +206,81 @@ test('a drum written on a pitched staff is found by its name', async () => {
   const xml = flute([['', 'C']], { name: 'Castanets', program: 1 });
   const r = await importMusicXML(xml, { log: () => {} });
   assert.deepEqual([r.report.parts[0].preset, r.report.parts[0].token], ['percussion', 'cast']);
+});
+
+// ---- what score files get wrong ------------------------------------------------------------------------------------
+// A small orchestra around the part in question: violins, violas and cellos on a C major chord. `parts`: [name, instruments,
+// attributes, notes], a note as [step, octave, (instrument id)]
+const NOTE = (id) => ([step, octave, inst, before = '']) => `${before}<note><pitch><step>${step[0]}</step>${step[1] ? `<alter>${step[1] === 'b' ? -1 : 1}</alter>` : ''}<octave>${octave}</octave></pitch><duration>4</duration><voice>1</voice><type>whole</type>${inst ? `<instrument id="${id}-I${inst}"/>` : ''}</note>`;
+const file = (parts) => `<?xml version="1.0"?><score-partwise><part-list>${parts.map(([name, insts], i) => `<score-part id="P${i + 1}"><part-name>${name}</part-name>${insts.map((x, k) => `<score-instrument id="P${i + 1}-I${k + 1}"><instrument-name>${x}</instrument-name></score-instrument>`).join('')}</score-part>`).join('')}</part-list>${
+  parts.map(([, , attr, notes], i) => `<part id="P${i + 1}">${notes.map((n, m) => `<measure number="${m + 1}">${m ? '' : `<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time>${attr}</attributes>`}${NOTE(`P${i + 1}`)(n)}</measure>`).join('')}</part>`).join('')}</score-partwise>`;
+const BASS = '<clef><sign>F</sign><line>4</line></clef>', TREBLE = '<clef><sign>G</sign><line>2</line></clef>', down = (n) => `<transpose><chromatic>${n}</chromatic></transpose>`;
+const bars = (n, note) => Array.from({ length: n }, () => note);
+const STRINGS = [['Violins', ['Violins'], TREBLE, bars(16, ['E', 5])], ['Violas', ['Violas'], TREBLE, bars(16, ['G', 4])], ['Violoncellos', ['Violoncellos'], BASS, bars(16, ['C', 3])], ['Contrabasses', ['Contrabasses'], BASS, bars(16, ['C', 2])]];
+const heard = async (part, opt) => {
+  const r = await importMusicXML(file([part, ...STRINGS]), { title: 'A test', ...opt }), arr = arrange(r.song);
+  return { r, of: (preset) => Object.entries(arr.parts).filter(([p]) => r.song.instruments[r.song.parts[p].inst].rangeName === preset).flatMap(([, x]) => x.events.map((e) => e.midi)) };
+};
+
+test('a horn in F in the bass clef: old scores write it an octave lower than it sounds today', async () => {
+  // written G2 and C3: a fifth below is C2 and F2 today, and the lowest horn has no more; in the old way C3... an octave up
+  const change = `<attributes>${BASS}</attributes>`;
+  const { r, of } = await heard(['Horn in F', ['Horn in F'], TREBLE + down(-7), [...bars(4, ['G', 4]), ['C', 2, null, change], ...bars(3, ['G', 2])]]);
+  assert.deepEqual([...new Set(of('horn'))], [60, 41, 48], 'the treble clef stays, the bass clef goes up');
+  assert.match(r.report.moved.join(), /Horn in F: the notes in the bass clef 1 octave up/);
+  // an octave the instrument has is left alone
+  const low = await heard(['Horn in F', ['Horn in F'], BASS + down(-7), bars(8, ['G', 3])]);
+  assert.deepEqual([...new Set(low.of('horn'))], [48]);
+  assert.equal(low.r.report.moved, undefined);
+});
+
+test('parts in an octave the instrument does not have move together; one with a few high notes does not', async () => {
+  // a trumpet in F that a file puts a fifth below its notes, not a fourth above them
+  const { of } = await heard(['Trumpet in F', ['F Trumpet'], TREBLE + down(-7), [...bars(6, ['G', 3]), ...bars(6, ['C', 5])]]);
+  assert.deepEqual([...new Set(of('trumpet'))], [60, 77]);
+  // no horn sounds above its notes
+  assert.deepEqual([...new Set((await heard(['Horn in F', ['Horn in F'], TREBLE + down(5), bars(8, ['C', 5])])).of('horn'))], [65]);
+  // Bach's trumpet is that high
+  assert.deepEqual([...new Set((await heard(['Clarino', ['Trumpet'], TREBLE, [...bars(15, ['C', 6]), ['F', 6]]])).of('trumpet'))], [84, 89]);
+  // and `octaves: false` plays a file as it is
+  assert.deepEqual([...new Set((await heard(['Horn in F', ['Horn in F'], TREBLE + down(5), bars(8, ['C', 5])], { octaves: false })).of('horn'))], [77]);
+});
+
+test('a player who changes instrument: the piccolo passage is a piccolo, and the flute comes back at its own pitch', async () => {
+  const up = '<attributes><transpose><chromatic>0</chromatic><octave-change>1</octave-change></transpose></attributes>';
+  // the file does not say that the piccolo's transposition is over, as MuseScore's do not
+  const { r, of } = await heard(['Flute 2', ['Flute', 'Piccolo', 'Flute'], TREBLE, [...bars(3, ['E', 5, 1]), ['G', 5, 2, up], ...bars(2, ['G', 5, 2]), ...bars(3, ['C', 6, 3])]]);
+  assert.deepEqual(r.report.parts.slice(0, 2).map((p) => [p.name, p.preset]), [['Flute 2', 'flute'], ['Flute 2 (Piccolo)', 'piccolo']]);
+  assert.deepEqual([...new Set(of('piccolo'))], [91]);
+  assert.deepEqual([...new Set(of('flute'))], [76, 84]);
+  // two horns in different keys are one part
+  assert.deepEqual((await heard(['Horn', ['Horn in F', 'Horn in E'], TREBLE + down(-7), [...bars(3, ['C', 5, 1]), ['C', 5, 2, `<attributes>${down(-8)}</attributes>`], ...bars(3, ['C', 5, 2])]])).r.report.parts[0], { name: 'Horn', preset: 'horn', token: null, notes: 7, how: "name 'horn'" });
+});
+
+test('cellos and basses on one staff both play it, an octave apart', async () => {
+  const strings = STRINGS.slice(0, 2), low = (name, inst) => importMusicXML(file([...strings, [name, [inst], BASS, bars(8, ['G', 2])]]), { title: 'A test' });
+  for (const [name, inst] of [['Violoncello, Basso ed Organo.', 'Violoncellos'], ['Bassi', 'Violoncello'], ['Vc. e Cb.', 'Cello']]) {
+    const { song, report } = await low(name, inst), arr = arrange(song);
+    assert.deepEqual(report.parts.slice(2).map((p) => p.preset), ['cellos', 'basses'], name);
+    assert.deepEqual([arr.parts.vc.events[0].midi, arr.parts.cb.events[0].midi], [43, 31], name);
+  }
+  assert.deepEqual((await low('Violoncello', 'Violoncello')).report.parts.slice(2).map((p) => p.preset), ['cellos']);
+});
+
+test('timpani notes in octaves no drum has fold back, and `transpose` moves a part whose key is wrong', async () => {
+  assert.deepEqual([...new Set((await heard(['Timpani', ['Timpani'], BASS, [...bars(7, ['G', 2]), ['C', 5]]])).of('timpani'))], [43, 60]);
+  const { of } = await heard(['Timpani', ['Timpani'], BASS, bars(8, ['G', 3])], { transpose: { Timpani: -5 } });
+  assert.deepEqual([...new Set(of('timpani'))], [50]);
+});
+
+test('discord: the part in the wrong key, and how far off it is', async () => {
+  // a clarinet in B flat whose file leaves out the transposition: E and G written as F sharp and A
+  const line = Array.from({ length: 16 }, (_, i) => (i % 2 ? ['F#', 5] : ['A', 4]));
+  const flute = ['Flute', ['Flute'], TREBLE, bars(16, ['G', 5])], tuned = async (attr) => ({ r: await importMusicXML(file([['Clarinet in B flat', ['Clarinet'], attr, line], flute, ...STRINGS]), { title: 'A test', tempo: 60 }) });
+  const { r } = await tuned(TREBLE);
+  const d = discord(arrange(r.song));
+  assert.deepEqual(d.parts.map((x) => [x.lane, x.by]), [['cl', -2]]);
+  assert.match(critic(r.song).warnings.join('\n'), /cl: \d+% of its notes clash with another part's, and 2 semitones lower they would fit/);
+  const right = await tuned(TREBLE + down(-2));
+  assert.deepEqual([discord(arrange(right.r.song)).parts, discord(arrange(right.r.song)).pairs], [[], 0]);
 });
