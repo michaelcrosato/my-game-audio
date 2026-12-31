@@ -113,7 +113,7 @@ For music that goes round under a scene, [pick a loop](README.md).
 | `joplin-maple-leaf-rag` | [Maple Leaf Rag](https://musescore.com/user/19465036/scores/5879968) | Scott Joplin | piano | 2:29 |
 | `joplin-the-entertainer` | [The Entertainer](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=263) | Scott Joplin | piano | 4:13 |
 | `we-three-kings` | [We Three Kings](https://musescore.com/user/13973756/scores/5866084) | John Henry Hopkins Jr. | orchestra | 4:11 |
-| `la-marseillaise` | [La Marseillaise](https://musescore.com/jean-jacques_charles/scores/5486872) | Claude Joseph Rouget de Lisle | wind band | 4:24 |
+| `la-marseillaise` | [La Marseillaise](https://musescore.com/jean-jacques_charles/scores/5486872) | Claude Joseph Rouget de Lisle | wind band | 5:49 |
 | `liszt-la-campanella` | [La campanella](https://musescore.com/user/33306646/scores/6225893) | Franz Liszt | piano | 4:15 |
 | `liszt-liebestraum-3` | [Liebestraum No. 3](https://musescore.com/mooing/scores/1578986) | Franz Liszt | piano | 4:03 |
 | `mahler-adagietto` | [Symphony No. 5, IV. Adagietto](https://musescore.com/user/1397281/scores/4230156) | Gustav Mahler | strings and harp | 7:46 |
@@ -203,12 +203,12 @@ For music that goes round under a scene, [pick a loop](README.md).
 | `summer-bows` | [Summer, III · Short bows (The Four Seasons: Summer, III. Presto)](https://musescore.com/bach2practice/scores/5573287) | Antonio Vivaldi | strings | 2:47 |
 | `vivaldi-autumn-i` | [The Four Seasons: Autumn, I. Allegro](https://musescore.com/musikmann/scores/135805) | Antonio Vivaldi | violin and strings | 4:56 |
 | `vivaldi-autumn-iii` | [The Four Seasons: Autumn, III. The hunt](https://musescore.com/musikmann/scores/135805) | Antonio Vivaldi | violin and strings | 3:18 |
-| `vivaldi-four-violins` | [Concerto for Four Violins in B minor, RV 580](https://musescore.com/user/4741416/scores/2763836) | Antonio Vivaldi | four violins and strings | 8:49 |
+| `vivaldi-four-violins` | [Concerto for Four Violins in B minor, RV 580](https://musescore.com/user/4741416/scores/2763836) | Antonio Vivaldi | four violins and strings | 9:49 |
 | `vivaldi-spring-i` | [The Four Seasons: Spring, I. Allegro](https://musescore.com/musikmann/scores/135805) | Antonio Vivaldi | violin and strings | 3:10 |
 | `vivaldi-spring-iii` | [The Four Seasons: Spring, III. Danza pastorale](https://musescore.com/musikmann/scores/135805) | Antonio Vivaldi | violin and strings | 4:15 |
 | `vivaldi-summer-i` | [The Four Seasons: Summer, I. Allegro non molto](https://musescore.com/musikmann/scores/135805) | Antonio Vivaldi | violin and strings | 5:29 |
 | `vivaldi-summer-iii` | [The Four Seasons: Summer, III. Presto](https://musescore.com/bach2practice/scores/5573287) | Antonio Vivaldi | strings | 2:47 |
-| `vivaldi-winter` | [The Four Seasons: Winter](https://musescore.com/user/1971441/scores/4586066) | Antonio Vivaldi | violins and strings | 10:56 |
+| `vivaldi-winter` | [The Four Seasons: Winter](https://musescore.com/user/1971441/scores/4586066) | Antonio Vivaldi | violins and strings | 9:14 |
 | `o-come-all-ye-faithful` | [O Come, All Ye Faithful (Adeste Fideles)](https://musescore.com/hmscomp/scores/3104756) | John Francis Wade | choir and orchestra | 1:27 |
 | `wagner-rheingold-prelude` | [Das Rheingold: Prelude](https://musescore.com/score/5112636) | Richard Wagner | orchestra | 4:38 |
 | `wagner-ride-of-the-valkyries` | [Die Walküre: Ride of the Valkyries](https://musescore.com/hmscomp/scores/944826) | Richard Wagner | piano | 5:25 |

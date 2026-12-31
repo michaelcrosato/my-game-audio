@@ -74,3 +74,27 @@ test('a plucked string with a long mute time rings as long in a stream as in a w
   const db = diffDb(whole.L, whole.R, s.L, s.R);
   assert.ok(db < -60, `${db} dB`);
 });
+
+test('a piece starts at its first sample: no player comes in before it, a first consonant is heard, and a stream says the same', () => {
+  const song = (syl) => ({
+    bpm: 100, form: ['A'], tail: 2, room: 'hall', instruments: { v: 'violins', c: 'cellos', s: 'soprano_choir' }, parts: { v: { inst: 'v' }, c: { inst: 'c' }, s: { inst: 's' } }, master: { lufs: false },
+    sections: { A: { bars: 1, parts: { v: '| G5:8 A5:8 |', c: '| C3:16 |', s: `| G4:8@${syl} A4:8@tus |` } } },
+  });
+  for (let seed = 1; seed < 6; seed++) {
+    const { L } = renderSong({ ...song('la'), seed });
+    let step = 0;
+    for (let i = 1; i < 200; i++) step = Math.max(step, Math.abs(L[i] - L[i - 1]));
+    assert.ok(Math.abs(L[0]) < 0.004 && step < 0.02, `seed ${seed}: starts at ${L[0].toFixed(4)}, with a step of ${step.toFixed(4)}`);
+  }
+  const alone = (syl) => { const { v, c, ...rest } = song(syl).instruments; return renderSong({ ...song(syl), instruments: rest, parts: { s: { inst: 's' } }, sections: { A: { bars: 1, parts: { s: `| G4:8@${syl} A4:8@tus |` } } }, room: undefined }).L; };
+  const hiss = (x) => { let e = 0; for (let i = 1; i < 0.09 * 44100; i++) e += (x[i] - x[i - 1]) ** 2; return e; };
+  assert.ok(hiss(alone('sa')) > 10 * hiss(alone('a')), 'the s of a first "sa"');
+  const whole = renderSong(song('sanc')), s = streamed(song('sanc'), 0, whole.L.length), early = (x) => x.subarray(0, 0.5 * 44100);
+  assert.ok(diffDb(early(whole.L), early(whole.R), early(s.L), early(s.R)) < -60, 'the first half second');
+});
+
+test('a tone with a long release rings as long in a stream as in a whole render', () => {
+  const song = { bpm: 120, form: ['A'], tail: 9, instruments: { i: { preset: 'violins', release: 6 } }, parts: { p: { inst: 'i' } }, sections: { A: { bars: 1, parts: { p: '| C5:4 .:12 |' } } }, master: { lufs: false } };
+  const whole = renderSong(song), s = streamed(song, 0, whole.L.length);
+  assert.ok(diffDb(whole.L, whole.R, s.L, s.R) < -90, `${diffDb(whole.L, whole.R, s.L, s.R)} dB`);
+});

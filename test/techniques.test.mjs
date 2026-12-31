@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SR, panGains } from '../engine/dsp.mjs';
 import { build } from '../engine/instruments.mjs';
-import { syllableParts } from '../engine/singer.mjs';
+import { syllableParts, vowelFor } from '../engine/singer.mjs';
 import { parseLine, arrange, TECHNIQUES } from '../engine/score.mjs';
 import { stageTaps, SEATS } from '../engine/stage.mjs';
 import { renderSong, renderStream } from '../engine/render.mjs';
@@ -230,4 +230,24 @@ test('the limiter holds true peaks (between samples) under its ceiling, even for
     }
   }
   assert.ok(20 * Math.log10(tp) < -1.5, `true peak ${(20 * Math.log10(tp)).toFixed(2)} dBTP against a -2 dB ceiling`);
+});
+
+test('choir: the ü of für as a score gives it, German ue and oe, and the y and qu that are consonants', () => {
+  const event = (text) => arrange({ bpm: 60, instruments: { v: 'soprano_voice' }, parts: { v: { inst: 'v' } }, sections: { A: { bars: 1, parts: { v: `| G4:16@${text} |` } } }, form: ['A'] }).parts.v.events[0];
+  const vowels = (list) => list.split(' ').map((w) => vowelFor(event(w), 'a')).join(' ');
+  assert.equal(vowels('für grün blüh fuer mueh schön schoen'), 'ü ü ü ü ü ö ö');
+  assert.equal(vowels('blue true quel guer quam qui goes toe coe you yes'), 'u u e e a i o o e u e');
+  const onset = (syl) => syllableParts(syl).onset.map((p) => p[0]).join(' ');
+  assert.deepEqual([onset('you'), onset('yes'), onset('quel'), onset('ky'), onset('u')], ['y', 'y', 'qu', 'k', '']);
+  // für is not fir: the tongue is as high, but the lips are round
+  const sing = (syl, vowel) => note('soprano_voice', { midi: 67, dur: 0.8, vowel, syl }), high = (x) => band(seg(x, 0.5, 0.9), 2100, 3400) / band(seg(x, 0.5, 0.9), 200, 900);
+  assert.ok(high(sing('für', 'i')) < 0.8 * high(sing('fir', 'i')), `${high(sing('für', 'i'))} beside ${high(sing('fir', 'i'))}`);
+});
+
+test('choir: joined notes part alike whether the next syllable starts with an l or with a vowel', () => {
+  const last = (syl) => {
+    const x = note('soprano_voice', { midi: 67, dur: 0.6, next: 0.6, vowel: 'a', syl }); // the next note comes as this one ends
+    return 20 * Math.log10(rms(seg(x, 0.88, 0.9)) / rms(seg(x, 0.6, 0.8)));
+  };
+  assert.ok(Math.abs(last('la') - last('a')) < 4, `${last('la').toFixed(1)} dB and ${last('a').toFixed(1)} dB at the end of the note`);
 });

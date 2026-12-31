@@ -223,7 +223,8 @@ voices already carry the harmony (`test/guide.test.mjs` checks all of this).
   line, before any music, is sung by that voice's next music line. Syllables left over at the end of their line are
   not sung, and the import says so.
   - **Spell the words as they sound.** The voices read letters, not a dictionary. A syllable is sung on its first
-    vowel letters (`y`, `ee` and `ie` are i; `ai`, `ei` and `ay` are a; `oo` and `ou` are u), with the consonants
+    vowel letters (`y`, `ee` and `ie` are i; `ai`, `ei` and `ay` are a; `oo` and `ou` are u; `ö` and `ü`, or `oe` and `ue`
+    before a consonant, as in German; the `u` of `qu` and `gu` before a vowel is none: `quam` is sung on a), with the consonants
     before its first vowel and after its last; any between its vowels are not sung (`lite` sounds "li"), so split
     words into syllables. `light` is sung on i, `lait` on a, nearer the English. `c` is always hard: write `ses` for
     "cess" and `de-sends` for "descends". `s`, `z`, `f`, `v`, `h`, `sh`, `ch` and `th` hiss (an `s` or `f` just

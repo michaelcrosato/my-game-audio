@@ -53,7 +53,7 @@ export function playEvent(inst, spec, ev, out, ctx) {
     const drum = ev.drum != null, each = Math.round((drum ? FLAM : GRACE) * SR) / SR, n = ev.grace.length;
     let prev = ev.prevMidi ?? null;
     ev.grace.forEach((g, i) => {
-      const t = Math.max(0, ev.t - (n - i) * each);
+      const t = Math.max(ctx.zero ?? 0, ev.t - (n - i) * each);
       const end = Math.max(t + 0.01, ev.t - (n - i - 1) * each);
       inst.render({
         ...ev, t, dur: end - t, next: end - t, midi: drum ? null : g, drum: drum ? g : null, vel: ev.vel * (drum ? 0.5 : 0.85),
@@ -104,7 +104,7 @@ function renderTracks(song, arr, pname, N, { offset = 0, range = null }, scratch
     // mono parts pan with [1, 0]: R only ever receives zeros, into a scratch buffer
     const out = channels(N, scratch, index);
     const { L, R } = out;
-    const ctx = { pan: mono ? () => [1, 0] : panGains, levelAt, damperAt };
+    const ctx = { pan: mono ? () => [1, 0] : panGains, levelAt, damperAt, zero: -offset };
     for (const ev of evs) {
       const e = { ...ev, t: ev.t - offset + tr.shift, seed: (ev.seed ^ Math.imul(tr.salt, 0x9e3779b1)) >>> 0 };
       playEvent(inst, spec, e, out, ctx);
@@ -309,9 +309,9 @@ export const streamable = (song) => Object.values(songOf(song).parts).every((p) 
 const RING = { piano: 25, pluck: 8, modal: 12, perc: 12, ensemble: 8 }; // seconds a note may sound after its end (default 3)
 /** Seconds a note of this instrument may sound after its written end. */
 // a plucked string that is not left to ring is damped within four mute times of its end (engine/instruments.mjs)
-export const ringOf = (spec) => (spec.type === 'piano' ? (spec.maxLen ?? 24) + 1 : spec.type === 'pluck' && !spec.ring ? Math.max(1, 4 * (spec.muteT ?? 0) + 0.1) : RING[spec.type] ?? 3);
+export const ringOf = (spec) => (spec.type === 'tone' || spec.type === 'choir' ? Math.max(3, 1.3 * (spec.release ?? 0.6) + 0.5) : spec.type === 'piano' ? (spec.maxLen ?? 24) + 1 : spec.type === 'pluck' && !spec.ring ? Math.max(1, 4 * (spec.muteT ?? 0) + 0.1) : RING[spec.type] ?? 3);
 /** Seconds a bus keeps sounding after its input stops (reverb decay, delay repeats), plus a margin. */
-export const busTail = (s, bpm) => (s.type === 'hall' ? (s.rt60 ?? 2.2) * 1.25 + 0.1 : s.type === 'reverb' ? (s.rt60 ?? 2.2) * 1.6 + (s.predelay ?? 0.02) : (naturalLog(1e-4) / naturalLog(s.feedback ?? 0.38)) * noteTime(s.time ?? 0.375, bpm)) + 0.3;
+export const busTail = (s, bpm) => (s.type === 'hall' ? (s.rt60 ?? 2.2) * Math.max(1.1, s.bass ?? 1.12) * 1.12 + 0.1 : s.type === 'reverb' ? (s.rt60 ?? 2.2) * 1.6 + (s.predelay ?? 0.02) : (naturalLog(1e-4) / naturalLog(s.feedback ?? 0.38)) * noteTime(s.time ?? 0.375, bpm)) + 0.3;
 
 export function renderStream(song, { onChunk, first = 3, window = 8, normDb = 0, log = () => {} } = {}) {
   if (![first, window].every((s) => Number.isFinite(s) && s * SR >= 1)) throw new Error('stream: first and window must span at least one sample');
@@ -398,6 +398,7 @@ export function renderStream(song, { onChunk, first = 3, window = 8, normDb = 0,
         pan: mono ? () => [1, 0] : panGains,
         levelAt: (t) => p.levelAt(t + off),
         damperAt: arr.damperAt ? (t) => arr.damperAt(t + off) - off : undefined,
+        zero: -off,
       };
       const arrS = { ...arr, triggers: (src, tok) => arr.triggers(src, tok).map((t) => t - off) };
       let bound = 0;

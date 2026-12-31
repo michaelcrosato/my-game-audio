@@ -1,18 +1,473 @@
-// spelling.mjs: how English words are said. Spelling-to-sound rules for any word, and a list of the common words they
-// get wrong. For speech.mjs, which needs sounds and stress, not letters.
+// spelling.mjs: how English words are said, for speech.mjs, which needs sounds and stress, not letters.
 //
 //   wordsOf('Final lap!')   // [{ text: 'Final', from: 0, to: 5, phones: [['F', null], ['AY', 1], ...], small, end }, ...]
 //   wordsOf('Meet {ZH AA1 N}.')   // braces say how a name is said: ARPAbet, 1 on the stressed vowel
 //
-// The rules are the US Naval Research Laboratory's (Elovitz and others, 1976: a work of the US government), as written
-// out in greg-kennedy/p5-NRL-TextToPhoneme (public domain). The pronunciations in the list are from the CMU
-// Pronouncing Dictionary, Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved. Redistribution and use
-// in source and binary forms, with or without modification, are permitted provided that the above copyright notice is
-// kept. THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY "AS IS" WITHOUT ANY WARRANTY.
+// A word is looked up in a list of the common words that spelling rules get wrong, then as one of those with an ending,
+// and any other word is read by the rules.
+//
+// The last rules of the list below are the US Naval Research Laboratory's (Elovitz and others, 1976: a work of the US
+// government), as written out in greg-kennedy/p5-NRL-TextToPhoneme (public domain). The rules before them, the rules for
+// the stress and the pronunciations in the list are drawn from the CMU Pronouncing Dictionary, Copyright (C) 1993-2015
+// Carnegie Mellon University. All rights reserved. Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the above copyright notice is kept. THIS SOFTWARE IS PROVIDED BY CARNEGIE
+// MELLON UNIVERSITY "AS IS" WITHOUT ANY WARRANTY.
+import { PHONES } from './speech.mjs';
 
-// before[letters]after=sounds. In the contexts: # one or more vowels, : any consonants, ^ one consonant, . a voiced one,
-// + e, i or y, % a common ending, & a hissing sound, @ a sound that u follows without a y, a space the word's edge
-const RULES = `[A] =AX
+// before[letters]after=sounds, the first that fits. In the contexts: # one or more vowels, : any consonants, ^ one
+// consonant, . a voiced one, + e, i or y, % a common ending, & a hissing sound, @ a sound that u follows without a y, a
+// space the word's edge
+const RULES = `[A]NIE=AE
+[AS]A=AA S
+ AM[I]=IY
+TA[S]=S
+[WAR]DS=W ER
+[N]CO =NG
+[E]REM=EH R
+RR[OR]=ER
+[W]HOO=W
+[I]GI=IH
+D[O]NE=AH
+O[CH]=K
+[O]GET=AX
+[EA]THER=EH
+W[O]L=UH
+O[O]=
+QU[AL]=AA L
+[AL]I=AE L
+UST[O]=AX
+ C[C]=S IY
+ [C]C=S IY
+[O]X=AA
+EV[I]C=AY
+[A]VA =AA
+[IN]DO=IH N
+P[U]N=AH
+[E]RO =IH R
+[A]KI =AA
+AV[I]O=
+A[V]IO=V Y
+[E]CIAT=IY
+CH[AR]D=ER
+MF[OR]=ER
+L[AR]S=ER
+[CI]AT=SH IY
+[A]X=AE
+[I]TY=IH
+[O]DEL=AA
+[BE]I=B IY
+[NG]RA=N G
+RU[IS]=Z
+P[U]S=UH
+G[AR]ET=ER
+P[U]TS=UH
+D[E]P=IX
+P[O]NT=AA
+R[U]ME=AX
+ L[I]C=AY
+ [IR]R=IX
+N[E]C=EH
+D[O]NAT=OW
+[E]GEN=EH
+[EI]R=IH
+O[L]K=
+[O]LK=OW
+[M]C=M AX
+[AL]ES=EY L
+[AL]E =EY L
+[AL]E=AE L
+[I]VI=IH
+ALL[OW]=AW
+[S]IDE =S
+[U]LDE=OW
+PO[U]R=AO
+U[R]AG=
+ RO[U]G=AH F
+CO[U]RS=AO
+BOU[R]=
+[U]RCH=ER
+[U]RC=AO R
+TO[U]C=AH
+[U]V=UW
+O[U]RT=AO R
+U[R]T=
+[U]RT=ER
+[U]RT=AO
+TO[U]R=UH
+U[L]D =
+[U]LD=UH
+[U]SLY=AX
+[U]BL=AH
+O[U]G=AO
+O[U]P=UW
+O[U]R=ER
+O[U]S =AX
+O[U]=AW
+[O]U=
+VI[O]=AX
+[QUAR]E=K W EH R
+W[Y]E=
+[AW]Y=AO Y
+V[OW]=AW
+HE[S] =Z
+E[E]R=IH R
+BE[A]R=EH
+[BE]AUT=B Y
+EA[U]T=UW
+[BE]R=B ER
+E[E]P=IY
+ LA[U]G=AE F
+A[U] =OW
+A[U]=AO
+[A]U=
+[BE]E=B
+BE[A]=IY
+[BE]A=B
+ [BE]=B EH
+X[H]=Z
+[DE]R=D ER
+[I]AGE=
+[E]NIN=AX
+[I]SA =IY
+[ABLE]D=EY B AX L
+[CH]EM=K
+[OULD]E=OW L D
+[OULD]E=OW D L
+[O]CES=AA
+LA[S] =S
+R[EI]=EY
+W[A]S=AA
+WH[O]=UW
+H[E]RE=EH R
+W[A]T=AA
+[W]HO=HH
+[W]R=
+W[H]=
+ W[OR]=ER
+ [W]=W
+[EI] =EY
+[A]BA =AA
+[S]AG=S
+ [E]N=EH
+DI[S]O=S
+[A]KE=EY
+E[W]E=
+W[L]=L
+[I]TO =IY
+ S[I]E=
+AN[T]E =T IY
+F[IER]=AY ER
+[L]LION=L Y
+[U]TH=UW
+ [SUR]E=SH UH R
+G[AL]=AE L
+[O]LAN=OW
+[N]X=NG
+[A]VER=AE
+ [SUR]=S ER
+ [SUR]=SH UH R
+ME[N]U=N Y
+[R]SEL=
+[IR]RO=IH
+ M[IR]=IH R
+S[E]V=EH
+[OW]A=AX W
+[E]DER=EH
+C[I]DEN=AX
+MEM[OR]=ER
+P[A]N=AE
+F[O]C=OW
+[OU]V=UW
+P[OR]A=ER
+CL[I]M=AY
+[RE]SID=R EH
+WOR[R]=
+[RE]COV=R IX
+ O[C]C=
+[C]OOR=K OW
+[X]IST=G Z
+[E]DIA=IY
+PR[E]TT=IH
+[TI]AT=SH IY
+L[I]ES=AY
+Z[AR]D=ER
+[E]LESS=
+ [H]M=HH
+B[C] =S IY
+[B]C =B IY
+C[O]LO=AH
+R[E]VI=IY
+[H]ONES=
+[A]LA =AA
+ [AL]LI=AE L
+N[SUR]=SH UH R
+MB[ARR]=EH R
+F[A]TH=AA
+HR[EA]=EH
+BR[OA]=AO
+ G[H]=
+S[S]UE=SH
+[IS]T=IH S
+N[I]A =
+[N]IA =N Y
+B[OUR]=ER
+[E]LINE=
+B[EA]R=EH
+[DE]E=D
+[O]J=AX
+H[EI]=AY
+[I]CR=AY
+ TR[I]A=AY
+[O]KA=OW
+ R[H]=
+N[EU]=UW
+W[S]E=Z
+RT[AI]=AX
+N[U]TE=AX
+ L[O]SE=UW
+[RE]G=R EH
+[O]DA =OW
+[NG]E =N JH
+[I]CO =IY
+Y[O]NE=AX
+[AL]LY=AE L
+[N]Q=NG
+T[OU]C=AH
+W[EA]K=IY
+M[ARR]=EH R
+[E]GAL=IY
+[AU] =OW
+F[I]NAL=AY
+[I]EU=
+[O]SA=OW
+B[OTHER]=AA DH ER
+ST[AR]D=ER
+I[R]M=
+[I]RM=ER
+F[I]R=AY
+[W] =
+H[L]=L
+A[O] =AW
+T[Z]=S
+ISE[D]=D
+R[R]U=
+[IS]S=IH
+M[IS]=AX S
+[AL]P=AE L
+B[L]EM=L
+[G]N =
+[I]LA =IY
+PPL[Y]=AY
+ V[I]TA=AY
+[D]J=
+D[OW]N=AW
+U[S] =S
+BUS[I]=
+[S]B=Z
+RU[I]T=
+[O]NNE=AA
+[P]ION=P IY
+I[S]L=
+[CH]OR=K
+[O]BO=OW
+[OUR]A=ER
+[AL]B=AE L
+EV[E]RY=
+VER[Y]=IY
+[EA]RN=ER
+SCR[I]B=AY
+M[B]S=
+[R]N=
+F[O]N=AA
+[RE]COR=R AX
+B[S]ER=Z
+[O]NA =OW
+J[OUR]=ER
+ E[L]EM=L AX
+[E]BO=
+T[IR]E=AY ER
+[RE]COG=R EH
+[E]RIF=EH R
+LIS[T]E=
+RA[S] =Z
+F[A]V=EY
+[O]NS=AA
+[I]EC=
+[L]IAT=L IY
+IS[O]N=AX
+SU[I]T=
+[IEN]D=EH N
+S[T]LE=
+[O]NEY=AH
+[E]NI=IY
+ T[A]ST=EY
+T[I]TL=AY
+[C]Q=
+[S]EL=S
+[A]O=
+[CH]E =SH
+[O]GRAM=OW
+[IN]N=IH
+[O]TA=OW
+[O]FE=AX
+BR[OW]=AW
+CT[OR]Y=ER
+[A]E=EY
+ [G]IN=JH
+A[S]E =S
+[O]LT=OW
+[E]MAN=
+ C[OW]=AW
+H[AL]L=AE L
+[EA]CT=IY AE
+[AL]V=AE L
+VA[L]U=L Y
+R[EA]LI=IY AX
+T[OUR]=UH R
+A[U] =OW
+L[OOD]=AH D
+ L[AU]G=AE F
+[AL]F=AE
+[D]ULE=JH
+R[SION]=ZH AX N
+[H]ONO=
+[O]TEC=AX
+[S]IS =S
+P[AR]AT=ER
+[SM] =Z M AX
+[WAR]D =W ER
+H[EA]V=EH
+[O]LA =OW
+FOR[T]U=CH
+[I]EF=
+I[E]F=IY
+[I]KE=AY
+[OR]REC=ER
+R[R]EC=
+[E]WE=UW
+[E]RIA=IH R
+[EV]ERY=EH V R
+EF[L]=L
+[WAR]E=W EH R
+[I]OL=AY
+[N]IO=N Y
+M[N]=
+[A]CE=EY
+[I]EVE=
+D[O]N=AA
+SY[CH]=K
+ [P]S=
+[S]A =S
+[I]NO =IY
+[I]EL=
+I[E]L=IY
+[O]MA=OW
+[EA]RC=ER
+P[O]ST=OW
+F[I]NE=AY
+[R]C=
+[AL]C=AE L
+DE[A]=
+[X]CE=K
+[I]LE=AY
+[A]DA =AA
+[U] =UW
+PR[OV]E=UW V
+[W]ER=
+[RE]F=R EH
+[RE]F=R AX
+H[EA]R=AA
+[I]TA =IY
+[AR]I =AA R
+CR[EA]T=IY EY
+[OR]AT=ER
+[NG]ING=NG
+[E]X=EH
+OU[S]E=S
+V[I]V=AY
+QU[A]=AA
+W[EA]=EH
+[E]NED=AX
+[QU]E =K
+M[B] =
+T[OW]=AW
+[Y]C=AY
+[C]CU=
+B[U]LL=UH
+[E]RIC=EH R
+I[S] =S
+[L]IA=L Y
+L[I]A=
+F[OO]T=UH
+[O]TI=OW
+[I]X=IH
+[E]NER=EH
+I[O]N=AX
+ [EA]R=ER
+G[E]O=
+OMP[L]=L
+IF[Y]=AY
+ EA[R]=
+T[I]ME=AY
+ H[O]N=AA
+[I]NA =IY
+DI[S]A=S
+O[S] =Z
+[EA]U=
+[A]MA =AA
+[O]TO=OW
+R[I]V=AY
+[E]RIO=IH R
+[I]U=IY
+ [I]DE=AY
+BR[EA]K=EY
+ E[X]A=G Z
+[I]ON=
+[A]H=AA
+[OR]R=AO
+W[A]N=AA
+[Z]Z=
+ D[I]A=AY
+[L]ESS=L
+[O]S =OW
+[ON] =AA N
+[A]TO=EY
+UR[R]=
+[O]PER=AA
+ [ARR]=ER
+[AI] =AY
+[N]CT=NG
+[C]CO=
+[OA]R=AO
+R[L]=L
+[OF]F=AO
+[E]RR=EH
+L[I]NE=AY
+R[O]L=OW
+[EE]R=IH R
+[TO] =T OW
+[U]LA=Y AX
+[E]LY =
+[E]L=EH
+[E]MEN=
+[EA]R=IH
+[D]GE=
+ [DE]=D EH
+[B]B=
+[D]D=
+[A] =AA
+[I]O=IY
+[F]F=
+E[R]=
+[E]R=ER
+[T]CH=
+[I]A=IY
+[M]M=
+[I] =IY
+[N]N=
+[P]P=
+[T]T=
+[A] =AX
  [ARE] =AA R
  [AR]O=AX R
 [AR]#=EH R
@@ -321,85 +776,183 @@ G[U]#=W
 [Y]=IH
 [Z]=Z`;
 const CLASS = { '#': '[AEIOUY]+', '.': '[BDVGJLMNRWZ]', '%': '(?:ER|E|ES|ED|ING|ELY)', '&': '(?:S|C|G|Z|X|J|CH|SH)', '@': '(?:T|S|R|D|L|Z|N|J|TH|CH|SH)', '^': '[BCDFGHJKLMNPQRSTVWXZ]', '+': '[EIY]', ':': '[BCDFGHJKLMNPQRSTVWXZ]*' };
-const SAID = `a AX0,about AH0 B AW1 T,above AH0 B AH1 V,abra AA1 B R AH0,abs EY1 B IY1 EH1 S,acceptance AE0 K S EH1 P T AH0 N S,access AE1 K S EH2 S,achievement AH0 CH IY1 V M AH0 N T,across AH0 K R AO1 S,action AE1 K SH AH0 N,actions AE1 K SH AH0 N Z,active AE1 K T IH0 V,actual AE1 K CH AH0 W AH0 L,ada EY1 D AH0,adapter AH0 D AE1 P T ER0,adaptive AH0 D AE1 P T IH0 V,additional AH0 D IH1 SH AH0 N AH0 L,advance AH0 D V AE1 N S,aga AA1 G AH0,ago AH0 G OW1,ah AA1,ahead AH0 HH EH1 D,aho AA1 HH OW0,ai AY1,aka AA1 K AH0,ala AE1 L AH0,aliens EY1 L IY0 AH0 N Z,alive AH0 L AY1 V,allan AE1 L AH0 N,allies AE1 L AY0 Z,allin AH0 L IH1 N,allow AH0 L AW1,ally AE1 L AY0,alpha AE1 L F AH0,alto AE1 L T OW0,always AO1 L W EY2 Z,ama EY2 EH2 M EY1,amazing AH0 M EY1 Z IH0 NG,ambient AE1 M B IY0 AH0 N T,amin AA0 M IY1 N,ammunition AE2 M Y AH0 N IH1 SH AH0 N,among AH0 M AH1 NG,amulet AE1 M Y AH0 L AH0 T,ana AA1 N AH0,anchor AE1 NG K ER0,ancient EY1 N CH AH0 N T,and AX0 N D,android AE1 N D R OY2 D,animal AE1 N AH0 M AH0 L,another AH0 N AH1 DH ER0,answer AE1 N S ER0,answers AE1 N S ER0 Z,antes AE1 N T IY0 Z,anybody EH1 N IY0 B AH0 D IY0,anything EH1 N IY0 TH IH2 NG,ap EY2 P IY1,api EY2 P IY2 AY1,appear AH0 P IH1 R,append AH0 P EH1 N D,apples AE1 P AH0 L Z,applied AH0 P L AY1 D,apply AH0 P L AY1,approach AH0 P R OW1 CH,ara AE1 R AH0,archer AA1 R CH ER0,archive AA1 R K AY2 V,aren't AA1 R AH0 N T,arena ER0 IY1 N AH0,arguments AA1 R G Y AH0 M AH0 N T S,ari AA1 R IY0,armour AA1 R M ER0,around ER0 AW1 N D,array ER0 EY1,arrow AE1 R OW0,arrows AE1 R OW0 Z,asa AA1 S AH0,assassin AH0 S AE1 S AH0 N,assembly AH0 S EH1 M B L IY0,assets AE1 S EH2 T S,assist AH0 S IH1 S T,asteroid AE1 S T ER0 OY2 D,attachment AH0 T AE1 CH M AH0 N T,attack AH0 T AE1 K,attempt AH0 T EH1 M P T,attract AH0 T R AE1 K T,attribute AE1 T R AH0 B Y UW2 T,attributes AE1 T R AH0 B Y UW2 T S,au OW1,audio AA1 D IY0 OW2,aus AW1 Z,auto AO1 T OW0,automatically AO2 T AH0 M AE1 T IH0 K L IY0,aux OW1,av EY2 V IY1,available AH0 V EY1 L AH0 B AH0 L,avant AH0 V AA1 N T,avoid AH0 V OY1 D,awesome AA1 S AH0 M,axe AE1 K S,ba B IY2 EY1,backend B AE2 K EH1 N D,backward B AE1 K W ER0 D,balance B AE1 L AH0 N S,baseball B EY1 S B AO1 L,battleship B AE1 T AH0 L SH IH2 P,bc B IY2 S IY1,beacon B IY1 K AH0 N,bear B EH1 R,beautiful B Y UW1 T AH0 F AH0 L,beauty B Y UW1 T IY0,been B IH1 N,began B IH0 G AE1 N,begin B IH0 G IH1 N,believe B IH0 L IY1 V,below B IH0 L OW1,beside B IH0 S AY1 D,better B EH1 T ER0,beyond B IH0 AA1 N D,bi B AY1,bio B AY2 OW1,bis B IH1 S,blacksmith B L AE1 K S M IH2 TH,blood B L AH1 D,board B AO1 R D,bomb B AA1 M,bonus B OW1 N AH0 S,boolean B UW0 L IY1 AH0 N,bow B AW1,bowling B OW1 L IH0 NG,boxing B AA1 K S IH0 NG,break B R EY1 K,breaking B R EY1 K IH0 NG,breath B R EH1 TH,bridge B R IH1 JH,brief B R IY1 F,brilliant B R IH1 L Y AH0 N T,bronze B R AA1 N Z,brown B R AW1 N,browser B R AW1 Z ER0,browsers B R AW1 Z ER0 Z,budget B AH1 JH IH0 T,builtin B IH1 L T IH2 N,bullet B UH1 L AH0 T,bullets B UH1 L AH0 T S,buttons B AH1 T AH0 N Z,ca K AH1,cache K AE1 SH,cada K AA1 D AH0,cameras K AE1 M ER0 AH0 Z,campaign K AE0 M P EY1 N,cannons K AE1 N AH0 N Z,canvas K AE1 N V AH0 S,canyon K AE1 N Y AH0 N,capable K EY1 P AH0 B AH0 L,captain K AE1 P T AH0 N,captain's K AE1 P T AH0 N Z,careful K EH1 R F AH0 L,carrot K AE1 R AH0 T,casa K AA1 S AH0,castle K AE1 S AH0 L,catalogue K AE1 T AH0 L AO2 G,cavern K AE1 V ER0 N,cc S IY2 S IY1,ce S IY2 IY1,certain S ER1 T AH0 N,cha CH AA1,champion CH AE1 M P IY0 AH0 N,character K EH1 R IH0 K T ER0,characters K AE1 R AH0 K T ER0 Z,chase CH EY1 S,che CH EY1,checkered CH EH1 K ER0 D,checkpoint CH EH1 K P OY2 N T,children CH IH1 L D R AH0 N,chromium K R OW1 M IY0 AH0 M,cie S IY1,circuit S ER1 K AH0 T,city S IH1 T IY0,client K L AY1 AH0 N T,climb K L AY1 M,climbing K L AY1 M IH0 NG,close K L OW1 S,closed K L OW1 Z D,collect K AH0 L EH1 K T,collected K AH0 L EH1 K T AH0 D,collects K AH0 L EH1 K T S,collider K AH0 L AY1 D ER0,collision K AH0 L IH1 ZH AH0 N,colonel K ER1 N AH0 L,color K AH1 L ER0,colors K AH1 L ER0 Z,colosseum K AA2 L AH0 S IY1 AH0 M,combat K AA1 M B AE0 T,comet K AA1 M AH0 T,comfort K AH1 M F ER0 T,coming K AH1 M IH0 NG,command K AH0 M AE1 N D,commander K AH0 M AE1 N D ER0,common K AA1 M AH0 N,compare K AH0 M P EH1 R,compass K AH1 M P AH0 S,compile K AH0 M P AY1 L,complete K AH0 M P L IY1 T,completed K AH0 M P L IY1 T AH0 D,component K AH0 M P OW1 N AH0 N T,components K AH0 M P OW1 N AH0 N T S,compressed K AH0 M P R EH1 S T,compression K AH0 M P R EH1 SH AH0 N,computation K AA2 M P Y AH0 T EY1 SH AH0 N,compute K AH0 M P Y UW1 T,computed K AH0 M P Y UW1 T AH0 D,computer K AH0 M P Y UW1 T ER0,concrete K AH0 N K R IY1 T,configuration K AH0 N F IH2 G Y ER0 EY1 SH AH0 N,confirm K AH0 N F ER1 M,confirmed K AH0 N F ER1 M D,confusing K AH0 N F Y UW1 Z IH0 NG,congratulations K AH0 N G R AE2 CH AH0 L EY1 SH AH0 N Z,connect K AH0 N EH1 K T,connected K AH0 N EH1 K T IH0 D,connection K AH0 N EH1 K SH AH0 N,consistent K AH0 N S IH1 S T AH0 N T,console K AA1 N S OW0 L,constant K AA1 N S T AH0 N T,contact K AA1 N T AE2 K T,contain K AH0 N T EY1 N,contains K AH0 N T EY1 N Z,content K AA1 N T EH0 N T,context K AA1 N T EH0 K S T,continue K AH0 N T IH1 N Y UW0,control K AH0 N T R OW1 L,controller K AH0 N T R OW1 L ER0,controls K AH0 N T R OW1 L Z,conversion K AH0 N V ER1 ZH AH0 N,convex K AH0 N V EH1 K S,cooperative K OW0 AA1 P ER0 EY2 T IH0 V,coordinate K OW0 AO1 R D AH0 N AH0 T,correct K ER0 EH1 K T,cost K AA1 S T,couldn't K UH1 D AH0 N T,countdown K AW1 N T D AW2 N,country K AH1 N T R IY0,cow K AW1,cowboy K AW1 B OY2,create K R IY0 EY1 T,created K R IY0 EY1 T AH0 D,creating K R IY0 EY1 T IH0 NG,crown K R AW1 N,da D AA1,dama D AA1 M AH0,das D AE1 S,data D EY1 T AH0,death D EH1 TH,decide D IH2 S AY1 D,define D IH0 F AY1 N,defined D IH0 F AY1 N D,demo D EH1 M OW0,demon D IY1 M AH0 N,demons D IY1 M AH0 N Z,deprecated D EH1 P R AH0 K EY2 T AH0 D,des D EH1 S,desert D EH1 Z ER0 T,destination D EH2 S T AH0 N EY1 SH AH0 N,destiny D EH1 S T AH0 N IY0,detonate D EH1 T AH0 N EY2 T,deux D UW1,develop D IH0 V EH1 L AH0 P,developer D IH0 V EH1 L AH0 P ER0,device D IH0 V AY1 S,devil D EH1 V AH0 L,di D IY1,dia D IY1 AH0,dialogue D AY1 AH0 L AO2 G,diamond D AY1 M AH0 N D,didn't D IH1 D AH0 N T,died D AY1 D,different D IH1 F ER0 AH0 N T,direct D ER0 EH1 K T,direction D ER0 EH1 K SH AH0 N,disabled D IH0 S EY1 B AH0 L D,disarmed D IH0 S AA1 R M D,disconnected D IH2 S K AH0 N EH1 K T IH0 D,displacement D IH0 S P L EY1 S M AH0 N T,distance D IH1 S T AH0 N S,distances D IH1 S T AH0 N S AH0 Z,distant D IH1 S T AH0 N T,document D AA1 K Y AH0 M EH0 N T,dodge D AA1 JH,doesn't D AH1 Z AH0 N T,dollars D AA1 L ER0 Z,don D AA1 N,don't D OW1 N T,done D AH1 N,dos D AO1 S,dr D R AY1 V,driven D R IH1 V AH0 N,dual D UW1 AH0 L,dungeon D AH1 N JH AH0 N,duration D UH1 R EY1 SH AH0 N,edge EH1 JH,edges EH1 JH AH0 Z,edi IY1 D IY0,effect IH0 F EH1 K T,effects IH0 F EH1 K T S,efficient IH0 F IH1 SH AH0 N T,effort EH1 F ER0 T,eighteen EY0 T IY1 N,eighth EY1 T TH,ein AY1 N,electric IH0 L EH1 K T R IH0 K,element EH1 L AH0 M AH0 N T,eleven IH0 L EH1 V AH0 N,eliminated IH0 L IH1 M AH0 N EY2 T IH0 D,elimination IH0 L IH2 M AH0 N EY1 SH AH0 N,elixir IH0 L IH1 K S ER0,emerald EH1 M R AH0 L D,emo IY1 M OW2,empire EH1 M P AY0 ER0,enable EH0 N EY1 B AH0 L,enabled EH0 N EY1 B AH0 L D,ending EH1 N D IH0 NG,enemies EH1 N AH0 M IY0 Z,enemy EH1 N AH0 M IY0,energy EH1 N ER0 JH IY0,engine EH1 N JH AH0 N,english IH1 NG G L IH0 SH,entre AA1 N T R EY0,episode EH1 P AH0 S OW2 D,equal IY1 K W AH0 L,equals IY1 K W AH0 L Z,equate IH0 K W EY1 T,equipment IH0 K W IH1 P M AH0 N T,error EH1 R ER0,errors EH1 R ER0 Z,es EH1 S,escape IH0 S K EY1 P,escaped IH0 S K EY1 P T,escort EH0 S K AO1 R T,este EH1 S T EY0,etc EH2 T S EH1 T ER0 AH0,evening IY1 V N IH0 NG,event IH0 V EH1 N T,events IH0 V EH1 N T S,everyone EH1 V R IY0 W AH2 N,everything EH1 V R IY0 TH IH2 NG,everywhere EH1 V R IY0 W EH2 R,evil IY1 V AH0 L,exact IH0 G Z AE1 K T,example IH0 G Z AE1 M P AH0 L,examples IH0 G Z AE1 M P AH0 L Z,excellent EH1 K S AH0 L AH0 N T,excuse IH0 K S K Y UW1 S,exist IH0 G Z IH1 S T,exists IH0 G Z IH1 S T S,exit EH1 G Z IH0 T,extras EH1 K S T R AH0 Z,failure F EY1 L Y ER0,fata F AA1 T AH0,father F AA1 DH ER0,fe F EY1,feed F IY1 D,ferry F EH1 R IY0,fi F AY1,field F IY1 L D,fields F IY1 L D Z,fifteen F IH0 F T IY1 N,figure F IH1 G Y ER0,filename F AY1 L N EY2 M,final F AY1 N AH0 L,fini F IY1 N IY0,finish F IH1 N IH0 SH,fire F AY1 ER0,fires F AY1 ER0 Z,fixed F IH1 K S T,flower F L AW1 ER0,flowers F L AW1 ER0 Z,focus F OW1 K AH0 S,font F AA1 N T,food F UW1 D,foot F UH1 T,football F UH1 T B AO2 L,for F AO0 R,forest F AO1 R AH0 S T,forget F ER0 G EH1 T,format F AO1 R M AE2 T,formats F AO1 R M AE2 T S,forward F AO1 R W ER0 D,fourteen F AO1 R T IY1 N,friend F R EH1 N D,friends F R EH1 N D Z,from F R AH1 M,fu F UW1,function F AH1 NG K SH AH0 N,functional F AH1 NG K SH AH0 N AH0 L,ga G AA1,gaba G AA1 B AH0,galaxy G AE1 L AH0 K S IY0,gameplay G EY1 M P L EY2,gara G AE1 R AH0,garage G ER0 AA1 ZH,gauche G OW1 SH,gauntlet G AO1 N T L AH0 T,gear G IH1 R,general JH EH1 N ER0 AH0 L,generated JH EH1 N ER0 EY2 T AH0 D,generator JH EH1 N ER0 EY2 T ER0,genre ZH AA1 N R AH0,geometries JH IY0 AA1 M AH0 T R IY0 Z,geometry JH IY0 AA1 M AH0 T R IY0,geri JH EH1 R IY2,ghost G OW1 S T,gibberish G IH1 B ER0 IH0 SH,gladiator G L AE1 D IY0 EY2 T ER0,global G L OW1 B AH0 L,godlike G AA1 D L AY2 K,gone G AO1 N,gonna G AA1 N AH0,goodbye G UH2 D B AY1,grandmaster G R AE1 N D M AE2 S T ER0,grenade G R AH0 N EY1 D,gu G UW1,guardian G AA1 R D IY0 AH0 N,guardians G AA1 R D IY0 AH0 N Z,guitar G IH0 T AA1 R,ha HH AA1,hadn't HH AE1 D AH0 N T,half HH AE1 F,harbour HH AA1 R B ER0,hardware HH AA1 R D W EH2 R,has HH AE1 Z,hasn't HH AE1 Z AH0 N T,he'd HH IY1 D,he'll HH IY1 L,headless HH EH1 D L AH0 S,headshot HH EH1 D SH AA2 T,health HH EH1 L TH,hear HH IY1 R,heard HH ER1 D,heart HH AA1 R T,hearts HH AA1 R T S,heaven HH EH1 V AH0 N,heavy HH EH1 V IY0,height HH AY1 T,hello HH AH0 L OW1,helpful HH EH1 L P F AH0 L,hemisphere HH EH1 M IH0 S F IH2 R,here HH IY1 R,hero HH IH1 R OW0,heroes HH IH1 R OW0 Z,heroine HH EH1 R OW0 AH0 N,hi HH AY1,highscore HH AY2 S K AO1 R,hindi HH IH1 N D IY0,his HH IH1 Z,holy HH OW1 L IY0,honey HH AH1 N IY0,horizontal HH AO2 R AH0 Z AA1 N T AH0 L,house HH AW1 S,however HH AW2 EH1 V ER0,hp EY1 CH P IY1,html EY2 CH T IY2 EH2 M EH1 L,hu HH UW1,human HH Y UW1 M AH0 N,hundred HH AH1 N D R AH0 D,hz HH ER1 T Z,i'd AY1 D,i'll AY1 L,i'm AY1 M,ia IY1 AH0,icon AY1 K AA0 N,idea AY0 D IY1 AH0,identity AY0 D EH1 N T IH0 T IY2,idle AY1 D AH0 L,ignored IH2 G N AO1 R D,implementation IH2 M P L AH0 M EH0 N T EY1 SH AH0 N,implemented IH1 M P L AH0 M EH2 N T AH0 D,import IH2 M P AO1 R T,important IH2 M P AO1 R T AH0 N T,impossible IH2 M P AA1 S AH0 B AH0 L,in IH0 N,ina IY1 N AH0,include IH2 N K L UW1 D,includes IH2 N K L UW1 D Z,including IH2 N K L UW1 D IH0 NG,incoming IH1 N K AH2 M IH0 NG,incomplete IH2 N K AH0 M P L IY1 T,incredible IH2 N K R EH1 D AH0 B AH0 L,independent IH2 N D IH0 P EH1 N D AH0 N T,indexed IH1 N D EH0 K S T,indirect IH2 N D ER0 EH1 K T,infiltrate IH1 N F IH0 L T R EY2 T,influence IH1 N F L UW0 AH0 N S,influences IH1 N F L UW2 AH0 N S IH0 Z,information IH2 N F ER0 M EY1 SH AH0 N,initialized IH2 N IH1 SH AH0 L AY2 Z D,ink IH1 NG K,inputs IH1 N P UH2 T S,inside IH2 N S AY1 D,inspect IH2 N S P EH1 K T,inspired IH2 N S P AY1 ER0 D,install IH2 N S T AO1 L,installed IH2 N S T AO1 L D,instance IH1 N S T AH0 N S,instances IH1 N S T AH0 N S AH0 Z,instantiate IH2 N S T AE1 N SH IY0 EY2 T,instead IH2 N S T EH1 D,instructions IH2 N S T R AH1 K SH AH0 N Z,integer IH1 N T AH0 JH ER0,interact IH2 N T ER0 AE1 K T,interest IH1 N T R AH0 S T,interface IH1 N T ER0 F EY2 S,interleave IH2 N T ER0 L IY1 V,interleaved IH2 N T ER0 L IY1 V D,internal IH2 N T ER1 N AH0 L,interpolation IH2 T ER1 P AH0 L EY2 SH AH0 N,interview IH1 N T ER0 V Y UW2,intruder IH2 N T R UW1 D ER0,intruders IH2 N T R UW1 D ER0 Z,invalid IH1 N V AH0 L AH0 D,inventory IH2 N V AH0 N T AO1 R IY0,inverse IH2 N V ER1 S,invert IH2 N V ER1 T,inverted IH2 N V ER1 T IH0 D,invocation IH2 N V AH0 K EY1 SH AH0 N,iron AY1 ER0 N,isa IY1 S AH0,island AY1 L AH0 N D,isn't IH1 Z AH0 N T,ito IY1 T OW0,itself IH2 T S EH1 L F,ja Y AA1,java JH AA1 V AH0,ji JH IY1,journey JH ER1 N IY0,ka K AA1,kai K AY1,kanan K EY1 N AH0 N,kasi K AA1 Z IY0,ke K EH1,keyboard K IY1 B AO2 R D,ki K IY1,kiri K IH1 R IY0,ku K UW1,kwan K W AA1 N,kwanza K W AA1 N Z AH0,la L AA1,lama L AA1 M AH0,lango L AA1 NG G OW0,las L AA1 S,laser L EY1 Z ER0,lat L AA1 T,later L EY1 T ER0,latitudinal L AE2 T AH0 T UW1 D AH0 N AH0 L,laugh L AE1 F,lava L AA1 V AH0,le L AH0,lead L EH1 D,leader L IY1 D ER0,leaderboard L IY1 D ER0 B AO2 R D,ledger L EH1 JH ER0,legend L EH1 JH AH0 N D,legendary L EH1 JH AH0 N D EH2 R IY0,length L EH1 NG K TH,les L EH1 S,less L EH1 S,level L EH1 V AH0 L,li L IY1,library L AY1 B R EH0 R IY2,license L AY1 S AH0 N S,lieutenant L UW0 T EH1 N AH0 N T,likely L AY1 K L IY0,limit L IH1 M AH0 T,linear L IH1 N IY0 ER0,listen L IH1 S AH0 N,listener L IH1 S AH0 N ER0,lives L IH1 V Z,living L IH1 V IH0 NG,logarithmic L AA2 G ER0 IH1 DH M IH0 K,longitudinal L AA2 N JH AH0 T UW1 D AH0 N AH0 L,los L OW1 S,lose L UW1 Z,loser L UW1 Z ER0,loss L AO1 S,lost L AO1 S T,ma M AA1,machine M AH0 SH IY1 N,magazine M AE1 G AH0 Z IY2 N,mai M AY1,mais M EY1 S,major M EY1 JH ER0,malo M AA1 L OW0,mana M AA1 N AH0,management M AE1 N AH0 JH M AH0 N T,manette M AH0 N EH1 T,mara M AA1 R AH0,marathon M EH1 R AH0 TH AA2 N,material M AH0 T IH1 R IY0 AH0 L,materials M AH0 T IH1 R IY0 AH0 L Z,matrices M EY1 T R IH0 S IH0 Z,matrix M EY1 T R IH0 K S,maybe M EY1 B IY0,mba EH1 M B IY1 EY1,md EH2 M D IY1,medium M IY1 D IY0 AH0 M,memory M EH1 M ER0 IY0,menus M EH1 N Y UW0 Z,merchant M ER1 CH AH0 N T,mesa M EY1 S AH0,method M EH1 TH AH0 D,mi M IY1,mia M IY1 AH0,microphone M AY1 K R AH0 F OW2 N,million M IH1 L Y AH0 N,minus M AY1 N AH0 S,minute M IH1 N AH0 T,minutes M IH1 N AH0 T S,mira M IH1 R AH0,mirror M IH1 R ER0,mit EH1 M AY1 T IY1,mobile M OW1 B AH0 L,modal M OW1 D AH0 L,model M AA1 D AH0 L,module M AA1 JH UW0 L,money M AH1 N IY0,monster M AA1 N S T ER0,monsters M AA1 N S T ER0 Z,motor M OW1 T ER0,mountain M AW1 N T AH0 N,mouse M AW1 S,movement M UW1 V M AH0 N T,ms M IH1 Z,mu M UW1,multi M AH1 L T IY0,multiplayer M AH1 L T IY0 P L EY2 ER0,multiplier M AH1 L T AH0 P L AY2 ER0,multiply M AH1 L T AH0 P L AY2,muri M UH1 R IY0,na N AA1,native N EY1 T IH0 V,navigation N AE1 V AH0 G EY1 SH AH0 N,nearby N IH1 R B AY1,ng EH1 NG,ngo EH0 NG G OW1,ni N IY1,nie N IY1,nightmare N AY1 T M EH2 R,nineteen N AY1 N T IY1 N,ninety N AY1 N T IY0,nintendo N IH0 N T EH1 N D OW0,ninth N AY1 N TH,nobody N OW1 B AA2 D IY2,non N AA1 N,none N AH1 N,normalize N AO1 R M AH0 L AY2 Z,normalized N AO1 R M AH0 L AY2 Z D,northeast N AO2 R TH IY1 S T,northwest N AO2 R TH W EH1 S T,nothing N AH1 TH IH0 NG,notice N OW1 T AH0 S,nova N OW1 V AH0,novo N OW1 V OW0,nowhere N OW1 W EH2 R,objective AH0 B JH EH1 K T IH0 V,ocean OW1 SH AH0 N,och AA1 K,of AH0 V,official AH0 F IH1 SH AH0 L,offline AO1 F L AY2 N,offset AO0 F S EH1 T,often AO1 F AH0 N,oh OW1,ok OW1 K EY1,okay OW2 K EY1,online AO1 N L AY2 N,opacity OW0 P AE1 S AH0 T IY0,opened OW1 P AH0 N D,opening OW1 P AH0 N IH0 NG,operation AA2 P ER0 EY1 SH AH0 N,opus OW1 P AH0 S,orange AO1 R AH0 N JH,original ER0 IH1 JH AH0 N AH0 L,os AA1 S,ou UW1,our AW1 ER0,outline AW1 T L AY2 N,outside AW1 T S AY1 D,overtime OW1 V ER0 T AY2 M,owl AW1 L,pa P AA1,panel P AE1 N AH0 L,parallax P EH1 R AH0 L AE2 K S,parallel P EH1 R AH0 L EH2 L,parameter P ER0 AE1 M AH0 T ER0,parameters P ER0 AE1 M AH0 T ER0 Z,pas P AA1 Z,pass P AE1 S,passe P AE2 S EY1,passed P AE1 S T,paths P AE1 DH Z,patrol P AH0 T R OW1 L,penalty P EH1 N AH0 L T IY0,performance P ER0 F AO1 R M AH0 N S,person P ER1 S AH0 N,photo F OW1 T OW2,physics F IH1 Z IH0 K S,pi P AY1,piano P IY0 AE1 N OW0,piece P IY1 S,pier P IH1 R,pilot P AY1 L AH0 T,pipeline P AY1 P L AY2 N,pirate P AY1 R AH0 T,pirates P AY1 R AH0 T S,pistol P IH1 S T AH0 L,pixel P IH1 K S AH0 L,pixels P IH1 K S AH0 L Z,pizza P IY1 T S AH0,planet P L AE1 N AH0 T,planets P L AE1 N AH0 T S,platoon P L AH0 T UW1 N,playful P L EY1 F AH0 L,podium P OW1 D IY0 AH0 M,poisoned P OY1 Z AH0 N D,police P AH0 L IY1 S,pon P AA1 N,pont P AA1 N T,ponte P AA1 N T,ponto P AA1 N T OW2,pos P AA1 S,poses P OW1 Z AH0 Z,position P AH0 Z IH1 SH AH0 N,potato P AH0 T EY1 T OW2,pou P UW1,pr P IY1 AA1 R,prefers P R AH0 F ER1 Z,prepare P R IY0 P EH1 R,presenting P R IH0 Z EH1 N T IH0 NG,preset P R IY0 S EH1 T,pressure P R EH1 SH ER0,previous P R IY1 V IY0 AH0 S,pri P R AY1,primary P R AY1 M EH2 R IY0,prisoner P R IH1 Z AH0 N ER0,private P R AY1 V AH0 T,problem P R AA1 B L AH0 M,procedural P R AH0 S IY1 JH ER0 AH0 L,process P R AA1 S EH2 S,produce P R AH0 D UW1 S,product P R AA1 D AH0 K T,profile P R OW1 F AY2 L,program P R OW1 G R AE2 M,progress P R AA1 G R EH2 S,projection P R AH0 JH EH1 K SH AH0 N,promise P R AA1 M AH0 S,property P R AA1 P ER0 T IY0,prophecy P R AA1 F AH0 S IY0,protect P R AH0 T EH1 K T,protector P R AH0 T EH1 K T ER0,protocol P R OW1 T AH0 K AA2 L,pu P UW1,pull P UH1 L,punto P UW1 N T OW2,push P UH1 SH,python P AY1 TH AA0 N,qu K UW1,quadratic K W AA0 D R AA1 T IH0 K,quadruple K W AA0 D R UW1 P AH0 L,qualified K W AA1 L AH0 F AY2 D,qualifying K W AA1 L AH0 F AY2 IH0 NG,quality K W AA1 L AH0 T IY0,que K Y UW1,query K W IY1 R IY0,qui K IY1,ra R AA1,radar R EY1 D AA2 R,radio R EY1 D IY0 OW2,radius R EY1 D IY0 AH0 S,rampage R AE1 M P EY2 JH,re R EY1,reactor R IY0 AE1 K T ER0,readable R IY1 D AH0 B AH0 L,reason R IY1 Z AH0 N,reasoning R IY1 Z AH0 N IH0 NG,received R AH0 S IY1 V D,reconnect R IY0 K AH0 N EH1 K T,record R AH0 K AO1 R D,recorded R AH0 K AO1 R D IH0 D,recorder R IH0 K AO1 R D ER0,records R AH0 K AO1 R D Z,recover R IH0 K AH1 V ER0,recovery R IH0 K AH1 V R IY0,reduce R AH0 D UW1 S,reduced R AH0 D UW1 S T,reed R IY1 D,referee R EH2 F ER0 IY1,reference R EH1 F ER0 AH0 N S,reflector R IH0 F L EH1 K T ER0,reinforcements R IY2 IH0 N F AO1 R S M AH0 N T S,relative R EH1 L AH0 T IH0 V,release R IY0 L IY1 S,remain R IH0 M EY1 N,remaining R IH0 M EY1 N IH0 NG,remember R IH0 M EH1 M B ER0,render R EH1 N D ER0,rendering R EH1 N D ER0 IH0 NG,repair R IH0 P EH1 R,repeat R IH0 P IY1 T,replace R IY2 P L EY1 S,replay R IY0 P L EY1,reply R IH0 P L AY1,request R IH0 K W EH1 S T,requested R IH0 K W EH1 S T IH0 D,require R IY2 K W AY1 ER0,required R IY0 K W AY1 ER0 D,requires R IY0 K W AY1 ER0 Z,res R EY1 Z,rescue R EH1 S K Y UW0,rescued R EH1 S K Y UW0 D,research R IY0 S ER1 CH,reserved R IH0 Z ER1 V D,reset R IY0 S EH1 T,resolution R EH2 Z AH0 L UW1 SH AH0 N,resources R IY1 S AO0 R S IH0 Z,respawn R IY0 S P AO1 N,respawned R IY0 S P AO1 N D,respawning R IY0 S P AO1 N IX0 NG,restart R IY0 S T AA1 R T,result R IH0 Z AH1 L T,results R IH0 Z AH1 L T S,resume R IH0 Z UW1 M,retreat R IY0 T R IY1 T,retry R IY0 T R AY1,return R IH0 T ER1 N,returned R IH0 T ER1 N D,returns R IH0 T ER1 N Z,reverse R IH0 V ER1 S,reversed R IH0 V ER1 S T,revive R IH0 V AY1 V,reward R IH0 W AO1 R D,rhythm R IH1 DH AH0 M,rifle R AY1 F AH0 L,rigid R IH1 JH AH0 D,rio R IY1 OW0,rival R AY1 V AH0 L,river R IH1 V ER0,roa R OW1 AH0,robot R OW1 B AA2 T,rogue R OW1 G,roll R OW1 L,rota R OW1 T AH0,rotation R OW0 T EY1 SH AH0 N,route R UW1 T,routes R UW1 T S,sa S AA1,sabotage S AE1 B AH0 T AA2 ZH,sacred S EY1 K R AH0 D,safari S AH0 F AA1 R IY0,saloon S AH0 L UW1 N,sama S AA1 M AH0,sapphire S AE1 F AY0 ER0,saxophone S AE1 K S AH0 F OW2 N,says S EH1 Z,scoreboard S K AO1 R B AO2 R D,scroll S K R OW1 L,se S EY1,search S ER1 CH,second S EH1 K AH0 N D,seconds S EH1 K AH0 N D Z,secret S IY1 K R AH0 T,secrets S IY1 K R AH0 T S,seed S IY1 D,segundo S EH2 G UH1 N D OW2,select S AH0 L EH1 K T,selected S AH0 L EH1 K T IH0 D,separate S EH1 P ER0 EY2 T,sergeant S AA1 R JH AH0 N T,seven S EH1 V AH0 N,seventeen S EH1 V AH0 N T IY1 N,seventh S EH1 V AH0 N TH,seventy S EH1 V AH0 N T IY0,several S EH1 V R AH0 L,shall SH AE1 L,she'd SH IY1 D,she'll SH IY1 L,shi SH IY1,shield SH IY1 L D,shields SH IY1 L D Z,shouldn't SH UH1 D AH0 N T,si S IY1,sie S IY1,silently S AY1 L AH0 N T L IY0,simulation S IH2 M Y AH0 L EY1 SH AH0 N,sind S IH1 N D,singleplayer S IH1 NG G AX0 L P L EY2 ER0,sixteen S IH0 K S T IY1 N,skateboard S K EY1 T B AO2 R D,skeleton S K EH1 L AH0 T AH0 N,skiing S K IY1 IH0 NG,soccer S AA1 K ER0,software S AO1 F T W EH2 R,soldier S OW1 L JH ER0,solo S OW1 L OW2,someone S AH1 M W AH2 N,sometimes S AH0 M T AY1 M Z,somewhere S AH1 M W EH2 R,sonnet S AA1 N IH0 T,soprano S AH0 P R AA1 N OW0,sorcerer S AO1 R S ER0 ER0,soul S OW1 L,sous S UW1 Z,southeast S AW2 TH IY1 S T,southwest S AW2 TH W EH1 S T,spaceship S P EY1 S SH IH2 P,spiel S P IY1 L,spirit S P IH1 R AH0 T,squad S K W AA1 D,squadron S K W AA1 D R AH0 N,square S K W EH1 R,st S T R IY1 T,sta S T AH1,stadium S T EY1 D IY0 AH0 M,standalone S T AE1 N D AH0 L OW2 N,standard S T AE1 N D ER0 D,stealth S T EH1 L TH,study S T AH1 D IY0,submarine S AH1 B M ER0 IY2 N,success S AH0 K S EH1 S,sunset S AH1 N S EH2 T,supplied S AH0 P L AY1 D,supplies S AH0 P L AY1 Z,supply S AH0 P L AY1,support S AH0 P AO1 R T,supported S AH0 P AO1 R T IH0 D,supports S AH0 P AO1 R T S,sure SH UH1 R,surface S ER1 F AH0 S,survive S ER0 V AY1 V,survived S ER0 V AY1 V D,survivor S ER0 V AY1 V ER0,survivors S ER0 V AY1 V ER0 Z,suspect S AH0 S P EH1 K T,sword S AO1 R D,synthesized S IH1 N TH IH0 S AY2 Z D,ta T AA1,tagline T AE1 G L AY2 N,tai T AY1,tangent T AE1 N JH AH0 N T,tangents T AE1 N JH AH0 N T S,technique T EH0 K N IY1 K,teleport T EH1 L AX0 P AO2 R T,terrain T ER0 EY1 N,terrible T EH1 R AH0 B AH0 L,th T IY1 EY1 CH,that's DH AE1 T S,the DH AX0,they're DH EH1 R,thief TH IY1 F,thing TH IH1 NG,thirteen TH ER1 T IY1 N,thirty TH ER1 D IY2,thousand TH AW1 Z AH0 N D,thumb TH AH1 M,ti T IY1,tier T IY1 R,tire T AY1 ER0,tires T AY1 ER0 Z,title T AY1 T AH0 L,titles T AY1 T AH0 L Z,to T UW0,today T AH0 D EY1,todos T UW2 D UW1 Z,together T AH0 G EH1 DH ER0,tomato T AH0 M EY1 T OW2,tomb T UW1 M,tomorrow T AH0 M AA1 R OW2,total T OW1 T AH0 L,touch T AH1 CH,touche T UW1 SH,tour T UH1 R,tournament T UH1 R N AH0 M AH0 N T,toward T AH0 W AO1 R D,towards T AH0 W AO1 R D Z,tower T AW1 ER0,town T AW1 N,transform T R AE0 N S F AO1 R M,transformed T R AE0 N S F AO1 R M D,transition T R AE0 N Z IH1 SH AH0 N,translation T R AE0 N Z L EY1 SH AH0 N,travel T R AE1 V AH0 L,tre T R EY1,trees T R IY1 Z,triangle T R AY1 AE2 NG G AH0 L,trois T W AA1,trophy T R OW1 F IY0,truth T R UW1 TH,ts T IY1 EH1 S,tutorial T UW0 T AO1 R IY0 AH0 L,tv T IY1 V IY1,ui Y UW1 AY1,una UW1 N AH0,unable AH0 N EY1 B AH0 L,unavailable AH2 N AH0 V EY1 L AH0 B AH0 L,undefined AH2 N D IH0 F AY1 N D,understand AH2 N D ER0 S T AE1 N D,undetected AH2 N D IH0 T EH1 K T IH0 D,uniform Y UW1 N AH0 F AO2 R M,uniforms Y UW1 N AH0 F AO2 R M Z,universe Y UW1 N AH0 V ER2 S,unknown AH0 N N OW1 N,unsupported AH0 N S AH0 P AO1 R T IH0 D,until AH0 N T IH1 L,update AH0 P D EY1 T,upgrade AH0 P G R EY1 D,upgraded AH0 P G R EY1 D IH0 D,uri Y ER1 IY0,usa Y UW2 EH2 S EY1,usage Y UW1 S AH0 JH,use Y UW1 S,used Y UW1 Z D,useful Y UW1 S F AH0 L,uses Y UW1 S AH0 Z,using Y UW1 Z IH0 NG,usual Y UW1 ZH AH0 W AH0 L,uv Y UW1 V IY1,value V AE1 L Y UW0,values V AE1 L Y UW0 Z,vehicle V IY1 HH IH0 K AH0 L,velocity V AH0 L AA1 S AH0 T IY0,vers V ER1 S,version V ER1 ZH AH0 N,vertex V ER1 T EH2 K S,vi V AY1,via V AY1 AH0,victory V IH1 K T ER0 IY0,villain V IH1 L AH0 N,vis V IH1 S,visit V IH1 Z IH0 T,visual V IH1 ZH AH0 W AH0 L,volcano V AA0 L K EY1 N OW0,volume V AA1 L Y UW0 M,von V AO1 N,vous V UW1,vowel V AW1 AH0 L,wa W AA1,wand W AA1 N D,wanna W AA1 N AH0,want W AA1 N T,wanted W AO1 N T IH0 D,warrior W AO1 R IY0 ER0,wasn't W AA1 Z AH0 N T,we'd W IY1 D,we'll W IY1 L,we're W IY1 R,weapon W EH1 P AH0 N,weapons W EH1 P AH0 N Z,weather W EH1 DH ER0,weren't W ER1 AH0 N T,werewolf W EH1 R W UH2 L F,what W AH1 T,what's W AH1 T S,window W IH1 N D OW0,with W IH1 DH,within W IH0 DH IH1 N,without W IH0 TH AW1 T,wizard W IH1 Z ER0 D,wolf W UH1 L F,wolves W UH1 L V Z,won't W OW1 N T,wonderful W AH1 N D ER0 F AH0 L,wouldn't W UH1 D AH0 N T,wrestling R EH1 S L IH0 NG,xbox EH1 K S B AA2 K S,ya Y AA1,ye Y IY1,yes Y EH1 S,yi Y IY1,yon Y AA1 N,you're Y UH1 R,your Y AO0 R,yours Y UH1 R Z,yourself Y ER0 S EH1 L F,zero Z IH1 R OW0`;
+// which vowel is stressed, the first that fits: how the word begins (re-) or ends (-tion), how many vowels it has (if it
+// matters; 5: or more), and the vowel, a the first, counted from the word's beginning or from its end
+const STRESS = `rei-a amaz-b -sesd bes-b -isedc purs-b -an2b -eyb inte-2b cop-a -cientb -ctorb ah-b -ulac eq-b -anteb -kerd esta-b -itedc came-a -oesb ov-a -zb -rnala arro-a hel-a -rabled prod-b -o2b info-b -ing2b -eera -nyd aff-2b emb-b -icb regi-3a -iallyc -nnea -osb -ciousa alr-b belo-b -ning4c betr-b allo-b agre-b repr-c -neda crea-b -atorsd -ntala -diac empl-b -adea -dyd -red -sec -asb -aua -cianb -ahb succ-b -tyc -des2a begi-b unl-b -ged2a conf-2b with-b -ilyc -eringc perf-b -cesd -llea dea-a -ciala -eena forg-b abo-b -siveb -ctingb -iesc -lfa tran-b -tiala -enda -encec -er2b -sed2a surv-b -oon2a -ctiveb arr-b beh-b anno-b -smd en-3b acco-b -meda disa-c -icac -riac -quea cou-a -verb -iona inv-b -onsb rea-a -ab -ettea -veda -ioc imp-b -dedb -icsb -dingb -cta -tec supp-b -atord comp-2b ad-b ass-b un-2b co-3b att-b -ib ap-b -aryd -lyd -iona -gd dis-b ex-b -ob -atedd -tedb de-b -icb -onsb -ab re-b -iona`;
+// words and their sounds, a letter for each: ' is before the stressed vowel (if none is marked, the first), a comma before
+// one that is half stressed, and - before a word with no stress
+const SAID = `a -x aah a aargh arg aba ,Eb,Y'E abandon xb'Andxn abandoned xb'Andxnd abra abrx absolutely ,Absxl'UtlY abstract Abstr'Akt abyss xb'is abyssal xb'isxl ac 'Es'Y acc ,Is,Ys'Y accelerate Aks'elR,Et acceleration ,Aks,elR'ESxn accent xks'ent accents Aksents accept Aks'ept acceptance Aks'eptxns access 'Aks,es accessible Aks'esxbxl ach 'Es'Y'EC achievement xC'Yvmxnt achoo aC'U acquired xkw'IRd across xkr'os activity Akt'ivxtY actual AkCxwxl actually 'AkC,UxlY ada Edx adam Adxm adios ,adY'Os admiral AdmRxl advantage Adv'AntXJ advice Adv'Is aerodynamic ,erOdIn'AmXk afraid xfr'Ed afternoon ,AftRn'Un aga agx agency EJxnsY ago xg'O agua agwx ah a aha ah'a ahem xh'em ahh a aho ahO ahoy xh'j aircraft 'erkr,Aft airport 'erp,ort aja Ix aka akx akin xk'in ala Alx alan Alxn alas xl'As alchemist AlCxmXst alcohol 'Alkxh,al alert xl'Rt ali alY alien ElYxn aliens ElYxnz align xl'In alive xl'Iv allan Alxn alley AlY allin xl'in ally AlI aloha xl'Oha alongside xl'oNs'Id already olr'edY alright ,olr'It als Alz although ,olD'O alto AltO aly ElY ama ,E,em'E aman amxn ambush 'Amb,qS ambushes AmbqSXz amen Em'en amin am'Yn ammunition ,Amyxn'iSxn among xm'uN amount xm'Wnt amulet Amyxlxt anal Enxl analytic ,Anxl'itXk anchor ANkR ancient EnCxnt and -xnd ander AndR andre 'andr,E andrew AndrU angela AnJxlx angeles AnJxlXs anger ANgR animation ,Anxm'ESxn animations ,Anxm'ESxnz anniversary ,Anxv'RsRY another xn'uDR antes AntYz antimatter AtIm'AtR anymore ,enYm'or anyone 'enYw,un anything 'enYT,iN anywhere 'enYw,er ap ,Ep'Y api ,Ep,Y'I apothecary xp'aTxk,erY apparition ,ApR'iSxn application ,Aplxk'ESxn appropriate xpr'OprYxt april Eprxl ara Arx arcade ark'Ed archive 'ark,Iv archmage 'arCm,EJ area erYx areas erYxz aren arxn aren't arxnt arena R'Ynx argh arg argue argyU argument argyxmxnt arguments argyxmxnts armory armRY around R'Wnd arr ar arrow ArO arrows ArOz articulated art'ikyxl,EtXd artifact 'artxf,Akt artillery art'ilRY aside xs'Id asleep xsl'Yp asset 'As,et assets 'As,ets asshole AshOl assure xS'qr ata atx atmosphere 'Atmxsf,ir attitude 'Atxt,Ud attorney xt'RnY aus Wz authored oTRd authoritative xT'orxt,EtXv authorized 'oTR,Izd automatic ,otxm'AtXk automatically ,otxm'AtXklY autopilot 'otOp,Ilxt aux O av ,Ev'Y ava Evx avant xv'ant avenue 'Avxn,U avoid xv'jd aw o award xw'ord awesome asxm aww o axes 'Aks,iz ay I aye I babu bab'U backdrop b'Akdr,ap backend b,Ak'end bah ba balik balXk ballet bAl'E bam bAm barbara barbRx barbarian barb'erYxn barbarians barb'erYxnz baroness berxnXs barra barx barras bArxz barricade b'Arxk,Ed baseball b'Esb'ol basically bEsXklY basilisk b'AsXl,isk basketball b'Askxtb,ol bass bEs batman b'Atm,An battalion bxt'Alyxn bc b,Ys'Y be bY beard bird became bXk'Em because bXk'oz become bXk'um becomes bXk'umz becoming bXk'umXN bee bY beef bYf been bin before bXf'or began bXg'An begun bXg'un behavior bXh'EvyR behemoth bxh'YmxT believe bXl'Yv believes bXl'Yvz beneath bXn'YT bere bir berlin bRl'in berserker bRs'RkR besides bXs'Idz beware bXw'er beyond bX'and bi bI bible bIbxl bien bYn bio b,I'O blackjack bl'AkJ,Ak blah bla blockade bl,ak'Ed bodies badYz bond band bonjour bxnZ'qr bonus bOnxs boo bU boolean bUl'Yxn bosun bOsxn bought bat boundary bWndRY bouquet bUk'E bow bO bows bOz boyfriend b'jfr,end brainstorm br'Enst,orm bravery brEvRY bravo bravO breakfast brekfxst breastplate br'estpl,Et breath breT breathe brYD breathing brYDXN brian brIxn britain britxn british britXS broadcast br'odk,Ast bronze branz brr bR budget buJXt bue bwe builtin b'ilt,in bullshit b'qlS,it bureau byqrO buri bqrY buried berYd bury berY bush bqS c'mon kxm'an caches kASXz california k,Alxf'ornyx campaign kAmp'En campana kamp'Anx canal kxn'Al cannonball k'Anxnb,ol cannot kAnat canyon kAnyxn capable kEpxbxl capsule kApsxl captain kAptxn captain's kAptxnz career kR'ir carlos karlOs carol kArxl catacomb k'Atxk,Om catacombs k'Atxk,Omz catalogue k'Atxl,og catherine kATRxn cauldron kaldrxn cause kuz caused kazd causes kazxz causing kazXN cb s,Yb'Y cc s,Ys'Y cd s,Yd'Y ce s,Y'Y cele sYl celestial sxl'esCxl cello CelO centaur s'ent,or centimeter s'entxm,YtR centimeters s'entxm,YtRz centre sentR centurion sent'qrYxn ceremony s'erxm,OnY chamber CEmbR champagne SAmp'En champion CAmpYxn champions CAmpYxnz championship C'AmpYxnS,ip championships C'AmpYxnS,ips chaos kEas chaotic kE'atXk character kerXktR characters kArxktRz charisma kR'izmx charlotte Sarlxt chasing CEsXN chassis CAsY che CE checkpoint C'ekp,jnt cheer Cir chef Sef chequered CekRd ches Ces chess Ces chi kI chicago Sxk'ag,O chicane SXk'En childhood C'Ildh,qd children Cildrxn chimera CXm'erx china CInx chinese CIn'Yz chloe klOY chocolate Coklxt choir kwIR christ krIst christmas krismxs chuckling CuklXN cia s'Y'I'E ciao CW cie sY cigarette s,igR'et cigarettes s,igR'ets cima CYmx cinder sindR cinema sinxmx circuit sRkxt circumstances s'Rkxmst,Ansxz citizen sitxzxn citizens sitxzxnz clarinet kl,erxn'et client klIxnt clients klIxnts climbing klImXN clinic klinXk close klOs closed klOzd closes klOzXz closest klOsxst closet klazxt closing klOzXN clothes klODz clown klWn codex k'Od,eks coherent kOh'irxnt coincidence kO'insXdxns collects kxl'ekts college kalXJ colonel kRnxl colored kulRd colosseum k,alxs'Yxm combat kambAt combine kambIn combo k'amb,O combos k'amb,Oz comedy kamxdY comet kamxt comfort kumfRt comfortable kumfRtxbxl command kxm'And commit kxm'it como kOmO companies k'umpxn,Yz company k'umpxn,Y compass kumpxs compatibility kxmp,Atxb'ilxt,Y competition k,ampxt'iSxn completion kxmpl'YSxn composition k,ampxz'iSxn computation k,ampyxt'ESxn comrade k'amr,Ad concern kxns'Rn confident kanfxdxnt configuration kxnf,igyR'ESxn congratulations kxngr,ACxl'ESxnz conjure kanJR conquer kaNkR consequences k'ansxkw,ensxz consider kxns'idR consistently kxns'istxntlY constellation k,anstxl'ESxn constitution k,anstxt'USxn consume kxns'Um contact k'ant,Akt contacts k'ant,Akts contain kxnt'En contains kxnt'Enz contracts k'antr,Akts contradictory k,antrxd'iktRY contrast kantrAst control kxntr'Ol controls kxntr'Olz conversation k,anvRs'ESxn conversations k,anvRs'ESxnz convex kxnv'eks convince kxnv'ins convinced kxnv'inst cooldown k'Uld,Wn cooperative kO'apR,EtXv copied kapYd copies kapYz corporal korpRxl corps kor corpses korpsxz corridor korxdR cos kos cost kast coughing kafXN could've kqdxv couldn't kqdxnt countries kuntrYz country kuntrY coup kU coupes kUps couple kupxl cousin kuzxn coverage kuvRxJ coward kWRd creature krYCR creatures krYCRz crescendo krXS'endO crimson krimzxn croissant kw,as'ant crossbow kr'osb,O crowd krWd crown krWn crusader krUs'EdR cutscene k'uts,Yn cyan sI'An cybernetic s,IbRn'etXk cyborg s'Ib,org cyclops s'Ikl,ops damaged dAmxJd dana dEnx daniel dAnyxl das dAs dass dAs david dEvXd davis dEvxs daya dIx dc d,Ys'Y de dY deactivated d,Y'AktXv,EtXd deal dYl dealer dYlR dealing dYlXN dean dYn dear dir deathmatch d'eTm,AC debris dxbr'Y debt det debuff dYb'uf debug dYb'ug decent dYsxnt decide d,is'Id decided d,is'IdXd deeply dYplY definition d,efxn'iSxn deja dYJx demon dYmxn demons dYmxnz demonstration d,emxnstr'ESxn dennis denXs deny dXn'I depot dYpO derek derXk des des desert dezRt deserted dXz'RtXd desire dXz'IR desperate desprXt destination d,estxn'ESxn destiny destxnY determined dXt'Rmxnd detonation d,etxn'ESxn deux dU developed dXv'elxpt devil devxl dexterity dekst'erxtY dia dYx dialog dIxlog dialogue d'Ixl,og diamond dImxnd diamonds dImxndz dias dIxz diesel dYsxl differently difrxntlY difficulty difxkxltY directly dR'ektlY disable dXs'Ebxl disappear d,isxp'ir disappeared d,isxp'ird disappointed d,isxp'jntXd disaster dXz'AstR disconnected d,iskxn'ektXd disease dXz'Yz dishes diSxz distance distxns distances distxnsxz distant distxnt distribution d,istrxby'USxn district distrXkt divine dXv'In divorce dXv'ors divorced dXv'orst djinn Jin dna d'Y,en'E documentation d,akyxment'ESxn documented d'akyxm,entxd does duz doesn't duzxnt dojo dOJO domain dOm'En domination d,amxn'ESxn don't dOnt dos dos doss dos doth duT doubloon dxbl'Un doubloons dxbl'Unz doubt dWt doug dug downloaded d'Wnl,OdXd downstairs d'Wnst'erz downtown d'Wnt'Wn dozen duzxn dr drIv drawer dror dreadnought dr'edn,ot driven drivxn driving drIvXN drove drOv drowned drWnd dual dUxl dungeon dunJxn dunno dxn'O durante dqr'antY duration d'qr'ESxn dylan dilxn ear Yr early RlY ears irz ease Yz echo ekO edi YdY education ,eJxk'ESxn eek Yk effects Xf'ekts effort efRt eh e ein In electricity Xl,ektr'isxtY elena elxna eleven Xl'evxn eleventh Xl'evxnT eli YlI elimination Xl,imxn'ESxn elixir Xl'iksR elizabeth Xl'izxbxT em -xm ember embR emerald emrxld emergency Xm'RJxnsY emit Xm'it emo 'Ym,O empire empIR emporium ,emp'orYxm enable en'Ebxl encore 'ank,or endgame 'endg,Em enemy enxmY energy enRJY engaged eng'EJd engagement eng'EJmxnt engineer 'enJxn'ir england iNglxnd english iNglXS enjoy ,enJ'j enjoyed ,enJ'jd enough Xn'uf entirely Xnt'IRlY entre antrE envelope 'envxl,Op episode 'epxs,Od equal Ykwxl equals Ykwxlz equate Xkw'Et equation Xkw'EZxn er R era erx erase Xr'Es ere er es es escape Xsk'Ep escaped Xsk'Ept escort esk'ort escudo esk'UdO esta estx este estE ester estR etc ,ets'etRx europe yqrxp eva Evx evacuate Xv'Akyx,Et evening YvnXN event Xv'ent events Xv'ents eventually Xv'enCxwxlY everybody 'evrYb,adY everyday 'evrYd'E everyone 'evrYw,un everything 'evrYT,iN everywhere 'evrYw,er evil Yvxl ew YU eww YU excellent eksxlxnt excited Xks'Itxd excuse Xksky'Uz excuses Xksky'UsXz execution ,eksxky'USxn exhausted Xgz'ostXd existence egz'istxns exit egzXt expedition ,ekspxd'iSxn experience Xksp'irYxns experiment Xksp'erxmxnt expert ekspRt explanation ,eksplxn'ESxn explicitly Xkspl'isxtlY exploration ,eksplR'ESxn explosive Xkspl'OsXv exponent 'eksp,Onxnt export eksport exported Xksp'ortxd exporter Xksp'ortR exporting Xksp'ortXN exposure Xksp'OZR extraordinary ,ekstrx'ordxn,erY extraterrestrial ,ekstrxtR'estrYxl faceted fAsxtXd failure fElyR failures fElyRz familiar fxm'ilyR families fAmxlYz famous fEmxs fantastic fAnt'AstXk farewell f,erw'el fata fatx favorite fEvRXt favourite fEvRXt fbi 'efb'Y'I fe fE february f'ebyxw,erY feedback f'Ydb,Ak female f'Ym,El fever fYvR fiance fY'ans,E fica fIkx fifteenth fXft'YnT figure figyR figured figyRd figures figyRz filename f'Iln,Em finale fxn'AlY fini fYnY finish finXS finite f'In,It fir fR fired fIRd fires fIRz firing fIrXN first fRst flintlock fl'intl,ak flower flWR flowers flWRz focused fOkxst food fUd footprint f'qtpr,int footsteps f'qtst,eps for -for foreign forxn forever fR'evR forget fRg'et forgive fRg'iv forgot fRg'at forgotten fRg'atxn format f'orm,At formation form'ESxn formats f'orm,Ats four for fourteen f'ort'Yn fourteenth f'ort'YnT francisco frAns'iskO frei frI freier frER friday frIdY from frum frontier frxnt'ir frost frost fullscreen f'qlskr,Yn gah ga gamepad g'Emp,Ad gameplay g'Empl,E gara gArx garage gR'aZ garis gArXs gas gAs gasoline g'Asxl,Yn gauche gOS gauge gEJ gauntlet gontlxt gear gir gears girz generation J,enR'ESxn genius JYnyxs genre Zanrx geometries JY'amxtrYz geometry JY'amxtrY geri J'er,Y ghosts gOsts giant JIxnt giants JIxnts gimme gimY girlfriend g'Rlfr,end glacier glESR gladiator gl'AdY,EtR gladiators gl'AdY,EtRz global glObxl goddamn g'add,Am godlike g'adl,Ik golem gOlxm golems gOlxmz gone gon gonna ganx goodbye g,qdb'I gotta gatx governed guvRnd gracias grasYxz grandfather gr'Andf,aDR grandma grAndma grandmaster gr'Andm,AstR grandpa gr'Andp,a grateful grEtfxl grey grE grimoire grXmw'ar gross grOs grr gR gryphon grifxn guarantee g,erxnt'Y guitar gXt'ar gunship g'unS,ip ha ha hadn't hAdxnt hah ha haha h'ah,a hahaha h'ah,ah,a hairpin h'erp,in halberd hAlbRd hall hol hallelujah h,Alxl'Uyx handsome hAnsxm hangar hANR hanging hANXN happiness hApYnxs hardware h'ardw,er harpsichord h'arpsxk,ord harry herY haske hEsk hasn't hAzxnt hath hAT haven hEvxn haven't hAvxnt he'd hYd he'll hYl he's hYz headed hedxd headquarters h'edkw,ortRz headshot h'edS,at health helT healthy helTY hear hYr heard hRd hearing hYrXN heh he hehe h'eh,e helicopter h'elXk,aptR hello hxl'O hemisphere h'emXsf,ir here hYr here's hirz heroes hirOz heroic hXr'OXk heroine herOxn hey hE hi hI hier hIR hieroglyphics h,IrOgl'ifXks highscore h'Isk,or hindi hindY hired hIRd his hiz hiss his history histRY hitbox h'itb,aks hither hiDR hitler hitlR hm hm hmm hm hmph hmf hoho h'Oh,O hohoho h'Oh,Oh,O hollywood h'alYw,qd hologram h'alxgr,Am holographic h,alxgr'AfXk holy hOlY horizon hR'Izxn horizontal h,orxz'antxl hospital h'asp,itxl hostile hastxl hotel hOt'el hourglass 'WRgl,As house hWs housing hWzXN howard hWRd hp 'ECp'Y hr 'EC'ar html ,ECt,Y,em'el huh hu hundred hundrxd hydra hIdrx hyperspace h'IpRsp,Es hz hRtz i'd Id i'll Il i'm Im icon Ikan ideas Id'Yxz identification Id,entxfxk'ESxn idle Idxl ignition ,ign'iSxn ignore ,ign'or ignored ,ign'ord illegal ,il'Ygxl illusion ,il'UZxn illusionist ,il'UZxnxst imagination ,im,AJxn'ESxn imagine ,im'AJxn immediate ,im'Yd,Yxt immediately ,im'Yd,YxtlY immortal ,im'ortxl immunity ,imy'UnxtY impact ,imp'Akt implementation ,implxment'ESxn implemented 'implxm,entxd import ,imp'ort important ,imp'ortxnt imported ,imp'ortXd impossible ,imp'asxbxl impressed ,impr'est impression ,impr'eSxn impressive ,impr'esXv improve ,impr'Uv incantation ,ink'Ant'ESxn include ,inkl'Ud included ,inkl'Udxd includes ,inkl'Udz including ,inkl'UdXN incomplete ,inkxmpl'Yt incorrect ,inkR'ekt incredible ,inkr'edxbxl incredibly ,inkr'edxblY indeed ,ind'Yd independent ,indXp'endxnt indigo 'indxg,O indirect ,indR'ekt indistinct ,indXst'iNkt individual ,indxv'iJxwxl industrial ,ind'ustrYxl infernal ,inf'Rnxl inform ,inf'orm information ,infRm'ESxn informed ,inf'ormd infrastructure ,infrxstr'ukCR initial ,in'iSxl initialized ,in'iSxl,Izd initiated ,in'iSY,Etxd injured inJRd ink iNk inline ,inl'In innkeeper 'ink,YpR innocent inxsxnt input 'inp,qt inputs 'inp,qts inquisitor ,inkw'izxtR insane ,ins'En insist ,ins'ist inspect ,insp'ekt inspection ,insp'ekSxn inspector ,insp'ektR inspiration ,inspR'ESxn inspired ,insp'IRd install ,inst'ol installed ,inst'old instantiate ,inst'AnSY,Et instead ,inst'ed instruction ,instr'ukSxn instructions ,instr'ukSxnz insurance ,inS'qrxns intact ,int'Akt integer intxJR integration ,intxgr'ESxn intelligence ,int'elxJxns intelligent ,int'elxJxnt intend ,int'end intense ,int'ens intent ,int'ent interact ,intR'Akt interaction ,intR'AkSxn intercept ,intRs'ept interested intrxstXd intergalactic ,intRgxl'AktXk interleave ,intRl'Yv interleaved ,intRl'Yvd internal ,int'Rnxl international ,intRn'ASxnxl internet 'intRn,et interpolation ,it'Rpxl,ESxn interrupt ,intR'upt intersection ,intRs'ekSxn interstellar ,intRst'elR into intU introduce ,intrxd'Us intruder ,intr'UdR intruders ,intr'UdRz invalid Xnv'AlXd invented ,inv'entxd inventory ,invxnt'orY inverse ,inv'Rs inversion ,inv'RZxn invert ,inv'Rt inverted ,inv'RtXd investigate ,inv'estxg,Et investigation ,inv,estxg'ESxn invisibility ,inv,izxb'ilxtY invisible ,inv'izxbxl invitation ,invXt'ESxn invite ,inv'It invited ,inv'Itxd invocation ,invxk'ESxn invoked ,inv'Okt involved ,inv'alvd iron IRn is iz island Ilxnd islands Ilxndz isn't izxnt isolated 'Isxl,Etxd it'd itxd it's its ita Itx italian ,it'Alyxn italy itxlY itself ,its'elf ja ya jacob JEkxb january J'AnyU,erY japan Jxp'An japanese J,Apxn'Yz jealous Jelxs jere JerY jersey JRzY jesse JesY jesus JYzxs jiri JirY jonathan JanxTxn judgment JuJmxnt juggernaut J'ugRn,ot juice JUs july J,Ul'I junior JUnyR kaboom kxb'Um kali k'al,Y kanan kEnxn karibu k,er'YbU kasi kazY katana kxt'anx kaya kayx ke ke kidnapped k'idn,Apt kies kIs kila kilx killstreak k'ilstr,Yk kilogram k'ilxgr,Am kilograms k'ilxgr,Amz kilometer kxl'amxtR kilometers kxl'amxtRz kinda kIndx kir kir kira kira kiri kirY kirin kirXn knowledge nalxJ kraken krakxn kula kUlx kusa kUzx labyrinth l'AbR,inT lango laNgO larry lerY las las laser lEzR lasers lEzRz lass lAs lately lEtlY latitudinal l,Atxt'Udxnxl le -lx lead lYd leaderboard l'YdRb,ord leads lYdz legend leJxnd legendary l'eJxnd,erY legion lYJxn legionnaire l'YJxn,er lemme lemY les les less les level levxl levels levxlz leviathan lxv'IxTxn levitation l,evXt'ESxn liar lIR library l'Ibrer,Y lich liC lieutenant lUt'enxnt lifecycle l'Ifs,Ikxl liftoff l'ift,of lily lilY limit limxt limits limxts linda lindx linear linYR lion lIxn live lIv lives lIvz living livXN ln lEn loadout l'Od,Wt locale lOk'Al logarithmic l,agR'iDmXk logo lOgO longbow l'oNb,O longitudinal l,anJxt'Udxnxl loose lUs los lOs loser lUzR loses lUzxz losing lUzXN loss los lost lost lotta latx lou lU louis lUXs lp 'elp'Y ls 'el'es m'lady mxl'EdY m'lord mxl'ord ma'am mAm machine mxS'Yn machinery mxS'YnRY machines mxS'Ynz madame mAdxm magazine m'Agxz,Yn mage mEJ mages mEJXz magnificent mAgn'ifxsxnt maintain mEnt'En major mEJR makeup m'Ek,up malo malO mana manx managed mAnxJd manifest m'Anxf,est mano manO manticore m'AntXk,or mara marx marathon m'erxT,an maria mR'Yx marie mR'Y marimba mR'imbx mario marYO mas maz masa masa maso mAzO mass mAs mata matx matey mEtY matrices mEtrXsXz matrix mEtrXks matthew mATyU mausoleum m,osxl'Yxm maya mIx maybe mEbY mba 'emb'Y'E md ,emd'Y meant ment mech mek mechs meks medium mYdYxm meh me melee m'El,E menus menyUz merci mRs'Y mercier m'Rs,YR mercies m'Rs,Yz mere mir merely mirlY mesa mEsx meta mYtx metaphors metxforz meter mYtR meters mYtRz metre mYtR metres mYtRz mexico m'eksxk,O michael mIkxl michelle mXS'el midfielder m,idf'YldR might've mItxv milady mxl'EdY military m'ilxt,erY millimeter m'ilxm,YtR millimeters m'ilxm,YtRz millisecond m'ilXs,ekxnd milliseconds m'ilXs,ekxndz milord mxl'ord mini minY minigame m'inYg,Em minimap m'inYm,Ap minor mInR minotaur m'inxt,or minotaurs m'inxt,orz minus mInxs minute minxt minutes minxts mire mIr miserable mizRxbxl missile misxl missiles misxlz missus misXz mistake mXst'Ek mistaken mXst'Ekxn mistakes mXst'Eks mm m mmm m mobile mObxl modal mOdxl modern madRn monitor manxtR monolith m'anxl,iT monsieur mxsy'R monte mantY mood mUd mostly mOstlY mountain mWntxn mountains mWntxnz mr mistR mrs misXz ms miz muahaha mw'ah,ah,a mula myUlx multiplayer m'ultYpl,ER multiplier m'ultxpl,IR multiply m'ultxpl,I muri mqrY museum myUz'Yxm must've mustXv mustn't musxnt mwahaha mw'ah,ah,a nada nada nah na naked nEkxd narrator nerEtR nasa nAsx natal nEtxl nathan nETxn national nASxnxl native nEtXv nature nECR navigation n'Avxg'ESxn nearby n'irb'I necessary n'esxs,erY necromancer n'ekrxm,AnsR necromancy n'ekrxm,AnsY needn't nYdxnt neighborhood n'EbRh,qd neon nYan nephew nefyU nerf nRf neu nj newspaper n'Uzp,EpR ng eN ngo eNg'O nicely nIslY nightmare n'Itm,er nineteen n'Int'Yn ninety nIntY ninth nInT nitro nItrO noble nObxl none nun noob nUb northeast n,orT'Yst northwest n,orTw'est nothing nuTXN nova nOvx november nOv'embR novo nOvO nowhere n'Ow,er nth enT nuclear nUklYR nuevo nwEvO o'clock xkl'ak oba Obx obelisk 'abxl,isk obey Ob'E observatory xbz'Rvxt,orY observe xbz'Rv occupied 'akyxp,Id ocean OSxn october akt'ObR of -xv offense xf'ens offset ofs'et offsets 'ofs,ets offside ,ofs'Id ogre OgR oh O ohh O oho Oh'O oi j ok Ok'E okay Ok'E ole Ol'E oliver alxvR onto antU oof Uf ooh U oops Ups opacity Op'AsxtY opera aprx operation ,apR'ESxn operations ,apR'ESxnz opportunity ,apRt'UnxtY opposite apxzxt optimization aptxmxz'ESxn opus Opxs orange orxnJ orc ork orchestra orkxstrx orcs orks ordinary 'ordxn,erY organization ,orgxnxz'ESxn orientation ,orYent'ESxn original R'iJxnxl os as ou U our WR ours WRz ourselves WRs'elvz outfit 'Wtf,it outlaw 'Wtl,o output 'Wtp,qt outside 'Wts'Id outta Wtx overhaul 'OvRh,ol overhead 'OvRh'ed overworld 'OvRw,Rld ow W owl Wl ownership 'OnRS,ip packaging pAkXJXN pah pa palace pAlxs palette pAlxt papa p'ap,u paperwork p'EpRw,Rk parade pR'Ed paradise p'erxd,Is parallax p'erxl,Aks parallel p'erxl,el paralyzed p'erxl,Izd parameter pR'AmxtR parameters pR'AmxtRz particular pRt'ikyxlR particularly p,art'ikyxlRlY partida part'Ydx pas paz paso pAsO pass pAs passe p,As'E passed pAst passer pAsR passes pAsxz passing pAsXN passport p'Asp,ort patrol pxtr'Ol pearl pRl peasant pezxnt pendulum penJxlxm percent pRs'ent perfect pRfXkt perfected pRf'ektXd perfecting pRf'ektXN perhaps pRh'Aps permanent pRmxnxnt permit pRm'it persistent pRs'istxnt pfft pft ph p'Y'EC pharaoh ferO phase fEz phew fyU phoenix fYnXks photograph f'Otxgr,Af phrase frEz physics fizXks pi pI piccolo p'ikxl,O pier pir pierre pY'er pilot pIlxt pilots pIlxts pirate pIrxt pirates pIrxts pizza pYtsx planet plAnxt planets plAnxts platform pl'Atf,orm platoon plxt'Un pleasant plezxnt please plYz poh pO police pxl'Ys policeman pxl'Ysmxn polite pxl'It politics p'alxt,iks polyhedron p,al,Yh'Ydrxn poor pUr population p,apyxl'ESxn portrait portrxt pos pas posed pOzd poser pOzR poses pOzxz posing pOzXN poss pos possession pxz'eSxn possibility p,asxb'ilxt,Y potato pxt'Et,O potential pxt'enSxl pou pU powerup p'WR,up powerups p'WR,ups pr p'Y'ar precise prXs'Is precisely prXs'IslY prefer prxf'R prefers prxf'Rz premier prem'ir prepare prYp'er prepared prYp'erd preparing prYp'erXN presence prezxns present prezxnt presentation pr,ezxnt'ESxn presented prYz'entXd presenting prXz'entXN presents prezxnts preserve prxz'Rv preset prYs'et president pr'ezxd,ent prevent prXv'ent priest prYst priestess prYstxs prima prYmx primary pr'Im,erY prioritize prI'orxt,Iz priority prI'orxtY prithee priDY private prIvxt procedural prxs'YJRxl procedure prxs'YJR proceed prxs'Yd process pr'as,es processes prasesxz processing prasesXN product pradxkt profile pr'Of,Il program pr'Ogr,Am progress pr'agr,es progressed prxgr'est promised pramxst pronto prantO propose prxp'Oz protocol pr'Otxk,al prototype pr'Otxt,Ip provide prxv'Id provider prxv'IdR psst pst puerto pw'ert,O pull pql pulled pqld pulling pqlXN punto p'Unt,O purpose pRpxs pyramid pirxmXd pyramids pirxmXdz python pITan qu kU quadratic kwadr'atXk quadruple kwadr'Upxl quai kY qualification kw,alxfxk'ESxn quarterback kw'ortRb,Ak quarterfinal kw,ortRf'Inxl quay kY que kyU queer kwir queries kwirYz query kwYrY queue kyU qui kY quiver kwivR rachel rECxl radar r'Ed,ar rampage r'Amp,EJ rapier rEpYR ratio r'ESY,O rea rE react rY'Akt read rYd readable rYdxbxl reality r,Y'Alxt,Y reas rYz reasoning rYzxnXN rebecca rxb'ekx recall r'Yk,ol receipt rXs'Yt recent rYsxnt recently rYsxntlY recharge rYC'arJ recipe resxpY reckon rekxn recognize r'ekxgn,Iz recommend r,ekxm'end recommended r,ekxm'endXd reconnaissance rYk'anxsxns record rekRd recorded rxk'ordXd recorder rXk'ordR recording rxk'ordXN records rekRdz rectangle rektANgxl referee r,efR'Y refill rYfXl refuse rXfy'Uz regenerate rYJ'enR,Et regeneration rYJ'enR'ESxn region rYJxn regular regyxlR reinforcements r,YXnf'orsmxnts relationship rYl'ESxnS,ip relative relxtXv relay r'Yl,E relays r'Yl,Ez released rYl'Yst reliable rXl'Ixbxl relic relXk religious rXl'iJxs rendered rendRd rendezvous r'andXv,U repair rXp'er replace r,Ypl'Es replaced r,Ypl'Est replaces rXpl'EsXz replacing rXpl'EsXN replay rYpl'E reply rXpl'I reporter rXp'ortR represent r,eprXz'ent reputation r,epyxt'ESxn requirement rXkw'Irmxnt requirements rXkw'Irmxnts rerun r'Yr'un res rEz rescue reskyU rescued reskyUd research rYs'RC reser rYzR reset rYs'et resolution r,ezxl'USxn resource rYsors resources rYsorsXz respawn rYsp'on respawned rYsp'ond respawning rYsp'onXN respawns rYsp'onz responsibility rYsp,ansxb'ilxtY responsible rYsp'ansxbxl restart rYst'art restaurant r'estR,ant resume rXz'Um resumes rXz'Umz resurrect r,ezR'ekt resurrection r,ezR'ekSxn retreat rYtr'Yt retry rYtr'I reverend revRxnd revolution r,evxl'USxn reward rXw'ord rhythm riDxm ridiculous rXd'ikyxlxs rifle rIfxl ringen riNxn rios rYOs river rivR roa rOx robert rabRt roger raJR rogue rOg romance rOm'Ans ronda randx ronin rOnXn roulette rUl'et routine rUt'Yn ruined rUxnd russia ruSx russian ruSxn sabotage s'Abxt,aZ sabre sEbR sacred sEkrxd sacrifice s'Akrxf,Is safely sEflY safety sEftY salamander s,Alxm'AndR samurai s'Amqr,I sana sanx sanctuary s'ANkCU,erY sapphire sAfIR sarcophagus sark'afxgxs saturday sAtRdY satyr sAtR sayonara s,Ixn'arx says sez scabbard skAbRd scenery sYnRY sceptre septR schlie SlY screenshot skr'YnS,at screenshots skr'YnS,ats scythe sID se sE sean Son secondary s'ekxnd,erY secret sYkrxt secretary s'ekrxt,erY secrets sYkrxts secure sXky'qr secured sXky'qrd segundo s,eg'qnd,O semifinal s,emYf'Inxl semifinals s,emYf'Inxlz senator senxtR senior sYnyR sensei s'ens,E sensitivity s,ensXt'ivXtY separate seprxt separated s'epR,EtXd separates s'epR,Ets separating s'epR,EtXN september sept'embR sequence sYkwxns sera sirx sergeant sarJxnt series sirYz seventeen s'evxnt'Yn sexual sekSUxl sh S shaman SEmxn she'd SYd she'll SYl she's SYz shh S shoe SU shoes SUz shoo SU should've Sqdxv shouldn't Sqdxnt shower SWR shuriken S'qrXk,en sica sYkx sie sY sighs sIz simon sImxn simulation s,imyxl'ESxn simultaneously s,Imxlt'EnYxslY sind sind singer siNR singleplayer s'iNgxlpl,ER sino sInO situation s,iCU'ESxn skateboard sk'Etb,ord skeletons skelxtxnz skiing skYXN smooth smUD snapshot sn'ApS,at soccer sakR society sxs'IxtY software s'oftw,er solar sOlR soldier sOlJR soldiers sOlJRz solo s'Ol,O soma sOma someone s'umw,un somewhere s'umw,er son sun sons sunz sophie sOfY sorcerer sorsRR sorceress sorsRxs sorta sortx soul sOl souls sOlz sous sUz southeast s,WT'Yst southern suDRn southwest s,WTw'est spaceship sp'EsS,ip species spYSYz specifications sp,esxfxk'ESxnz spectre spektR speedrun sp'Ydr,un spellbook sp'elb,qk sphere sfir spirit spirxt spirits spirXts spiritual sp'irXC,Uxl ss 'es'es st strYt sta stu stalemate st'Elm,Et stamina stAmxnx standard stAndRd starfighter st'arf,ItR statement stEtmxnt statue st'AC,U stealth stelT stephen stYvxn stereo st'erY,O stomach stumxk stubborn stubRn studies studYz study studY studying studYXN submarine s'ubmR,Yn submit sxbm'it sugar SqgR suggest sxJ'est suggested sxJ'estXd suite swYt suited sUtXd summoned sumxnd summoner sumxnR summoners sumxnRz sunset s'uns,et sunshine s'unS,In superb sqp'Rb superbly sUpRblY supercharger s'UpRC,arJR supernova s,UpRn'Ovx surface sRfxs surprise sRpr'Iz surrender sR'endR surveillance sRv'Elxns survey sRv'E suspects sxsp'ekts swamp swamp swap swap sweetheart sw'Yth,art sword sord swords sordz sync siNk synthesized s'inTXs,Izd tada txd'a tal tal tales tElz talisman tAlXsmxn tally tAlY tangent tAnJxnt tangents tAnJxnts tattoo t,At'U tatu t,at'U tears tirz teleport t'elxp,ort teleporter t'elxp,ortR teleporting t'elxp,ortXN television t'elxv,iZxn temporary t'empR,erY terra t'er,a terrain tR'En terrific tR'ifXk territory t'erXt,orY th t'Y'EC that'd DAtXd that'll DAtxl the -Dx theater TYxtR theatre TYxtR thee DY themselves Dems'elvz theory TirY therapy TerxpY there'll Derxl therefore D'erf,or they're Der thirteenth T'Rt'YnT thirtieth TRtYxT thither TiDR thomas tamxs thou DW throughout TrU'Wt thursday T'Rzd,E thy DI tier tYr tiger tIgR timpani t'impxn,Y titan tItxn titans tItxnz to -tU toa tOa toby tObY today txd'E todo t,Ud'U todos t,Ud'Uz tokyo t'OkY,O tomato txm'Et,O tomb tUm tomorrow txm'ar,O ton tun toned tOnd toner tOnR tones tOnz tongue tuN tonight txn'It tony tOnY topaz t'Op,Az torpedo torp'Yd,O touche tUS touched tuCt touches tuCxz touching tuCXN tough tuf tournament tqrnxmxnt tow tO tower tWR transfer trAnsf'R transform trAnsf'orm transformed trAnsf'ormd transition trAnz'iSxn transitions trAnz'iSxnz translate trAnzl'Et translation trAnzl'ESxn transmission trAnsm'iSxn transport trAnsp'ort travel trAvxl tre trE trees trYz tri trI triangle tr'I,ANgxl triangles tr'I,ANgxlz trois twa trombone tramb'On trophy trOfY ts t'Y'es tsk tsk tuesday tUzdY turbocharger t'RbOC,arJR tv t'Yv'Y twentieth twentYxT tyres tIRz ugh ug uh u uhh u ui y'U'I uk y,Uk'E ukulele y,Ukxl'ElY ula yUlx um um umm um umpire 'ump,IR una Unx unable xn'Ebxl unauthorized xn'oTR,Izd unbelievable ,unbxl'Yvxbxl uncle uNkxl unclear xnkl'ir uncomfortable xnk'umfRtxbxl uncommon xnk'amxn underneath ,undRn'YT understand ,undRst'And understood ,undRst'qd underwear 'undRw,er undetected ,undXt'ektXd unhappy xnh'ApY unicorn y'UnXk,orn uniform y'Unxf,orm uniforms y'Unxf,ormz union yUnyxn unit yUnxt united yUn'ItXd unites yUn'Its units yUnxts unknown xnn'On uno xn'O untangling xnt'ANlXN upset xps'et upstairs xpst'erz uri yRY usa y,U,es'E use yUz useful yUsfxl usually yUZxwxlY uv y'Uv'Y uy UY vacation vEk'ESxn valley vAlY valuable vAlyxbxl vegas vEgxs vehicle vYhXkxl vehicles vYhXkxlz velocity vxl'asxtY verification v,erxfxk'ESxn vers vRs vertex v'Rt,eks very verY vibration vIbr'ESxn video vidYO villain vilxn villains vilxnz violin vIxl'in visit vizXt visual viZxwxl vocabulary vOk'Abyxl,erY voila vwal'a volcano valk'EnO volume valyUm voodoo v'Ud,U vous vU vs v'Y'es wad wad wading wEdXN wah wa wal wol wales wElz walla wola wanna wanx warehouse w'erh,Ws warrant worxnt warrior worYR warriors worYRz wasn't wazxnt waste wEst wasted wEstXd wasting wEstXN we'd wYd we'll wYl wednesday wenzdY weekend w'Yk,end werewolf w'erw,qlf what wut what'll wutxl what're wutR what's wuts whee wY whenever wen'evR whew hyU whoa wO whole hOl whoo wU whoosh wqS whore hor wieder wYdR wind wind winding wIndXN winds windz wisdom wizdxm woah wO woman wqmxn women wimxn won't wOnt woo wU woohoo w'Uh,U wore wor wormhole w'Rmh,ol worn worn worthy wRDY would've wqdxv wouldn't wqdxnt wound wUnd wounds wUndz wow wW wrestling reslXN wy wE wyvern wIvRn wyverns wIvRnz xbox 'eksb,aks xylophone z'Ilxf,On y'all yol yadda yadx yahoo y'ah,U yarr yar yay yE ye yY yeah yA yeehaw y'Yh,o yikes yIks yoohoo y'Uh,U younger yuNgR your -yor yours yqrz yourself yRs'elf yourselves yqrs'elvz yow yW zaman zEmxn zzz z`;
+const SOUND = { p: 'P', b: 'B', t: 'T', d: 'D', k: 'K', g: 'G', C: 'CH', J: 'JH', f: 'F', v: 'V', T: 'TH', D: 'DH', s: 'S', z: 'Z', S: 'SH', Z: 'ZH', h: 'HH', m: 'M', n: 'N', N: 'NG', l: 'L', r: 'R', w: 'W', y: 'Y', a: 'AA', A: 'AE', u: 'AH', o: 'AO', W: 'AW', x: 'AX', I: 'AY', e: 'EH', R: 'ER', E: 'EY', i: 'IH', X: 'IX', Y: 'IY', O: 'OW', j: 'OY', q: 'UH', U: 'UW' };
+// words said in two ways: when the word before or the word after is one of these, the second way
+const EITHER = {
+  live: ['to we you they i can will must long who shall not would could should may might people still never cannot can\'t don\'t', '', 'L IH1 V'],
+  lives: ['he she it who that she still', 'in on here there at by with alone among', 'L IH1 V Z'],
+  use: ['the no any of some what a good much for in', '', 'Y UW1 S'],
+  close: ['', 'the your my his her its it that this all those these our them ranks', 'K L OW1 Z'],
+  read: ['have has had i\'ve you\'ve we\'ve they\'ve was were been be already', '', 'R EH1 D'],
+  bow: ['', 'before down to', 'B AW1'],
+  wind: ['', 'up down it the your', 'W AY1 N D'],
+  tear: ['single one every last shed', '', 'T IH1 R'],
+  excuse: ['no an the any your my that poor lame good what', '', 'IX0 K S K Y UW1 S'],
+  record: ['to will can we you must let\'s', '', 'R IX0 K AO1 R D'],
+  object: ['i to we you', '', 'AX0 B JH EH1 K T'],
+  separate: ['to we will can must don\'t', '', 'S EH1 P ER0 EY2 T'],
+};
 // words that carry no weight in a sentence
 const SMALL = new Set('a an the and or but nor of to in on at by for from with as is am are was were be been being have has had do does did will would shall should can could may might must i me my you your he him his she her it its we us our they them their this that these those there than then if so into onto upon'.split(' '));
 const ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
 const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+const LARGE = [[1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million'], [1000, 'thousand']];
 const ORDINAL = { one: 'first', two: 'second', three: 'third', five: 'fifth', eight: 'eighth', nine: 'ninth', twelve: 'twelfth' };
-const SHORT = { mr: 'mister', mrs: 'missus', dr: 'doctor', vs: 'versus', etc: 'et cetera', ok: 'okay' };
-const LETTERS = { A: 'EY1', B: 'B IY1', C: 'S IY1', D: 'D IY1', E: 'IY1', F: 'EH1 F', G: 'JH IY1', H: 'EY1 CH', I: 'AY1', J: 'JH EY1', K: 'K EY1', L: 'EH1 L', M: 'EH1 M', N: 'EH1 N', O: 'OW1', P: 'P IY1', Q: 'K Y UW1', R: 'AA1 R', S: 'EH1 S', T: 'T IY1', U: 'Y UW1', V: 'V IY1', W: 'D AH1 B AX0 L Y UW0', X: 'EH1 K S', Y: 'W AY1', Z: 'Z IY1' };
+const SHORT = { mr: 'mister', mrs: 'missus', ms: 'miz', dr: 'doctor', st: 'saint', mt: 'mount', jr: 'junior', sr: 'senior', lt: 'lieutenant', sgt: 'sergeant', capt: 'captain', vs: 'versus', etc: 'et cetera', ok: 'okay' };
+const UNITS = { m: 'meter', km: 'kilometer', cm: 'centimeter', mm: 'millimeter', ft: 'foot', s: 'second', sec: 'second', secs: 'second', ms: 'millisecond', min: 'minute', mins: 'minute', h: 'hour', hr: 'hour', hrs: 'hour', g: 'gram', kg: 'kilogram', lb: 'pound', lbs: 'pound', mph: 'mile an hour', kph: 'kilometer an hour', kmh: 'kilometer an hour', 'km/h': 'kilometer an hour', '°': 'degree', '°c': 'degree', '°f': 'degree' };
+const COINS = { $: 'dollar', '£': 'pound', '€': 'euro' }, SIGNS = { '#': 'number', '&': 'and', '@': 'at', '=': 'equals', '+': 'plus', '×': 'times' };
+const LETTERS = { a: 'EY1', b: 'B IY1', c: 'S IY1', d: 'D IY1', e: 'IY1', f: 'EH1 F', g: 'JH IY1', h: 'EY1 CH', i: 'AY1', j: 'JH EY1', k: 'K EY1', l: 'EH1 L', m: 'EH1 M', n: 'EH1 N', o: 'OW1', p: 'P IY1', q: 'K Y UW1', r: 'AA1 R', s: 'EH1 S', t: 'T IY1', u: 'Y UW1', v: 'V IY1', w: 'D AH1 B AX0 L Y UW0', x: 'EH1 K S', y: 'W AY1', z: 'Z IY1' };
+// capitals that are read out letter by letter though they have a vowel
+const SPELLED = new Set('AI KO ID UFO CPU GPU USA UK EU FBI CIA DIY ETA ATM AFK IOU VIP OP IQ PVE AOE UI USB AC NYC OMG ASAP EMP IRL'.split(' '));
+// words that are drawn out in a shout and end up with letters to spare: Nooo! Goooal!
+const DRAWN = new Set('no go so hello stop goal please what wait win run yes game fight help fire yeah hey hi bye boss die move jump behold attack victory winner run dragon nah more come on all right ready'.split(' '));
+// what names of things, places and warriors are made of: a word of two of these, such as Stormcaller, is said as the two
+const PARTS = new Set('arrow ash axe back ball bane barn battle bear beard bearer beast bell berry bird bite black blade blast blood blue boar board boat bolt bomb bone book born bound box branch break breath bridge bright bring bringer brook bull burg burn call camp candle cast cat cave clad claw cliff cloak cloud coast copper craft crow crown crush crystal cyber dale dance dancer dark day death deep demon dog doom door down dragon dread drive drum dust eagle earth east eye fall fang farm field fighter finder fire fish fist flame flesh flower fly folk foot force ford forge fort frost fury game gate gem ghost glass glen god gold grand grass grave green grey grim grip guard gun gut hammer hand haven hawk head heart heaven hell helm hide high hill hold hole hood horn horse hound house howl hunger hunt hyper ice iron isle jet jump keep key kill king lake lamp land lantern leaf life light lightning line lion lock lord low lust make man mark marsh mask master meadow mega men mill mind mine mirror missile moon moss mud nano night north oak out over pack path peak pine pipe play point pool port powder power queen quick rage rain rat raven red reef ride rider ring river road roar robot rock rocket room root rose run sail sand scale score scream sea seeker shadow shape sharp shell shield shift ship shooter shop shore shot side silent silver singer skin skull sky slay smith snake sniper snow song soul south space speed spell spider spine spirit spring star stead steel stick sting stinger stone stop storm strike summer sun super swamp swift sword tail thirst thorn thunder tide tiger time tooth torch touch tower town tree tusk ultra under vale ville vine walk walker wall war warp watch water wave way weaver weed well west whisper white wind wing winter witch wolf wood word work world wrath wright yard'.split(' '));
 const VOWEL = /^(AA|AE|AH|AO|AW|AX|AY|EH|ER|EY|IH|IX|IY|OW|OY|UH|UW|YU)/;
+const LIGHT = { AE: 'AX', AA: 'AX', EH: 'AX', AO: 'AX', AH: 'AX', IH: 'IX' }; // what becomes of a vowel with no stress
+// other people's ARPAbet, in the sounds there are here
+const ALSO = { AXR: 'ER0', EL: 'AX0 L', EM: 'AX0 M', EN: 'AX0 N', WH: 'W', UX: 'UW1', NX: 'N', H: 'HH' };
 
-let byLetter = null, said = null;
+let byLetter = null, said = null, stresses = null;
 function ready() {
   if (byLetter) return;
   const read = (s) => [...s].map((c) => CLASS[c] ?? c).join('');
   byLetter = {};
   for (const line of RULES.split('\n')) {
     const [, before, key, after, out] = /^(.*?)\[(.+?)\](.*?)=(.*)$/.exec(line);
-    (byLetter[key[0]] ??= []).push({ before: new RegExp(`${read(before)}$`), key, after: new RegExp(`^${read(after)}`), out: out ? out.split(' ') : [] });
+    (byLetter[key[0]] ??= []).push({ before: before && new RegExp(`${read(before)}$`), key, after: after && new RegExp(`^${read(after)}`), out: out ? out.split(' ') : [] });
   }
-  said = new Map(SAID.split(',').map((x) => [x.slice(0, x.indexOf(' ')), x.slice(x.indexOf(' ') + 1).split(' ')]));
+  stresses = STRESS.split(' ').map((x) => {
+    const [, begins, ends, n, at] = /^(?:([a-z]+)-|-([a-z]+))(\d?)([a-d])$/.exec(x);
+    return { begins, ends, n: +n, at: 'abcd'.indexOf(at) };
+  });
+  said = new Map();
+  const list = SAID.split(' ');
+  for (let i = 0; i < list.length; i += 2) said.set(list[i], list[i + 1]);
+}
+/** The sounds of a listed word, or undefined. */
+function listed(w) {
+  const code = said.get(w);
+  if (typeof code !== 'string') return code;
+  const out = [], marked = /['-]/.test(code);
+  let mark = marked ? 0 : 1;
+  for (const c of code) {
+    if (c === '-') continue;
+    if (c === "'" || c === ',') mark = c === ',' ? 2 : 1;
+    else if (VOWEL.test(SOUND[c])) {
+      out.push(SOUND[c] + mark);
+      mark = 0;
+    } else out.push(SOUND[c]);
+  }
+  said.set(w, out);
+  return out;
 }
 /** A word by the rules alone: its sounds, the stressed vowel marked. */
 function sounded(word) {
   const s = ` ${word.toUpperCase().replace(/[^A-Z]/g, '')} `, out = [];
   for (let i = 1; i < s.length - 1;) {
-    const L = s.slice(0, i), R = s.slice(i), rule = byLetter[s[i]]?.find((r) => R.startsWith(r.key) && r.before.test(L) && r.after.test(R.slice(r.key.length)));
+    const L = s.slice(Math.max(0, i - 24), i), R = s.slice(i, i + 32), rule = byLetter[s[i]]?.find((r) => R.startsWith(r.key) && (!r.before || r.before.test(L)) && (!r.after || r.after.test(R.slice(r.key.length))));
     if (rule) out.push(...rule.out);
     i += rule?.key.length ?? 1;
   }
-  // two of a consonant are one, "tch" is ch, and an r after an er is already said
-  const p = out.filter((x, i) => !(x === out[i + 1] && !VOWEL.test(x)) && !(x === 'T' && out[i + 1] === 'CH') && !(x === 'R' && out[i - 1] === 'ER'));
+  // two of a consonant are one, "tch" is ch and "dge" is j, and an r after an er is already said
+  const p = out.filter((x, i) => !(x === out[i + 1] && !VOWEL.test(x)) && !(x === 'T' && out[i + 1] === 'CH') && !(x === 'D' && out[i + 1] === 'JH') && !(x === 'R' && out[i - 1] === 'ER'));
   p.forEach((x, i) => { if (x === 'IY' && p[i + 1] === 'R') p[i] = 'IH'; });
-  // the stress: before -tion, -ic, -ity and the like, else the first syllable that is not a light prefix
-  const v = p.flatMap((x, i) => (VOWEL.test(x) ? [i] : [])), w = word.toLowerCase();
-  let at = 0;
-  if (v.length > 2 && /(tion|sion|cian|ic|ity|ial|ious|ian)s?$/.test(w)) at = Math.max(0, v.length - (/ity$/.test(w) ? 3 : 2));
-  else if (v.length > 1 && (/^(a[^aeiou]|be|de|re|un|con|com|ex|en|in|im|dis|pre|pro|per|for)/.test(w) && w.length > 5 || p[v[0]] === 'AX')) at = 1;
-  return p.map((x, i) => (VOWEL.test(x) ? x + (i === v[at] ? 1 : 0) : x));
+  const v = p.flatMap((x, i) => (VOWEL.test(x) ? [i] : [])), w = word.toLowerCase(), n = v.length;
+  let at = Math.max(0, n < 3 ? 0 : n - 3);
+  if (n > 1) for (const r of stresses) {
+    const k = r.begins ? r.at : n - 1 - r.at;
+    if ((r.n && r.n !== Math.min(5, n)) || k < 0 || k >= n || !(r.begins ? w.startsWith(r.begins) : w.endsWith(r.ends))) continue;
+    at = k;
+    break;
+  }
+  // a vowel that is always light passes the stress on to its neighbour
+  const light = (k) => /^(AX|IX)$/.test(p[v[k]]);
+  for (let d = 1, from = at; light(at) && d < n; d++) at = [from + d, from - d].find((k) => k >= 0 && k < n && !light(k)) ?? at;
+  return p.map((x, i) => (!VOWEL.test(x) ? x : i === v[at] ? `${{ AX: 'AH', IX: 'IH' }[x] ?? x}1` : `${n > 1 ? LIGHT[x] ?? x : x}0`));
 }
 const end = (p) => p.at(-1).replace(/\d$/, '');
 const HISS = ['S', 'Z', 'SH', 'ZH', 'CH', 'JH'], DUMB = ['P', 'T', 'K', 'F', 'TH', 'S', 'SH', 'CH'];
+const withS = (p) => [...p, ...(HISS.includes(end(p)) ? ['IX0', 'Z'] : [DUMB.includes(end(p)) ? 'S' : 'Z'])];
 /** The sounds of a word: from the list, from the list with an ending taken off, or by the rules. */
 export function soundsOf(word) {
   ready();
-  const w = word.toLowerCase().replace(/’/g, "'"), known = said.get(w);
+  const w = word.toLowerCase().replace(/’/g, "'"), known = listed(w);
   if (known) return known;
+  if (/.'s$/.test(w)) return withS(soundsOf(w.slice(0, -2)));
+  // an ending comes off a listed word of three letters or more: of the shorter ones, "lo" is not in "losing"
   const stem = (re, ...tries) => {
     const m = re.exec(w);
-    return m && tries.map((t) => said.get(m[1] + t)).find(Boolean);
+    return m && tries.map((t) => listed(m[1] + t)).find(Boolean);
   };
   let p;
-  if ((p = stem(/^(.{2,}?)'?s$/, ''))) return [...p, ...(HISS.includes(end(p)) ? ['IX0', 'Z'] : [DUMB.includes(end(p)) ? 'S' : 'Z'])];
-  if ((p = stem(/^(.{2,})es$/, '', 'e'))) return [...p, ...(HISS.includes(end(p)) ? ['IX0', 'Z'] : ['Z'])];
-  if ((p = stem(/^(.{2,})ed$/, '', 'e') ?? stem(/^(.{2,}?)([^aeiou])\2ed$/, w.at(-3)))) return [...p, ...('TD'.includes(end(p)) ? ['IX0', 'D'] : [DUMB.includes(end(p)) ? 'T' : 'D'])];
-  if ((p = stem(/^(.{2,})ing$/, '', 'e') ?? stem(/^(.{2,}?)([^aeiou])\2ing$/, w.at(-4)))) return [...p, 'IX0', 'NG'];
-  if ((p = stem(/^(.{3,})er$/, '', 'e') ?? stem(/^(.{2,}?)([^aeiou])\2er$/, w.at(-3)))) return [...p, 'ER0'];
+  if ((p = stem(/^(.{3,}?)s$/, ''))) return withS(p);
+  if ((p = stem(/^(.{3,})es$/, '', 'e'))) return withS(p);
+  if ((p = stem(/^(.{3,})ed$/, '', 'e') ?? stem(/^(.{2,}?([^aeiou]))\2ed$/, ''))) return [...p, ...('TD'.includes(end(p)) ? ['IX0', 'D'] : [DUMB.includes(end(p)) ? 'T' : 'D'])];
+  if ((p = stem(/^(.{3,})ing$/, '', 'e') ?? stem(/^(.{2,}?([^aeiou]))\2ing$/, ''))) return [...p, 'IX0', 'NG'];
+  if ((p = stem(/^(.{3,})er$/, '', 'e') ?? stem(/^(.{2,}?([^aeiou]))\2er$/, ''))) return [...p, 'ER0'];
   if ((p = stem(/^(.{3,})ly$/, ''))) return [...(end(p) === 'L' ? p.slice(0, -1) : p), 'L', 'IY0'];
-  return sounded(w.replace(/'s$/, 's'));
+  for (let i = w.length - 3; i > 2; i--) {
+    const last = w.slice(i);
+    if (PARTS.has(w.slice(0, i)) && part(last)) return [...soundsOf(w.slice(0, i)), ...(/^m[ae]n$/.test(last) ? ['M', 'AX0', 'N'] : soundsOf(last).map((x) => x.replace('1', '2')))];
+  }
+  return sounded(w);
 }
-function number(n) {
-  if (n < 20) return [ONES[n]];
-  if (n < 100) return [TENS[Math.floor(n / 10) - 2], ...(n % 10 ? [ONES[n % 10]] : [])];
-  if (n < 1000) return [ONES[Math.floor(n / 100)], 'hundred', ...(n % 100 ? number(n % 100) : [])];
-  if (n < 1e6) return [...number(Math.floor(n / 1000)), 'thousand', ...(n % 1000 ? number(n % 1000) : [])];
-  if (n < 1e9) return [...number(Math.floor(n / 1e6)), 'million', ...(n % 1e6 ? number(n % 1e6) : [])];
-  return [...String(n)].map((d) => ONES[+d]);
+/** Whether a word is one of PARTS, or one with an ending: caller, maker, shifters. */
+const part = (w) => PARTS.has(w) || [w.replace(/s$/, ''), w.replace(/(er|ed|ing)s?$/, ''), w.replace(/(er|ed|ing)s?$/, 'e'), w.replace(/(.)\1(er|ed|ing)s?$/, '$1')].some((x) => x !== w && PARTS.has(x));
+
+/** A whole number (its digits) in words, or digit by digit when it starts with a zero or is too long to say. */
+function number(digits) {
+  if (digits.length > 15 || /^0\d/.test(digits)) return [...digits].map((d) => (d === '0' ? 'oh' : ONES[+d]));
+  const say = (n) => {
+    if (n < 20) return [ONES[n]];
+    if (n < 100) return [TENS[Math.floor(n / 10) - 2], ...(n % 10 ? [ONES[n % 10]] : [])];
+    const [size, name] = n < 1000 ? [100, 'hundred'] : LARGE.find(([s]) => n >= s);
+    return [...say(Math.floor(n / size)), name, ...(n % size ? say(n % size) : [])];
+  };
+  return say(Number(digits));
 }
+/** A number and what is written with it: 3rd, 50%, 2x, 1:05.3, $5, 1,000. `before`: the word before it. */
+function figures({ sign, coin, num, clock, point, nth, sort }, before) {
+  const digits = num.replace(/,/g, ''), n = Number(digits), out = sign ? [sign === '+' ? 'plus' : 'minus'] : [], many = (unit, of = n) => (of === 1 ? unit : unit === 'foot' ? 'feet' : `${unit}s`);
+  if (clock) { // a time of day, or of a race: 1:05.3 is one oh five point three
+    const rest = clock.slice(1).split(':'), at = /^(at|by|until|till|before|after|around|past|from)$/.test(before ?? '');
+    if (rest.length === 1 && rest[0] === '00') out.push(...number(digits), at ? "o'clock" : many('minute'));
+    else if (rest.length === 1 && n === 0 && !point) out.push(...number(String(+rest[0])), many('second', +rest[0]));
+    else out.push(...(n ? number(digits) : []), ...rest.flatMap((x) => (x === '00' ? ['oh', 'oh'] : number(x))));
+  } else if (/^(in|since|year|of|from|until|by)$/.test(before ?? '') && /^(1[1-9]|20)\d\d$/.test(num) && !point && !coin && n % 1000 > 9) { // a year
+    out.push(...number(digits.slice(0, 2)), ...(n % 100 ? number(digits.slice(2)) : ['hundred']));
+  } else out.push(...number(digits));
+  if (coin) {
+    out.push(many(COINS[coin]));
+    if (/^\.\d\d$/.test(point ?? '') && +point.slice(1)) out.push(...number(String(+point.slice(1))));
+  } else if (point) for (const p of point.slice(1).split('.')) out.push('point', ...[...p].map((d) => (d === '0' ? 'oh' : ONES[+d])));
+  if (nth) {
+    const last = out.pop();
+    out.push(ORDINAL[last] ?? (last.endsWith('y') ? `${last.slice(0, -1)}ieth` : `${last}th`));
+  }
+  if (sort) out.push(...{ '%': ['percent'], x: ['times'], by: ['by'], '-': ['to'], '/': ['out', 'of'] }[sort]);
+  return out;
+}
+
 const R_COLOUR = { AA: 'AAR', AE: 'EHR', EH: 'EHR', EY: 'EHR', IH: 'IHR', IY: 'IHR', AO: 'AOR', OW: 'AOR', UH: 'UHR', UW: 'UHR' };
 /** ARPAbet to the synthesizer's sounds: [name, stress], a light "ah" by itself, and vowels coloured by an r after them. */
 function phones(list) {
-  const out = [];
-  for (let i = 0; i < list.length; i++) {
-    let [, n, s] = /^([A-Z]+)(\d?)$/.exec(list[i]) ?? [null, null, null];
-    if (!n) throw new Error(`speech: "${list[i]}" is not a sound (ARPAbet, such as F AY1 N AX0 L)`);
+  const out = [], all = list.flatMap((x) => (Object.hasOwn(ALSO, x.replace(/\d$/, '')) ? ALSO[x.replace(/\d$/, '')].split(' ') : [x]));
+  for (let i = 0; i < all.length; i++) {
+    let [, n, s] = /^([A-Z]+)(\d?)$/.exec(all[i]) ?? [];
+    if (!n || n === 'SIL' || !Object.hasOwn(PHONES, n)) throw new Error(`speech: "${all[i]}" is not a sound (ARPAbet, such as F AY1 N AX0 L: ${Object.keys(PHONES).filter((x) => x.length < 3).join(' ')}; 1 marks the stressed vowel)`);
     s = s === '' ? (VOWEL.test(n) ? 0 : null) : +s;
     if (n === 'AH' && s === 0) n = 'AX';
     if (n === 'AX') s = 0;
-    const next = list[i + 1];
-    if (next === 'R' && R_COLOUR[n] && !/\d$/.test(list[i + 2] ?? '')) {
+    const next = all[i + 1];
+    if (next === 'R' && R_COLOUR[n] && !/\d$/.test(all[i + 2] ?? '')) {
       n = R_COLOUR[n];
       i++;
     } else if (n === 'Y' && /^UW/.test(next ?? '')) {
@@ -412,40 +965,83 @@ function phones(list) {
   return out;
 }
 
+const LIGATURES = { æ: 'ae', œ: 'oe', ø: 'o', ß: 'ss', ł: 'l', đ: 'd', ð: 'th', þ: 'th', ı: 'i' };
+/** Lower case, plain letters and a straight apostrophe. */
+const fold = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[æœøßłđðþı]/g, (c) => LIGATURES[c]).replace(/’/g, "'");
+const TOKEN = new RegExp([
+  String.raw`\{(?<given>[^}]*)\}`, // sounds
+  String.raw`(?<initials>(?<!\p{L})(?:\p{L}\.){2,})`, // U.S.A.
+  String.raw`(?<word>\p{Script=Latin}[\p{Script=Latin}\p{M}]*(?:['’]\p{Script=Latin}[\p{Script=Latin}\p{M}]*)*)`,
+  String.raw`(?<sign>(?<![\p{L}\d])[-−+])?(?<coin>[$£€])?(?<num>\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?<clock>(?::\d\d(?!\d))+)?(?<point>(?:\.\d+)+)?(?:(?<nth>st|nd|rd|th)(?!\p{L})|(?<percent>\s?%)|(?<by>[x×](?=\d))|(?<times>[x×](?!\p{L}))|(?<to>[-–](?=\d))|(?<of>\/(?=\d)))?`,
+  String.raw`(?<symbol>[&@=+×]|#(?=\d))`,
+  String.raw`(?<stop>[.?!,;:…—–()\n]+|\s--?\s)`,
+].join('|'), 'giu');
+
 /**
- * A line of dialogue as words to say: [{ text, from, to (its letters in the line), phones, small (a word with no weight),
- * end ('', ',', '.', '?' or '!') }]. Numbers are said ("3rd", "x2", "50%"), letters are spelled out in "HP". `names`:
- * how words of your own are said, { Zhan: 'ZH AA1 N' }; braces around the sounds do the same in the line itself.
+ * A line of dialogue as words to say: [{ text, from, to (its letters in the line), word, phones, small (a word with no
+ * weight), end ('', ',', '.', '?' or '!'), stretch (how drawn out: "Nooo!") }]. Numbers are said with what belongs to
+ * them ("3rd", "x2", "50%", "100m", "1:05.3", "$5"), letters are spelled out in "HP" and "Press X", and a word like "live"
+ * goes by its neighbours. `names`: how words of your own are said, { Zhan: 'ZH AA1 N' }; braces around the sounds do
+ * the same in the line itself.
  */
-export function wordsOf(line, names = {}) {
+export function wordsOf(line, names) {
   ready();
-  const own = new Map(Object.entries(names).map(([k, v]) => [k.toLowerCase(), v.trim().split(/\s+/)]));
-  const out = [], put = (words, from, to, list) => {
-    for (const w of words) out.push({ text: line.slice(from, to), word: w, from, to, phones: phones(list ?? soundsOf(w)), small: SMALL.has(w), end: '' });
+  line = String(line ?? '');
+  const own = new Map(Object.entries(names ?? {}).map(([k, v]) => [fold(k), String(v).trim().split(/\s+/)]));
+  const loud = !/\p{Ll}/u.test(line), out = [];
+  const put = (words, from, to, list, more) => {
+    for (const w of words) out.push({ text: line.slice(from, to), word: w, from, to, phones: phones(list ?? soundsOf(w)), small: !list && SMALL.has(w), end: '', ...more });
   };
-  const re = /\{([^}]*)\}|([A-Za-zÀ-ÖØ-öø-ÿ]+(?:['’][A-Za-zÀ-ÖØ-öø-ÿ]+)*)|(\d[\d,]*)(st|nd|rd|th|%)?(?![A-Za-z])|(\d+)|([.?!,;:…]+)/g;
+  const letters = (s) => [...s].flatMap((c, i, all) => LETTERS[c].replace('1', i === all.length - 1 ? '1' : '2').split(' '));
+  TOKEN.lastIndex = 0;
   let m;
-  while ((m = re.exec(line))) {
-    const from = m.index, to = from + m[0].length, [, given, word, num, tail, num2, stop] = m;
-    if (given != null) {
-      if (given.trim()) put(['{}'], from, to, given.trim().split(/\s+/));
-    } else if (word) {
-      const plain = word.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), w = plain.toLowerCase();
-      if (own.has(word.toLowerCase())) put([w], from, to, own.get(word.toLowerCase()));
-      else if (w === 'x' && /^\d/.test(line.slice(to))) put(['times'], from, to);
-      else if (/^[A-Z]{2,4}$/.test(plain) && !/[AEIOUY]/.test(plain)) put(['{}'], from, to, [...plain].flatMap((c, i) => LETTERS[c].replace('1', i === plain.length - 1 ? '1' : '2').split(' ')));
-      else put((SHORT[w] ?? w).split(' '), from, to);
-    } else if (num || num2) {
-      const words = number(Number((num ?? num2).replace(/,/g, '')));
-      if (/^(st|nd|rd|th)$/.test(tail ?? '')) words.push(((w) => ORDINAL[w] ?? (w.endsWith('y') ? `${w.slice(0, -1)}ieth` : `${w}th`))(words.pop()));
-      if (tail === '%') words.push('percent');
-      put(words, from, to);
-    } else if (stop && out.length) out.at(-1).end = stop.includes('?') ? '?' : stop.includes('!') ? '!' : /[.…]/.test(stop) ? '.' : ',';
+  while ((m = TOKEN.exec(line))) {
+    const g = m.groups, from = m.index, to = from + m[0].length, before = out.at(-1), start = !before || !!before.end;
+    if (g.given != null) {
+      if (g.given.trim()) put(['{}'], from, to, g.given.trim().split(/\s+/));
+    } else if (g.initials) put(['{}'], from, to, letters(fold(g.initials).replace(/[^a-z]/g, '')));
+    else if (g.word) {
+      const w = fold(g.word), after = line.slice(to);
+      if (own.has(w)) put([w], from, to, own.get(w));
+      else if (/.'s$/.test(w) && own.has(w.slice(0, -2))) put([w], from, to, withS(own.get(w.slice(0, -2))));
+      else if (w === 'x' && /^\d/.test(after)) put(['times'], from, to);
+      else if (w === 'n' && /['’]/.test(line[from - 1]) && /['’]/.test(after[0])) put(['and'], from, to); // rock 'n' roll
+      else if (/^[a-z]$/.test(w)) {
+        // a letter, but for the words "a" and "I": "A dragon!" has the word, "Press A" and "A or B" the letter
+        const article = w === 'a' && /^\s+\p{L}/u.test(after) && (start ? !/^\s+(to|or|and|is|button|key)\b/i.test(after) : g.word === 'a' || loud);
+        if (article || w === 'i') put([w], from, to);
+        else put(['{}'], from, to, letters(w));
+      } else if (Object.hasOwn(SHORT, w)) {
+        put(SHORT[w].split(' '), from, to);
+        if (after[0] === '.' && w !== 'etc' && /^\.\s*[\p{L}\d]/u.test(after)) TOKEN.lastIndex++; // the point of "Mr." is no stop
+      } else if (said.has(w)) put([w], from, to);
+      else if (/^\p{Lu}{2,4}s$/u.test(g.word) && (!/[aeiouy]/.test(w) || SPELLED.has(g.word.slice(0, -1)))) put(['{}'], from, to, withS(letters(w.slice(0, -1)))); // NPCs
+      else if (/^[a-z]{2,5}$/.test(w) && (!/[aeiouy]/.test(w) || SPELLED.has(g.word)) && !/(.)\1\1/.test(w)) put(['{}'], from, to, letters(w));
+      else if (/(.)\1\1/.test(w)) { // drawn out: as the word it is, or with the run taken down to two of e and o and one of any other letter
+        const one = w.replace(/(.)\1\1+/g, '$1'), two = w.replace(/(.)\1\1+/g, '$1$1'), known = (x) => DRAWN.has(x) || said.has(x);
+        put([known(one) ? one : known(two) ? two : w.replace(/(.)\1\1+/g, (run, c) => ('eo'.includes(c) ? c + c : c))], from, to, undefined, { stretch: Math.min(2.6, 1 + 0.22 * (w.length - one.length)) });
+      } else put([w], from, to);
+    } else if (g.num) {
+      const sort = g.percent ? '%' : g.times ? 'x' : g.by ? 'by' : g.to ? '-' : g.of ? '/' : '';
+      put(figures({ ...g, sort }, start ? null : before.word), from, to);
+      // 100m, 30 s, 200 km/h: a unit after its number. One letter counts only in small letters: 5G and 3D are letters
+      const unit = !sort && !g.nth && !g.coin && /^\s?(km\/h|°[CF]?|\p{L}+)(?![\p{L}\d])/u.exec(line.slice(to)), name = unit && (unit[1].length > 1 ? unit[1].toLowerCase() : unit[1]);
+      if (name && Object.hasOwn(UNITS, name)) {
+        const [first, ...rest] = UNITS[name].split(' '), one = /^0*1$/.test(g.num) && !g.point;
+        put([one ? first : first === 'foot' ? 'feet' : `${first}s`, ...rest], to + unit[0].length - unit[1].length, to + unit[0].length);
+        TOKEN.lastIndex = to + unit[0].length;
+      }
+    } else if (g.symbol) put([SIGNS[g.symbol]], from, to);
+    else if (before) before.end = /\?/.test(g.stop) ? '?' : /!/.test(g.stop) ? '!' : /[.…]/.test(g.stop) ? '.' : before.end || ',';
   }
   if (!out.length) return out;
   if (!out.at(-1).end || out.at(-1).end === ',') out.at(-1).end = '.';
-  out.forEach((x, i) => { // "the" before a vowel is "thee"
-    if (x.word === 'the' && VOWEL.test(out[i + 1]?.phones[0]?.[0] ?? '')) x.phones = [['DH', null], ['IY', 0]];
+  const near = (x, list) => !!x && list.split(' ').includes(x.word);
+  out.forEach((x, i) => {
+    const way = Object.hasOwn(EITHER, x.word) && !own.has(x.word) && EITHER[x.word];
+    if (way && (near(out[i - 1]?.end ? null : out[i - 1], way[0]) || near(x.end ? null : out[i + 1], way[1]))) x.phones = phones(way[2].split(' '));
+    // "the" before a vowel is "thee"
+    if (x.word === 'the' && VOWEL.test(out[i + 1]?.phones[0]?.[0] ?? '') && out[i + 1].phones[0][0] !== 'YU') x.phones = [['DH', null], ['IY', 0]];
     if (x.small) x.phones = x.phones.map(([n, s]) => [n, s === null ? null : 0]);
   });
   // a phrase of nothing but small words leans on its last

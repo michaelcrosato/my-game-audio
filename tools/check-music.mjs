@@ -32,6 +32,11 @@ function conflict(s) {
   });
 }
 
+/** 0.2..1 as [0.2, 1], or null. */
+function between(value) {
+  const [lo, hi, ...more] = (value ?? '').split('..');
+  return hi && !more.length && decimal.test(lo) && decimal.test(hi) && +lo < +hi && +hi <= 1 ? [+lo, +hi] : null;
+}
 function parseControls(text, track, prepared, first, playing) {
   const [action, ...tokens] = text.split(/\s+/);
   const wait = action.startsWith('wait:') && decimal.test(action.slice(5)) && +action.slice(5) <= 60;
@@ -48,9 +53,10 @@ function parseControls(text, track, prepared, first, playing) {
     else if (name === 'prepare' && value) controls.prepare = value;
     else if (name === 'fade' && decimal.test(value) && +value <= 60) controls.fade = +value;
     else if (name === 'intensity' && track?.intensity && decimal.test(value) && +value <= 1) controls.intensity = +value;
+    else if (name === 'intensity' && track?.intensity && between(value)) controls.intensity = between(value); // the game moves it
     else if (token === 'finish' && !track && playing?.mode === 'loop') controls.finish = true;
     else if (name !== 'base' && track?.layers.includes(name) && decimal.test(value) && +value <= 1) controls.layers[name] = +value;
-    else fail(`Unsupported ${token} for ${track?.id ?? 'off'}. Use a listed layer or intensity at 0..1, fade, prepare, ready after preparation, or finish on the row that turns a loop off. Mode and start are fixed.`);
+    else fail(`Unsupported ${token} for ${track?.id ?? 'off'}. Use a listed layer or intensity at 0..1 (intensity=0.2..1 for a value the game moves), fade, prepare, ready after preparation, or finish on the row that turns a loop off. Mode and start are fixed.`);
   }
   return controls;
 }

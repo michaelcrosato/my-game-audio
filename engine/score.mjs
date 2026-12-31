@@ -61,7 +61,9 @@ export function vowelOf(text, prev = null) {
   const m = new RegExp(`[${VOWEL_LETTERS}]+`).exec(t);
   if (!m) return prev;
   let run = m[0];
-  if (run[0] === 'y' && run.length > 1) run = run.slice(1);
+  // the y of "yes" and the u of "quam" and "guer-ra" are consonants
+  if (run.length > 1 && (run[0] === 'y' || (run[0] === 'u' && 'qg'.includes(t[m.index - 1])))) run = run.slice(1);
+  if (/^(t|h|f|d|w|j|r|g)oe?s?$/.test(t) && run === 'oe') return 'o'; // English toe, woe and goes: elsewhere oe is Latin (coe-lum)
   return DIGRAPH_VOWEL[run.slice(0, 2)] ?? SINGLE_VOWEL[run[0]] ?? prev;
 }
 
@@ -492,9 +494,26 @@ export function freeze(song) {
  * over 2.5, some parts are out of step there). `parts`: the lanes that clash with the others where they are and would
  * fit `by` semitones away, as { lane, clash, by }: a horn or a clarinet whose transposition is wrong or left out.
  */
+// The notes of a major seventh (with a ninth or a sixth) or a minor ninth, with their third and fifth, are a semitone apart
+// and in tune. By the twelve bits of what sounds: 1 for such a chord, 2 for anything else
+const CHORDS = new Uint8Array(4096);
+function isChord(bits) {
+  if (!CHORDS[bits]) {
+    CHORDS[bits] = 2;
+    for (let r = 0; r < 12; r++) {
+      const m = ((bits >> r) | (bits << (12 - r))) & 4095;
+      if (((m & 0x91) === 0x91 && !(m & ~0xa95)) || ((m & 0x89) === 0x89 && !(m & ~0x48d))) CHORDS[bits] = 1;
+    }
+  }
+  return CHORDS[bits] === 1;
+}
 export function discord(arr) {
   const GRID = 0.0625, N = Math.ceil(arr.duration / GRID) + 1, all = new Uint16Array(N * 12), lanes = [];
-  const pc = (m) => ((m % 12) + 12) % 12;
+  const pc = (m) => ((m % 12) + 12) % 12, bitsAt = (row) => {
+    let bits = 0;
+    for (let c = 0; c < 12; c++) if (all[row + c]) bits |= 1 << c;
+    return bits;
+  };
   for (const [lane, p] of Object.entries(arr.parts)) {
     const own = new Map();
     for (const e of p.events) {
@@ -516,7 +535,7 @@ export function discord(arr) {
       if (all[i * 12 + ((c + 1) % 12)]) near++;
     }
     cells[i + 1] = cells[i] + (n > 1 ? 1 : 0);
-    pairs[i + 1] = pairs[i] + (n > 1 ? near : 0);
+    pairs[i + 1] = pairs[i] + (n > 1 && near && !isChord(bitsAt(i * 12)) ? near : 0);
   }
   const W = Math.min(N, 20 / GRID), worst = { t: 0, pairs: 0 };
   for (let i = 0; i + W <= N; i += 8) {
@@ -531,6 +550,10 @@ export function discord(arr) {
       const clash = new Float64Array(12), fit = new Float64Array(12);
       for (const k of own.keys()) {
         const c = k % 12, row = k - c, others = (x) => all[row + pc(x)] > (own.get(row + pc(x)) ?? 0);
+        if ((others(c + 1) || others(c - 1)) && isChord(bitsAt(row))) {
+          fit[0]++;
+          continue;
+        }
         for (let d = 0; d < 12; d++) {
           if (others(c + d + 1) || others(c + d - 1)) clash[d]++;
           if (others(c + d)) fit[d]++;
@@ -776,7 +799,7 @@ export function arrange(song, { strict = false } = {}) {
     const k = song.dynamics ?? 1;
     P.levelRaw = lv;
     const shape = phrasing ? phraseShape(P, lv, timeline, passes) : null;
-    const marked = k === 1 ? lv : typeof k === 'object' ? (t) => clamp(k.about + (lv(t) - k.about) * k.range, 0, 1) : (t) => clamp(1 - (1 - lv(t)) * k, 0, 1);
+    const marked = k === 1 ? lv : typeof k === 'object' ? (t) => clamp((k.about ?? 0.6) + (lv(t) - (k.about ?? 0.6)) * (k.range ?? 1), 0, 1) : (t) => clamp(1 - (1 - lv(t)) * k, 0, 1);
     P.levelAt = shape ? (t) => clamp(marked(t) + phrasing * shape(t), 0, 1) : marked;
     const hz = part.humanize ?? 0;
     for (const e of P.events) {

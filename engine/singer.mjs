@@ -24,14 +24,14 @@ const dB = (x) => 20 * Math.LOG10E * naturalLog(x);
  * at loudness `at` (0 pp, 1 mf, 2 ff); `throat` gives a function of frequency (dB) for one singer's head.
  */
 export function singer(voice = 'alto', { solo = false } = {}) {
-  const table = THROATS[voice];
+  const table = Object.hasOwn(THROATS, voice) && THROATS[voice];
   if (!table) throw new Error(`choir: no voice "${voice}" (${Object.keys(THROATS).join(', ')})`);
   const high = voice === 'soprano' || voice === 'alto', fall = high ? [1000, 2400, 5000] : [800, 1900, 4200];
   return {
     source: (f, k, at) => -dB(k) - 0.5 * dB(1 + (f / fall[at]) ** 2) + (k === 1 && at === 0 ? 3 : 0),
     throat(vowel, seed, f0) {
       const r = rng(seed ^ 0x6a09e667), own = 1 + 0.03 * clamp(gauss(r), -1.5, 1.5), top = 1 + 0.07 * clamp(gauss(r), -1.5, 1.5);
-      const F = (table[vowel] ?? table.a).map((x, i) => x * (i < 2 ? own : solo && RING[voice] ? 1 : top));
+      const F = (Object.hasOwn(table, vowel) ? table[vowel] : table.a).map((x, i) => x * (i < 2 ? own : solo && RING[voice] ? 1 : top));
       if (solo && RING[voice]) for (let i = 0; i < 3; i++) F[i + 2] = RING[voice][i] * (0.5 + 0.5 * top);
       // where the note lies above the first resonance, a singer opens the mouth until it follows
       F[0] = Math.max(F[0], 1.06 * f0);
@@ -83,22 +83,33 @@ export function syllableParts(syl) {
   const runs = [...t.matchAll(SUNG_VOWELS)];
   if (!runs.length) return { onset: phonesOf(t), coda: [] };
   const first = runs[0], last = runs[runs.length - 1];
-  // a leading y before a vowel is a consonant (ja, you); a vowel run of only "y" after consonants is the vowel
-  return { onset: phonesOf(t.slice(0, first.index)), coda: phonesOf(t.slice(last.index + last[0].length)) };
+  // the y of "you" and the u of "quel" are consonants: a vowel follows them. Alone, as in Ky-rie, a y is the vowel
+  const glide = first[0].length > 1 && (first[0][0] === 'y' || (first[0][0] === 'u' && t[first.index - 1] === 'q')) ? 1 : 0;
+  return { onset: phonesOf(t.slice(0, first.index + glide)), coda: phonesOf(t.slice(last.index + last[0].length)) };
 }
-/** The vowel a note is sung on: the score's a, e, i, o or u, or the ö or ü its syllable has. */
-export const vowelFor = (ev, plain) => (/ö|oe(?!u)|œ/.test(ev.syl ?? '') ? 'ö' : /ü|ue(?=[a-z]*$)/.test(ev.syl ?? '') && ev.vowel === 'u' ? 'ü' : ev.vowel ?? plain);
+/**
+ * The vowel a note is sung on: the score's a, e, i, o or u, or the ö or ü its syllable has. German may write them oe and
+ * ue (schoen, fuer), where a consonant follows; "blue", "goes" and "quel" are something else.
+ */
+export function vowelFor(ev, plain) {
+  const syl = ev.syl ?? '';
+  if (/ö|œ|oe(?=[^\Waeiousy])/.test(syl)) return 'ö';
+  if (/ü|(?<![qg])ue(?=[^\Waeiouy])/.test(syl)) return 'ü';
+  return ev.vowel ?? plain;
+}
 
 const voiced = (ph) => ph[1] === 'v' || ph[1] === 'r', length = (list) => list.reduce((a, ph) => a + ph[4], 0);
 /**
- * A syllable around a note of `dur` seconds: { early, ends, gate(t), noises }. The voice starts `early` seconds before
- * the beat, for a voiced consonant, and stops at `ends`; `gate` is how open the mouth is (0 to 1) at t seconds from the
- * voice's start; `noises` are the hisses and bursts, [phone, seconds from the beat].
+ * A syllable around a note of `dur` seconds: { early, lead, ends, gate(t), noises }. The voice starts `early` seconds
+ * before the beat, for a voiced consonant, and stops at `ends`; `lead` is when the first consonant starts, before the
+ * beat; `gate` is how open the mouth is (0 to 1) at t seconds from the voice's start; `noises` are the hisses and bursts,
+ * [phone, seconds from the beat].
  */
 export function syllable(syl, dur) {
   const { onset, coda } = syllableParts(syl), noises = [];
   const lastNoise = onset.findLastIndex((ph) => !voiced(ph)), humming = onset.slice(lastNoise + 1), early = Math.min(length(humming), 0.12), tap = humming.some((ph) => ph[1] === 'r');
-  let at = -early - length(onset.slice(0, lastNoise + 1));
+  const lead = early + length(onset.slice(0, lastNoise + 1));
+  let at = -lead;
   for (const ph of onset.slice(0, lastNoise + 1)) {
     if (!voiced(ph)) noises.push([ph, at]);
     at += ph[4];
@@ -110,7 +121,7 @@ export function syllable(syl, dur) {
     at += ph[4];
   }
   return {
-    early, ends, noises,
+    early, lead, ends, noises,
     gate(t) {
       let g = 1;
       if (t < early) g = 0.3 + 0.25 * (t / early) * (tap ? 1 + 0.7 * cos(TAU * 25 * t) : 1);

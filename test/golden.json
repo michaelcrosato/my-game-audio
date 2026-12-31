@@ -6,20 +6,20 @@
     "chiptune": "7af8c51f2433b355e9907ae8a0b02633eeb98278936b7338d5c827e1f18aa54c",
     "electronic": "afd97d7c2d3b9bb796c34804723b38abff8af741fb5bd085b1f32eeff28e7351",
     "joplin_entertainer": "f564666bd20e739a4eca92ac39162e8b3dd538b9ff5eee4eb8ca1e17b90378c7",
-    "lantern_road": "ecc6b1d3344c56b80ad54b27b2b0208ee0ecaa4a06be3a52f5a0f01e3dab2476",
+    "lantern_road": "a115a24164bbcc2e9394682c4f8d3530ed13bc1dd23dfabdffbb02913fa3c6da",
     "mozart_alla_turca": "4d985dd03a8da027976695b544ab04e928ecc49a16a21eadfdef96f4a1e615bd",
-    "orchestral": "2c4245896e71c07f394a0acb64e6c9db8c15828b31855cbb020ec3d71243721e",
+    "orchestral": "d5c218a361f9cbb4b4a042b26b4622d7c78fab15a75af80a9d0d649682841a35",
     "rock": "f97dc68968e1de8cbf1cc89ed4f1d557f2491c2c66391b5a218b0314a5c4c547",
-    "rollcall": "f2b6926d6783e4a45be63cd204bd669a254a642f4a58a49ff84d16455e41a82d",
+    "rollcall": "66ca54aa86293552a0e2a22ccebaf0b0048084911edd17750a272bc29ebc586f",
     "set_chiptune": "0c0849192c9cfe32817bde59a788cd2b8b8570f34dea33c9863f7525645c90ab",
-    "set_orchestral": "96659cda6d3f65567019bf06a5ad60e44e632014c678689e5619d37fce994f24",
+    "set_orchestral": "72728cd3b50eb2b0f0f8c9ed56e8fcbc7cc6f2020f9438c30a49a79f094d4d9a",
     "set_synthwave": "447b9ffef23f5e87bb27ab6913e90e80ed4420ee4bcd6a2dd6768d33fce218d5",
-    "beethoven-symphony-5-i": "c09656da7559de51e51d6dc883cb70450b8ebf7a610bab3c006f49b69efec9ee",
-    "bach-brandenburg-3-i": "dc256aed776e6ce3d9cbf6279ffc0b92d87a1bd9454822408064f2ccae448141",
-    "boccherini-minuet": "6affd2b29380673a8ffb4e9bae5c1df91daf0e2701c3c4911e4967d290ea2e8b",
-    "mozart-requiem-lacrimosa-orchestra": "af1ba6df46389aa794e7714e6595fe43164df9a2f1459e104cbd3f376335932f",
+    "beethoven-symphony-5-i": "79355a64e3d577a07198e335a0c8363dbda082a1040d09d99b69482a4a6b4fc2",
+    "bach-brandenburg-3-i": "3e5145251da23bbd9bd5c41af108455b036dea66dc12867b8ca5e2bd32dba71c",
+    "boccherini-minuet": "ada4ad9b6c66c410e23b7e05c436549c67bf88e07203bd086f025aaf4241f3c3",
+    "mozart-requiem-lacrimosa-orchestra": "74ef1e210790e16351bf7f89baeec3802ef9c93aa43f113bfa41e599237932d1",
     "saint-saens-the-swan": "f859f54e35a1073241d68290f841181f056f8a226093cc9836d623fc3a3ab356",
-    "holst-jupiter": "8de5d43a780a26f15577869a8ee1c7e1b70ac859f3cc00c1f429b809bc01bdf1"
+    "holst-jupiter": "f454091d5d1eeeea509ad77f32b2de5662fc809a0b06224fbabcdc68aa39030e"
   },
   "sounds": {
     "sfx:ui_click": "c03f07a6905fe865758a5b89b59d7d32b41885e9f8765f20b3dde13723ab3b72",
@@ -266,7 +266,7 @@
     "voice:robot": "a66eb3b19812019da5924767bccfc16106a85728d727a49e5c152005cb254b80",
     "voice:monster": "db329ee1f27cfd91b8d977e12a08e4cfb2108359e6b2533547fcaed324167722",
     "voice:ghost": "613421870980e0d3a62b3ae4ee9f2bd8e62a0df7db29920f5b2de39e860102f4",
-    "voice:announcer": "c48ebd613b8c7b952cdac07ad468bcfe27ea2469c418e63cca22924d9ca8be21",
-    "voice:computer": "b4e1f8cd6323344aa4f7c91f4ffd6c4628fa3027a750afcf9ec2c559744b27c0"
+    "voice:announcer": "002ef8d728ac12837730ba8cd5b9b68292440d411b3c99432524a49cf6ea7afb",
+    "voice:computer": "4810bf807dc47349835ae8de08d07ac91f997e0cbd65d6414862c3da25241b43"
   }
 }

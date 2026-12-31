@@ -107,10 +107,10 @@ export function perc(spec) {
         hits.push([0, 0.8]);
       } else if (roll) {
         const rate = p.rollRate ?? rollRate;
-        for (let t = 0; t < ev.dur; t += 1 / rate) hits.push([t + (r() - 0.5) * 0.008, 0.55 + 0.3 * r()]);
+        for (let t = 0; t < ev.dur; t += 1 / rate) hits.push([Math.max(0, t + (r() - 0.5) * 0.008), 0.55 + 0.3 * r()]);
       } else hits.push([0, 1]);
       const [gl, gr] = ctx.pan(clamp(ev.pan + (p.pan ?? 0), -1, 1));
-      const len = p.len ?? (p.d ?? p.nd ?? 0.4) * 1.1 + (p.swell ?? 0);
+      const len = (p.len ?? (p.d ?? p.nd ?? 0.4) * 1.1) + (p.swell ?? 0);
       for (const [ht, hv] of hits) {
         const y = hit(p, hv * base, r, Math.max(0.02, len));
         const i0 = Math.round((ev.t + ht) * SR);

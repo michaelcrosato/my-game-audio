@@ -91,10 +91,14 @@ const HALLS = new Map();
 /**
  * A hall's impulse responses, as spectra ready for `convolve`: from the left and the right of the stage to each ear.
  * opts: rt60 (s), bass (its ratio at low frequencies), hf (its share left at 6 kHz), predelay (s), swell (s to full
- * density), lowCut, highCut (Hz), size (moves the predelay and the swell), seed. Each response carries unit energy.
+ * density), lowCut, highCut (Hz; 0: none), size (moves the predelay and the swell), seed. Each response carries unit energy.
  */
 export function hall(opts = {}) {
   const o = { rt60: 2.2, bass: 1.12, hf: 0.42, predelay: 0.022, swell: 0.035, size: 1, lowCut: 110, highCut: 11000, seed: 7, ...opts };
+  o.rt60 = clamp(o.rt60, 0.1, 12);
+  o.bass = clamp(o.bass, 0.1, 4);
+  o.hf = clamp(o.hf, 0.02, 1);
+  for (const k of ['predelay', 'swell', 'size']) o[k] = Math.max(0, o[k]);
   const key = JSON.stringify([o.rt60, o.bass, o.hf, o.predelay, o.swell, o.size, o.lowCut, o.highCut, o.seed]);
   const old = HALLS.get(key);
   if (old) return old;
@@ -103,8 +107,8 @@ export function hall(opts = {}) {
   const gain = new Float64Array(bands), fall = new Float64Array(bands), window = new Float64Array(F);
   for (let i = 0; i < F; i++) window[i] = sin((Math.PI * (i + 0.5)) / F); // applied twice: overlapping halves sum to one
   for (let k = 0; k < bands; k++) {
-    const f = (k * SR) / F, lo = pow(Math.max(f, 1) / o.lowCut, 4), hi = pow(f / o.highCut, 4);
-    gain[k] = Math.sqrt((lo / (1 + lo)) / (1 + hi));
+    const f = (k * SR) / F, lo = o.lowCut > 0 ? pow(o.lowCut / Math.max(f, 1), 4) : 0, hi = o.highCut > 0 ? pow(f / o.highCut, 4) : 0;
+    gain[k] = Math.sqrt(1 / ((1 + lo) * (1 + hi)));
     fall[k] = (-3 * naturalLog(10) * H) / (decayAt(Math.max(f, 20), o) * SR);
   }
   const response = (seed) => {

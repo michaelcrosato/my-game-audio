@@ -64,14 +64,15 @@ They do not say what is beautiful.
 ### 4. Voices
 
 - [x] Characters that speak real words, from one model of the vocal tract, beside the gibberish they speak now.
-      *A speech recogniser understood 97% of the announcer's words.*
+      *A speech recogniser understood 96% of the announcer's words, and 92% of all fourteen characters'.*
 - [x] Choirs and soloists with a throat each, whose vowel lands on the beat.
 
 ### 5. Speed, faults, words
 
 - [ ] Rendering faster where the profile says it pays, with the same samples on every engine.
-- [ ] Independent reviews of the player, the effects, the importers and the tools, every confirmed fault fixed with a test.
-      *The importers so far: wrong octaves in 47 parts of 31 library scores.*
+- [x] Independent reviews of the player, the voices, the instruments, the importers and the tools, every confirmed fault fixed
+  with a test.
+      *About sixty, among them bars that never played in four library scores, and wrong octaves in 46 parts of thirty.*
 - [x] Rules and guides rewritten for the agents who read them: shorter, current, loops first. The handoff keeps what is
       true today, and its history moves out of the way.
 

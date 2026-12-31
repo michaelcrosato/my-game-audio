@@ -280,11 +280,11 @@ export function findLoops(song, { min = 12, max = 150, top = 6 } = {}) {
       // a whole number of bars in all: an upbeat at one end is made up at the other
       if (seconds < min || whole < 4 || Math.abs(whole - Math.round(whole)) > 0.01) continue;
       const c = at(s, e, false);
-      if (c) found.push(c);
+      if (c && Number.isFinite(c.score)) found.push(c);
     }
   }
   found.sort((a, b) => b.score - a.score || a.s - b.s);
-  return chosen(found, like, top).map(({ s, e, n, ...rest }) => ({ bars: [s + 1, e], ...rest }));
+  return chosen(found, like, top).sort((a, b) => b.score - a.score).map(({ s, e, n, ...rest }) => ({ bars: [s + 1, e], ...rest }));
 }
 
 /** Bars [from, to] of a song judged as findLoops judges the ones it finds, whatever comes out. */

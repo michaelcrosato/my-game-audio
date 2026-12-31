@@ -24,6 +24,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { LINE, loadScore } from '../test/helpers.mjs';
+import { prepareScore } from './score-export.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 execFileSync('node', ['tools/build.mjs'], { cwd: root, stdio: 'inherit' });
@@ -522,6 +523,16 @@ check(await page.evaluate(() => {
     demo.songs['moonlight-phrased'].credit.id === 'beethoven-moonlight-i' &&
     demo.songs['night-run'].layers.push.includes('guitar') && demo.songs['pit-lane'].layers.groove.includes('beat');
 }), 'the new arrangements have their source and layers, and short bows can be switched off');
+
+// a loop of the game list, pasted as the song it is: its loud and soft are { range, about }, and Tune turns the range
+await page.click('nav a[data-view=write]');
+await page.fill('#src', `export default ${JSON.stringify((await prepareScore('open-road')).song)};`);
+await page.click('#w-play');
+await page.waitForFunction(() => window.demo.score?.error || window.demo.score?.title === 'Open road' && window.demo.score.startMs != null, null, { timeout: 60000 });
+await page.click('#w-tune');
+await page.evaluate(() => { const x = document.getElementById('t-dyn'); x.value = 1; x.dispatchEvent(new Event('input', { bubbles: true })); });
+const wide = await page.evaluate(() => ({ error: window.demo.score.error, now: window.demo.tunedSong().dynamics, text: document.getElementById('t-dyn-o').textContent }));
+check(!wide.error && wide.now?.range === 1 && wide.now.about > 0 && wide.text === '1.0×', `a loop opens in Tune, and its range turns about its own middle (${JSON.stringify(wide)})`);
 
 // 7. Compare: the blind knockout to a pick. With no store behind this page, finishing offers the picks to copy.
 await page.click('nav a[data-view=compare]');

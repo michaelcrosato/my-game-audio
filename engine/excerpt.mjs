@@ -30,7 +30,8 @@ const bpmOf = (bar, beats) => round((60 * beats) / (bar.stepDur * bar.spb));
 
 /**
  * Bars `from` to `to` of a song (1-based, as played, both included) as a song. `steady: true` plays them at one tempo
- * with no holds (the median of their bars' tempos), or at the tempo given. Parts that rest throughout are left out.
+ * with no holds (the median of their bars' tempos), or at the tempo given; where the meter changes, each meter keeps its
+ * own beside the others. Parts that rest throughout are left out.
  */
 export function excerpt(song, { from = 1, to, steady = false, prefix = '', loop = false } = {}, arr = arrange(song)) {
   if (arr.errors.length) throw new Error('score errors:\n  ' + arr.errors.join('\n  '));
@@ -39,7 +40,17 @@ export function excerpt(song, { from = 1, to, steady = false, prefix = '', loop 
   if (![from, to].every(Number.isInteger) || from < 1 || to < from || to > bars.length) throw new Error(`excerpt: bars ${from} to ${to} of ${bars.length}`);
   const a = from - 1, first = arr.timeline[a], t0 = first.t0;
   const tempos = bars.slice(a, to).map((b, i) => bpmOf(arr.timeline[a + i], b.start.beats));
-  const one = steady === true ? [...tempos].sort((x, y) => x - y)[tempos.length >> 1] : steady || null;
+  // one tempo: the median. A beat of 6/8 is not one of 2/4, so each kind of beat has its own (by its length in quarter
+  // notes), and a tempo given is the commonest's
+  const beatOf = ({ section, start }) => {
+    const [n, d] = song.sections[section].meter ?? song.meter ?? [4, 4];
+    return round((n * 4) / d / start.beats);
+  };
+  const beats = {};
+  tempos.forEach((x, i) => (beats[beatOf(bars[a + i])] ??= []).push(x));
+  const medians = Object.fromEntries(Object.entries(beats).map(([k, xs]) => [k, xs.sort((x, y) => x - y)[xs.length >> 1]]));
+  const common = medians[Object.keys(beats).reduce((x, y) => (beats[y].length > beats[x].length ? y : x))];
+  const one = steady === true ? common : steady || null;
 
   const sections = {}, form = [];
   for (let i = a; i < to;) {
@@ -57,7 +68,7 @@ export function excerpt(song, { from = 1, to, steady = false, prefix = '', loop 
       };
       const sec = { bars: n, parts: {} };
       for (const k of ['grid', 'meter']) if (src[k] != null) sec[k] = src[k];
-      if (one) sec.bpm = one;
+      if (one) sec.bpm = round((medians[beatOf(bars[i])] * one) / common);
       else {
         const mine = tempos.slice(i - a, i - a + n);
         if (new Set(mine).size === 1) sec.bpm = mine[0];
@@ -78,10 +89,10 @@ export function excerpt(song, { from = 1, to, steady = false, prefix = '', loop 
         if (entry) c[0] = struckAgain(c[0], arr.parts[p].events, t0, song.instruments[song.parts[p]?.inst], loop ? first.spb / 2 : 0);
         sec.parts[p] = line(c);
       }
-      if (src.pedal) {
-        const c = take(src.pedal);
+      const down = entry && arr.pedal.findLast((e) => e.t < t0 - 1e-6)?.type === 'P';
+      if (src.pedal || down) {
+        const c = src.pedal ? take(src.pedal) : Array(n).fill(`.:${first.spb}`);
         if (c) {
-          const down = entry && [...arr.pedal].reverse().find((e) => e.t < t0 - 1e-6)?.type === 'P';
           if (down) c[0] = pedalDown(c[0]);
           sec.pedal = line(c);
         }
@@ -106,23 +117,26 @@ export function excerpt(song, { from = 1, to, steady = false, prefix = '', loop 
   }
 
   if (loop) toTheEnd(sections, form);
+  arrived(sections, form, arr, arr.timeline[to - 1]);
   const out = freeze({ ...song, sections, form });
-  for (const k of ['loops', 'loop', 'intro', 'layers', 'stingers']) delete out[k];
+  for (const k of ['loops', 'loop', 'intro', 'layers', 'stingers', 'tiers', 'intensity', 'norm']) delete out[k];
   if (one) out.bpm = one;
   return pruned(out);
 }
 
 // A cell that starts by holding a note from the bar before: strike that note again, joined on, or rest if it had ended.
-// Of a note with `least` steps or fewer to go only its end is left, which a loop would strike each time round: a rest.
+// Of a note with `least` steps or fewer to go only its end is left, which a loop would strike each time round: a rest. A
+// tremolo, a technique and a sung vowel go on, and so does a drum roll; a drum that was struck has had its turn.
 function struckAgain(cell, events, t0, inst, least = 0) {
   const m = /^-(?::(\d+))?(?=\s|$)/.exec(cell);
   if (!m) return cell;
   let steps = 0, rest = cell;
   for (let h; (h = /^-(?::(\d+))?(?:\s+|$)/.exec(rest)); rest = rest.slice(h[0].length)) steps += Number(h[1] ?? 1);
   const drum = inst?.type === 'drums' || inst?.type === 'perc';
-  const held = drum || steps <= least ? [] : events.filter((e) => e.t < t0 - 1e-3 && e.t + e.dur > t0 + 0.02);
-  const names = [...new Set(held.map((e) => midiToName(e.midi)))];
-  const token = !names.length ? `.:${steps}` : `${names.length > 1 ? `[${names.join(' ')}]` : names[0]}:${steps}`;
+  const held = steps <= least ? [] : events.filter((e) => e.t < t0 - 1e-3 && e.t + e.dur > t0 + 0.02 && (!drum || e.art.includes('~')));
+  const names = [...new Set(held.map((e) => e.drum ?? midiToName(e.midi)))], as = held[0];
+  const how = as ? `${[...as.art].filter((x) => '~*'.includes(x)).join('')}${(as.tech ?? []).map((x) => `%${x}`).join('')}${as.vowel ? `@${as.vowel}` : ''}` : '';
+  const token = !names.length ? `.:${steps}` : `${names.length > 1 ? `[${names.join(' ')}]` : names[0]}:${steps}${how}`;
   return `${token} ${rest}`.trim();
 }
 function pedalDown(cell) {
@@ -155,6 +169,37 @@ function toTheEnd(sections, form) {
     if (was && LEVELS.indexOf(c.at(-1)) >= 0 && LEVELS.indexOf(c.at(-1)) <= LEVELS.indexOf(was) - 2) end.dyn[p] = line([...c.slice(0, -1), c.length > 1 ? '-' : was]);
   }
 }
+/**
+ * A crescendo or a diminuendo that the last bar cuts off has nothing to go to, and would stand still: there, the level it
+ * had reached is written on the last step.
+ */
+function arrived(sections, form, arr, bar) {
+  const key = form.at(-1), end = sections[key], dyn = { ...end.dyn };
+  let changed = false;
+  for (const p of Object.keys(end.parts)) {
+    const c = dyn[p] ? cellsOf(dyn[p]) : [], own = c.findLast((x) => x && x !== '-');
+    const last = own ?? form.slice(0, -1).flatMap((k) => (sections[k].dyn?.[p] ? cellsOf(sections[k].dyn[p]) : [])).findLast((x) => x && x !== '-');
+    if (!/[<>](:\d+)?$/.test(last ?? '')) continue;
+    const level = arr.parts[p].levelRaw ?? arr.parts[p].levelAt, mark = markAt(level(bar.t1 - 1e-3)), cells = c.length ? c : Array(end.bars).fill('-');
+    const x = cells.at(-1), spb = bar.spb;
+    if (spb < 2) continue;
+    // the marks of the last bar with the last of them one step shorter
+    const toks = x && x !== '-' ? x.split(/\s+/) : [`.:${spb}`], lens = toks.map((k) => +(/:(\d+)$/.exec(k)?.[1] ?? 0)), fixed = lens.reduce((m, k) => m + k, 0), free = lens.filter((k) => !k).length;
+    const sized = toks.map((k, i) => [k.replace(/:\d+$/, ''), lens[i] || Math.floor((spb - fixed) / free)]);
+    const sum = sized.reduce((m, [, k]) => m + k, 0);
+    sized.at(-1)[1] += spb - 1 - sum;
+    if (sized.at(-1)[1] < 1) continue;
+    cells[cells.length - 1] = [...sized.map(([k, len]) => (k === '.' && x === '-' ? `.:${len}` : `${k}:${len}`)), `${mark}:1`].join(' ');
+    dyn[p] = line(cells);
+    changed = true;
+  }
+  if (!changed) return;
+  if (form.indexOf(key) === form.length - 1) end.dyn = dyn;
+  else { // the same bars come earlier too, and go on there
+    sections[`${key}_last`] = { ...end, dyn };
+    form[form.length - 1] = `${key}_last`;
+  }
+}
 /** The song without the parts that never play, and without the instruments nobody is left to play. */
 function pruned(song) {
   const arr = arrange(song);
@@ -176,7 +221,7 @@ function pruned(song) {
 // ---------------------------------------------------------------------------------------------------------------
 const FAMILY = { strings: 'strings', keyboards: 'keys', woodwinds: 'winds', brass: 'brass', percussion: 'drums', voices: 'voices' };
 const ORDER = ['strings', 'keys', 'voices', 'winds', 'brass', 'drums'];
-const familyOf = (spec) => FAMILY[PRESETS.instruments[spec?.rangeName]?.family] ?? (spec?.type === 'drums' || spec?.type === 'perc' ? 'drums' : 'keys');
+const familyOf = (spec) => FAMILY[PRESETS.instruments[typeof spec === 'string' ? spec : spec?.preset ?? spec?.rangeName]?.family] ?? (/^(drum_kit|chip_noise)$/.test(spec?.preset ?? spec) ? 'drums' : null) ?? (spec?.type === 'drums' || spec?.type === 'perc' ? 'drums' : 'keys');
 
 /**
  * The parts of a score as layers a game can bring in: the family that carries the bars most fully is the base, and the

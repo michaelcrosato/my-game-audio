@@ -74,6 +74,25 @@ on('home',()=>p.finish());
   await assert.rejects(probe(html.replace('p.intensity(1)', 'p.intensity(0.7)'), chase, 60000), /Unplanned intensity/);
 });
 
+test('a value the game moves all the time, a loop turned down once it has gone round, and pages that only look right', { timeout: 600000 }, async () => {
+  const game = async (rows, script) => {
+    const p = plan(rows);
+    return probe(`<!doctype html><title>Race</title>${['go', 'dip', 'end'].map((id) => `<button id="${id}">${id}</button>`).join('')}${await inline(p.ids)}<script>
+const p=gameAudio, race=gameScores['open-road'], on=(id,f)=>document.getElementById(id).onclick=f; ${script}</script>`, p, 60000);
+  };
+  // docs/GAMES.md, section 3: speed(x) at every frame
+  const moving = await game(`| Race | open-road | #go intensity=0.2..1 | A pulse that fills with the speed. |\n| Results | off | #end finish | Its own ending. |`,
+    `let x=0.2; on('go',()=>{ p.unlock(); p.music(race,{intensity:0.2}); setInterval(()=>{ x=Math.min(1,x+0.01); if (p.cur?.song===race) p.intensity(x); },50); }); on('end',()=>p.finish());`);
+  assert.deepEqual(moving.scenes.map((s) => s.id), ['open-road', 'off']);
+  const both = await game('| Race | open-road | #go intensity=0.3 brass=0.5 | A pulse with horns. |', `on('go',()=>{ p.unlock(); p.music(race,{intensity:0.3,layers:{brass:0.5}}); });`);
+  assert.equal(both.scenes[0].layers.brass, 0.5);
+  // the plan says finish, and the page only stops; the plan says calm, and the page plays everything
+  await assert.rejects(game(`| Race | open-road | #go intensity=0.3 | A pulse. |\n| End | off | #end finish | Its own ending. |`,
+    `on('go',()=>{ p.unlock(); p.music(race,{intensity:0.3}); }); on('end',()=>p.stop({fade:0}));`), /ends this loop with finish/);
+  await assert.rejects(probeLoud(game), /no verified/);
+});
+const probeLoud = (game) => game('| Talk | open-road | #go intensity=0 | Calm under speech. |', `on('go',()=>{ p.unlock(); p.music(race); });`);
+
 test('a one-shot is audible in the original and translation. Inert decoys and edits cannot pass', async () => {
   const play = 'p.music(s,{loop:false});';
   const page = single(play);

@@ -938,7 +938,9 @@ function groupsOf(song, report) {
   }
   return Object.keys(song.parts).map((p) => ({ id: p, label: p, lanes: [p] }));
 }
-const defaults = (song) => ({ tempo: 100, transpose: 0, reverb: 0, dynamics: song.dynamics ?? 1, seed: song.seed ?? 1, seat: song.stage?.seat && typeof song.stage.seat === 'string' ? song.stage.seat : null, groups: {} });
+// how far apart a song's loud and soft are, beside its marks: a number, or a loop's { range, about }
+const apart = (d) => (typeof d === 'number' ? d : d?.range ?? 1);
+const defaults = (song) => ({ tempo: 100, transpose: 0, reverb: 0, dynamics: apart(song.dynamics), seed: song.seed ?? 1, seat: song.stage?.seat && typeof song.stage.seat === 'string' ? song.stage.seat : null, groups: {} });
 // a part on another preset: at that preset's calibrated level and through its effects, keeping the score's own offset
 function swapInstrument(song, lane, preset) {
   const p = song.parts[lane], old = instOf(song, lane);
@@ -1006,7 +1008,7 @@ function tunedSong() {
   if (s.reverb) for (const p of Object.values(song.parts)) if (p.sends) for (const k of Object.keys(p.sends)) {
     if (isRoom(song.buses?.[k]) || (song.room && k === 'hall')) p.sends[k] = r2(p.sends[k] + s.reverb);
   }
-  if (s.dynamics !== (b.dynamics ?? 1)) song.dynamics = s.dynamics;
+  if (s.dynamics !== apart(b.dynamics)) song.dynamics = b.dynamics?.about != null ? { ...b.dynamics, range: s.dynamics } : s.dynamics;
   if (s.piano || s.bows) {
     for (const key of new Set(Object.values(song.parts).map((p) => p.inst))) {
       const ins = song.instruments[key], type = instrumentType(ins);
@@ -1163,7 +1165,7 @@ function changesOf() {
   if (s.tempo !== 100) out.push(`Tempo ${s.tempo}%: ${r2(b.bpm * s.tempo / 100)} BPM, was ${b.bpm}`);
   if (s.transpose) out.push(`Key ${s.transpose > 0 ? 'up' : 'down'} ${plural(Math.abs(s.transpose), 'semitone')}${b.key ? `: ${shiftName(b.key, s.transpose)}, was ${b.key}` : ''}`);
   if (s.reverb) out.push(`Reverb ${s.reverb > 0 ? '+' : ''}${s.reverb} dB`);
-  if (s.dynamics !== (b.dynamics ?? 1)) out.push(`Dynamics ${s.dynamics.toFixed(1)}× as far apart`);
+  if (s.dynamics !== apart(b.dynamics)) out.push(`Dynamics ${s.dynamics.toFixed(1)}× as far apart`);
   if (s.seed !== (b.seed ?? 1)) out.push(`Take ${s.seed} (the humanizing and noise seed)`);
   if (s.seat && s.seat !== b.stage?.seat) out.push(`Seat: ${s.seat}`);
   if (s.piano) out.push({ concert: 'Concert piano', grand: 'Grand piano', standard: 'Standard piano' }[s.piano]);

@@ -45,3 +45,17 @@ test('it renders, whole and streamed, and so does an instrument built straight f
   assert.ok(build({ type: 'strings', players: 3 }).render);
   assert.deepEqual(renewedSpec({ type: 'pluck' }), { type: 'pluck' });
 });
+
+test('a hand-written brass section keeps its players, and a choir that sang through a formant effect its vowel and level', () => {
+  const song = {
+    ...old(), instruments: { horns: { type: 'brass', players: 3, detune: 4, attack: 0.07, bright: [1.2, 11], rangeName: 'horn' }, choir: { type: 'choir', players: 6, tilt: 5, attack: 0.35, rangeName: 'alto' } },
+    parts: { hn: { inst: 'horns', gain: -3 }, oo: { inst: 'choir', gain: 4, fx: [['formant', 'alto', 'u'], ['eq', [['hp', 150, 0.7]]]] }, ah: { inst: 'choir', gain: 2, fx: [['formant', 'tenor', 'a'], ['chorus', { mix: 0.2 }]] } },
+    sections: { A: { bars: 1, parts: { hn: '| F3:16 |', oo: '| [D4 F4 A4]:16 |', ah: '| D3:16 |' } } },
+  };
+  const now = songOf(song);
+  assert.deepEqual([now.instruments.horns.players, now.instruments.horns.detune, now.instruments.horns.attack], [3, 4, 0.07]);
+  const sung = (p) => { const { voice, vowel, players } = now.instruments[now.parts[p].inst]; return [voice, vowel, players, now.parts[p].fx]; };
+  assert.deepEqual([sung('oo'), sung('ah')], [['alto', 'u', 6, undefined], ['tenor', 'a', 6, [['chorus', { mix: 0.2 }]]]]);
+  // the same choir in 0.30.1 came out at -10.1 LUFS on this chord, at no gain (measured there)
+  assert.ok(Math.abs(now.parts.oo.gain - 4) <= 2 && now.parts.ah.gain < now.parts.oo.gain - 5, `${now.parts.oo.gain} and ${now.parts.ah.gain} dB`);
+});

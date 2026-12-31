@@ -37,7 +37,7 @@ ${separator}
 ## Row syntax
 
 Use an actual clickable #element-id, key:Space (a keyboard code) or wait:2 (seconds after the previous action) in play order. Start with a gesture.
-Optional tokens are fade=seconds, intensity=0..1 (loops marked I in the list), a listed layer=0..1, prepare=ID for a future loop, or ready to skip that loop if late.
+Optional tokens are fade=seconds, intensity=0.3 (loops marked I in the list; 0.2..1 where the game moves it), a listed layer=0..1, prepare=ID for a future loop, or ready to skip that loop if late.
 On a row that turns the music off, finish plays the piece's own ending (loops marked E, others fade).
 Only use ready after an earlier prepare. Repeating a playing ID means keep playing and change its intensity or layer. A missed start stays off.
 Mode follows the ID. A complete work streams once. Use off to fade or stop. List every chosen ID where it plays.

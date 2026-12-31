@@ -241,14 +241,15 @@ const shakeOf = (vib, kind) => (vib[1] > 0.03 ? kind.shake : [0, 0]);
  * for the notes that name none, instead of a spectrum.
  */
 export function tone(spec) {
-  const kind = KINDS[spec.kind ?? 'bow'];
+  const kind = Object.hasOwn(KINDS, spec.kind ?? 'bow') && KINDS[spec.kind ?? 'bow'];
   if (!kind) throw new Error(`tone: unknown kind "${spec.kind}" (${Object.keys(KINDS).join(', ')})`);
   const bow = kind === KINDS.bow, solo = (spec.players ?? 1) === 1;
   const {
     spectrum = 'violin', shift = 1, players = 1, detune = solo ? 0 : 6, timing = solo ? 0 : 0.03, spread = 0.25,
-    vib = [5.6, 0.2, 0.25], attack = 0.09, release = 0.18, reach: span = 17, noise = 0, drift = 3, swell = kind.swell,
+    attack = 0.09, release = 0.18, reach: span = 17, noise = 0, drift = 3, swell = kind.swell,
     scoop = 0, gap = 1, flutter = kind === KINDS.brass ? 24 : 18, gain = 1, range = [24, 108], muted = false,
   } = spec;
+  const vib = spec.vib === undefined ? [5.6, 0.2, 0.25] : [spec.vib?.[0] ?? 5.6, spec.vib?.[1] ?? 0, spec.vib?.[2] ?? 0]; // null: none
   const sung = kind === KINDS.voice ? singer(spec.voice, { solo }) : null;
   const wooden = bow && solo && !!BOXES[spectrum], body = spec.body ?? (wooden ? 1 : kind.body);
   const widest = Math.max(0.02, vib[1] * 1.3), swing = pow(2, widest / 12); // the widest any player swings, each way
@@ -259,7 +260,7 @@ export function tone(spec) {
     if (!S) {
       const own = CURVES[name];
       if (sung) S = { voice: sung, vowel: name, nodes, swing, scatter: kind.scatter, partials: new Map(), key: `voice:${spec.voice}:${solo}:${nodes}:${widest}:${name}` };
-      else S = { spectrum, shift, body, box: wooden, nodes, swing, scatter: kind.scatter, partials: new Map(), curve: muted ? (f, k) => own(f, k) + MUTE(f) : own, key: `${spectrum}:${shift}:${body}:${wooden}:${nodes}:${widest}:${muted}:${name}` };
+      else S = { spectrum, shift, body, box: wooden, nodes, swing, scatter: kind.scatter, partials: new Map(), curve: muted ? (f, k) => own(f, k) + MUTE(f) : own, key: `${spectrum}:${shift}:${kind.scatter}:${body}:${wooden}:${nodes}:${widest}:${muted}:${name}` };
       sounds.set(name, S);
     }
     return S;
@@ -271,8 +272,15 @@ export function tone(spec) {
     range,
     render(ev, out, ctx) {
       // a syllable: the vowel starts on the beat, and what comes before it takes its time from the note before
-      const beat = Math.round(ev.t * SR), words = sung && ev.syl ? syllable(ev.syl, ev.dur) : null;
-      if (words) ev = { ...ev, t: ev.t - words.early, dur: ev.dur + words.early };
+      const zero = ctx.zero ?? -Infinity; // where the piece begins: nobody sings or plays before it
+      let words = sung && ev.syl ? syllable(ev.syl, ev.dur) : null;
+      if (words && ev.t - words.lead < zero) { // on the very first beat the consonant has the beat, and the vowel comes after it
+        const wait = Math.min(zero - ev.t + words.lead, 0.5 * ev.dur);
+        ev = { ...ev, t: ev.t + wait, dur: ev.dur - wait, next: ev.next - wait };
+        words = syllable(ev.syl, ev.dur);
+      }
+      const beat = Math.round(ev.t * SR);
+      if (words) ev = { ...ev, t: ev.t - words.early, dur: ev.dur + words.early, next: (ev.next ?? Infinity) + words.early };
       const r = rng(ev.seed), a = ev.art, tech = ev.tech ?? [], has = (t) => tech.includes(t);
       const stacc = a.includes('^'), acc = a.includes('!'), leg = a.includes('_');
       const spicc = bow && has('spicc'), legno = bow && has('legno'), port = has('port'), rip = !bow && has('rip');
@@ -342,7 +350,7 @@ export function tone(spec) {
       for (let p = 0; p < nP; p++) {
         const seat = (((ev.ci || 0) * nP) + p) % players;
         const base = (solo ? (r() - 0.5) * 2 : clamp(gauss(r), -2, 2) * detune) / 100;
-        const start = i0 + Math.round((solo ? 0 : clamp(gauss(r), -2, 2) * apart - lead) * SR);
+        const start = Math.max(Math.round(zero * SR), i0 + Math.round((solo ? 0 : clamp(gauss(r), -2, 2) * apart - lead) * SR));
         const [gl, gr] = ctx.pan(clamp(ev.pan + seats[seat], -1, 1));
         const vRate = (TAU * vib[0] * (1 + (r() - 0.5) * 0.18)) / SR, vDepth = vib[1] * (0.7 + 0.6 * r()) * still, vDelay = Math.max(0.02, vib[2] * (0.6 + 0.8 * r())), sway = vDepth > 0 ? 1 / vDepth : 0;
         const slow = (TAU * (0.3 + 0.5 * r())) / SR, slower = (TAU * (0.9 + 0.8 * r())) / SR;

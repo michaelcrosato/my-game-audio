@@ -1954,7 +1954,8 @@
    "file": "scores/boccherini-minuet.mxl",
    "sha256": "0ac987ae32ca20a85ee976217c404b160bd4d0fceb4af315d80e6669221a6c93",
    "import": {
-    "soundTempo": true
+    "soundTempo": true,
+    "strings": "solo"
    },
    "measured": {
     "engine": "0.16.0",

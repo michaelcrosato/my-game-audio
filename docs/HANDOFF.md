@@ -17,7 +17,10 @@ What was decided and measured on the way is in [HISTORY.md](HISTORY.md) (milesto
 | Importers | ABC, MusicXML, MIDI, Humdrum, all in JavaScript | tests, and 211 library scores |
 | Player | Workers, streaming, a cache, intensity, endings | `npm run music:test`, `npm run page:test` |
 
-The engine is one file of 159 KiB gzipped with no dependencies.
+The engine is one file of 177 KiB gzipped with no dependencies. The pronunciations of 1,945 English words are 13 KiB of it.
+
+Three independent reviews went over 0.31.0 before it was merged. They found about sixty faults, some of them older (a prelude
+and fugue that never came to its fugue). All are fixed, each with a test.
 
 ## How good it sounds, as far as anyone knows
 
@@ -30,7 +33,8 @@ The engine is one file of 159 KiB gzipped with no dependencies.
 | The same for eleven solo, chamber and choral pieces | 0.69 | 0.75 |
 | Audiobox enjoyment of those eleven (its noise is about 0.1) | 6.8 | 7.1 |
 | Four choral pieces: distance to the set of real recordings (lower is nearer) | 345 | 284 |
-| Words understood by a speech recogniser (Whisper base, 25 game lines) | gibberish only | announcer 97%, the others 82 to 96% |
+| Words understood by a speech recogniser (Whisper base, 25 game lines) | gibberish only | announcer 96%, the others 86 to 96% |
+| The same by a larger one (Whisper small) on sixty other lines in four voices | gibberish only | 92% |
 
 These find what is wrong. They do not say what is beautiful. The recordings are public domain and stay outside the
 repository (`ref/`), and so do the models.

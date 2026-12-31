@@ -6,7 +6,9 @@
 //
 // How a sentence is made: each sound has a target for the first three resonances, a length and a loudness. Rules
 // stretch and shrink the lengths by stress and place, bend each resonance from one target to the next the way the
-// tongue moves, and draw the pitch. Hisses and bursts are separate events of filtered noise.
+// tongue moves, and draw the pitch. Hisses and bursts are separate events of filtered noise. The tables below started from
+// the published values and were moved, by at most a tenth in pitch and a quarter in length, to where a speech recogniser
+// follows 88 sentences written for it best. It then followed sixty others better too, and so did a second recogniser.
 import { exp, sin, cos, naturalLog } from './math.mjs';
 import { pow, SR, TAU, rng, db, clamp } from './dsp.mjs';
 
@@ -18,51 +20,51 @@ const FRAME = 0.005; // seconds between points of the tracks
 // shortest and usual length (ms), and for one that moves, how long the move takes (ms) and where its middle is (%)
 // ---------------------------------------------------------------------------------------------------------------
 const VOWELS = {
-  AA: [[700, 1220, 2600], 0, [130, 70, 160], -3, 100, 240, 0, 80], AE: [[620, 1660, 2430], [650, 1490, 2470], [70, 130, 300], -3, 80, 230, 100, 75],
-  AH: [[620, 1220, 2550], 0, [80, 50, 140], -1, 60, 140, 0, 0], AO: [[600, 990, 2570], [630, 1040, 2600], [90, 100, 80], -2, 100, 240, 110, 80],
-  AW: [[640, 1230, 2550], [420, 940, 2350], [80, 70, 110], -3, 100, 260, 120, 70], AX: [[550, 1260, 2470], 0, [80, 50, 140], 0, 60, 120, 0, 0],
-  AY: [[660, 1200, 2550], [400, 1880, 2500], [100, 120, 200], -2, 150, 250, 100, 55], EH: [[530, 1680, 2500], [620, 1530, 2530], [60, 90, 200], 1, 70, 150, 60, 70],
-  ER: [[470, 1270, 1540], [420, 1310, 1540], [100, 60, 110], 2, 80, 180, 180, 50], EY: [[480, 1720, 2520], [330, 2200, 2600], [70, 100, 200], -1, 100, 190, 140, 55],
-  IH: [[400, 1800, 2670], [470, 1600, 2600], [50, 100, 140], 0, 40, 135, 90, 65], IX: [[420, 1680, 2520], 0, [50, 100, 140], 0, 60, 110, 0, 0],
-  IY: [[310, 2200, 2960], [290, 2070, 2980], [50, 200, 400], 0, 55, 155, 200, 45], OW: [[540, 1100, 2300], [450, 900, 2300], [80, 70, 70], 0, 80, 220, 150, 50],
-  OY: [[550, 960, 2400], [360, 1820, 2450], [80, 120, 160], 2, 150, 280, 150, 60], UH: [[450, 1100, 2350], [500, 1180, 2390], [80, 100, 80], 3, 60, 160, 90, 65],
-  UW: [[350, 1250, 2200], [320, 900, 2200], [65, 110, 140], 4, 70, 210, 140, 55], YU: [[290, 1900, 2600], [330, 1200, 2100], [70, 160, 220], 4, 150, 230, 100, 45],
+  AA: [[640, 1160, 2380], 0, [130, 70, 160], -1.5, 100, 300, 0, 80], AE: [[620, 1520, 2430], [680, 1420, 2470], [70, 130, 300], -3, 80, 260, 120, 75],
+  AH: [[620, 1220, 2550], 0, [80, 50, 140], -1, 60, 140, 0, 0], AO: [[570, 900, 2440], [600, 950, 2730], [90, 100, 80], -2, 100, 300, 90, 95],
+  AW: [[670, 1350, 2550], [440, 990, 2350], [80, 70, 110], -3, 100, 260, 85, 80], AX: [[580, 1260, 2470], 0, [80, 50, 140], 0, 60, 135, 0, 0],
+  AY: [[720, 1140, 2550], [440, 1880, 2380], [100, 120, 200], -4.7, 150, 250, 80, 55], EH: [[530, 1680, 2630], [620, 1530, 2410], [60, 90, 200], 1, 70, 150, 85, 70],
+  ER: [[470, 1270, 1620], [420, 1310, 1540], [100, 60, 110], 2, 80, 180, 180, 50], EY: [[500, 1720, 2400], [350, 2200, 2600], [70, 100, 200], -1, 100, 190, 140, 55],
+  IH: [[400, 1800, 2670], [470, 1600, 2600], [50, 100, 140], 0, 40, 150, 90, 65], IX: [[420, 1680, 2520], 0, [50, 100, 140], 0, 60, 100, 0, 0],
+  IY: [[330, 2200, 2820], [290, 2070, 3130], [50, 200, 400], 1.5, 55, 135, 200, 45], OW: [[540, 1200, 2300], [450, 900, 2420], [80, 70, 70], 0, 80, 220, 150, 50],
+  OY: [[500, 880, 2280], [380, 1820, 2450], [80, 120, 160], 2, 150, 315, 105, 80], UH: [[450, 1100, 2350], [460, 1240, 2390], [80, 100, 80], 3, 60, 180, 90, 65],
+  UW: [[350, 1250, 2310], [350, 860, 2310], [65, 110, 140], 4, 70, 210, 140, 55], YU: [[280, 1900, 2840], [330, 1100, 2100], [70, 160, 220], 4, 150, 230, 100, 45],
   // before an r: bar, bear, beer, boar, poor
-  AAR: [[680, 1170, 2380], [520, 1400, 1650], [60, 60, 110], 0, 120, 260, 125, 40], EHR: [[460, 1650, 2400], [450, 1500, 1700], [60, 80, 140], 0, 130, 270, 100, 50],
-  IHR: [[320, 1900, 2900], [420, 1550, 1750], [70, 80, 120], 0, 100, 230, 100, 50], AOR: [[550, 820, 2200], [490, 1300, 1500], [60, 60, 60], 0, 130, 240, 110, 60],
+  AAR: [[710, 1170, 2260], [480, 1330, 1730], [60, 60, 110], -1.5, 120, 230, 155, 40], EHR: [[480, 1730, 2400], [450, 1430, 1620], [60, 80, 140], 0, 130, 270, 100, 50],
+  IHR: [[300, 1740, 3170], [460, 1630, 1600], [70, 80, 120], -1.5, 100, 305, 70, 60], AOR: [[550, 820, 2200], [490, 1300, 1500], [60, 60, 60], 0, 130, 195, 110, 60],
   UHR: [[360, 800, 2000], [390, 1150, 1500], [60, 60, 80], 0, 110, 230, 150, 50],
 };
 // Consonants: kind (g glide, l and r liquids, n nasal, f fricative, s stop, a affricate, h breath), voiced, place (l lips,
 // d teeth, a ridge, t palate, k soft palate), resonances, widths, lengths [shortest, usual], then what only some have:
 // av their level (dB), tc how long the tongue takes to leave (ms), bu the burst (ms)
 const CONSONANTS = {
-  W: ['g', 1, 'l', [300, 630, 2200], [60, 80, 70], [60, 80], { av: -7 }], Y: ['g', 1, 't', [260, 2150, 2900], [40, 220, 400], [40, 80], { av: -7 }],
-  R: ['r', 1, 'r', [330, 1060, 1380], [70, 100, 120], [30, 80], { av: -4 }], RX: ['r', 1, 'r', [460, 1260, 1560], [60, 60, 70], [70, 80], { av: -3 }],
-  L: ['l', 1, 'a', [360, 1050, 2850], [80, 120, 110], [40, 80], { av: -5 }], LX: ['l', 1, 'a', [450, 800, 2850], [65, 60, 80], [70, 90], { av: -3 }],
-  HH: ['h', 0, 'h', null, [300, 160, 300], [20, 80], {}],
-  M: ['n', 1, 'l', [400, 1200, 2250], [80, 180, 140], [65, 85], { av: -1, tc: 60 }], N: ['n', 1, 'a', [390, 1500, 2500], [60, 280, 270], [55, 75], { av: -1, tc: 80 }],
-  NG: ['n', 1, 'k', [420, 1800, 2250], [50, 330, 150], [60, 95], { av: -2, tc: 100 }],
-  F: ['f', 0, 'l', [400, 1130, 2100], [225, 120, 175], [80, 100], { tc: 60 }], V: ['f', 1, 'l', [300, 1130, 2100], [55, 95, 125], [50, 75], { tc: 60 }],
-  TH: ['f', 0, 'd', [400, 1150, 2700], [225, 95, 200], [60, 90], { tc: 80 }], DH: ['f', 1, 'd', [300, 1150, 2700], [60, 95, 185], [30, 50], { tc: 80 }],
-  S: ['f', 0, 'a', [400, 1400, 2700], [200, 95, 220], [60, 105], { tc: 80 }], Z: ['f', 1, 'a', [300, 1400, 2700], [70, 85, 190], [45, 80], { tc: 80 }],
-  SH: ['f', 0, 't', [400, 1650, 2400], [200, 110, 280], [80, 105], { tc: 100 }], ZH: ['f', 1, 't', [300, 1650, 2400], [220, 140, 250], [40, 70], { tc: 100 }],
-  P: ['s', 0, 'l', [300, 900, 2100], [300, 190, 185], [50, 90], { tc: 80, bu: 5 }], B: ['s', 1, 'l', [200, 900, 2100], [65, 90, 125], [60, 85], { tc: 60, bu: 5 }],
-  T: ['s', 0, 'a', [300, 1400, 2700], [300, 180, 220], [50, 75], { tc: 80, bu: 15 }], D: ['s', 1, 'a', [200, 1400, 2700], [70, 115, 180], [50, 75], { tc: 80, bu: 10 }],
-  DX: ['s', 1, 'a', [200, 1600, 2700], [120, 140, 250], [20, 20], { av: -16, tc: 40, bu: 0 }],
-  K: ['s', 0, 'k', [350, 1600, 1900], [280, 220, 250], [60, 80], { tc: 100, bu: 25 }], G: ['s', 1, 'k', [250, 1600, 1900], [70, 145, 190], [60, 80], { tc: 100, bu: 20 }],
-  CH: ['a', 0, 't', [300, 1700, 2400], [200, 110, 270], [90, 130], { tc: 100, bu: 75 }], JH: ['a', 1, 't', [200, 1700, 2400], [50, 110, 270], [80, 115], { tc: 100, bu: 55 }],
+  W: ['g', 1, 'l', [320, 630, 2200], [60, 80, 70], [60, 90], { av: -7 }], Y: ['g', 1, 't', [250, 2150, 2900], [40, 220, 400], [40, 70], { av: -8.5 }],
+  R: ['r', 1, 'r', [330, 1110, 1380], [70, 100, 120], [30, 100], { av: -2.5 }], RX: ['r', 1, 'r', [460, 1260, 1560], [60, 60, 70], [70, 80], { av: -3 }],
+  L: ['l', 1, 'a', [360, 1100, 2710], [80, 120, 110], [40, 80], { av: -5 }], LX: ['l', 1, 'a', [450, 880, 2850], [65, 60, 80], [70, 110], { av: -1.5 }],
+  HH: ['h', 0, 'h', null, [300, 160, 300], [20, 100], {}],
+  M: ['n', 1, 'l', [400, 1200, 2250], [80, 180, 140], [65, 95], { av: -1, tc: 60 }], N: ['n', 1, 'a', [390, 1500, 2500], [60, 280, 270], [55, 75], { av: 1.7, tc: 65 }],
+  NG: ['n', 1, 'k', [420, 1710, 2250], [50, 330, 150], [60, 105], { av: -2, tc: 80 }],
+  F: ['f', 0, 'l', [400, 1130, 2100], [225, 120, 175], [80, 115], { tc: 60 }], V: ['f', 1, 'l', [320, 1130, 2100], [55, 95, 125], [50, 95], { tc: 60 }],
+  TH: ['f', 0, 'd', [400, 1150, 2700], [225, 95, 200], [60, 80], { tc: 80 }], DH: ['f', 1, 'd', [300, 1150, 2700], [60, 95, 185], [30, 50], { tc: 80 }],
+  S: ['f', 0, 'a', [400, 1400, 2700], [200, 95, 220], [60, 105], { tc: 80 }], Z: ['f', 1, 'a', [300, 1530, 2570], [70, 85, 190], [45, 85], { tc: 80 }],
+  SH: ['f', 0, 't', [400, 1650, 2400], [200, 110, 280], [80, 105], { tc: 100 }], ZH: ['f', 1, 't', [300, 1650, 2630], [220, 140, 250], [40, 70], { tc: 100 }],
+  P: ['s', 0, 'l', [300, 900, 2100], [300, 190, 185], [50, 115], { tc: 55, bu: 5 }], B: ['s', 1, 'l', [200, 900, 2000], [65, 90, 125], [60, 75], { tc: 60, bu: 5 }],
+  T: ['s', 0, 'a', [290, 1470, 2700], [300, 180, 220], [50, 65], { tc: 80, bu: 15 }], D: ['s', 1, 'a', [200, 1470, 2700], [70, 115, 180], [50, 65], { tc: 65, bu: 10 }],
+  DX: ['s', 1, 'a', [190, 1600, 2700], [120, 140, 250], [20, 20], { av: -16, tc: 40, bu: 0 }],
+  K: ['s', 0, 'k', [350, 1600, 1900], [280, 220, 250], [60, 70], { tc: 70, bu: 25 }], G: ['s', 1, 'k', [250, 1600, 1900], [70, 145, 190], [60, 70], { tc: 70, bu: 20 }],
+  CH: ['a', 0, 't', [290, 1700, 2520], [200, 110, 270], [90, 145], { tc: 100, bu: 75 }], JH: ['a', 1, 't', [200, 1700, 2400], [50, 110, 270], [80, 115], { tc: 100, bu: 55 }],
 };
 export const PHONES = { SIL: { k: '-', v: 0, d: [0, 0] } };
 for (const [n, [F, G, B, av, min, usual, move, mid]] of Object.entries(VOWELS)) PHONES[n] = { k: 'v', v: 1, F, G: G || F, B, av, d: [min, usual], move, mid };
 for (const [n, [k, v, p, F, B, d, more]] of Object.entries(CONSONANTS)) PHONES[n] = { k, v, p, F, B, d, ...more };
 // The noise of each: its level beside a stressed vowel (dB), then bands [Hz, width, dB]. A k or a g bursts where the vowel is
 const NOISE = {
-  F: [-26, [1500, 2500, -6], [7500, 7000, 0]], V: [-22, [1500, 2500, -6], [7000, 7000, 0]], TH: [-26, [1800, 2500, -8], [7000, 5000, 0]], DH: [-28, [1800, 2500, -8], [6500, 5000, 0]],
-  S: [-9, [4000, 900, -9], [5300, 1200, -2], [7600, 2600, 0]], Z: [-15, [4000, 900, -10], [5300, 1200, -3], [7600, 2600, 0]],
-  SH: [-9, [2600, 400, -3], [3600, 900, 0], [6000, 3000, -1]], ZH: [-13, [2600, 400, -3], [3500, 900, 0], [6000, 3000, -3]],
-  CH: [-4, [2600, 450, -2], [3700, 1000, 0], [6000, 3000, 0]], JH: [-10, [2600, 450, -2], [3600, 1000, 0], [6000, 3000, -3]],
+  F: [-26, [1600, 2500, -6], [7500, 7000, 0]], V: [-25.6, [1400, 2500, -6], [7000, 7000, 0]], TH: [-26, [1800, 2500, -8], [7000, 5000, 0]], DH: [-28, [1900, 2500, -8], [6500, 5000, 0]],
+  S: [-9, [4000, 900, -9], [5300, 1200, -2], [7600, 2600, 0]], Z: [-15, [4300, 900, -10], [5300, 1200, -3], [7600, 2600, 0]],
+  SH: [-9, [2400, 400, -3], [3600, 900, 0], [6000, 3000, -1]], ZH: [-11, [2400, 400, -3], [3200, 900, 0], [6000, 3000, -3]],
+  CH: [-4, [2800, 450, -2], [3200, 1000, 0], [6000, 3000, 0]], JH: [-10, [2800, 450, -2], [3100, 1000, 0], [6000, 3000, -3]],
   T: [-7, [4000, 1100, 0], [6500, 3000, 0], [2000, 1500, -9]], D: [-17, [3800, 1200, 0], [6000, 3000, -3], [1800, 1500, -9]],
-  P: [-13, [1000, 1500, 0], [3500, 4000, -2]], B: [-19, [800, 1200, 0], [3000, 4000, -5]], K: [-6], G: [-13],
+  P: [-13, [1000, 1500, 0], [3500, 4000, -2]], B: [-19, [800, 1200, 0], [2800, 4000, -5]], K: [-6], G: [-13],
 };
 const is = (kinds) => (p) => !!p && kinds.includes(p.k);
 const vowel = is('v'), sonorant = is('vglrn'), noisy = is('fsa'), stop = is('sa'), nasal = is('n'), liquid = is('glr');
@@ -83,7 +85,7 @@ export const SPEAKERS = {
 // ---------------------------------------------------------------------------------------------------------------
 // From words to timed sounds
 // ---------------------------------------------------------------------------------------------------------------
-/** The sounds of a sentence, with stress, place in the word and length (ms). Words as spelling.mjs gives them. */
+/** The sounds of a sentence, with stress, place in the word and length (ms). Words as spelling.mjs gives them (`stretch`: drawn out). */
 function layOut(words, rate) {
   const seg = [];
   words.forEach((w, wi) => {
@@ -91,7 +93,7 @@ function layOut(words, rate) {
     let vi = 0;
     w.phones.forEach(([n, stress], k) => {
       const v = vowel(PHONES[n]);
-      seg.push({ n, stress: v ? stress ?? 0 : null, w: wi, first: k === 0, vowels, vi: v ? vi++ : vi, small: w.small });
+      seg.push({ n, stress: v ? stress ?? 0 : null, w: wi, first: k === 0, vowels, vi: v ? vi++ : vi, small: w.small, stretch: w.stretch ?? 1 });
     });
     if (w.end) seg.push({ n: 'SIL', w: wi, pause: w.end });
   });
@@ -125,14 +127,14 @@ function layOut(words, rate) {
       return;
     }
     const p = PHONES[s.n], a = seg[i - 1], b = seg[i + 1], v = s.stress != null, stress = v ? s.stress : s.strong ? 1 : 0;
-    let [min, usual] = p.d, f = s.final ? 1.4 : 1;
+    let [min, usual] = p.d, f = s.final ? 1.55 : 1;
     if (s.final && !v && 'nlr'.includes(p.k)) usual += 55;
-    if (v && !s.final) f *= 0.736;
-    if (v && s.vi < s.vowels - 1) f *= 0.85;
+    if (v && !s.final) f *= 0.81;
+    if (v && s.vi < s.vowels - 1) f *= 1.02;
     if (v && s.vowels > 1) f *= 0.8;
-    if (!v && !s.first) f *= 0.92;
+    if (!v && !s.first) f *= 1.02;
     if (stress === 0) min *= v ? 0.5 : 0.8;
-    if (stress !== 1) f *= v ? (s.vi > 0 && s.vi < s.vowels - 1 ? 0.5 : 0.7) : liquid(p) && s.onset ? 0.6 : 0.85;
+    if (stress !== 1) f *= v ? (s.vi > 0 && s.vi < s.vowels - 1 ? 0.5 : 0.63) : liquid(p) && s.onset ? 0.6 : 0.85;
     if (v) {
       // a vowel is long before a voiced sound and at a word's end, and short before p, t and k
       let k = 1.2;
@@ -149,6 +151,7 @@ function layOut(words, rate) {
       else if (ca || cb) f *= 0.8;
     }
     s.ms = Math.max(20, ((usual - min) * f + min + (v && s.stress > 0 && a && ['P', 'T', 'K', 'CH'].includes(a.n) ? 25 : 0)) / rate);
+    if (v ? s.stress > 0 : !s.vowels && !stop(p) && !same(s, b)) s.ms *= s.stretch; // Nooo! Shhh!
   });
   return seg;
 }
@@ -292,7 +295,7 @@ function gestures(seg, V, E) {
     if (!goal[i - 1] || !goal[i]) continue;
     const mid = A.k === 'h' ? [...goal[i].a] : B.k === 'h' ? [...goal[i - 1].b] : meet(a, b, goal[i - 1].b, goal[i].a);
     if (stop(B) && !B.v && vowel(A)) mid[0] = 0.25 * B.F[0] + 0.75 * goal[i - 1].b[0];
-    let out = stop(B) || nasal(B) ? (B.tc ?? 80) / 1000 : 0.08, back = stop(A) || nasal(A) ? (A.tc ?? 80) / 1000 : 0.08;
+    let out = stop(B) || nasal(B) ? (B.tc ?? 80) / 1000 : 0.072, back = stop(A) || nasal(A) ? (A.tc ?? 80) / 1000 : 0.067;
     if (liquid(A)) back = 0.075;
     if (liquid(B)) out = 0.07;
     if ((stop(B) || nasal(B)) && HIGH.has(a.n)) out = 0.03; // from a high vowel the tongue is nearly there
@@ -366,7 +369,7 @@ function gestures(seg, V, E) {
     }
     if (!p.v && p.k === 's' && (silent || sonorant(B))) {
       // a p, t or k is followed by breath before the voice comes in; not after an s (spin, star, sky)
-      const puff = silent ? 0.045 : a?.n === 'S' && a.w === s.w ? 0.012 : s.strong ? (vowel(B) ? 0.05 : 0.06) : 0.022, wait = silent ? puff : Math.min(puff, (b.ms / 1000) * 0.6);
+      const puff = silent ? 0.045 : a?.n === 'S' && a.w === s.w ? 0.012 : s.strong ? (vowel(B) ? 0.050 : 0.06) : 0.022, wait = silent ? puff : Math.min(puff, (b.ms / 1000) * 0.6);
       if (b) b.waits = wait;
       set(K.breath, opens + burst * 0.5, t1 + wait, (s.strong ? -1 : -6) + (B?.k === 'r' && p.p === 'a' ? 7 : 0) - (silent ? 7 : 0));
       set(K.B[0], t1, t1 + wait, 220);
@@ -554,10 +557,11 @@ function doubled(y) {
  * engine's rate, with when each word sounds.
  */
 export function utter(words, voice = 'man', { rate = 1, emotion = {}, seed = 1 } = {}) {
-  const V = { ...SPEAKERS.man, ...(typeof voice === 'string' ? SPEAKERS[voice] : voice) }, seg = layOut(words, rate), { K, noises } = gestures(seg, V, emotion);
+  const V = { ...SPEAKERS.man, ...(typeof voice === 'string' ? Object.hasOwn(SPEAKERS, voice) && SPEAKERS[voice] : voice) }, seg = layOut(words, rate), { K, noises } = gestures(seg, V, emotion);
   const { y, open } = tract(K, V, seed);
+  // how loud the stressed vowels are, or the light ones of a line that has no other
   let sum = 0, m = 0;
-  for (const s of seg) if (s.stress > 0) for (let i = Math.round((s.t + s.ms * 0.0003) * FS); i < Math.round((s.t + s.ms * 0.0007) * FS); i++) {
+  for (const least of [1, 0]) for (const s of m ? [] : seg) if (s.stress >= least && s.stress !== null) for (let i = Math.round((s.t + s.ms * 0.0003) * FS); i < Math.round((s.t + s.ms * 0.0007) * FS); i++) {
     sum += y[i] * y[i];
     m++;
   }

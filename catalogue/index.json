@@ -1,9 +1,9 @@
 {
-  "revision": "e9797ffe1e7a122082693945982e02be023f71df8c37b572454b2ac2493cb924",
+  "revision": "3a8a73b71755c04a8a3d26df962712156cd8df03d37479f27c3c7ffecac0e15d",
   "schema": 2,
   "engine": {
     "version": "0.31.0",
-    "sha256": "5e4bbb356304793eaca6ed72a095bbe841e1bac569abde8efc7d666c07af295b"
+    "sha256": "d3ff6972f1c0ce320a68a503268006a418475d0aa40683f41b4324d4b4074c1d"
   },
   "scenes": {
     "menu": {
@@ -506,8 +506,8 @@
         "caution": "Everyone knows this tune. Save the full step for a real success."
       },
       "preparation": "prepare during loading and check ready, otherwise keep effects only",
-      "bytes": 41208,
-      "sha256": "fd627ff84731f58badb7d9a19509e88e81d7197aaeb50efcf7b83c279ef1f7b8"
+      "bytes": 41244,
+      "sha256": "258209388457bbe1f461946e0da4c26f0f59c41bcd5b1d3be2e65b92c31c2d78"
     },
     {
       "id": "allegretto-rising",
@@ -709,7 +709,7 @@
       },
       "preparation": "prepare during loading and check ready, otherwise keep effects only",
       "bytes": 70306,
-      "sha256": "3aee26c88c869c12fc5bb909a0d544b118afd2d36851760144b3e2052c4a4e46"
+      "sha256": "d4416839a8e573bbf34a3fa65529a0df7865105bce3ca9747ca1d4e5cecfcaa3"
     },
     {
       "id": "boyars",
@@ -896,8 +896,8 @@
         "caution": "Tense without a tune."
       },
       "preparation": "prepare during loading and check ready, otherwise keep effects only",
-      "bytes": 11929,
-      "sha256": "023a6ff4cebfd28f04a926269d5ada2d859a985f7e294a52dd5ef8b71756c3ae"
+      "bytes": 11870,
+      "sha256": "5bb7f1d397a0d876c3b260b2bbea2a386aeadca98dabf9bfb964464cd9343ff9"
     },
     {
       "id": "autumn-hunt",
@@ -2608,7 +2608,7 @@
       "scoring": "orchestra",
       "opening": {
         "seconds": 8,
-        "starts": 225,
+        "starts": 243,
         "instruments": [
           "piccolo",
           "oboe",
@@ -2616,7 +2616,8 @@
           "trumpet",
           "timpani",
           "violins",
-          "cellos"
+          "cellos",
+          "basses"
         ]
       },
       "suggestion": {
@@ -2629,8 +2630,8 @@
         "caution": "Winter only."
       },
       "preparation": "prepare during loading and check ready, otherwise keep effects only",
-      "bytes": 11287,
-      "sha256": "2a8b285d685d92103cde4e14d23c3ffe06dd2fb477329e7ebea5861707c925c4"
+      "bytes": 12174,
+      "sha256": "1cbc89a50a1a83823ca3b56c23e5a3e84e91266d3d60747989553959029506b5"
     },
     {
       "id": "temple",
@@ -2950,8 +2951,8 @@
         "caution": "Very quiet. Bring effects down with it."
       },
       "preparation": "prepare during loading and check ready, otherwise keep effects only",
-      "bytes": 15567,
-      "sha256": "563259bdad21c49b8bff742297f5f8c904b6eec543efa23566247c046ee8e084"
+      "bytes": 15673,
+      "sha256": "ba009aaedc6bca636970d6e2c5c68b9b47056b3ce1496c2d7d73ab1e2ec92efe"
     },
     {
       "id": "hero-scherzo",
@@ -3460,8 +3461,8 @@
         "caution": "Dry wit. It mimics a ticking clock, so avoid it beside a real timer."
       },
       "preparation": "prepare during loading and check ready, otherwise keep effects only",
-      "bytes": 24326,
-      "sha256": "db7994f4ac78f033814f7c006d16fa1cbee0c986be05244d1b295899c6d10aac"
+      "bytes": 24354,
+      "sha256": "75855b009f745b48c5908ab26dd1e2dc905297782fd31593815934564ebf2f69"
     },
     {
       "id": "ninth-void",
@@ -3784,8 +3785,8 @@
         "caution": "Happy energy."
       },
       "preparation": "prepare during loading and check ready, otherwise keep effects only",
-      "bytes": 39834,
-      "sha256": "d5df2c3c6bd67d89b4634b4fabe61656d29477dad4fdb664727a13130f1bfc13"
+      "bytes": 39939,
+      "sha256": "4c5aa2ee758038999728b225768f576f2eeaabd675ce55c29f794a5708b08589"
     },
     {
       "id": "autumn-waltz",
@@ -4108,8 +4109,8 @@
         "caution": "Loud and soft trade places."
       },
       "preparation": "prepare during loading and check ready, otherwise keep effects only",
-      "bytes": 29109,
-      "sha256": "664c8242d110dabbf43da73ca4094ed95c8fb29fe8b8edd871cc4d1f0067b4ee"
+      "bytes": 29117,
+      "sha256": "45580733ba689116c5575e1fb8ddd2f595b4fc4ed9722530eae916dd83a3b6c1"
     },
     {
       "id": "campfire",
@@ -4555,8 +4556,8 @@
         "caution": "Something huge, tired and sad."
       },
       "preparation": "prepare during loading and check ready, otherwise keep effects only",
-      "bytes": 14547,
-      "sha256": "0aadec2e6ba213f21463103792e48aca89594aa1f3877503d39642791d54f161"
+      "bytes": 14601,
+      "sha256": "b36b4ce39464ad85138a2ea9bccf8b858143ef22957e0dc8469960a1135b7336"
     },
     {
       "id": "unhatched-chicks",
@@ -4955,8 +4956,8 @@
         "caution": "Dainty."
       },
       "preparation": "prepare during loading and check ready, otherwise keep effects only",
-      "bytes": 8148,
-      "sha256": "5a1f0dc3f66133eb8122ec29b469c4685450890a4626c73f4501289793b6771a"
+      "bytes": 8169,
+      "sha256": "4fc18ed7216293c53133303408677350ed7192286064e62c3ebbd0d48c3a895a"
     },
     {
       "id": "little-swans",
@@ -5143,8 +5144,8 @@
         "caution": "Snow, frost and magic."
       },
       "preparation": "prepare during loading and check ready, otherwise keep effects only",
-      "bytes": 53691,
-      "sha256": "9023ee391b86022aa5de64787aa5aa98a8e722ba67c90429f83b8d87e60c8bd7"
+      "bytes": 53698,
+      "sha256": "fea482fd93c66b8a7055402c28fb895e56c3843ca3484feccb85e104ca9a6003"
     },
     {
       "id": "festival-charge",
@@ -5818,8 +5819,8 @@
         "caution": "The stock sound of comic sneaking."
       },
       "preparation": "prepare during loading and check ready, otherwise keep effects only",
-      "bytes": 15535,
-      "sha256": "4317748956370416a8df121290ef2a3cc84cdcbcb65e64c3f84a8a6cf0ae9c86"
+      "bytes": 15541,
+      "sha256": "852c3a4f89a579c22bd71296b4b611bb53a230965e0711e58c22608532a9e7af"
     },
     {
       "id": "can-can",
@@ -6207,8 +6208,8 @@
         "caution": "A dance that could turn into a duel."
       },
       "preparation": "prepare during loading and check ready, otherwise keep effects only",
-      "bytes": 41952,
-      "sha256": "9489e67ab0a748b4d452b215e1c2f58246e4c32088ec13084c2b96933b3049fd"
+      "bytes": 41953,
+      "sha256": "a35042172c48ca10f4bc947de845c4856f0fc50a9e7654329fa4f2a39a41ad7b"
     },
     {
       "id": "pavane",
@@ -6642,8 +6643,8 @@
         "caution": "Christmas to many ears."
       },
       "preparation": "prepare during loading and check ready, otherwise keep effects only",
-      "bytes": 19230,
-      "sha256": "c2cac7bc8978c5abee10cdc0d8e589ede7e21e754432d132eb864135c971f18a"
+      "bytes": 19258,
+      "sha256": "651b6232c39b4e715ab78aa5317cc896bf7b01334f6cc9178bcc76c68f46595a"
     },
     {
       "id": "death-ride",
@@ -6697,8 +6698,8 @@
         "caution": "Four players, so it is lean and leaves room."
       },
       "preparation": "prepare during loading and check ready, otherwise keep effects only",
-      "bytes": 14664,
-      "sha256": "40c1256c7821e478119737817853f035d7f191d62eccb72f586fad3eed2c850e"
+      "bytes": 14667,
+      "sha256": "e42a709edb7711bc91b79779e915ec2e557aadb5cb9512a0611a25f6eebc793a"
     },
     {
       "id": "string-nocturne",
@@ -7327,8 +7328,8 @@
         "caution": "A piano version."
       },
       "preparation": "prepare during loading and check ready, otherwise keep effects only",
-      "bytes": 11558,
-      "sha256": "1c22821045359eeb80c239aa76e3a1689f12a61721199358e34dc6f308b9c17d"
+      "bytes": 11600,
+      "sha256": "27e13c9e576deb15cb31f89cb08fb149b85755310b70aed4f63bd077da692ec9"
     },
     {
       "id": "castle-fugue",
@@ -8610,8 +8611,8 @@
         "caution": "It means a wedding."
       },
       "preparation": "prepare during loading and check ready, otherwise keep effects only",
-      "bytes": 7570,
-      "sha256": "1d382f2161e888a85349e7a8c12cf5f025a2b55d4256553d1aa895b7a7e98bb6"
+      "bytes": 7612,
+      "sha256": "3c34d713fc4b66e582463893ba58517395c6f22d828be91cc31030a7be8e5ece"
     },
     {
       "id": "palace-minuet",
@@ -9866,7 +9867,7 @@
       },
       "preparation": "stream once on gesture, never wait to start play",
       "bytes": 12949,
-      "sha256": "e18dcb91a71ff5e15b4f7111b2f3e72c74b65f05d55acff6bb34e73d7cd85a5b"
+      "sha256": "ca1341d55b253359e51673949212bb8131709f011a21b23d17339abdaf12ee03"
     },
     {
       "id": "mozart-piano-concerto-21-ii",
@@ -9940,7 +9941,7 @@
         "sha256": "102f8aa889ee194e21e0b5eba2bd61d46adc739227b8297630750112bfd7ec22"
       },
       "mode": "once",
-      "seconds": 656.389,
+      "seconds": 553.902,
       "entry": "start",
       "layers": [
         "base"
@@ -9965,8 +9966,8 @@
         "caution": "untested"
       },
       "preparation": "stream once on gesture, never wait to start play",
-      "bytes": 87600,
-      "sha256": "800dd31a1411a9ca5f7a596fd15ffc32d2a2877011373a95aa35dbec44cbc560"
+      "bytes": 70988,
+      "sha256": "b2f23fcbaa1b9d520217d4ae3ef925668fbfd4f3f06c4cf0b5008ca06d280f64"
     },
     {
       "id": "vivaldi-summer-iii",
@@ -10683,7 +10684,7 @@
       },
       "preparation": "stream once on gesture, never wait to start play",
       "bytes": 357392,
-      "sha256": "fccfe90b2293b0a5719379775e235f61e9e45b33e7ea1d0a59cfcac963f2760b"
+      "sha256": "d92c26f66db13d1dfe328df8fb7fac5fef89495901267b39ead4f31c71d93a64"
     },
     {
       "id": "verdi-la-donna-e-mobile",
@@ -10739,7 +10740,7 @@
       },
       "preparation": "stream once on gesture, never wait to start play",
       "bytes": 34950,
-      "sha256": "71f1b9d89753156b67dfb62ef751d6ad45f0cacaa46554d41a83c12dcbb06d6b"
+      "sha256": "b0e24fa889372b8d9b48e0a500ace3e4d8e20cf0243bc51b384a82f4998f80a3"
     },
     {
       "id": "puccini-nessun-dorma",
@@ -11734,8 +11735,8 @@
         "caution": "untested"
       },
       "preparation": "stream once on gesture, never wait to start play",
-      "bytes": 9495,
-      "sha256": "3235072cec6f7ab1ee6084124bc2f93ffe7740f9d3978903ea8f3be658a4802f"
+      "bytes": 12165,
+      "sha256": "44760ccde5ed1d37e303a96e5f6e4bbdc207d76362c216902186ccff6895c7a3"
     },
     {
       "id": "bach-toccata-and-fugue",
@@ -14193,8 +14194,8 @@
         "caution": "untested"
       },
       "preparation": "stream once on gesture, never wait to start play",
-      "bytes": 102782,
-      "sha256": "a44ec51e22d4414f02e0012503b155b729321697b636cee8430215a2802c49ae"
+      "bytes": 102784,
+      "sha256": "191b17d45280e29aa86b1ae1227e669b2d0cc6aea57cbfa395bddefe1958e178"
     },
     {
       "id": "borodin-nocturne",
@@ -17382,7 +17383,7 @@
       },
       "preparation": "stream once on gesture, never wait to start play",
       "bytes": 27884,
-      "sha256": "5490e7d3931d19cd864416056aee41df7b5b20c8c4caaeed8ed0a8c622cdd00e"
+      "sha256": "0676149c747e982210376b11f8d468992dee80c98c03974b0d0ef01b8939f171"
     },
     {
       "id": "mozart-requiem-rex-tremendae",
@@ -17469,7 +17470,7 @@
       "scoring": "orchestra",
       "opening": {
         "seconds": 8,
-        "starts": 225,
+        "starts": 243,
         "instruments": [
           "piccolo",
           "oboe",
@@ -17477,7 +17478,8 @@
           "trumpet",
           "timpani",
           "violins",
-          "cellos"
+          "cellos",
+          "basses"
         ]
       },
       "suggestion": {
@@ -17487,8 +17489,8 @@
         "caution": "untested"
       },
       "preparation": "stream once on gesture, never wait to start play",
-      "bytes": 37490,
-      "sha256": "8516442473624f1a2a8110a77039a3a82b67275fadcd57399a27e1a66fb0ebf8"
+      "bytes": 40038,
+      "sha256": "820efdea829455f794aa959500ed908d621e578d7bdf10762885c9b8a6da0b10"
     },
     {
       "id": "mozart-march-of-the-priests",
@@ -17812,7 +17814,7 @@
       },
       "preparation": "stream once on gesture, never wait to start play",
       "bytes": 76949,
-      "sha256": "9f47e3938ed2b218b04d180160c2830a6058ac961d4b29d1ed9977ea594aaf64"
+      "sha256": "e5130c066bdb165f5b320053e50b16bb2a40ede96420593f45909a0a587f495b"
     },
     {
       "id": "wagner-tannhauser-pilgrims",
@@ -18238,7 +18240,7 @@
       },
       "preparation": "stream once on gesture, never wait to start play",
       "bytes": 110039,
-      "sha256": "ab1c03647b7d0d2685b655da85e946909eada8639977519bfdf79fa8bd1a0dd0"
+      "sha256": "654e73fc5b7e9a7451fe1e2ee26737c9f13c23405279e6947c5b0c560706fc58"
     },
     {
       "id": "grieg-anitras-dance",
@@ -18827,7 +18829,7 @@
         "sha256": "18e50ae3a3c5b0cf9d1429697594b6e5142a514c1a4c9add3af3490ac820f78b"
       },
       "mode": "once",
-      "seconds": 263.522,
+      "seconds": 349.022,
       "entry": "start",
       "layers": [
         "base"
@@ -18861,8 +18863,8 @@
         "caution": "untested"
       },
       "preparation": "stream once on gesture, never wait to start play",
-      "bytes": 54323,
-      "sha256": "ddc011fe0d42591fdcfd7af39690a6acd6ca3952b8241cb4b08a052440843798"
+      "bytes": 71133,
+      "sha256": "4a205a793f04e11c389b8d6c2b214400d313145b1008ed76b07cb06cbed4ef3b"
     },
     {
       "id": "we-three-kings",
@@ -19425,7 +19427,7 @@
         "sha256": "4f42a0f83d807e27a4d0946e9df434b4ea031993efebf4fc13e0760af413cc3d"
       },
       "mode": "once",
-      "seconds": 529,
+      "seconds": 588.703,
       "entry": "start",
       "layers": [
         "base"
@@ -19449,8 +19451,8 @@
         "caution": "untested"
       },
       "preparation": "stream once on gesture, never wait to start play",
-      "bytes": 98506,
-      "sha256": "783bb6dc58e8c8bf0d3a4d1e1621a436fab75d6f9374024d89ebabaec31a94aa"
+      "bytes": 103424,
+      "sha256": "8017ea5e90e0aa0e85bafcf83c4bdbe2ff0e816d6ae11088249168179b0d2753"
     },
     {
       "id": "handel-zadok-the-priest",

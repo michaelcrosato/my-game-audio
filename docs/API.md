@@ -127,8 +127,9 @@ alike each time round.
 ### `excerpt(song, { from, to, steady, prefix })`
 
 Bars `from` to `to` of a song (1-based, as played, both included) as a song. It keeps what the bars before had set: the
-tempo, each part's dynamic, a pedal already down, a note already held. `steady: true` plays them at one tempo with no
-holds, or at the tempo given. Parts that rest throughout are left out.
+tempo, each part's dynamic, a pedal already down, a note already held (with its tremolo). A crescendo that the last bar cuts
+off gets as far as it had. `steady: true` plays them at one tempo with no holds, or at the tempo given; where the meter
+changes, each keeps its own beside the others. Parts that rest throughout are left out.
 
 ### `loopOf(song, { bars, intro, ending, steady, range, layers })`
 
@@ -202,15 +203,15 @@ speaks, default 0.6). The music starts at 10% (`volume('music')` is 0.1, as ever
 
 | Member | What it does |
 | --- | --- |
-| `music(song, { cue, fade, at, layers, intro, restart, loop })` | Plays a cue (default `'main'`): the intro, then the loop forever. `at` is `'now'`, `'beat'` or `'bar'` of the music playing; `fade` crossfades from it. On a cold cache it streams at once and switches to the exact loop on a bar line when that is rendered. `loop: false` streams the song's form once instead (a long piece, an imported score). Resolves when scheduled |
+| `music(song, { cue, fade, at, layers, intro, restart, loop })` | Plays a cue (default `'main'`): the intro, then the loop forever. `at` is `'now'`, `'beat'` or `'bar'` of the music playing; `fade` crossfades from it. On a cold cache it streams at once and switches to the exact loop on a bar line when that is rendered. `loop: false` streams the song's form once instead (a long piece, an imported score). Resolves when scheduled. Asked for the song that already plays, it plays on and takes only the `layers` and the `intensity` |
 | `importScore(bytes, opts)` | Reads MusicXML, MIDI, ABC or Humdrum in a worker and returns `{ song, text, report, format }`. Play it with `music(song, { loop: false })` |
-| `intensity(x, { fade })` | How intense the music is: 0 to 1, or `'calm'`, `'tense'`, `'full'`. The score says what that means: its layers join one after another (`song.intensity`), or a fuller statement of the same music takes over from the next bar, in the same place (`song.tiers`). Louder comes within a second, quieter takes three. `music(song, { intensity: 0.2 })` starts there; `intensity()` reads it |
-| `finish({ at })` | Ends the music as the score ends: from the next phrase the loop gives way to the song's own closing bars (its stinger `end`), or fades over two seconds when it has none |
-| `cue(name, { at, fade, intro, keep })` | Changes to another cue of the same song on the next bar line (default), beat or phrase. `keep: true` goes on from the same bar of the new cue |
+| `intensity(x, { fade })` | How intense the music is: 0 to 1, or `'calm'`, `'tense'`, `'full'`. The score says what that means: its layers join one after another (`song.intensity`), or a fuller statement of the same music takes over from the next bar, in the same place (`song.tiers`). Louder comes within a second, quieter takes three. Call it as often as you like: only the last value counts, and one that comes while other music is on its way does not disturb that. `music(song, { intensity: 0.2 })` starts there; `intensity()` reads it |
+| `finish({ at })` | Ends the music as the score ends: from the next phrase the loop gives way to the song's own closing bars (its stinger `end`), or fades over two seconds when it has none. Resolves when it is scheduled, to `{ at, duration }`. The ending is the music that plays from then on (`pos.cue` is `'end'`): `music(next)` or `stop()` cuts it short, or keeps it from starting. Asked twice, it is one ending |
+| `cue(name, { at, fade, intro, keep })` | Changes to another cue of the same song on the next bar line (default), beat or phrase. `keep: true` goes on from the same bar of the new cue, and `pos` counts on |
 | `layer(name, gain, fade)` | Sets a layer's gain (0..1) with a fade; the setting is kept for the song's other cues. `layers()` lists them |
 | `sting(nameOrSong, { at, duck, gain })` | Plays one of the song's `stingers` (or a song's form) once over the music, on `'now'`, `'beat'` or `'bar'`, ducking the music under it |
 | `stop({ fade, at })` | Stops the music |
-| `prepare(song, cue)` | Renders a cue into the caches without playing it (call it while a level loads). `ready(song, cue)` says whether it is in memory |
+| `prepare(song, cue)` | Renders a cue into the caches without playing it (call it while a level loads). `ready(song, cue)` says whether it is in memory. Both take `{ intensity: 0.8 }` in place of a cue's name: the tier that `music(song, { intensity: 0.8 })` starts with |
 | `pos` | Where the music is: `{ playing, cue, time, bar, beat, beats, pass, inIntro }` |
 | `onBeat(fn)`, `onBar(fn)` | Call `fn(pos)` on every beat or bar line as it is heard; return `{ cancel() }` |
 | `bus(name)` | The `GainNode` of `'master'`, `'music'`, `'sfx'` or `'voice'`, to connect your own nodes |
@@ -352,8 +353,13 @@ proves, and lists each repair in `report.moved` (an empty list is left out):
 - A wind or brass part a file puts an octave or two from where the instrument plays moves back, together with every part
   of its kind in the same transposition: a trumpet in F a fifth below its notes, a horn in C at its written pitch. A few
   notes out of range are left alone, so Bach's high trumpet stays high. Timpani notes fold into the drums' two octaves.
-- A player who changes instrument in the part (flute to piccolo, oboe to English horn) becomes two parts.
-- Cellos and double basses written on one staff ("Violoncello e Basso", "Bassi") both play it, an octave apart.
+- An instrument whose name says that it lies lower keeps its low notes, on the preset of its smaller sibling: an alto
+  flute (Altflöte, flute in G), a basset horn, an oboe da caccia, a bass trumpet. So does a MIDI track that is a whole
+  string or brass section.
+- A player who changes instrument in the part (flute to piccolo, oboe to English horn) becomes two parts. A
+  transposition holds for a second player on the staff, for a mute, and for an instrument that usually has the same one.
+- Cellos and double basses written on one staff ("Violoncello e Basso", "Bassi") both play it, an octave apart. In a
+  sonata or a quartet it is one cello's.
 
 `octaves: false` turns the first, second and last of these off. `transpose: { Timpani: -5 }` moves a named part by
 semitones, for a file whose part is in the wrong key: `critic` says which one, and by how much.
@@ -364,8 +370,10 @@ The MusicXML text of a file: unzips an `.mxl` archive (its container names the s
 
 ### `playOrder(measures)`
 
-The order a performance plays measures in, repeats (with `times`) and first and second endings written out:
-indexes into `measures`, each `{ forward, backward, times, endings }`.
+The order a performance plays measures in, repeats (with `times`), first and second endings and jumps written out:
+indexes into `measures`, each `{ number, suffix, forward, backward, times, endings, jump, final }`. A D.C. goes back to the
+start of its own movement (the minuet before a trio), a D.S. to the last sign before it, and each ends at the Fine, or where
+none is written at the first final barline. What follows the jump is played after that: another verse, a finale.
 
 ### `mapPart(names, sound, program, unpitchedShare, hasVoices)`
 
@@ -494,20 +502,33 @@ letters in the text). `character` is a name from `VOICES` or a profile. Most cha
 line's syllables. `words: true` has any of them say what is written, in English, from a model of the vocal tract: then
 `syllables` has one entry for each word. `announcer` and `computer` always do, unless `words: false`.
 
-A speech recogniser given 25 game lines without a hint understood 97% of the announcer's words, 92 to 96% of those of
-the hero, heroine, villager, giant, computer, robot and ghost, and 82 to 91% of the other five's. Short lines with no context ("Power up!") are the hardest, for people too: show the text as well.
+A speech recogniser given 25 game lines without a hint understood 96% of the announcer's and the computer's words, 91 to 94%
+of those of most others, and 86 to 90% of the child's, the fairy's, the critter's and the merchant's. An emotion costs little
+(91 to 97% in three voices). A larger recogniser, given sixty other lines in four voices, understood 92%. Short lines with no
+context ("Power up!") are the hardest, for people too: show the text as well.
 
-`said: { Zhan: 'ZH AA1 N' }` says how a name is spoken, in ARPAbet, with 1 on the stressed vowel. The rules guess any word
-the list does not have, and guess names worst. `wordsOf` shows what they made of a line.
+`said: { Zhan: 'ZH AA1 N' }` says how a name is spoken, in ARPAbet, with 1 on the stressed vowel; "Zhan's" is known too. The
+rules guess any word the list does not have, and guess names worst. `wordsOf` shows what they made of a line. Of the
+5,000 commonest words in film dialogue 99.9% come out as a dictionary says them, and of the next 15,000 about 70%.
+
+Gibberish follows any script: Cyrillic and Greek letter by letter, kana and hangul by their own vowels, a Chinese character
+as one syllable, and an alphabet not known here (Arabic, Hebrew, Hindi, Thai) as one for every two letters. A line with no
+Latin letters is gibberish in any voice, the announcer's too.
 
 ### `wordsOf(line, said)`
 
-How a line is said in words: `[{ text, from, to, word, phones, small, end }]`. `phones` lists `[sound, stress]` pairs,
-numbers, ordinals, percentages and "x2" are written out, and `HP` is spelled.
+How a line is said in words: `[{ text, from, to, word, phones, small, end, stretch }]`. `phones` lists `[sound, stress]`
+pairs. It reads what a game writes:
+
+- Figures with what belongs to them: `3rd`, `50%`, `x2`, `100m`, `200 km/h`, `1:05.3`, `$5`, `#1`, `9/10`, `3-5 players`.
+- `HP`, `NPCs`, `AI` and `U.S.A.` letter by letter, and one letter alone: "Press X", "Press A to jump", "Plan B".
+- `Mr.`, `Dr.`, `vs.` and the like in full. A dash, a bracket or a new line is a pause.
+- "Nooooo!" and "Goooal!" drawn out (`stretch`), and "live", "use", "close", "read" and "bow" by the words beside them.
+- `{ZH AA1 N}` in the line as those sounds. A sound that does not exist is an error here, before anything renders.
 
 ### `syllables(text)`
 
-How a line splits into syllables: `[{ text, from, to, vowel, onset, coda, word, end }]`, `end` being the
+How a line splits into syllables, in any script: `[{ text, from, to, vowel, onset, coda, word, end }]`, `end` being the
 punctuation after the word (`. ? ! ,`).
 
 ### `voiceFor(name, base)`

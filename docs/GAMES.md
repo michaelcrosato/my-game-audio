@@ -45,8 +45,7 @@ verbatim. Replace the rows with the game's actual actions in play order. For exa
 | --- | --- | --- | --- |
 | Garage | pit-lane | #garage groove=0.35 prepare=open-road | Relaxed keys leave room for setup sounds. |
 | Starting grid | off | #grid fade=0.3 | Hear the signal. |
-| Race | open-road | #go ready intensity=0.3 | A calm pulse under the car if ready, otherwise engine only. |
-| Last lap | open-road | #last intensity=1 | The whole orchestra, without a restart. |
+| Race | open-road | #go ready intensity=0.2..1 | A calm pulse under the car if ready, fuller as it gains speed. |
 | Results | off | #finish finish | The piece ends itself as the car crosses the line. |
 
 Each trigger begins with a real `#button-id` or `key:Space` style keyboard code. After a gesture,
@@ -54,9 +53,9 @@ Each trigger begins with a real `#button-id` or `key:Space` style keyboard code.
 
 | Token | What it does |
 | --- | --- |
-| `intensity=0.3` | A loop marked **I** in the list follows one number from calm to the whole orchestra. Repeat the ID with another number to move it |
+| `intensity=0.3` | A loop marked **I** in the list follows one number from calm to the whole orchestra. Repeat the ID with another number to move it. `intensity=0.2..1` is a number the game moves all the time, between those two |
 | `groove=0.35` | The level of one layer the list names, for the loops that have named layers |
-| `finish` | On the row that turns the music off: a loop marked **E** plays its own ending from the next bar line. Others fade |
+| `finish` | On the row that turns the music off: a loop marked **E** plays its own ending from the next phrase (at most four bars away). Others fade there |
 | `prepare=ID` | Renders a future loop in the background. `ready` on its row skips it if it is late |
 | `fade=0.3` | Seconds to fade in, over or out |
 
@@ -82,16 +81,19 @@ function enterGarage() {                           // user gesture
 }
 function grid() { player.stop({ fade: 0.3 }); }
 function drive() {
-  if (player.ready(race)) player.music(race, { intensity: 0.3 }).catch(console.error);
+  if (player.ready(race)) player.music(race, { intensity: 0.2 }).catch(console.error);
   else player.stop();                              // keep driving with effects only
 }
-function speed(x) { if (player.cur?.song === race) player.intensity(x); } // 0 to 1, as often as you like
+function speed(x) {                                // 0.2 to 1, as often as you like
+  if (player.cur?.song === race) player.intensity(x);
+}
 function finish() { player.finish().catch(console.error); }                // its own ending, or a fade
 ```
 
 **Loops** go round until you change or stop them. Give the intensity or the layers on every entry, because the player
 remembers them. A loop that streams cold plays all its layers together until they are separate. Prefer preparing the
-next loop during loading. Never block gameplay on the render or launch it after a missed trigger.
+next loop during loading. Where a scene starts loud, prepare and ask for that strength: `prepare(boss, { intensity: 1 })`,
+`ready(boss, { intensity: 1 })`. Never block gameplay on the render or launch it after a missed trigger.
 If scenes can change before scheduling finishes, check the active scene before applying pending actions.
 
 **Whole pieces** play once. Unlock on input and stream.
@@ -215,10 +217,11 @@ so each turn stayed clear without overpowering the piano.
 `onSyllable(s, i)` fires as each syllable or word sounds, to reveal the text in time.
 
 - **Gibberish** (Animalese or Simlish style) is what most characters speak: a blip per syllable, on the character's pitch
-  and timbre. It suits long dialogue, works in any language, and leaves the story to the text.
+  and timbre. It suits long dialogue, works in any language and script, and leaves the story to the text.
 - **Words**, in English: `player.say('Final lap!', 'announcer')`. `announcer` and `computer` always say what is written, and
   any character does with `{ words: true }`. Use it for a few short calls the player must catch without reading: a
-  countdown, a warning, a result. Show the text too. Say how a name is spoken with `said: { Zhan: 'ZH AA1 N' }`.
+  countdown ("3, 2, 1, go!"), a distance ("100m to go"), a warning, a result. Show the text too. Say how a name is spoken
+  with `said: { Zhan: 'ZH AA1 N' }`.
 - Characters: `villager`, `hero`, `heroine`, `child`, `elder`, `merchant`, `giant`, `fairy`, `critter`, `robot`,
   `monster`, `ghost`, `announcer`, `computer`.
 - Emotions: `neutral`, `happy`, `sad`, `angry`, `scared`, `surprised`. A question rises at its end.

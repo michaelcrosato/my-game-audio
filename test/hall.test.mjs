@@ -53,3 +53,12 @@ test('the ears hear different halls, and the same hall every time', () => {
   for (let i = 0; i < SR; i++) (same += a.L[i] * a.R[i]), (l += a.L[i] ** 2), (r += a.R[i] ** 2);
   assert.ok(Math.abs(same / Math.sqrt(l * r)) < 0.3, `correlation ${(same / Math.sqrt(l * r)).toFixed(2)}`);
 });
+
+test('a hall with no low cut, no high cut or no treble at all is a hall', () => {
+  for (const odd of [{ lowCut: 0 }, { highCut: 0 }, { hf: 0 }, { bass: 0 }, { rt60: 0 }, { predelay: -1 }, { size: 0 }]) {
+    const { L, R } = answer({ rt60: 1, ...odd }), energy = L.reduce((a, x) => a + x * x, 0) + R.reduce((a, x) => a + x * x, 0);
+    assert.ok(Number.isFinite(energy) && energy > 0.1, `${JSON.stringify(odd)}: ${energy}`);
+  }
+  const low = (x) => { let y = 0, e = 0; for (const v of x) e += (y += (v - y) * 0.005) ** 2; return e; };
+  assert.ok(low(answer({ rt60: 1, lowCut: 0 }).L) > 2 * low(answer({ rt60: 1, lowCut: 200 }).L), 'and without the cut the lows come through');
+});

@@ -24,7 +24,7 @@ recordings and from listening models, and say what is closer to a recording, not
 - **Cymbals, tam-tams, triangles and bells** from measured bands (`engine/metal.mjs`), and a bagpipe.
 - **Every singer has a throat of their own** (`engine/singer.mjs`): five resonances set by the vowel, louder
   is brighter, a consonant comes before the beat and its vowel on it. The old vowel arrived a tenth of a second late.
-  German ö and ü are vowels.
+  German ö and ü are vowels, and the Latin "quam" and "qui" are sung on a and i. They were sung on u.
 - Similarity to professional recordings of orchestras (CLAP) went from 0.83 to 0.89 on six pieces, and from 0.69 to 0.75
   on eleven solo, chamber and choral ones. Audiobox enjoyment of those eleven rose from 6.8 to 7.1. A solo cello suite
   went from 4.5 to 6.3.
@@ -36,8 +36,10 @@ recordings and from listening models, and say what is closer to a recording, not
 - **141 loops, for ten kinds of scene** ([the list](catalogue/README.md)): whole bars of a score at one tempo that lead back
   into themselves. 81 have an ending to play when the scene is over. Four are ladders: the same tune stated again and
   again, each time fuller, one tier for each strength. Before, two scores looped.
-- `player.intensity(0 to 1)` turns a loop up or down whatever it offers: layers that come in, or tiers. `player.finish()`
-  leaves the loop at the next bar line and plays its ending.
+- `player.intensity(0 to 1)` turns a loop up or down whatever it offers: layers that come in, or tiers. A game may call it at
+  every frame: a tier takes over at a bar line, in the same place, and the music clock goes on. `player.finish()` leaves the
+  loop at the end of its phrase and plays its ending. `prepare(song, { intensity: 1 })` and `ready` take a strength too.
+- `music(song)` for the song that already plays leaves it alone, whichever tier it has reached.
 - `findLoops(song)`, `findLadders(song)` and `judgeLoop(song, bars)` say which bars of any score would loop, and why.
   `loopOf`, `tiersOf` and `excerpt` cut them. A loop's cue may have a loudness of its own.
 - `npm run loops` lists, finds, renders and measures them. Each one passed: within 1 LU of its loudness, no click, a level
@@ -56,8 +58,13 @@ recordings and from listening models, and say what is closer to a recording, not
 
 - **`player.say(line, who, { words: true })` says the words**, in English, in any character's voice, from a model of the
   vocal tract (`engine/speech.mjs`, `engine/spelling.mjs`). `announcer` and `computer` always do. Gibberish stays the
-  default for the others. A speech recogniser understood 97% of the announcer's words, and 82 to 96% of the others'.
+  default for the others. A speech recogniser understood 96% of the announcer's words, and 86 to 96% of the others'. The
+  vocal tract's settings were tuned against it, and it (90% from 87%) and a second one (92% from 90%) then understood
+  sixty lines that had no part in that better.
+- **It reads what a game writes**: "100m to go", "Lap 1:05.3", "3, 2, 1, go!", "Press X", "Nooooo!". 99.9% of the 5,000
+  commonest words in film dialogue come out as a dictionary says them, compound names such as Stormcaller as their two words.
 - `said: { Zhan: 'ZH AA1 N' }` says how a name is spoken. `wordsOf(line)` shows how a line will be.
+- **Gibberish follows any script**: Cyrillic, Greek, kana, hangul, Chinese characters and others. They were silent.
 
 ### Importing scores
 
@@ -68,6 +75,10 @@ recordings and from listening models, and say what is closer to a recording, not
 - Cellos and double basses on one staff both play it. Mozart's Requiem had no double basses.
 - `transpose: { Timpani: -5 }` moves a part whose file has it in the wrong key. The critic says which, and by how much.
 - A `<transpose>` that gives semitones and no steps is read (its part was dropped), and basset horns are clarinets.
+- **Bars are played by their place in the file, not by their number.** A file whose second movement counts from 1 again played
+  the first one twice: the library's Prelude and Fugue in C never came to its fugue, and a third of Vivaldi's Winter was
+  other bars of it. A bar split by a repeat sign came back as the pickup.
+- A D.C. goes back to its own movement, a refrain comes back after each verse (La Marseillaise), and what follows is played.
 - D.C. and D.S. jumps are always taken, and dynamics are read where they are written. A quartet or a sonata gets
   soloists, an orchestra sections (`strings: 'solo'` or `'section'` decides).
 

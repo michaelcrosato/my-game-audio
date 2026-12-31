@@ -131,7 +131,7 @@ function checkSong(song, form) {
  * A cue laid out as it plays: its intro (left out for an `entry` from another cue) and `times` passes of its body, as
  * a song's `form`, with the places where a pass begins (`passes`: its phrases are counted from there).
  */
-export function cueForm({ intro, body }, { entry = false, times = 3 } = {}) {
+export function cueForm({ intro = [], body }, { entry = false, times = 3 } = {}) {
   const before = entry ? [] : intro, form = [...before], passes = [0];
   for (let i = 0; i < times; i++) {
     passes.push(form.length);

@@ -115,3 +115,26 @@ test('plates: a cymbal keeps ringing where a clash\'s first noise is gone, and a
   assert.ok(top(hard, 0.2, 0.6) > top(soft, 0.2, 0.6) + 4, `${top(hard, 0.2, 0.6).toFixed(1)} against ${top(soft, 0.2, 0.6).toFixed(1)} dB`);
   assert.deepEqual(plate(kit.tam, 0.4, rng(9), n), plate(kit.tam, 0.4, rng(9), n), 'the same blow is the same samples');
 });
+
+test('vibrato as every other instrument takes it: [rate, depth], with a delay, or none', () => {
+  const wobble = (vib) => {
+    const x = part(play('violin_solo', [{ t: 0, dur: 2, midi: 81 }], { spec: { vib, drift: 0 } }), 0.8, 1.8), at = [];
+    let last = null; // the length of each cycle, by where the wave crosses zero upwards
+    for (let i = 1; i < x.length; i++) if (x[i - 1] < 0 && x[i] >= 0) { const t = i - x[i] / (x[i] - x[i - 1]); if (last !== null && t - last > 30) at.push(t - last); last = t; }
+    at.sort((a, b) => a - b);
+    return at[Math.floor(at.length * 0.9)] / at[Math.floor(at.length * 0.1)];
+  };
+  const none = wobble(null);
+  assert.ok(none < 1.02 && Math.abs(wobble([5.5, 0]) - none) < 0.005, `${none}`);
+  assert.ok(wobble([5.5, 0.4]) > none + 0.02, `${wobble([5.5, 0.4])}`);
+  for (const vib of [[5.5, 0.2], [5.5], [], [5.5, 0.2, 0.3]]) assert.ok(play('soprano_choir', [{ t: 0, dur: 0.5, midi: 72, vowel: 'a' }], { spec: { vib } }).every(Number.isFinite), JSON.stringify(vib));
+  assert.throws(() => build({ type: 'tone', kind: 'constructor' }), /unknown kind/);
+});
+
+test('a cymbal roll longer than the cymbal rings swells to its end, and rings on', () => {
+  const N = 14 * SR, out = { L: new Float32Array(N), R: new Float32Array(N) };
+  build(PRESETS.instruments.percussion.spec).render({ t: 0, dur: 8, drum: 'scym', art: '~', vel: 1, pan: 0, seed: 5 }, out, { pan: () => [1, 1], levelAt: () => 0.9 });
+  const at = (a, b) => loud(out.L.subarray(a * SR, b * SR));
+  assert.ok(at(6.5, 7.2) > at(4, 4.5) + 3 && at(4, 4.5) > at(2, 2.5) + 3, [2, 4, 6.5].map((t) => at(t, t + 0.5).toFixed(1)).join(' '));
+  assert.ok(at(9, 9.5) > at(6.5, 7.2) - 25, 'it is not cut where the cymbal by itself would end');
+});

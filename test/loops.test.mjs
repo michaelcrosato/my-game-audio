@@ -90,6 +90,58 @@ test('findLadders: Pachelbel\'s ground comes round seven times, eight bars each,
   assert.ok(Math.max(...ladder.density) > 1.5 * ladder.density[0]);
 });
 
+// four bars of 4/4, a second each, with what a test adds
+const bars = (sections, form, more = {}) => ({ bpm: 240, meter: [4, 4], grid: 16, instruments: { i: 'flute', j: 'violins' }, parts: { a: { inst: 'i', humanize: 0, velVar: 0 }, b: { inst: 'j', humanize: 0, velVar: 0 } }, sections, form, phrasing: 0, ...more });
+const raw = (song, part = 'a') => { const { parts, timeline } = arrange(song); return timeline.map((b) => [0.02, 0.5, 0.97].map((x) => Math.round(parts[part].levelRaw(b.t0 + x * (b.t1 - b.t0)) * 100) / 100)); };
+
+test('a crescendo that the last bar of an excerpt cuts off still gets there, and the same bars earlier on are left alone', () => {
+  const song = bars({ s: { bars: 4, parts: { a: '| C5:16 | D5:16 | E5:16 | F5:16 |' }, dyn: { a: '| p | - | p< | ff |' } } }, ['s']);
+  const whole = raw(song), cut = raw(excerpt(song, { from: 1, to: 3 })), loop = raw(loopOf(song, { bars: [1, 3], range: 1 }));
+  for (const [k, x] of [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]]) assert.ok(Math.abs(cut[k][x] - whole[k][x]) < 0.07 && Math.abs(loop[k][x] - whole[k][x]) < 0.07, `bar ${k + 1}: ${cut[k]} and ${loop[k]} for ${whole[k]}`);
+  // from an earlier bar, and in a bar with marks of its own
+  const long = bars({ s: { bars: 4, parts: { a: '| C5:16 | D5:16 | E5:16 | F5:16 |' }, dyn: { a: '| p< | - | - | ff |' } }, u: { bars: 2, parts: { a: '| C5:16 | D5:16 |' }, dyn: { a: '| f | mf:8 p<:8 |' } } }, ['s', 'u', 'u', 's']);
+  assert.ok(raw(excerpt(long, { from: 1, to: 3 }))[2][2] > 0.7);
+  const twice = excerpt(long, { from: 5, to: 8 });
+  assert.equal(twice.form.length, 2);
+  assert.notEqual(twice.form[0], twice.form[1], 'the second time round ends otherwise');
+  assert.deepEqual(raw(twice)[1], raw(long)[5]);
+});
+
+test('an excerpt keeps a pedal that is down, a tremolo, a technique, a vowel and a roll that go on, and each meter its tempo', () => {
+  const song = bars({
+    one: { bars: 1, parts: { a: '| C5:16 |' }, pedal: '| P:16 |' }, two: { bars: 1, parts: { a: '| G4:8 A4:8 |' } }, three: { bars: 1, parts: { a: '| G4:16 |' }, pedal: '| U:16 |' },
+  }, ['one', 'two', 'three']);
+  const cut = arrange(excerpt(song, { from: 2, to: 3 }));
+  assert.deepEqual(cut.errors, []);
+  assert.deepEqual(cut.pedal.map((e) => [e.type, e.t]), [['P', 0], ['U', 1]]);
+  const held = arrange(excerpt(bars({ x: { bars: 2, parts: { b: '| D5:16~%pont | -:16 |' } } }, ['x']), { from: 2, to: 2 })).parts.b.events[0];
+  assert.deepEqual([held.art, held.tech], ['~', ['pont']]);
+  const sung = bars({ x: { bars: 2, parts: { a: '| E4:16@freu | -:16 |', b: '| bd:16~ | -:8 bd:8 |' } } }, ['x'], { instruments: { i: 'soprano_choir', j: 'percussion' } }), rest = arrange(excerpt(sung, { from: 2, to: 2 }));
+  assert.equal(rest.parts.a.events[0].vowel, 'o');
+  assert.deepEqual(rest.parts.b.events.map((e) => [e.drum, e.art]), [['bd', '~'], ['bd', '']], 'a roll goes on, and a stroke would not');
+  const meters = bars({ six: { bars: 2, meter: [6, 8], grid: 12, bpm: 90, parts: { a: '| C5:12 | D5:12 |' } }, two: { bars: 1, meter: [2, 4], grid: 8, bpm: 60, parts: { a: '| E5:8 |' } } }, ['six', 'two']);
+  const seconds = (s) => arrange(s).timeline.map((b) => Math.round((b.t1 - b.t0) * 100) / 100);
+  assert.deepEqual(seconds(excerpt(meters, { from: 1, to: 3, steady: true })), seconds(meters));
+  assert.deepEqual(seconds(excerpt(meters, { from: 1, to: 3, steady: 180 })).map((x, i) => Math.round((seconds(meters)[i] / x) * 10) / 10), [2, 2, 2]);
+});
+
+test('a loop of a song written with presets by name has its families as layers, and none of the tiers it was cut from', async () => {
+  const song = bars({ s: { bars: 4, parts: { a: '| C5:16 | D5:16 | E5:16 | F5:16 |', b: '| C4:16 | . | . | D4:16 |' } } }, ['s'], { instruments: { i: { preset: 'violins', attack: 0.1 }, j: 'trumpet' } });
+  assert.deepEqual(familyLayers(song), { layers: { brass: ['b'] }, intensity: ['brass'] });
+  const cut = excerpt({ ...song, tiers: [{ cue: 'main', from: 0 }, { cue: 'full', from: 0.5 }], loops: { main: { body: ['s'] }, full: { body: ['s'] } }, intensity: ['brass'] }, { from: 1, to: 2 });
+  assert.deepEqual(['tiers', 'loops', 'intensity'].filter((k) => k in cut), []);
+  assert.deepEqual(cueForm({ body: ['s'] }).form, ['s', 's', 's']);
+  // a range with no middle of its own turns about mf
+  assert.ok(arrange({ ...song, dynamics: { range: 0.5 } }).parts.a.events.every((e) => Number.isFinite(e.level)));
+});
+
+test('findLoops: best first, and never silence', () => {
+  const rests = 'z4|'.repeat(8), a = 'E2 G2|A2 c2|B A G E|D2 G,2|E2 G2|A2 c2|B d c A|G F E D|', b = 'c4|B2 A2|G4|F2 E2|D4|E2 F2|G2 A2|B4|';
+  const found = findLoops(importABC(`X:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=100\nK:C\n${rests}${a}${a}${b}${a}C4|]`, quiet).song);
+  assert.ok(found.length > 2 && found.every((x) => Number.isFinite(x.score) && x.bars[0] > 8), JSON.stringify(found.map((x) => x.bars)));
+  assert.deepEqual(found.map((x) => x.score), found.map((x) => x.score).sort((x, y) => y - x));
+});
+
 // ---- the player -----------------------------------------------------------------------------------------------------
 function context() {
   const param = () => ({ value: 1, cancelScheduledValues() {}, setValueAtTime(v) { this.value = v; }, setTargetAtTime(v) { this.value = v; }, linearRampToValueAtTime(v) { this.value = v; } });
@@ -161,7 +213,7 @@ test('finish: the score\'s own ending from the next phrase, or a fade where it h
   p.ctx.currentTime = cur.t0 + 0.5;
   const r = await p.finish();
   assert.ok(Math.abs(r.at - (cur.t0 + 2)) < 1e-6, `at the third bar, where a phrase starts: ${(r.at - cur.t0).toFixed(2)} s in`);
-  assert.equal(p.cur, null);
+  assert.equal(p.cur.cue, 'end', 'the ending is the music from then on');
   const q = player(t), plain = chip();
   await q.prepare(plain);
   await q.music(plain);

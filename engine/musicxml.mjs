@@ -366,9 +366,11 @@ function readPart(pel, inf, tpq, sb) {
         const plays = part.instruments?.[kid(c, 'instrument')?.a.id]?.name;
         if (pitch && plays) {
           if (playing && plays !== playing && !told) {
-            // ("Horn in F" to "Horn in C" too: a file leaves out a transposition of nothing)
-            const same = mapPart(playing, null, null, 0, false)[0] === mapPart(plays, null, null, 0, false)[0] && !/\bin [A-H]|\b[A-H][♭♯b#]? /.test(plays);
-            trans = transOf[plays] ?? (same ? trans : { dia: 0, chrom: 0 });
+            // ("Horn in F" to "Horn in C" too: a file leaves out a transposition of nothing). It goes on for another player
+            // or a mute ("B♭ Clarinet 2"), and for an instrument that usually has it (a clarinetist's soprano saxophone)
+            const [was, is] = [playing, plays].map((x) => mapPart(x, null, null, 0, false)[0]), [a, b] = [keyIn(playing), keyIn(plays)];
+            const goesOn = anyStrings(plays) || (was === is ? !a || !b || a === b : b !== 'C' && (USUAL[is] ?? [0]).includes(trans.chrom));
+            trans = transOf[plays] ?? (goesOn ? trans : { dia: 0, chrom: 0 });
             part.keys.push({ off: mOff + cur, fifths: fifths + (7 * trans.chrom - 12 * trans.dia) });
           }
           playing = plays;
@@ -481,6 +483,7 @@ function readPart(pel, inf, tpq, sb) {
           measure.backward = true;
           measure.times = rep.a.times ? +rep.a.times : null;
         }
+        if (!rep && txt(c, 'bar-style') === 'light-heavy' && c.a.location !== 'left') measure.final = true;
         const end = kid(c, 'ending');
         if (end) measure.endings.push({ numbers: String(end.a.number ?? '1').split(/[,\s]+/).filter(Boolean).map(Number), type: end.a.type });
       }
@@ -505,24 +508,51 @@ function readPart(pel, inf, tpq, sb) {
   return part;
 }
 
-/** The order a performance plays the written measures in: repeats and endings written out. */
+/**
+ * The order a performance plays the written measures in: repeats, endings and jumps written out. One file may hold several
+ * movements, or verses that come back to one refrain: a D.C. goes back to the start of its own movement, and what follows
+ * it is played when it has come to its Fine. Where no Fine is written, that is the first final barline.
+ */
 export function playOrder(measures) {
   const order = [];
   let i = 0, start = 0, pass = 1, guard = 0;
   // jumps: 0 before a D.C. or D.S., 1 after it (repeats are not taken again, Fine ends the piece, To Coda jumps), 2 in
-  // the coda
-  let phase = 0;
-  const jumpTo = (key, name) => {
-    const named = measures.findIndex((m) => m.jump?.[key] != null && m.jump[key] === name);
-    return named >= 0 ? named : measures.findIndex((m) => m.jump?.[key] != null);
+  // the coda; `from` is the bar the jump left, `fine` the bar it ends on, and `floor` where the music since the last
+  // finished jump began
+  let phase = 0, from = 0, fine = -1, floor = 0;
+  const renumbered = measures.map((m, k) => k > 0 && !m.suffix && m.number <= 1 && m.number < measures[k - 1].number);
+  const begins = measures.map((m, k) => k === 0 || renumbered[k] || !!measures[k - 1].final); // after a final barline too
+  const has = (m, key, name) => m.jump?.[key] != null && (name === undefined || m.jump[key] === name);
+  // the sign to go back to is the last one before, the coda the next one after
+  const find = (key, name) => {
+    for (const want of [name, undefined]) {
+      const k = key === 'coda' ? measures.findIndex((m, x) => x > i && has(m, key, want)) : measures.findLastIndex((m, x) => x <= i && has(m, key, want));
+      if (k >= 0) return k;
+    }
+    return -1;
+  };
+  const marked = (m) => m.jump?.fine || m.jump?.tocoda != null, back = (k) => {
+    while (k > 0 && !begins[k]) k--;
+    return k;
+  };
+  // a D.C.: to the start of the movement that has its Fine (or its sign to the coda). That may be the minuet before this
+  // trio, and without those signs it is, unless this movement has bar numbers of its own
+  const capo = () => {
+    const sign = measures.findLastIndex((m, k) => k <= i && k >= floor && marked(m)), here = back(i);
+    if (sign >= 0) return back(sign);
+    return here > floor && !renumbered[here] ? Math.max(floor, back(here - 1)) : here;
   };
   const endOfEnding = (j) => {
     while (j < measures.length && !measures[j].endings.some((e) => e.type === 'stop' || e.type === 'discontinue')) j++;
     return j;
   };
+  const goOn = (at) => {
+    [phase, pass, i, start, floor] = [0, 1, at, at, at];
+  };
   const done = new Map(); // a backward repeat's index -> passes made
   while (i < measures.length && guard++ < 100000) {
     const m = measures[i];
+    if (phase === 2 && begins[i] && order.at(-1) === i - 1) goOn(i); // the coda is over, and another movement begins
     if (m.forward && !phase) start = i;
     // an ending whose numbers do not include this pass is skipped, to the end of the ending; after a jump, every
     // ending but the last of its group
@@ -539,14 +569,21 @@ export function playOrder(measures) {
     }
     order.push(i);
     const jm = m.jump ?? {};
-    if (phase === 1 && jm.fine) break;
+    if (phase === 1 && (jm.fine || i === fine)) {
+      goOn(from + 1);
+      continue;
+    }
     if (phase === 1 && jm.tocoda != null) {
-      const c = jumpTo('coda', jm.tocoda);
+      const c = find('coda', jm.tocoda);
       if (c > i) {
         phase = 2;
         i = c;
         continue;
       }
+    }
+    if (phase === 1 && i === from) { // no Fine and no coda: played through, and on
+      goOn(i + 1);
+      continue;
     }
     if (m.backward && !phase) {
       const times = m.times ?? 2;
@@ -562,11 +599,10 @@ export function playOrder(measures) {
       start = i + 1;
     }
     if (!phase && (jm.dacapo || jm.dalsegno != null)) {
-      const to = jm.dacapo ? 0 : jumpTo('segno', jm.dalsegno);
+      const to = jm.dacapo ? capo() : find('segno', jm.dalsegno);
       if (to >= 0 && to <= i) {
-        phase = 1;
-        pass = 1;
-        i = to;
+        const span = measures.slice(to, i), end = span.some(marked) ? -1 : span.findIndex((x) => x.final);
+        [phase, pass, from, fine, i] = [1, 1, i, end < 0 ? -1 : to + end, to];
         continue;
       }
     }
@@ -594,6 +630,16 @@ function bestAlias(name, table) {
   return best;
 }
 
+/** The key an instrument's name gives ("Horn in F", "B♭ Clarinet 2", "Trompete in Es"), as written, or null. */
+function keyIn(name) {
+  const s = name.normalize('NFKC').replace(/♭|-flat\b|\s+flat\b/gi, 'b').replace(/♯|-sharp\b|\s+sharp\b/gi, '#');
+  return (/\b(?:in|en)\s+([A-H](?:[b#]|e?s|is)?)(?![A-Za-z])/.exec(s) ?? /(?:^|[\s(])([A-H][b#]?)\s+(?=[A-Za-z])/.exec(s))?.[1] ?? null;
+}
+/** Whether a name says how strings play, but not which: "Pizzicato Strings". */
+const anyStrings = (name) => / (strings|pizz\w*|trem\w*|arco) /.test(norm(name)) && !/ (viol\w*|vla|vc|cell\w*|bass\w*|contra\w*|kontra\w*) /.test(norm(name));
+// what an instrument usually sounds from its written notes, in semitones; any other: as written
+const USUAL = { soprano_sax: [-2], alto_sax: [-9], tenor_sax: [-14, -2], baritone_sax: [-21, -9], clarinet: [-2, -3, 3], bass_clarinet: [-14, -2], english_horn: [-7], horn: [-7], cornet: [-2], trumpet: [-2], euphonium: [-14, -2], piccolo: [12], recorder: [12], basses: [-12], contrabassoon: [-12], celesta: [12], glockenspiel: [24], xylophone: [12] };
+
 // General MIDI's instrument names (programs 0 to 79, without their numbers and qualifiers), and a few section words:
 // an ABC voice named after one plays the preset its program does (abc.mjs). The newest games named voices "Acoustic
 // Bass" and "Brass", and both played the piano.
@@ -608,8 +654,11 @@ export function gmPreset(name) {
   return Object.keys(INST).find((k) => INST[k].gm.includes(GM_NAMES[n])) ?? null;
 }
 
-/** Choose a preset for a part from its names, MusicXML sound ID and General MIDI program: [preset, kit token, how]. */
-export function mapPart(names, sound, program, unpitchedFrac, hasVoices, partName = null, sings = false) {
+/**
+ * Choose a preset for a part from its names, MusicXML sound ID and General MIDI program: [preset, kit token, how].
+ * `pitches`: how many different ones it has.
+ */
+export function mapPart(names, sound, program, unpitchedFrac, hasVoices, partName = null, sings = false, pitches = 1) {
   sound = (sound ?? '').toLowerCase();
   let bySound = null;
   for (const [key, p] of Object.entries(INST)) {
@@ -634,11 +683,13 @@ export function mapPart(names, sound, program, unpitchedFrac, hasVoices, partNam
   else if (bySound) [key, how] = [bySound[0], `sound ${sound}`];
   else if (byName) [key, how] = [byName, `name '${alias.trim()}'`];
   else {
-    // "Castanets", "Side drum": a drum by its full name, though its staff is written at a pitch
-    const [drum] = bestAlias(names, Object.fromEntries(Object.entries(PRESETS.percussion).map(([k, v]) => [k, v.aliases.filter((a) => a.length > 4)])));
+    // "Castanets", "Side drum": a drum by its full name, though its staff is written at a pitch. A staff of many pitches is
+    // a tune (a game console's "Triangle" is its bass)
+    const [drum] = pitches > 2 ? [null] : bestAlias(names, Object.fromEntries(Object.entries(PRESETS.percussion).map(([k, v]) => [k, v.aliases.filter((a) => a.length > 4)])));
     if (drum) return ['percussion', drum, 'percussion by name'];
     key = Object.keys(INST).find((k) => program != null && INST[k].gm.includes(program)) ?? null;
     how = key ? `GM program ${program}` : 'no match: piano';
+    if (!key && norm(names).split(' ').every((w) => !w || /^basso?$/.test(w))) [key, how] = ['basses', "name 'bass'"]; // the bass line of an old score, or a double bass
     key ??= 'piano';
   }
   const bare = norm(names).trim();
@@ -672,7 +723,8 @@ const MANY = /\b(violins|violini|violinen|violons|geigen|violas|viole|bratschen|
 function chamber(plan, title) {
   const bowed = plan.filter((pl) => SOLOIST[pl.key]), others = plan.filter((pl) => !SOLOIST[pl.key]);
   if (!bowed.length || bowed.some((pl) => MANY.test(`${pl.part.name} ${pl.part.instName}`)) || others.some((pl) => ['brass', 'percussion'].includes(pl.fam) || /_choir$/.test(pl.key))) return false;
-  if (CHAMBER.test(title ?? '')) return others.length <= 4;
+  // (the trio of a "Menuetto and Trio" is not three players)
+  if (!/orch|sinfon|symphon|concert/i.test(title ?? '') && CHAMBER.test((title ?? '').replace(/\b(men?uet\w*|minuet\w*|scherzo|march\w*|marsch|rag|waltz|walzer)\b[^\w]*(and|und|et|e|&|mit|with)?[^\w]*trio\b/gi, ''))) return others.length <= 4;
   return bowed.length <= 3 && new Set(bowed.map((pl) => pl.key)).size === bowed.length && others.every((pl) => pl.fam === 'keyboards' || /guitar|_voice$/.test(pl.key));
 }
 
@@ -690,7 +742,12 @@ function byInstrument(p, opt) {
     return [{ ...p, notes: p.notes.filter((n) => !(n.staff > 1)) }, { ...p, name: `${p.name} (low)`, preset: deep, notes: p.notes.filter((n) => n.staff > 1) }];
   }
   if (ids.length < 2 || p.preset || opt.instruments?.[p.name] || opt.instruments?.[p.instName] || p.notes.some((n) => n.unpitched)) return [p];
-  const key = Object.fromEntries(ids.map((id) => [id, mapPart(p.instruments[id].name, p.instruments[id].sound, p.instruments[id].program, 0, true)])), first = ids[0];
+  // "Pizzicato Strings" on a cello staff are the cellos, not the violins that MIDI's string programs play
+  const [main] = mapPart([p.name, p.instName, p.name].filter(Boolean).join(' '), p.instSound, p.program, 0, false), strings = { ...Object.fromEntries(Object.entries(SOLOIST).map(([k, v]) => [v, k])), violins: 'violins', violas: 'violas', cellos: 'cellos', basses: 'basses' }[main];
+  const key = Object.fromEntries(ids.map((id) => {
+    const { name, sound, program } = p.instruments[id];
+    return [id, strings && anyStrings(name) ? [/ pizz/.test(norm(name)) ? `${strings}_pizz` : main, null, 'its own strings'] : mapPart(name, sound, program, 0, true)];
+  })), first = ids[0];
   const known = ids.filter((id) => !/^no match/.test(key[id][2]) && key[id][0] !== 'percussion');
   if (known.length < ids.length || new Set(known.map((id) => key[id][0])).size < 2) return [p];
   const groups = new Map();
@@ -706,12 +763,18 @@ function byInstrument(p, opt) {
  * Cellos and double basses on one staff ("Violoncello e Basso", or "Bassi" where a score has no other low strings), as
  * scores had them until about 1800: both play it, the basses an octave lower. Adds the one the file does not have.
  */
-function lowStrings(chosen) {
-  const low = chosen.filter((c) => /^(cellos|basses)$/.test(c.key)), c = low[0], said = [];
-  if (low.length !== 1 || !chosen.some((x) => x.key === 'violins')) return said;
-  const name = norm(c.p.name), both = / (violoncell\w*|cell\w*|vc|vlc) .*\b(bass\w*|contrabass\w*|cb|kontrab\w*|contreb\w*) /.test(name);
-  if (!both && !/^ (bassi?|bassi? continuo|continuo|basso e \w+) $/.test(name)) return said;
-  const down = c.p.notes.some((n) => n.trans === -12); // the staff sounds as the basses do already
+function lowStrings(chosen, title) {
+  const low = chosen.filter((c) => /^(cellos|basses)$/.test(c.key)), c = low[0], said = [], violins = chosen.filter((x) => x.key === 'violins');
+  if (low.length !== 1 || !violins.length) return said;
+  const name = norm(c.p.name), both = / (violoncell\w*|cell\w*|vc|vlc) .*\b(contrabass\w*|cb|kontrab\w*|contreb\w*) /.test(name) || /(violoncell|\bcell|\bvc|\bvlc)[^\s,;/&+]*\s*([,;/&+]|\b(e|ed|et|und|and|u)\b)\s*bass(?!oon)/i.test(String(c.p.name));
+  if (!both && !/^ (bass[oi]|bass[oi] continuo|continuo|basso e \w+) $/.test(name)) return said;
+  // the staff sounds as the basses do already: it says so, or it goes below a cello's lowest string
+  const down = c.p.notes.some((n) => n.trans === -12 || n.pitches?.[0] < INST.cellos.range[0] - 2) && !both;
+  // in a sonata the bass line is one cello's
+  if (!both && (CHAMBER.test(title) || violins.length < 2 && !MANY.test(`${violins[0].p.name} ${violins[0].p.instName}`))) {
+    if (!down) c.key = 'cellos';
+    return said;
+  }
   const other = { ...c.p, name: down ? 'Violoncello' : 'Contrabasso', instName: null, notes: c.p.notes.map((n) => (n.rest ? n : { ...n, pitches: [...n.pitches], names: [...n.names] })) };
   for (const n of other.notes) if (!n.rest) move(n, down ? 12 : -12);
   if (!down) c.key = 'cellos';
@@ -723,10 +786,21 @@ function lowStrings(chosen) {
 const shifted = (name, octaves) => name.replace(/-?\d+$/, (o) => +o + octaves);
 const move = (el, semitones) => {
   el.pitches = el.pitches.map((m) => m + semitones);
-  el.names = el.names.map((n) => shifted(n, semitones / 12));
+  el.names = semitones % 12 ? el.pitches.map(midiName) : el.names.map((n) => shifted(n, semitones / 12));
+  if (el.harmonicParts) el.harmonicParts = el.harmonicParts.map((x) => ({ ...x, midi: x.midi + semitones }));
 };
-// an alto flute or a bass oboe plays the preset of its smaller sibling, which does not have its low notes
-const sibling = (p, key) => /\b(alto|bass|contrabass|contralto|sopranino|heckel\w*)\b/i.test(`${p.name} ${p.instName}`) && !/alto|bass|contra/.test(key);
+// An alto flute or a bass oboe plays the preset of its smaller sibling, which does not have its low notes, and so does a
+// viola da gamba. By the names of the part and of what plays this note, in the four languages of scores
+const DEEPER = / (alt|alto|alta|altus|alt(flote|floten|klarinette|blockflote|oboe|trompete)\w*|contralto|tenor\w*|bass\w*|baryton|bariton\w*|heckel\w*|flautone|clarone|da caccia|d amore) /, VIOL = / (\w*gamb\w*|bass viols?|basse de viole|violone|pomposa|baryton|lyra) /;
+function sibling(p, key, el) {
+  const name = norm(`${p.name} ${p.instName ?? ''} ${p.instruments?.[el?.instrumentId]?.name ?? ''}`);
+  if (INST[key].family === 'strings') return VIOL.test(name);
+  if (/ (sopranino|(contra|kontra|contre)(bass?|alt)\w*) /.test(name)) return !/contra/.test(key);
+  if (key === 'flute' && / (in g|in sol|en sol) /.test(name) || key === 'trumpet' && / (piccol\w*|kleine) /.test(name)) return true; // (and one higher)
+  return DEEPER.test(name) && !/alto|tenor|bass|contra|^horn$|trombone|tuba|euphonium/.test(key);
+}
+// A MIDI "Strings" or "Brass" track is a whole choir of instruments on one preset, and may go as low and as high as they do
+const ensemble = ({ p, how }) => (p.program >= 44 && p.program <= 55 || p.program >= 61 && p.program <= 63) && (/^GM program/.test(how) || / (strings?|streicher|archi|cordes|brass|winds?|ensemble|choir|section) /.test(norm(p.name)));
 /**
  * Notes a score file has in the wrong octave, put where the instrument has them. Transposing parts are the usual place: a
  * horn's bass clef sounds an octave higher in an old score than in a new one, and a trumpet in F sounds a fourth above
@@ -735,11 +809,12 @@ const sibling = (p, key) => /\b(alto|bass|contrabass|contralto|sopranino|heckel\
  */
 function rightOctaves(plan) {
   const groups = new Map(), said = [];
+  plan = plan.filter((c) => INST[c.key].range && !ensemble(c));
   for (const { p, key } of plan) {
     const { family, range } = INST[key];
-    if (!range || !(family === 'woodwinds' || family === 'brass' || /^(timpani|glockenspiel)$/.test(key)) || sibling(p, key)) continue;
+    if (!(family === 'woodwinds' || family === 'brass' || /^(timpani|glockenspiel)$/.test(key))) continue;
     for (const el of p.notes) {
-      if (el.rest || el.unpitched || !el.pitches.length) continue;
+      if (el.rest || el.unpitched || !el.pitches.length || sibling(p, key, el)) continue;
       const old = el.bass && /^(horn|bass_clarinet)$/.test(key), g = `${key} ${el.trans ?? ''} ${old}`;
       if (!groups.has(g)) groups.set(g, { key, old, trans: el.trans, range, els: [], names: new Set() });
       groups.get(g).els.push(el);
@@ -749,21 +824,22 @@ function rightOctaves(plan) {
   for (const { key, old, trans, range: [lo, hi], els, names } of groups.values()) {
     const all = els.flatMap((el) => el.pitches), out = (d) => all.filter((m) => m + d < lo || m + d > hi).length / all.length;
     const under = lo - Math.min(...all), over = Math.max(...all) - hi, low = all.filter((m) => m < lo).length / all.length, high = all.filter((m) => m > hi).length / all.length;
+    const mean = all.reduce((a, m) => a + m, 0) / all.length;
     let by = 0;
-    if (old) by = under > 1 ? 12 : 0;
+    if (old) by = under > 1 && low >= 0.1 ? 12 : 0; // a part in the new notation may have a pedal note, or a wrong one
     else if (key === 'horn' && trans > 0) by = -12; // no horn sounds above what is written
-    else if (under >= 3 && low >= 0.08 && !/trombone|tuba|euphonium/.test(key)) by = under > 12 && out(24) < out(12) ? 24 : 12;
-    else if (over >= 3 && high >= (key === 'horn' && trans === 0 ? 0.02 : 0.15)) by = over > 12 && out(-24) < out(-12) ? -24 : -12;
+    else if (under >= 3 && low >= 0.08 && (low * all.length >= 4 || low >= 0.5) && !/trombone|tuba|euphonium|bagpipe/.test(key)) by = under > 12 && out(24) < out(12) ? 24 : 12;
+    else if (over >= 3 && !/sax/.test(key) && high >= (key === 'horn' && trans === 0 && mean > 70 ? 0.02 : 0.15)) by = over > 12 && out(-24) < out(-12) ? -24 : -12;
     else if (key === 'timpani' && high >= 0.15) by = -12;
-    if (!by || (!old && out(by) > 0.25 * out(0))) continue;
+    if (!by || out(by) > 0.25 * out(0)) continue;
     for (const el of els) move(el, by);
     said.push(`${[...names].join(', ')}: ${old ? 'the notes in the bass clef' : 'the notes'} ${Math.abs(by) / 12} octave${Math.abs(by) > 12 ? 's' : ''} ${by > 0 ? 'up' : 'down'}, onto the instrument`);
   }
   // what is still far off is moved alone: a drum's note to where a drum has it, and a low passage no player can reach
   for (const { p, key } of plan) {
     const { family, range } = INST[key];
-    if (!range || !(['woodwinds', 'brass', 'strings'].includes(family) || key === 'timpani') || /trombone|tuba|euphonium|harp|guitar/.test(key) || sibling(p, key)) continue;
-    const els = p.notes.filter((el) => !el.rest && !el.unpitched && el.pitches.length && !el.harmonic), low = Math.min(...els.flatMap((el) => el.pitches));
+    if (!(['woodwinds', 'brass', 'strings'].includes(family) || key === 'timpani') || /trombone|tuba|euphonium|harp|guitar|bagpipe/.test(key)) continue;
+    const els = p.notes.filter((el) => !el.rest && !el.unpitched && el.pitches.length && !el.harmonic && !sibling(p, key, el)), low = Math.min(...els.flatMap((el) => el.pitches));
     let n = 0;
     for (const el of els) {
       let by = 0;
@@ -1254,20 +1330,7 @@ export function buildSong(score, opt = {}, log = () => {}) {
     if (!sounded && j.dalsegnoWord) j.dalsegno = '';
     orig[k] = { ...orig[k], jump: j };
   });
-  // a repeated measure is found again by its number
-  const byNumber = new Map();
-  orig.forEach((m, i) => {
-    if (!byNumber.has(m.number)) byNumber.set(m.number, i);
-  });
-  const firstPass = new Set();
-  const order = playOrder(orig).map((i) => {
-    // the first time a measure plays it is itself; a repeated pass is numbered 1a, 2a ... and found by number
-    if (!firstPass.has(i)) {
-      firstPass.add(i);
-      return orig.findIndex((m) => m.number === orig[i].number && m.suffix === orig[i].suffix);
-    }
-    return byNumber.get(orig[i].number) ?? i;
-  });
+  const order = playOrder(orig);
   if (order.length !== orig.length) log(`  repeats written out: ${orig.length} -> ${order.length} bars`);
   let bars = [];
   const occ = new Map();
@@ -1334,18 +1397,18 @@ export function buildSong(score, opt = {}, log = () => {}) {
     const kitPick = pick?.startsWith('percussion:') ? pick.slice(11) : null;
     if (pick && !kitPick && !INST[pick]) throw new Error(`instruments: no preset ${pick} (for the part ${p.name})`);
     if (kitPick && !PRESETS.percussion[kitPick]) throw new Error(`instruments: no percussion sound ${kitPick} (for the part ${p.name})`);
-    const [key, tok, how] = kitPick ? ['percussion', kitPick, 'chosen'] : pick ? [pick, null, 'chosen'] : p.preset && INST[p.preset] ? [p.preset, null, 'chosen'] : mapPart(names, p.instSound, p.program, unp / Math.max(1, p.notes.length), hasVoices, p.name, p.notes.some((n) => n.lyric));
+    const [key, tok, how] = kitPick ? ['percussion', kitPick, 'chosen'] : pick ? [pick, null, 'chosen'] : p.preset && INST[p.preset] ? [p.preset, null, 'chosen'] : mapPart(names, p.instSound, p.program, unp / Math.max(1, p.notes.length), hasVoices, p.name, p.notes.some((n) => n.lyric), new Set(p.notes.flatMap((n) => n.pitches ?? [])).size);
     return { p, names, key, tok, how };
   });
   // opt.transpose: { 'Timpani': -5 }, for a part whose file has it in the wrong key
   for (const { p } of chosen) {
     const by = opt.transpose?.[p.name] ?? opt.transpose?.[p.instName];
-    if (by) for (const el of p.notes) if (!el.rest && !el.unpitched) {
-      el.pitches = el.pitches.map((m) => m + by);
-      el.names = el.pitches.map(midiName);
-    }
+    if (!by) continue;
+    for (const el of p.notes) if (!el.rest && !el.unpitched) move(el, by);
+    if (!p.keys.length) p.keys.push({ off: 0, fifths: 0 });
+    for (const k of p.keys) k.fifths = ((((k.fifths + 7 * by + 6) % 12) + 12) % 12) - 6; // the key its trills go by
   }
-  const moved = opt.octaves === false ? [] : [...lowStrings(chosen), ...rightOctaves(chosen.filter((c) => c.key !== 'percussion'))];
+  const moved = opt.octaves === false ? [] : [...lowStrings(chosen, [opt.title, score.meta.title, score.meta.movement].filter(Boolean).join(' ')), ...rightOctaves(chosen.filter((c) => c.key !== 'percussion'))];
   for (const m of moved) log(`  ${m}`);
   for (const { p, names, key, tok, how } of chosen) {
     const fam = INST[key].family;
@@ -1825,7 +1888,7 @@ export function buildSong(score, opt = {}, log = () => {}) {
     `  buses: ${pyjson(song.buses)},`,
     `  master: ${pyjson(song.master)},`,
     ...(song.stage ? [`  stage: ${pyjson(song.stage)},`] : []),
-    ...(song.dynamics ? [`  dynamics: ${song.dynamics},`] : []),
+    ...(song.dynamics ? [`  dynamics: ${JSON.stringify(song.dynamics)},`] : []),
     '  sections: {',
   ];
   for (const [name, sec] of sections) {
