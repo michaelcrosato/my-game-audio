@@ -149,6 +149,9 @@ test('the critic flags notes out of range, wrong chord tones and bars that never
   const same = tiny();
   same.sections.A.parts.lead = '| C5:16 | C5:16 | C5:16 | C5:16 |';
   assert.match(critic(same).warnings.join('\n'), /A\.lead: all 4 bars identical/);
+  // a part that stands still in many sections is one note, not one for each
+  const often = { ...same, sections: Object.fromEntries(['A', 'B', 'C', 'D'].map((n) => [n, same.sections.A])), form: ['A', 'B', 'C', 'D'] };
+  assert.deepEqual(critic(often).warnings.filter((w) => /identical/.test(w)).map((w) => w.split(';')[0]), ['lead: all bars identical in each of 4 sections (A, B, C, ...)']);
   const r = critic(tiny()).report;
   assert.equal(r.lead.range, 'A4-C5');
   assert.equal(r.bass.chordTones, '100% of on-beat notes');
@@ -267,7 +270,7 @@ test('a dynamics bar can hold several markings at their steps, written like note
   };
   const arr = arrange(song);
   assert.deepEqual(arr.errors, []);
-  const at = (t) => +arr.parts.a.levelAt(t).toFixed(3);
+  const at = (t) => +arr.parts.a.levelRaw(t).toFixed(3);
   // bar 1 (0-4 s): p, then f from step 8 (2 s)
   assert.equal(at(1), 0.32);
   assert.equal(at(3), 0.78);
@@ -280,7 +283,7 @@ test('a dynamics bar can hold several markings at their steps, written like note
   assert.equal(at(15), 0.78);
   // one marking a bar reads as it always has
   const old = arrange({ ...song, sections: { A: { ...song.sections.A, dyn: { a: '| p< | - | f | f> |' } } } });
-  assert.equal(+old.parts.a.levelAt(4).toFixed(3), +((0.32 + 0.78) / 2).toFixed(3));
+  assert.equal(+old.parts.a.levelRaw(4).toFixed(3), +((0.32 + 0.78) / 2).toFixed(3));
   assert.match(arrange({ ...song, sections: { A: { ...song.sections.A, dyn: { a: '| p:8 loud:8 | - | - | - |' } } } }).repairs[0], /bar 1: bad dynamic "loud:8"/);
 });
 
@@ -312,4 +315,34 @@ test('in compound meters the critic checks a bass on each half of the bar, or on
   assert.equal(bass([12, 8], 24, 'C2:6 F#2:6 G2:6 F#2:6'), 0, 'the second and fourth of four beats may pass, as in 4/4');
   assert.equal(bass([9, 8], 18, 'C2:6 F#2:6 A#2:6'), 0, 'as in 3/4');
   assert.equal(bass([3, 4], 12, 'C2:4 F#2:8'), 0);
+});
+
+test('a number of the mix that is none stops the song and says which, before anything plays', () => {
+  const song = (part = {}, more = {}) => ({ bpm: 120, form: ['A'], instruments: { s: 'flute' }, parts: { a: { inst: 's', sends: { room: -9 }, ...part } }, buses: { room: { type: 'reverb', rt60: 1, ...more } }, sections: { A: { bars: 1, parts: { a: '| C5:16 |' } } } });
+  assert.deepEqual(arrange(song()).errors, []);
+  assert.deepEqual(arrange(song({ gain: -Infinity })).errors, [], 'silence is a level');
+  assert.match(arrange(song({ gain: '-6 dB' })).errors[0], /part a: gain is "-6 dB": it has to be a number/);
+  assert.match(arrange(song({ sends: { room: 'wet' } })).errors[0], /part a: its send to room is "wet"/);
+  assert.match(arrange(song({}, { rt60: 0 })).errors[0], /bus room: rt60 is 0: it has to be a number above 0/);
+  assert.match(arrange(song({ fx: [['eq', [['peak', 1000, 0, 3]]]] })).errors[0], /part a: eq: the q of band 1 is 0/);
+});
+
+test('hairpins: to the next level, or a level up (or down) and a sudden mark; a cell with nothing in it changes nothing', () => {
+  const at = (dyn, bars = 4) => {
+    const arr = arrange({ bpm: 60, grid: 4, phrasing: 0, form: ['A'], instruments: { s: { type: 'va' } }, parts: { a: { inst: 's' } }, sections: { A: { bars, parts: { a: '| C4:4 |' }, dyn: { a: dyn } } } });
+    assert.deepEqual(arr.errors, []);
+    return Array.from({ length: bars * 2 }, (_, k) => +arr.parts.a.levelRaw(2 * k).toFixed(2));
+  };
+  const [pp, p, mp, mf, f] = [0.2, 0.32, 0.45, 0.6, 0.78];
+  assert.deepEqual(at('| p< | - | f | - |'), [p, 0.43, 0.55, 0.66, f, f, f, f].map((x, i) => at('| p< | - | f | - |')[i]));
+  const sub = at('| p< | p | - | - |');
+  assert.ok(sub[1] > p + 0.05 && sub[2] === p, `a crescendo to a subito piano: ${sub}`);
+  const swell = at('| p< | > | p | - |');
+  assert.deepEqual([swell[0], swell[2], swell[4]], [p, mp, p]);
+  const down = at('| f> | f | - | - |');
+  assert.ok(down[1] < f - 0.05 && down[2] === f);
+  assert.deepEqual(at('| mf | - | - | p |'), [mf, mf, mf, mf, mf, mf, p, p], 'no slide through empty bars');
+  assert.deepEqual(at('| p< | < | f | - |'), at('| p< | - | f | - |'), 'written again, it goes on');
+  assert.equal(at('| pp< | - | - | - |')[2], p, 'with nothing after it, a level by the end of its bar');
+  assert.ok(pp < p);
 });

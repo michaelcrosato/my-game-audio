@@ -7,7 +7,7 @@
 // An excerpt knows what the bars before it had set: the tempo, each part's dynamic (in the middle of a hairpin too), a
 // pedal already down and a note already held, which is struck again where the excerpt starts.
 import { arrange, freeze, midiToName } from './score.mjs';
-import { DYN } from './dsp.mjs';
+import { DYN, dynName } from './dsp.mjs';
 import { PRESETS } from './orchestra.mjs';
 
 const line = (cells) => `| ${cells.join(' | ')} |`;
@@ -67,7 +67,7 @@ export function excerpt(song, { from = 1, to, steady = false, prefix = '', loop 
         return c.length ? Array.from({ length: n }, (_, k) => c[(lo + k) % c.length]) : null;
       };
       const sec = { bars: n, parts: {} };
-      for (const k of ['grid', 'meter']) if (src[k] != null) sec[k] = src[k];
+      for (const k of ['grid', 'meter', 'pulse']) if (src[k] != null) sec[k] = src[k];
       if (one) sec.bpm = round((medians[beatOf(bars[i])] * one) / common);
       else {
         const mine = tempos.slice(i - a, i - a + n);
@@ -104,10 +104,10 @@ export function excerpt(song, { from = 1, to, steady = false, prefix = '', loop 
       if (entry) {
         // what each part had been told before these bars
         for (const p of Object.keys(sec.parts)) {
-          const said = arr.parts[p].dyn.some((d) => d[0] < t0 + 1e-6);
+          const said = arr.parts[p].dyn.some((d) => d.lv != null && d.t < t0 + 1e-6);
           if (!dyn[p] && !said) continue;
           dyn[p] ??= Array(n).fill('-');
-          dyn[p][0] = levelled(dyn[p][0], arr.parts[p].levelRaw ?? arr.parts[p].levelAt, t0, first);
+          dyn[p][0] = levelled(dyn[p][0], arr.parts[p], t0);
         }
       }
       if (Object.keys(dyn).length) sec.dyn = Object.fromEntries(Object.entries(dyn).map(([p, c]) => [p, line(c.map((x) => x || '-'))]));
@@ -147,12 +147,14 @@ function pedalDown(cell) {
   return `P${left ? ` .:${left}` : ''}${cell.slice(m[0].length)}`;
 }
 // The first cell of a dynamics line, saying the level in force where the excerpt starts
-function levelled(cell, levelAt, t0, bar) {
-  if (/^(ppp|pp|p|mp|mf|f|ff|fff)/.test(cell)) return cell;
-  const now = levelAt(t0), later = levelAt(t0 + (bar.t1 - bar.t0) * 0.5), mark = markAt(now);
-  if (cell === '-' || cell === '') return Math.abs(later - now) > 0.03 ? `${mark}${later > now ? '<' : '>'}` : mark;
-  if (/^[<>]/.test(cell)) return mark + cell;
-  return cell.replace(/^\./, mark);
+function levelled(cell, part, t0) {
+  if (/^([01]\.\d|ppp|pp|p|mp|mf|f|ff|fff)/.test(cell)) return cell;
+  const levelAt = part.levelRaw ?? part.levelAt, now = dynName(levelAt(t0));
+  if (/^[<>]/.test(cell)) return now + cell;
+  // a hairpin under way goes on from where it has got to, to where it was going
+  const marks = part.dyn.filter((m) => m.lv != null || m.hair).sort((x, y) => x.t - y.t), under = marks.findLast((m) => m.t < t0 + 1e-6), until = marks.find((m) => m.t > t0 + 1e-6)?.t ?? under?.end;
+  const mark = under?.hair && until > t0 + 1e-3 ? now + under.hair + dynName(levelAt(until - 2e-3)) : now;
+  return cell === '-' || cell === '' ? mark : cell.replace(/^\./, mark);
 }
 const LEVELS = ['ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff'];
 /**
@@ -165,7 +167,7 @@ function toTheEnd(sections, form) {
   for (const [p, text] of Object.entries(end.dyn)) {
     const c = cellsOf(text), before = [...form.slice(0, -1).flatMap((k) => cellsOf(sections[k].dyn?.[p] ?? '')), ...c.slice(0, -1)];
     // after a diminuendo the soft mark is where the music was going
-    const was = before.slice(-3).some((x) => x.includes('>')) ? null : before.filter((x) => x && x !== '-').at(-1)?.match(/\b[mpf]+\b/g)?.at(-1);
+    const was = before.slice(-3).some((x) => x.includes('>')) ? null : before.filter((x) => x && x !== '-').at(-1)?.replace(/[01]\.\d+/g, (n) => markAt(+n)).match(/\b[mpf]+\b/g)?.at(-1);
     if (was && LEVELS.indexOf(c.at(-1)) >= 0 && LEVELS.indexOf(c.at(-1)) <= LEVELS.indexOf(was) - 2) end.dyn[p] = line([...c.slice(0, -1), c.length > 1 ? '-' : was]);
   }
 }
@@ -177,10 +179,11 @@ function arrived(sections, form, arr, bar) {
   const key = form.at(-1), end = sections[key], dyn = { ...end.dyn };
   let changed = false;
   for (const p of Object.keys(end.parts)) {
-    const c = dyn[p] ? cellsOf(dyn[p]) : [], own = c.findLast((x) => x && x !== '-');
+    const c = dyn[p] ? cellsOf(dyn[p]) : [], at = c.findLastIndex((x) => x && x !== '-'), own = c[at];
+    if (own) c[at] = own.replace(/([<>])[^<>\s:]+(?=(:\d+)?$)/, '$1'); // (it gets no further than these bars)
     const last = own ?? form.slice(0, -1).flatMap((k) => (sections[k].dyn?.[p] ? cellsOf(sections[k].dyn[p]) : [])).findLast((x) => x && x !== '-');
-    if (!/[<>](:\d+)?$/.test(last ?? '')) continue;
-    const level = arr.parts[p].levelRaw ?? arr.parts[p].levelAt, mark = markAt(level(bar.t1 - 1e-3)), cells = c.length ? c : Array(end.bars).fill('-');
+    if (!/[<>][^<>\s:]*(:\d+)?$/.test(last ?? '')) continue;
+    const level = arr.parts[p].levelRaw ?? arr.parts[p].levelAt, mark = dynName(level(bar.t1 - 1e-3)), cells = c.length ? c : Array(end.bars).fill('-');
     const x = cells.at(-1), spb = bar.spb;
     if (spb < 2) continue;
     // the marks of the last bar with the last of them one step shorter

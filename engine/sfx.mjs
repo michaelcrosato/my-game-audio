@@ -20,10 +20,16 @@
 //   creak   stick-slip friction (doors, hinges, timber): rate [from, to] pulses per second, res [Hz...], q, d
 //   scatter many small strikes (glass shards, debris, coins, chain links, a bouncing shell): material or modes, freq
 //           [lo, hi], count, span (s), bunch (crowds strikes to the start), taper, or pattern 'bounce' with gap, ratio
+//   engine  an engine's cylinders firing into an exhaust: rpm (or [[s, rpm], ...] for one that changes), cyl, strokes
+//           (4 or 2), firing ([0..1, ...]: when in a cycle each fires, for a V-twin's limp), uneven (0..1: how unlike
+//           each other they are, which is the growl), rough (0..1: how unlike itself from one turn to the next), pipe (m), echo (0..1), bright (Hz the muffler lets through), load
+//           (0..1: the roar of the gas), knock (0..1: a diesel's clatter), a / s / d
 // Any layer also takes trem ([rate Hz, depth 0..1, duty 0..1]: an amplitude wobble, or a gate with a duty; a list of
 // them multiplies), vowel ('a' 'e' 'i' 'o' 'u', with voice: 'bass' 'tenor' 'alto' 'soprano': a formant filter for
 // growls, moans and breaths), rep ([count, every s, fall dB]: played again and again) and seq ([[at s, semitones,
-// length s], ...]: played as notes). In a loop, a layer with an `at` is an event; one without runs the whole loop.
+// length s], ...]: played as notes). In a loop, a layer with an `at` is an event, whose end sounds on into the loop's start;
+// one without runs the whole loop (tone, noise, creak; crackle, drip and scatter spread over it), or, for a single sound
+// (modal, boom, step, whoosh), starts it.
 // Top-level: layers, level (target loudness, about LUFS, default -18), ceiling (true peak dBTP, default -1), vary
 // ({ pitch: ratio spread, gain: dB spread }), loop (seconds: a seamless ambient loop of that length), tail (seconds
 // rendered after the last layer ends, default 0.3, or the room's rt60), room (a reverb tail for one-shots: { mix,
@@ -41,6 +47,12 @@ function hz(f) {
   return mtof(midi);
 }
 
+// The one of a table that is asked for, by name
+function pick(table, name, what) {
+  if (!Object.hasOwn(table, name)) throw new Error(`sfx: no ${what} "${name}" (there are ${Object.keys(table).join(', ')})`);
+  return table[name];
+}
+
 // a linear attack, a sustain at 1 (raised by `punch` and falling back to 1), and a decay; `curve` > 1 bends the
 // decay into an exponential-like fall
 function envelope(t, { a = 0.005, s = 0, punch = 0, d = 0.2, curve = 1 }) {
@@ -53,7 +65,9 @@ function envelope(t, { a = 0.005, s = 0, punch = 0, d = 0.2, curve = 1 }) {
 }
 const envLen = ({ a = 0.005, s = 0, d = 0.2 }) => a + s + d;
 
+const COLORS = { white: 1, pink: 1, brown: 1 }, WAVES = { square: 1, saw: 1, sine: 1, triangle: 1, noise: 1, pulse: 1 };
 function noiseSource(r, color = 'white') {
+  pick(COLORS, color, 'color');
   if (color === 'pink') {
     const p = new Pink(r);
     return () => p.next() * 2.2;
@@ -75,7 +89,9 @@ function tone(p, r, pitch) {
   const len = envLen(p) + 0.01;
   const n = Math.ceil(len * SR);
   const y = new Float64Array(n);
-  const wave = p.wave ?? 'square';
+  const wave = p.wave ?? 'square', cut = (x) => (x == null || typeof x === 'object' && !Array.isArray(x) ? x : { f: hz([].concat(x)[0]) });
+  p = { ...p, lp: cut(p.lp), hp: cut(p.hp) };
+  pick(WAVES, wave, 'wave');
   const f0 = hz(p.freq ?? 440) * pitch;
   const saw = new Saw(r()), pul = new Pulse(r());
   let ph = r(), tri = 0;
@@ -113,7 +129,7 @@ function tone(p, r, pitch) {
       x = nv;
     } else {
       const duty = clamp((p.duty ?? (wave === 'pulse' ? 0.25 : 0.5)) + (p.dutySlide ?? 0) * t, 0.05, 0.95);
-      x = pul.next(dt, duty);
+      x = pul.next(dt, duty) - (2 * duty - 1); // about zero, however thin the pulse
     }
     if (lp) {
       const fc = (p.lp.f ?? 4000) * pow(2, (p.lp.sweep ?? 0) * t);
@@ -137,7 +153,7 @@ function noise(p, r, pitch) {
   const svf = new SVF();
   const q = p.q ?? 1;
   const mode = p.bp ? 'bp' : p.lp ? 'lp' : p.hp ? 'hp' : null;
-  const [f1, f2] = (p.bp ?? p.lp ?? p.hp ?? [1000, 1000]).map((f) => hz(f) * pitch);
+  const [f1, f2 = f1] = [].concat(p.bp ?? p.lp ?? p.hp ?? 1000).map((f) => hz(f) * pitch);
   const dur = Math.max(1e-3, envLen(p));
   for (let i = 0; i < n; i++) {
     const t = i / SR;
@@ -163,7 +179,7 @@ const MATERIALS = {
 };
 
 function modal(p, r, pitch) {
-  const m = MATERIALS[p.material ?? 'wood'] ?? MATERIALS.wood;
+  const m = pick(MATERIALS, p.material ?? 'wood', 'material');
   const modes = p.modes ?? m.modes;
   const f0 = hz(p.freq ?? m.freq) * pitch;
   const dScale = p.d ?? 1;
@@ -175,7 +191,7 @@ function modal(p, r, pitch) {
     const f = f0 * ratio * (1 + (r() - 0.5) * 0.01);
     if (f > SR * 0.45) continue;
     // a harder strike excites the high modes more
-    const a = amp * pow(Math.min(1, f / 1000) + 0.15, (hard - 0.5) * 1.2);
+    const a = amp * pow(Math.min(12, f / 1000) + 0.15, (hard - 0.5) * 1.2);
     const w = (TAU * f) / SR, c = cos(w), s = sin(w);
     const rr = pow(10, -3 / (t60 * dScale * SR));
     let x = cos(r() * TAU), v = 0, g = a;
@@ -241,7 +257,7 @@ const SURFACES = {
 };
 
 function step(p, r, pitch) {
-  const s = SURFACES[p.surface ?? 'dirt'] ?? SURFACES.dirt;
+  const s = pick(SURFACES, p.surface ?? 'dirt', 'surface');
   const w = p.weight ?? 0.5;
   const n = Math.ceil(0.32 * SR);
   const y = new Float64Array(n);
@@ -305,7 +321,7 @@ function crackle(p, r, pitch) {
   const n = Math.ceil(d * SR);
   const y = new Float64Array(n);
   const svf = new SVF();
-  const [lo, hi] = (p.bp ?? [1500, 6000]).map((f) => f * pitch);
+  const [lo, hi = lo] = [].concat(p.bp ?? [1500, 6000]).map((f) => hz(f) * pitch);
   const dens = p.density ?? 30;
   const cd = p.decay ?? 0.003;
   let env = 0, amp = 0;
@@ -380,7 +396,7 @@ function creak(p, r, pitch) {
 // (a smash that thins out) and quieter toward the end by `taper`; 'bounce' plays a falling object, each gap `ratio`
 // times the last and each strike quieter (a shell casing, a ball, a dropped coin)
 function scatter(p, r, pitch) {
-  const m = MATERIALS[p.material ?? 'glass'] ?? MATERIALS.glass;
+  const m = pick(MATERIALS, p.material ?? 'glass', 'material');
   const [lo, hi] = (Array.isArray(p.freq) ? p.freq : [p.freq ?? m.freq, p.freq ?? m.freq]).map(hz);
   const count = p.count ?? 10;
   const hits = [];
@@ -431,8 +447,101 @@ function tremolo(y, trem) {
   }
 }
 
-const MODELS = { tone, noise, modal, boom, step, whoosh, crackle, drip, creak, scatter };
+// An engine turning over. Each cylinder's bang pushes gas into the exhaust pipe, whose echo comes back upside down from its
+// open end; no two cylinders push quite alike, and that difference, once in every cycle, is the growl under the note. `n`:
+// the samples of a loop, which then holds whole cycles and comes round as if it had always run.
+function engine(p, r, pitch, n = 0) {
+  const cyl = p.cyl ?? 4, turn = p.strokes === 2 ? 60 : 120, points = Array.isArray(p.rpm) ? p.rpm : [[0, p.rpm ?? 900]]; // seconds to a cycle: turn / rpm
+  const whole = n > 0, N = n || Math.ceil((envLen({ a: 0.02, s: 1, d: 0.2, ...p }) + 0.02) * SR), steady = whole ? Math.max(1, Math.round((n / SR) * (points[0][1] * pitch) / turn)) / n : 0;
+  const rpmAt = (t) => {
+    const k = points.findLastIndex(([at]) => at <= t), [t0, a] = points[Math.max(0, k)], [t1, b] = points[k + 1] ?? [t0 + 1, a];
+    return a * pow(b / a, clamp((t - t0) / (t1 - t0), 0, 1)) * pitch;
+  };
+  const { uneven = 0.3, rough = 0.15, pipe = 2, echo = 0.6, bright = 900, load = 0.4, knock = 0 } = p;
+  if (!(cyl >= 1) || !points.every(([, x]) => x > 0)) throw new Error('sfx: an engine has one cylinder or more, and turns (rpm above 0)');
+  const pots = Array.from({ length: cyl }, (_, j) => ({ at: p.firing?.[j] ?? (j + 0.04 * uneven * (r() * 2 - 1)) / cyl, push: 1 + uneven * (r() * 2 - 1) })).sort((a, b) => a.at - b.at);
+  const gas = new Float64Array(N), hiss = new Float64Array(N), ticks = new Float64Array(N);
+  let cycle = 0, next = 0, step = steady || rpmAt(0) / turn / SR, x1 = 0, x2 = 0, h = 0, c = 0;
+  const wrapped = whole ? [0, 1] : [1]; // a loop's bangs ring over its end: once round to settle, once to keep
+  const rise = (width) => exp(-step / width), noisy = new Float64Array(N).map(() => r() * 2 - 1);
+  const shots = []; // [sample, push] of every bang
+  for (let i = 0, ph = 0; i < N; i++) {
+    if (!whole && (i & 63) === 0) step = rpmAt(i / SR) / turn / SR;
+    ph += step;
+    while (ph >= cycle + pots[next].at + 1e-9) {
+      const late = (ph - cycle - pots[next].at) / step; // samples since it fired
+      shots.push([i, late, pots[next].push * Math.max(0.1, 1 + rough * (r() * 2 - 1)), step]);
+      if (++next === cyl) [next, cycle] = [0, cycle + 1];
+    }
+  }
+  for (const keep of wrapped) {
+    let k = 0, a = rise(0.035), b = a, q = exp(-step / 0.05), tick = exp(-1 / (0.0022 * SR));
+    for (let i = 0; i < N; i++) {
+      let push = 0;
+      while (k < shots.length && shots[k][0] === i) {
+        const [, late, by, st] = shots[k++];
+        step = st;
+        a = b = rise(0.035);
+        q = exp(-step / 0.05);
+        push += by * (1 - Math.min(1, late) * 0.5);
+        h += by;
+        c += by;
+      }
+      x1 = a * x1 + push;
+      x2 = b * x2 + (1 - b) * x1;
+      h *= q;
+      c *= tick;
+      if (!keep) continue;
+      gas[i] = x2;
+      hiss[i] = h * noisy[i];
+      ticks[i] = c * noisy[(i * 7 + 13) % N];
+    }
+  }
+  const y = new Float64Array(N), D = Math.max(8, Math.round((2 * pipe * SR) / 450)), line = new Float64Array(D), soft = new OnePole(2500), m1 = new OnePole(bright), m2 = new OnePole(bright), dc = new OnePole(28), band = new SVF(), g = svfG(2600);
+  let back = 0; // where the pipe's echo is, which goes on from one round to the next
+  for (const keep of wrapped) {
+    for (let i = 0; i < N; i++) {
+      const x = gas[i] + load * 0.9 * hiss[i], out = x - echo * soft.lp(line[back]);
+      line[back] = out;
+      if (++back === D) back = 0;
+      band.tick(ticks[i], g, 0.7);
+      const z = dc.hp(m2.lp(m1.lp(out)) + 0.06 * out + knock * 0.8 * band.bp);
+      if (keep) y[i] = whole ? z : z * envelope(i / SR, { a: 0.02, s: 1, d: 0.2, ...p });
+    }
+  }
+  return y;
+}
+
+const MODELS = { tone, noise, modal, boom, step, whoosh, crackle, drip, creak, scatter, engine };
 export const SFX_TYPES = Object.keys(MODELS);
+// what each of them reads, so that a field nobody reads is an error and not a sound that was not asked for
+const FIELDS = Object.fromEntries(Object.entries({
+  tone: 'wave freq slide dslide vib arp repeat duty dutySlide fmin a s punch d curve lp hp', noise: 'color bp lp hp q a s punch d curve',
+  modal: 'material modes freq hardness d', boom: 'size', step: 'surface weight', whoosh: 'from to d q', crackle: 'density bp d decay',
+  drip: 'count freq spread d span', creak: 'rate res q d', scatter: 'material modes freq count span bunch taper hardness d pattern gap ratio fall',
+  engine: 'rpm cyl strokes firing uneven rough pipe echo bright load knock a s d',
+}).map(([type, own]) => [type, new Set(`type at gain pan pitch trem vowel voice rep seq desc ${own}`.split(' '))]));
+const TOP = new Set('layers level ceiling vary loop tail room takes desc cat'.split(' '));
+const WORDS = new Set('type wave color material surface vowel voice pattern desc cat'.split(' ')), NOTES = new Set('freq from to lp hp bp'.split(' ')); // all others are numbers, or lists of them
+/** Every setting of an effect is one that is read, and of the kind it has to be: what nobody reads is an error that names it. */
+function known(spec) {
+  const numbers = (where, v) => {
+    if (v && typeof v === 'object') for (const x of Object.values(v)) numbers(where, x);
+    else if (v != null && (typeof v !== 'number' || Number.isNaN(v))) throw new Error(`sfx: ${where} is ${typeof v === 'number' ? v : JSON.stringify(v)}: it has to be a number`);
+  };
+  const check = (what, o, own) => {
+    const odd = Object.keys(o).filter((k) => o[k] !== undefined && !own.has(k));
+    if (odd.length) throw new Error(`sfx: ${what} has no ${odd.map((k) => `"${k}"`).join(', ')} (it has ${[...own].join(', ')})`);
+    for (const [k, v] of Object.entries(o)) if (k !== 'layers' && !WORDS.has(k) && !(NOTES.has(k) && [v].flat().some((x) => typeof x === 'string'))) numbers(`the ${k} of ${what}`, v);
+  };
+  if (spec.layers) check('a sound', spec, TOP);
+  for (const l of spec.layers ?? [spec]) {
+    const type = l.type ?? 'tone';
+    if (!SFX_TYPES.includes(type)) throw new Error(`sfx: unknown layer type "${l.type}" (types: ${SFX_TYPES.join(', ')})`);
+    check(`a ${type} layer`, l, spec.layers ? FIELDS[type] : new Set([...FIELDS[type], ...TOP]));
+    if (l.pattern != null) pick({ bounce: 1 }, l.pattern, 'pattern');
+  }
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // Rendering an effect
@@ -464,11 +573,36 @@ export function sfxLoudness(L, R) {
   return -0.691 + 10 * log10(best + 1e-20);
 }
 
+// An event in a loop of n samples: what is left of it at the end sounds on into the start
+function folded(y, at, n) {
+  const z = new Float64Array(n);
+  for (let i = 0; i < y.length; i++) z[(at + i) % n] += y[i];
+  return z;
+}
+// A bed of n + x samples and more made into a loop of n: z[i] = y[i + x], and over its last x samples it crossfades from
+// there to y's start, so its last sample leads into y[x], its first. Two stretches of noise add in power, two of one tone in
+// phase add in level: how alike the two are (their correlation) says what keeps the sum as loud as they are.
+function round(y, n, x) {
+  const z = new Float64Array(n);
+  let ab = 0, aa = 0, bb = 0;
+  for (let k = 0; k < x; k++) {
+    const a = y[n + k] ?? 0, b = y[k];
+    ab += a * b; aa += a * a; bb += b * b;
+  }
+  const alike = clamp(ab / (Math.sqrt(aa * bb) || 1), 0, 1);
+  for (let i = 0; i < n; i++) {
+    const k = i - (n - x), a = cos((Math.PI / 2) * (k / x)), b = sin((Math.PI / 2) * (k / x));
+    z[i] = k < 0 ? y[i + x] : (y[i + x] * a + y[k] * b) / Math.sqrt(1 + 2 * alike * a * b);
+  }
+  return z;
+}
+
 /**
  * Render an effect. Returns { L, R, seconds, peakDb, loudness }. `seed` picks the take; `pitch` multiplies every
  * frequency (on top of the effect's own `vary.pitch`).
  */
 export function renderSfx(spec, { seed = 1, pitch = 1 } = {}) {
+  known(spec);
   const r = rng((seed * 0x9e3779b1) >>> 0 || 1);
   const vary = spec.vary ?? {};
   const vp = pitch * (1 + (vary.pitch ?? 0) * (r() * 2 - 1));
@@ -476,36 +610,50 @@ export function renderSfx(spec, { seed = 1, pitch = 1 } = {}) {
   const target = (spec.level ?? -18) + (vary.gain ?? 0) * (r() * 2 - 1);
   const loop = spec.loop ?? 0;
   if (!Number.isFinite(loop) || loop < 0 || (loop && loop * SR < 1)) throw new Error('sfx: invalid loop length');
-  // An ambient loop's layers run steadily for the loop and X seconds more; the extra crossfades into the start at
-  // equal power, so the end flows into the beginning without a click or a dip (stationary noise has no tail to
-  // fold, unlike music).
-  const X = loop ? Math.min(0.5, loop / 4) : 0;
-  // A layer with an `at` is an event in a loop (a bird's call, a far rumble); without one it runs the whole loop.
+  // An ambient loop's beds (tones, noise, a creak) run steadily for the loop and X seconds more, and the extra crossfades
+  // into the start, so the end flows into the beginning. Everything else is an event, and folds round: a bird's call, a far
+  // rumble, a clock's tick, and the drops or crackles spread over the loop.
+  const X = loop ? Math.min(0.5, loop / 4) : 0, beds = new Set();
+  const turns = (rate) => Math.max(1, Math.round(rate * loop)) / loop; // whole turns in a loop, so that it comes round in phase
   const steady = (l) => {
-    if (!loop || l.at != null) return l;
-    const len = loop + X + 0.05;
-    if (l.type === 'noise' || l.type === 'tone' || !l.type) return { ...l, a: 0, s: len, d: 0.001, punch: 0 };
-    if (l.type === 'crackle') return { ...l, d: len };
-    if (l.type === 'drip') return { ...l, span: len };
+    if (!loop) return l;
+    if (l.trem) l = { ...l, trem: (Array.isArray(l.trem[0]) ? l.trem : [l.trem]).map(([rate, ...rest]) => [turns(rate), ...rest]) };
+    if (l.at != null) return l;
+    const type = l.type ?? 'tone', len = loop + X + 0.05;
+    if (type === 'crackle') return { ...l, d: loop + 0.05 };
+    if (type === 'drip') return { ...l, span: loop };
+    if (type === 'scatter' && l.pattern !== 'bounce') return { ...l, span: loop, bunch: 1, taper: 0 };
+    if (!['tone', 'noise', 'creak'].includes(type)) return l;
+    l = type === 'creak' ? { ...l, d: len / 0.74 } : { ...l, a: 0, s: len, d: 0.001, punch: 0 };
+    if (type === 'tone' && l.wave !== 'noise' && !l.slide && !l.dslide && !l.arp && !l.repeat) {
+      // (a vibrato goes as far up as down in semitones, and so a little further up in hertz)
+      const wide = l.vib ? Array.from({ length: 64 }, (_, k) => pow(2, (l.vib[1] * sin((TAU * k) / 64)) / 12)).reduce((a, x) => a + x, 0) / 64 : 1;
+      const by = vp * (l.pitch ?? 1) * wide;
+      l.freq = turns(hz(l.freq ?? 440) * by) / by;
+      if (l.vib) l.vib = [turns(l.vib[0]), l.vib[1]];
+    }
+    beds.add(l);
     return l;
   };
   // `rep: [count, every s, fall dB]` plays a layer again and again (knocks, a burst of fire, chirps); `seq: [[at s,
-  // semitones, length s], ...]` plays it as notes, its envelope's sustain the length (jingles, a tune on bells)
+  // semitones, length s], ...]` plays it as notes (jingles, a tune on bells), its envelope's sustain the length if it has one
   const expand = (l) => {
     if (l.rep) {
       const [count, every, fall = 0] = l.rep;
       return Array.from({ length: count }, (_, k) => expand({ ...l, rep: null, at: (l.at ?? 0) + k * every, gain: (l.gain ?? 0) - k * fall })).flat();
     }
-    if (l.seq) return l.seq.map(([at, st = 0, len]) => ({ ...l, seq: null, at: (l.at ?? 0) + at, pitch: (l.pitch ?? 1) * pow(2, st / 12), ...(len != null ? { s: len } : {}) }));
+    if (l.seq) {
+      const held = FIELDS[l.type ?? 'tone']?.has('s'); // what is struck rings as long as it does
+      return l.seq.map(([at, st = 0, len]) => ({ ...l, seq: null, at: (l.at ?? 0) + at, pitch: (l.pitch ?? 1) * pow(2, st / 12), ...(len != null && held ? { s: len } : {}) }));
+    }
     return [l];
   };
   const layers = (spec.layers ?? [spec]).flatMap(expand).map(steady);
   if (!layers.length) throw new Error('sfx: expected at least one layer');
   const rendered = layers.map((l) => {
-    const model = SFX_TYPES.includes(l.type ?? 'tone') && MODELS[l.type ?? 'tone'];
-    if (!model) throw new Error(`sfx: unknown layer type "${l.type}" (types: ${SFX_TYPES.join(', ')})`);
+    const model = MODELS[l.type ?? 'tone'];
     const lr = rng(Math.floor(r() * 4294967296) || 1);
-    const y = model(l, lr, vp * (l.pitch ?? 1));
+    const y = model(l, lr, vp * (l.pitch ?? 1), loop && l.at == null ? Math.round(loop * SR) : 0);
     if (l.vowel) {
       // the vowel shapes the layer's colour, not its level, so its `gain` still sets its place in the mix
       const rms = (x) => Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length) || 1;
@@ -520,12 +668,20 @@ export function renderSfx(spec, { seed = 1, pitch = 1 } = {}) {
   const room = loop ? null : spec.room;
   const tail = spec.tail ?? (room ? room.rt60 ?? 1.2 : 0.3);
   const end = Math.max(...rendered.map(({ l, y }) => (l.at ?? 0) + y.length / SR));
-  const N = Math.ceil((loop ? Math.max(loop + X, end) : end + tail) * SR);
+  const N = loop ? Math.round(loop * SR) : Math.ceil((end + tail) * SR);
   const L = new Float32Array(N), R = new Float32Array(N);
   for (const { l, y } of rendered) {
     const g = db(l.gain ?? 0);
     const [gl, gr] = panGains(l.pan ?? 0);
     const i0 = Math.round((l.at ?? 0) * SR);
+    if (loop) {
+      const z = beds.has(l) ? round(y, N, Math.round(X * SR)) : folded(y, i0, N);
+      for (let i = 0; i < N; i++) {
+        L[i] += z[i] * g * gl;
+        R[i] += z[i] * g * gr;
+      }
+      continue;
+    }
     for (let i = 0; i < y.length && i0 + i < N; i++) {
       L[i0 + i] += y[i] * g * gl;
       R[i0 + i] += y[i] * g * gr;
@@ -541,26 +697,7 @@ export function renderSfx(spec, { seed = 1, pitch = 1 } = {}) {
       R[i] += wR[i] * mix;
     }
   }
-  let Lo = L, Ro = R;
-  const Nl = loop ? Math.round(loop * SR) : N;
-  if (loop) {
-    // loop[i] = s[i + X] for the first part; over its last X samples it crossfades from s[i + X] to s[i - (Nl - X)],
-    // so its last sample leads into s[X], its first
-    const x = Math.round(X * SR);
-    Lo = new Float32Array(Nl);
-    Ro = new Float32Array(Nl);
-    for (let i = 0; i < Nl; i++) {
-      const j = i - (Nl - x);
-      if (j < 0) {
-        Lo[i] = L[i + x];
-        Ro[i] = R[i + x];
-      } else {
-        const a = cos((Math.PI / 2) * (j / x)), b = sin((Math.PI / 2) * (j / x));
-        Lo[i] = L[i + x] * a + L[j] * b;
-        Ro[i] = R[i + x] * a + R[j] * b;
-      }
-    }
-  }
+  const Lo = L, Ro = R, Nl = N;
   // bring it to its level, then keep its peak under the ceiling
   const twice = (x) => {
     const o = new Float32Array(x.length * 2);

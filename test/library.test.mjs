@@ -41,8 +41,8 @@ test('every piece imports and arranges without a single repair', async () => {
     assert.ok(arr.duration > 20, `${p.id}: ${arr.duration} s`);
     // The previous section rounded away a chord just before this downbeat. A bare
     // continuation here lost both notes. Schubert's trill + turn lost the entire turn.
-    if (p.id === 'mozart-twinkle-variations') assert.match(song.sections.m146.parts.pnoc, /\[E3 C4\]:48/);
-    if (p.id === 'schubert-unfinished-i') assert.match(song.sections.m281.parts.fl, /D#6! D6!_ D#6:22!_/);
+    if (p.id === 'mozart-twinkle-variations') assert.deepEqual([song.sections.m146.parts.pnoc, song.sections.m146.parts.pnod], ['| C4:96 |', '| E3:48 .:48 |']);
+    if (p.id === 'schubert-unfinished-i') assert.match(song.sections.m281.parts.fl, /D#6! C#6!_ D#6:22!_/);
   }
 });
 

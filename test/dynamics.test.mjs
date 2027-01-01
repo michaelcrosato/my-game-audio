@@ -29,3 +29,10 @@ test('the band kit follows dynamics too; a raw spec without dyn, and unmarked mu
   const marked = play(presetSpec('electric_piano'), '| C4:16 |', null), plain = play(raw, '| C4:16 |', null);
   assert.equal(rms(marked.L).toFixed(4), rms(plain.L).toFixed(4), 'with no marks (level 0.7), dyn changes nothing');
 });
+
+test('a harp and plucked strings follow dynamics as a player\'s fingers do: pp to ff spans 12 to 20 dB', () => {
+  for (const [name, line] of [['harp', '| C4:4 E4:4 G4:4 C5:4 |'], ['violins_pizz', '| C4:4 E4:4 G4:4 C5:4 |'], ['cellos_pizz', '| C3:4 E3:4 G3:4 C4:4 |'], ['basses_pizz', '| C2:4 E2:4 G2:4 C3:4 |']]) {
+    const d = rms(play(presetSpec(name), line, 'ff').L) - rms(play(presetSpec(name), line, 'pp').L);
+    assert.ok(d > 12 && d < 20, `${name}: ${d.toFixed(1)} dB`);
+  }
+});

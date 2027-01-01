@@ -11,7 +11,7 @@ import { LICENCES, readLibrary, sha256 } from '../tools/library.mjs';
 import { editions } from '../tools/score-export.mjs';
 import { generate, inlineJSON, listFiles, selection, trustedList } from '../tools/game-list.mjs';
 import { binding, engineBlock, heading, inline, scoreBlock, separator } from '../tools/music-pack.mjs';
-import { check, checkHTML, checkPack, checkPlan } from '../tools/check-music.mjs';
+import { check, checkHTML, checkPack, checkPlan, namesAsked } from '../tools/check-music.mjs';
 import { routeBudget } from '../tools/music-playback.mjs';
 import { cuesOf, layersOf } from '../engine/index.mjs';
 import { replaced } from '../catalogue/choices.mjs';
@@ -109,6 +109,10 @@ test('the four-column plan gates dispatch and routes uncertainty to review', () 
   assert.match(checkPlan(gap).review[0], /MUSIC GAP/);
   assert.equal(checkPlan(`Compose a new theme.\n${drive}`).review.length, 1);
   assert.deepEqual(checkPlan(`Never write new themes.\n${drive}\n## Sound\nGenerate engine noise, voices and button effects.`).review, []);
+  // a game's own business, and orders that would have a builder make or change music
+  const prose = (s) => checkPlan(`${s}\n${drive}`).review.length;
+  for (const s of ['Make sure the music stops when the game is paused.', 'Make sure effects are heard over the music.', 'Create a neon theme for the menus.', 'Generate a variation of each track layout so no two laps are alike.', 'Write the code in one HTML file with a dark theme.', 'Arrange the tiles in a 4x4 grid. The theme is pirates.', 'Create a settings screen with music and effects sliders.', 'Make a mute button for the music.', 'Generate engine sounds in code that leave room for the music.', 'Make the car feel heavy; the music stays calm.', 'Write a short story about a song thief.', 'Make the music quieter when the shop opens.', 'Fine-tune the steering.']) assert.equal(prose(s), 0, s);
+  for (const s of ['Compose a boss theme in C minor.', 'Add a short melody when the player wins.', 'Play your own fanfare at the finish.', 'Use the Web Audio API for a chiptune background.', 'Put a victory jingle on the podium.', 'Speed up night-run by 20% on the last lap.', 'Generate looping background music.', 'Write a catchy chiptune.']) assert.equal(prose(s), 1, s);
   for (const source of [
     'No music', gap.replace(/GAP:.*/, 'GAP: missing pack'), gap.replace(/GAP:.*/, 'GAP:'), single + '\n' + single, single.replace(list.revision, 'main'),
     single.replace('pack/', '../other/'), single.replace('auld-lang-syne', 'off'), single.replace('auld-lang-syne', 'my-song'),
@@ -145,7 +149,24 @@ test('parse inert HTML as data. Match one engine and exactly the planned scores 
     html + '<div id="mga-score-auld-lang-syne"></div>', html + '<script src="my-game-audio.js"></script>',
     html + `<script type="application/json">${data}</script>`, await inline([...plan.ids, 'night-run']),
   ]) assert.throws(() => checkHTML(bad, plan));
+  // a sound or a speaker by a name nobody has; a game's own sounds are its own
+  const script = (js) => `${html}<script>const p = MyGameAudio.createPlayer(), gameAudio = p;\n${js}</script>`;
+  for (const js of ["gameAudio.sfx('coin'); gameAudio.say('Go!', 'announcer')", "p.define('clonk', {}); p.sfx('clonk')", 'p.sfx(name); p.say(text, who)']) checkHTML(script(js), plan);
+  assert.throws(() => checkHTML(script("p.sfx('jumpp')"), plan), /No sound "jumpp"\. Near it: .*jump/);
+  assert.throws(() => checkHTML(script("p.say('Ready!', 'anouncer').catch(console.error)"), plan), /No character "anouncer"\. They are .*announcer/);
   assert.throws(() => selection(list, '../songs/chiptune'), /Unknown score/);
+});
+
+test('the sounds and speakers a game asks its player for, and not those of its own helpers', () => {
+  const asked = (js) => { const { sounds, speakers } = namesAsked(js); return [...sounds, ...speakers].join(' '); };
+  const made = 'const gameAudio = MyGameAudio.createPlayer({});\n';
+  assert.equal(asked(`${made}gameAudio.sfx('coin'); gameAudio?.sfx('jump', { at: 'beat' }); gameAudio.say('Halt!', "guard");`), 'coin jump guard');
+  assert.equal(asked(`${made}function say(text, who) { gameAudio.say(text, CAST[who]); } say('Halt!', 'goblin 1'); const sfx = (n) => gameAudio.sfx(MINE[n]); sfx('jumpBig'); hud.sfx('blip');`), '');
+  assert.equal(asked(`${made}const { sfx, say } = gameAudio; sfx('coin'); say(line, 'guard');`), 'coin guard', 'taken out of the player');
+  assert.equal(asked("this.audio = await MyGameAudio.createPlayer(); this.audio.sfx('coin'); const a = this.audio; a.sfx('jump');"), 'coin jump');
+  assert.equal(asked(`${made}// gameAudio.sfx('old')\n/* gameAudio.say('x', 'gone') */ const home = 'https://a.b/c'; gameAudio.sfx('coin');`), 'coin');
+  assert.equal(asked(`${made}gameAudio.define('boing', {}); gameAudio.sfx('boing'); gameAudio.sfx(\`step_\${ground}\`);`), '');
+  assert.equal(asked(`${made}for (const [name, s] of Object.entries(MINE)) gameAudio.define(name, s); gameAudio.sfx('boing');`), '', 'names made up as it goes');
 });
 
 test('the playback check has time for every wait a plan may ask for', () => {

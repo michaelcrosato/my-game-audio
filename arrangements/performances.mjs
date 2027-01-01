@@ -1,4 +1,5 @@
 import { arrange } from '../engine/score.mjs';
+import { DYN, dynName } from '../engine/dsp.mjs';
 
 // Performance directions for library scores. The importer owns the notes,
 // pedal and repeats. These editions change how the musicians play them.
@@ -73,6 +74,11 @@ const TOUCH = {
   bass: { ppp: 'pp', pp: 'p', p: 'mp', mp: 'mp', mf: 'mf', f: 'f', ff: 'ff', fff: 'fff' },
   inner: { ppp: 'ppp', pp: 'pp', p: 'p', mp: 'p', mf: 'mp', f: 'mf', ff: 'f', fff: 'ff' },
 };
+// A level between two marks (where a hairpin goes on from one section into the next) is as far between what they become
+const between = (touch, x) => {
+  const k = Math.max(0, Math.min(MARKS.length - 2, MARKS.findLastIndex((m) => DYN[m] <= x))), [a, b] = [MARKS[k], MARKS[k + 1]], [from, to] = [DYN[touch[a]], DYN[touch[b]]];
+  return dynName(from + ((to - from) * (x - DYN[a])) / (DYN[b] - DYN[a]));
+};
 const LEAD = { tune: -0.014, bass: -0.012, inner: 0 }; // seconds: the tune and the bass are there first
 const LEAN = [1.13, 1, 1.05, 1.02]; // each new bar is waited on, and the second beat makes up for it
 
@@ -100,7 +106,7 @@ export function pianist(song, { lean = Math.max(0.1, Math.min(1, (110 - song.bpm
     const part = song.parts[p];
     Object.assign(part, { pan: 0, shift: LEAD[r], humanize: 0.004, velVar: 0.06 });
     for (const sec of Object.values(song.sections)) {
-      if (sec.dyn?.[p]) sec.dyn[p] = sec.dyn[p].replace(/\b(ppp|pp|p|mp|mf|fff|ff|f)\b/g, (m) => TOUCH[r][m]);
+      if (sec.dyn?.[p]) sec.dyn[p] = sec.dyn[p].replace(/\b(ppp|pp|p|mp|mf|fff|ff|f)\b|(?<!:)\b[01]\.\d+/g, (m) => TOUCH[r][m] ?? between(TOUCH[r], +m));
     }
   }
   // one instrument, not a seat in an orchestra: no stage, a hall whose near walls answer (what the recordings compared

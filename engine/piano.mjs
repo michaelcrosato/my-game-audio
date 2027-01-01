@@ -11,7 +11,7 @@
 //   sustain pedal (ctx.damperAt). The top strings have no dampers, as on a real piano.
 // - tone: 'grand' adds what two microphones hear (see "The grand tone" below).
 import { naturalLog, exp, sin, cos } from './math.mjs';
-import { pow, SR, rng, gauss, mtof, db, clamp } from './dsp.mjs';
+import { pow, SR, frameOf, rng, gauss, mtof, db, clamp } from './dsp.mjs';
 
 const LN1000 = naturalLog(1000); // a T60 time constant -> per-sample decay factor: exp(-ln(1000) / (T60 * SR))
 
@@ -139,9 +139,10 @@ function fingerprint(m, S) {
   return { partials, knock, f0 };
 }
 
-export function piano(spec = {}) {
+function settings(spec) {
   const concert = spec.tone === 'concert', grand = spec.tone === 'grand';
-  const S = {
+  return {
+    concert, grand,
     bright: spec.bright ?? 1, // hammer brightness
     felt: spec.felt ?? [500, 4400, 1.8], // the felt's cutoff: lo + hi * velocity^p Hz (soft blows are darker)
     bassBright: spec.bassBright ?? 0, // how much a hard blow brightens a bass note (its partials' fall-off eases)
@@ -159,6 +160,29 @@ export function piano(spec = {}) {
     gain: spec.gain ?? 1,
     maxLen: spec.maxLen ?? 24,
   };
+}
+/** Seconds from a note's start until its key comes up: a rolled chord's notes later than its first, staccato early. */
+function keyUp(S, ev) {
+  const share = ev.art.includes('^') ? 0.42 : ev.art.includes('_') ? 1.04 : S.release;
+  return rolled(S, ev) + Math.max(0.03, ev.dur * share);
+}
+const rolled = (S, ev) => (ev.art.includes('~') && ev.cn > 1 ? ev.ci * S.roll : 0);
+// a run of small notes long enough to start RUN before its note is quicker
+export const RUN = 1.6;
+const small = (S, n) => Math.min(S.grace, RUN / n);
+const undampedT60 = (S, f0) => 24 * S.decay * pow(f0 / 262, -0.45), damperT60 = (S, f0) => S.damp * (f0 < 130 ? 2.4 : f0 < 260 ? 1.5 : 1);
+/** Seconds from a note's start until its string is still, and those of the small notes before it. */
+export function rings(spec, ev, damperAt = (t) => t) {
+  const S = settings(spec), one = (m, from, up) => {
+    const f0 = mtof(m) * 0.98, free = Math.min(S.maxLen, undampedT60(S, f0) * (S.grand ? 1.9 : 1.15));
+    return from + Math.min(free, m < S.undamped ? damperAt(ev.t + up) - ev.t - from + 1.3 * damperT60(S, f0) : Infinity) + 0.05;
+  };
+  const g = ev.ci === 0 ? ev.grace ?? [] : [], each = small(S, g.length);
+  return Math.max(one(ev.midi, rolled(S, ev), keyUp(S, ev)), ...g.map((m, i) => one(m, (i - g.length) * each, (i - g.length + 1.2) * each)));
+}
+
+export function piano(spec = {}) {
+  const S = settings(spec), { concert, grand } = S;
 
   // Bound scratch space even when the pedal sustains a note for many seconds.
   const buf = new Float64Array(256);
@@ -166,7 +190,7 @@ export function piano(spec = {}) {
 
   function strike(out, ctx, t, m, hv, gainMul, keyUp, seed) {
     const N = out.L.length;
-    const i0 = Math.round(t * SR);
+    const i0 = frameOf(t);
     if (i0 >= N || m < 12 || m > 120) return;
     const r = rng(seed);
     const f0 = mtof(m) * pow(2, stretchCents(m) / 1200);
@@ -180,10 +204,10 @@ export function piano(spec = {}) {
     // partials fall off as k^-gam; a hard blow on a bass string sets more of its upper partials going
     const gam = 1.2 - S.bassBright * hv * hv * clamp((60 - m) / 24, 0, 1);
     const T1 = 2.5 * S.decay * pow(f0 / 262, -0.12); // prompt-sound T60 of the fundamental
-    const T2 = 24 * S.decay * pow(f0 / 262, -0.45); // aftersound T60
+    const T2 = undampedT60(S, f0); // aftersound T60
     const damped = m < S.undamped;
     const td = damped ? Math.max(keyUp, ctx.damperAt ? ctx.damperAt(keyUp) : keyUp) : Infinity;
-    const dampT60 = S.damp * (f0 < 130 ? 2.4 : f0 < 260 ? 1.5 : 1);
+    const dampT60 = damperT60(S, f0);
     const lenSec = Math.min(S.maxLen, T2 * 1.15, damped ? td - t + dampT60 * 1.3 : Infinity);
     const n = Math.min(N - i0, Math.ceil(lenSec * SR));
     if (n <= 0) return;
@@ -269,7 +293,7 @@ export function piano(spec = {}) {
 
   const keys = new Map(), bufR = grand ? new Float64Array(256) : null;
   function strikeGrand(out, ctx, t, m, hv, gainMul, keyUp) {
-    const N = out.L.length, i0 = Math.round(t * SR);
+    const N = out.L.length, i0 = frameOf(t);
     if (i0 >= N || m < 12 || m > 120) return;
     if (!keys.has(m)) keys.set(m, fingerprint(m, S));
     const { partials: table, knock, f0 } = keys.get(m);
@@ -277,7 +301,7 @@ export function piano(spec = {}) {
     // the felt: a harder blow stays on the string for less time and reaches further up (fitted: speed^0.52)
     const fc = 1450 * exp(-0.21 * x - 0.195 * x * x) * pow(speed, 0.52) * S.bright;
     const damped = m < S.undamped, td = damped ? Math.max(keyUp, ctx.damperAt ? ctx.damperAt(keyUp) : keyUp) : Infinity;
-    const dampT60 = S.damp * (f0 < 130 ? 2.4 : f0 < 260 ? 1.5 : 1);
+    const dampT60 = damperT60(S, f0);
     const n = Math.min(N - i0, Math.ceil(Math.min(S.maxLen, damped ? td - t + dampT60 * 1.3 : Infinity) * SR));
     if (n <= 0) return;
     const nd = damped ? clamp(Math.round((td - t) * SR), 0, n) : n, rd = exp(-LN1000 / (dampT60 * SR)), thr = 1e-5;
@@ -333,15 +357,12 @@ export function piano(spec = {}) {
       let vdb = 0;
       if (ev.cn > 1) vdb = ev.ci === ev.cn - 1 ? S.voicing[0] : ev.ci === 0 ? S.voicing[2] : S.voicing[1];
       hv = clamp(hv * db(vdb * 0.5), 0.03, 1);
-      const roll = ev.art.includes('~') && ev.cn > 1 ? ev.ci * S.roll : 0;
-      const t = ev.t + roll;
-      const frac = ev.art.includes('^') ? 0.42 : ev.art.includes('_') ? 1.04 : S.release;
-      blow(out, ctx, t, ev.midi, hv, db(vdb), t + Math.max(0.03, ev.dur * frac), ev.seed);
+      blow(out, ctx, ev.t + rolled(S, ev), ev.midi, hv, db(vdb), ev.t + keyUp(S, ev), ev.seed);
       if (ev.grace && ev.grace.length && ev.ci === 0) {
-        const g = ev.grace;
+        const g = ev.grace, each = small(S, g.length);
         g.forEach((gm, i) => {
-          const gt = Math.max(0, ev.t - (g.length - i) * S.grace);
-          blow(out, ctx, gt, gm, hv * 0.85, 0.85, gt + S.grace * 1.2, (ev.seed ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0);
+          const gt = Math.max(0, ev.t - (g.length - i) * each);
+          blow(out, ctx, gt, gm, hv * 0.85, 0.85, gt + each * 1.2, (ev.seed ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0);
         });
       }
     },

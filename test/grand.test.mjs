@@ -87,17 +87,16 @@ test('voices: true keeps the hands and the tune apart, and loses no note', async
   // by default bar 7's tune is glued to the bass chord it starts with; here it is on its own
   assert.match(plain.sections.m5.parts.pno, /\[C#2 C#3 G#4\]/);
   assert.match(song.sections.m5.parts.pno_v2, /\| G#4:24 A4:24 \|/);
-  // the same keys at the same times as the default import, each struck once, except for the bass octaves tied over the
-  // bar lines before bars 16, 18, 36, 37, 52 and 54: those are held here, and struck again there
+  // the same keys at the same times as the default import, each struck once
   const struck = (s) => {
     const a = arrange({ ...s, parts: Object.fromEntries(Object.entries(s.parts).map(([k, p]) => [k, { ...p, humanize: 0 }])) });
     return Object.values(a.parts).flatMap((p) => p.events.map((e) => `${a.timeline.findLastIndex((b) => b.t0 <= e.t + 1e-6) + 1} ${e.t.toFixed(3)} ${e.midi}`));
   };
   const all = struck(song), before = struck(plain);
   assert.equal(new Set(all).size, all.length, 'no key is struck twice at once');
-  assert.ok(before.length > new Set(before).size, 'the default import does strike shared keys twice');
+  assert.equal(new Set(before).size, before.length, 'nor in the default import, since 0.32.0');
   assert.deepEqual(all.filter((x) => !before.includes(x)), []);
-  assert.deepEqual([...new Set(before)].filter((x) => !all.includes(x)).map((x) => parseInt(x, 10)).sort((x, y) => x - y), [16, 16, 18, 18, 36, 36, 37, 37, 52, 52, 54, 54]);
+  assert.deepEqual([...new Set(before)].filter((x) => !all.includes(x)), []);
 });
 
 // what is struck, without the players' small errors in time
@@ -127,12 +126,12 @@ test('voices: true keeps what is held into the chosen bars', async () => {
   assert.deepEqual(await bass('16-16'), ['| [B1 B2]:3 [E2 E3]:3 [G2 G3]:3 [E2 E3]:3 |']);
 });
 
-test('voices: true reads "sempre pp" and puts the hairpins on their beats', async () => {
-  const { song: plain } = await importMusicXML(read(MOONLIGHT));
-  const { song } = await importMusicXML(read(MOONLIGHT), { voices: true });
-  assert.equal(plain.sections.m1.dyn.pno, '| mf | - | - | - |');
-  assert.equal(song.sections.m1.dyn.pno_v1, '| pp | - | - | - |');
-  assert.match(song.sections.m13.dyn.pno_v2, /<:5 p:1 >:5 pp:1 \|$/);
+test('"sempre pp" is a dynamic, and hairpins are on their beats', async () => {
+  for (const voices of [false, true]) {
+    const { song } = await importMusicXML(read(MOONLIGHT), { voices }), tune = voices ? 'pno_v2' : 'pno';
+    assert.equal(Object.values(song.sections.m1.dyn)[0], '| pp | - | - | - |');
+    assert.match(song.sections.m13.dyn[tune], /<:6 p>pp:6 \|$/);
+  }
 });
 
 test('the pianist brings the tune out and keeps the bars in time', async () => {

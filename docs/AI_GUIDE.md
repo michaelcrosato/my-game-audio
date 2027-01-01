@@ -26,7 +26,9 @@ is the short path: the file to include, the player code, the selected scores, ch
 ## The loop: write, check, listen, fix
 
 ```sh
-npm run ears -- evening.abc                    # the import, the score's mistakes, critic notes, the sound: PASS/FAIL
+npm run ears -- evening.abc --score            # the score alone, in a moment: the import, its mistakes, critic notes
+npm run ears -- evening.abc --notes Horn --bars 9-16   # every note a voice plays there, at the pitch it sounds
+npm run ears -- evening.abc                    # all of that, then the sound: PASS or FAIL
 npm run ears -- evening.abc --strict --once    # check a concert piece, including import warnings and critic notes
 npm run take -- evening.abc --once             # keep this version as a take: checked, scored, and what to do next
 node tools/render.mjs evening.abc              # out/evening.wav: the piece once, start to end
@@ -39,9 +41,11 @@ npm run check                                  # every song in songs/ parses, ar
 `npm run ears` on a score file prints, in order: each voice and the instrument it became; the import's warnings (a
 bar that did not add up, with its voice, part and bar); the arranger's errors, if any (the only thing that stops the
 music playing); the critic's notes; then the music, rendered and measured, PASS or FAIL. It exits 1 if anything
-failed. It plays the music as a game would, the intro once and then round its loop twice, so it hears both seams: a
-one-minute piece measures about two and a half. Each stinger plays once. For a piece that plays once (a concert piece, a cutscene), add
-`--once`: it is rendered start to end and measured as it is, as `node tools/render.mjs` renders it.
+failed. It plays the music as a game would, the intro once and then round its loop twice: a one-minute piece measures
+about two and a half. Of a loop it says how far the level steps where it comes round, beside its other bar lines, whether
+the tempo jumps there, and how loud each strength of its `intensity` is. Each stinger plays once. For a piece that plays
+once (a concert piece, a cutscene), add `--once`: it is rendered start to end and measured as it is, as
+`node tools/render.mjs` renders it.
 
 For an automated check, `--strict` makes the exit code nonzero for import warnings or critic notes as well
 as failed audio. Balance flags remain advisory. `--cue NAME` selects one cue or stinger. Each JSON report
@@ -52,8 +56,12 @@ Check the exit status before reading reports, since a score that cannot play has
 2. **Fix every import warning.** A bar that does not add up is padded with rest or cut at the bar line, so the rest
    of the score stays in time, but it costs a beat. A voice that became `piano` was not recognized by its name.
 3. **Read the critic.** It lists what the arranger repaired first, then notes out of an instrument's range, melodies
-   that clash with the chord symbols on strong beats, parts other than drums that repeat one bar throughout, and
-   more. Aim for none.
+   that clash with the chord symbols on strong beats, a voice that seems to have come in a bar or a beat late or to be in
+   the wrong key (with its bars, and what would fit), parts other than drums that repeat one bar throughout, and more. Aim
+   for none. A voice a third too high or low mostly still fits the chord, and nothing here hears that: print the notes
+   (`npm run ears -- FILE --notes VOICE --bars 9-12`) where you are in doubt. Under the critic the ears list **single notes
+   where a voice parts from the ones that double it** ("fl: bar 7, beat 3: F5, alone against vn1 F#5"). Three in four are an
+   accidental that one voice lost; the others are ornaments and offset lines.
 4. **Run the ears.**
    - **It fails on** a click, a true peak over -1 dBTP, or loudness more than 2 LU from the target (-16 LUFS).
    - **It warns on** balance: low mids over 30% (muddy), bass over 65% (bass-heavy), over 25% above 6 kHz (harsh),
@@ -163,33 +171,37 @@ voices already carry the harmony (`test/guide.test.mjs` checks all of this).
     its instrument. (In the newest games, "Net", "Gloves" and "Acoustic Bass" played the piano unnoticed.)
 - **Notes.** `C D E F G A B c d e f g a b`; `C` is middle C, `c` the octave above. `'` raises a note an octave,
   `,` lowers it (`C,` is C3). A number after a note multiplies `L:` (`c2`, `c/2`, `c3/2`). `^c` is sharp, `_e` flat,
-  `=f` natural, and an accidental lasts to the bar line. `z` is a rest, `[CEG]` a chord, `c2-c` a tie (a chord tied
-  to itself is held too, `[CEG]4-|[CEG]4`; one whose notes change is struck again), `(3abc` a triplet, `c>d` dotted,
-  `{g}a` a grace note (or several: `{gag}a`), played quickly just before its note on any instrument. Write every
-  instrument at concert pitch, as it sounds: a clarinet's, a horn's or a double bass's notes are not transposed.
+  `=f` natural, and an accidental lasts to the bar line, in its own octave. `z` is a rest, `[CEG]` a chord, `c2-c` a tie
+  (in a chord too: of `[CEG]4-|[CFA]4` the C is held and the others are struck), `(3abc` a triplet, `c>d` dotted,
+  `{g}a` a grace note (or several: `{gag}a`), played quickly just before its note on any instrument. `&` starts the bar
+  again, for a second line in the same voice. Write every instrument at concert pitch, as it sounds, or say how it is
+  written: `V:3 name="Clarinet" transpose=-2`, `octave=-1`, `clef=treble-8`.
 - **Marks go before the note they belong to**, as in all ABC: `!f!c`, `!<)!d`, `!ped!C,`. A mark this reader does not
   know is ignored with an import warning that says so, often with the right way to write it.
 - **Expression.**
   - Dynamics: `!pp!` to `!ff!`, read where they are written, in each voice: `!p! c d !f! e f` is p, then f on beat
     3. A hairpin, `!<(!` ... `!<)!` (or `!>(!` ... `!>)!`), ramps from the note its opening mark is written before to
     the note its closing mark is written before. End each one on a dynamic: `!mp! !<(! c d e | f2 g2 !<)! !f! a2`.
-    One closed with no dynamic arrives one level above (or below) the level it began at, mp to mf. A hairpin over
-    one note is not heard, and says so. Every instrument follows the dynamics; the band, synth and chip instruments
-    take the level at each note's start, so a single held note on them does not swell.
+    One closed with no dynamic arrives one level above (or below) the level it began at, mp to mf. One that leads to a
+    mark no louder rises first, and the mark comes suddenly: `!p! !<(! c d e f !<)! !p! g` is a crescendo to a subito
+    piano. Every instrument follows the dynamics but the organ and the harpsichord; plucked, band, synth and chip
+    instruments take the level at each note's start, so a single held note on them does not swell.
   - Tempo: words above the staff, changing by whole bars. `"^rit."` (`"^rall."`, `"^poco rit."`) slows each bar by
     a tenth of the tempo, down to 70% of it, until `"^a tempo"`; `"^accel."` speeds each bar up by 7%. An inline
     `[Q:1/4=92]` sets a new tempo from its bar on.
   - Articulations: `.c` staccato (on a guitar, palm-muted), `!>!c` accent, `!marcato!c`, `Hc` or `!fermata!c`,
-    `!trill!c` (played from the note above), `!mordent!c`, `!arpeggio![CEG]` a rolled chord, `!breath!` (a breath
-    before the note it is written before: the note before it gives up its last eighth, at most), `!caesura!` (a
-    breath and a pause).
+    `!trill!c` (from the key's next note above, about twelve notes a second whatever the tempo; `!trill^!c`,
+    `!trill=!c` and `!trill_!c` from that note sharp, natural or flat), `!mordent!c`, `!turn!c` (each on a chord's top
+    note), `!arpeggio![CEG]` a rolled chord. `!fermata!z` holds a silence, where every voice has it. `!breath!c` is a breath after c, as ABC has it: the note gives up its last eighth, at most;
+    `!caesura!c` is a breath and a pause.
   - Glissandi: `!-(! C2 !-)! c2` (or the wavy `!~(!` ... `!~)!`) slides from C to c in the time of the first note:
-    over the white keys on a harp or a keyboard, chromatically on anything else.
+    over the notes of the key on a harp, the white keys on a keyboard, chromatically on anything else. From a chord to a
+    chord, each note slides to its own: `!-(![Cc]2 !-)![Gg]2`.
   - Harmonics: `!harmonic!c'` is a natural harmonic, sounding as written (nearly pure, airy); `!harmonic![EA]`, the
     stopped note and the touch a fourth above, is an artificial one, sounding two octaves over the stopped note.
   - Slurs: `(c d e)` joins every note after the first to the one before, as a player phrases it: strings in one bow
     (a step glides over a finger change), winds in one breath (not tongued). Notes outside slurs are each started
-    anew. (A MusicXML import reads slurs as music21 does: only a slur's last note is joined.)
+    anew, and dots under a slur, `(.c .c .c)`, set its notes apart gently.
   - The piano's sustain pedal: `!ped!` presses it (again, on a held pedal: a change), `!ped-up!` lifts it. Mark it
     as a pianist would, a change with each new harmony; a piano with no marks plays dry. Write the two staves as two
     voices, both named "Piano"; the pedal marks go in either one (the left hand is usual), as there is one pedal.
@@ -202,13 +214,17 @@ voices already carry the harmony (`test/guide.test.mjs` checks all of this).
   checks it against the chords (at least 60% of its notes on the beat should be chord tones). A chord written within
   a bar starts on the note it is written before. It reads C, Cm, C7,
   Cmaj7, Cm7, Cdim, Cdim7, Cm7b5, Caug, Csus2, Csus4, C6, Cm6, C9, Cm9, Cadd9 and C5, with a bass note after a slash
-  (`"G7/B"`); any other symbol, or one over another voice, is ignored with a warning. The chords also become an
+  (`"G7/B"`), and `"N.C."`, no chord; any other symbol, or one over another voice, is ignored with a warning. The chords also become an
   accompaniment in the song's style: harp and pizzicato cellos for an orchestra, guitar and bass for a band, pad and
   synth bass for synths, an arpeggio and the triangle for chips. That suits a melody with chords (a lead sheet). When
   your voices already carry the harmony, as in a full score, write `%%accompany off`: the chords are then for the
   critic only.
-- **Form.** `|:` and `:|` repeat; `[1` and `[2` are first and second endings. `P:Intro` and `P:A` in the body mark
-  parts; `P:Intro A2 B` in the header sets the order they play in. A `K:`, `M:`, `L:` or `Q:` line under a part's
+- **Form.** `|:` and `:|` repeat (`|::` and `::|`: three times); `|1` and `:|2` are first and second endings, and
+  `|1-3` or `|1,3` one for several times. A section with no `|:` begins at the last double bar line or repeat sign. `!fine!`,
+  `!D.C.!`, `!D.S.!` and `!dacoda!` (to the coda) are written in the bar they end, `!segno!` and `!coda!` in the one they
+  begin; the words `"^D.C. al Fine"`, `"^Fine"` and `"^To Coda"` do as well. They are played, as printed music means them.
+  `P:Intro` and `P:A` in the body mark parts; `P:Intro A2 B` in the header sets the order they play in, and stands for
+  any such jumps. A `K:`, `M:`, `L:` or `Q:` line under a part's
   heading changes the key, meter, note length or tempo for every voice from there on. A part named Intro (or those
   `%%intro A` names) plays once, and the rest loops in a game; a piece meant to end is checked with
   `npm run ears -- piece.abc --once`.
@@ -219,9 +235,10 @@ voices already carry the harmony (`test/guide.test.mjs` checks all of this).
   syllables of a word, `_` holding the syllable before over the next note, `*` leaving a note without a syllable, `~`
   keeping two words on one note (`of~the`), `|` going on to the bar after the one the last syllable was in. A tied
   note, a rest and a grace note take no syllable. A held or skipped note goes on singing the vowel before it, which is
-  how a melisma is written: `(g a b)` under `A___-` sings "Ah" over three notes. A `w:` line written after a bare `V:`
+  how a melisma is written: `(g a b)` under `A___-` sings "Ah" over three notes, and a syllable's last consonant comes at
+  the end of the last of them. A `w:` line written after a bare `V:`
   line, before any music, is sung by that voice's next music line. Syllables left over at the end of their line are
-  not sung, and the import says so.
+  not sung, and words that run out before their notes do have probably lost one: the import says both.
   - **Spell the words as they sound.** The voices read letters, not a dictionary. A syllable is sung on its first
     vowel letters (`y`, `ee` and `ie` are i; `ai`, `ei` and `ay` are a; `oo` and `ou` are u; `ö` and `ü`, or `oe` and `ue`
     before a consonant, as in German; the `u` of `qu` and `gu` before a vowel is none: `quam` is sung on a), with the consonants
@@ -260,6 +277,13 @@ voices already carry the harmony (`test/guide.test.mjs` checks all of this).
   eighth at -9 dB, the echo on an arpeggio or a lead. abc2midi's `%%MIDI control 7 110` (volume, 100 as it is) and
   `%%MIDI control 10 30` (pan, 64 the centre) work too. Use them when a part the dynamics cannot balance stays buried
   (a glockenspiel doubling, a hi-hat staff).
+- **A loop that changes with the game.** Two ways, each in the header, and an ending for both:
+  - `%%layer brass Trumpet, Horn` makes a layer of those voices, and `%%intensity strings brass` names the layers that
+    join, in that order, as the game turns the intensity up. Write the full version, and let the rest be enough without
+    them: `npm run ears` prints how loud each strength is. Steps of 2 to 4 LU read well.
+  - `%%tiers A B C`, when the strengths differ in more than who plays: parts of the same length, in the same harmony,
+    quietest first. Each plays in place of the one before, at the same place in the music, 1.5 LU louder.
+  - `%%ending D` keeps part D out of the loop. The game plays it from the next phrase when it calls `finish()`.
 **Check it.** Save the score as a file and run `npm run ears -- quest.abc`.
 
 - **Each voice's instrument.** It is listed tune by tune; a voice that became `piano` was not recognized by its
@@ -487,10 +511,14 @@ Drum lines use kit tokens: `k . h . s . h . |`.
 A section can carry:
 
 - `chords`, one symbol per bar or several separated by spaces, sharing the bar evenly, or at their steps written
-  like notes (`'| G:4 D7:4 G:8 |'`). The critic checks melodies against them, and the generators read them.
+  like notes (`'| G:4 D7:4 G:8 |'`); `.` or `N.C.` is no chord, and no accompaniment. The critic checks melodies against
+  them, and the generators read them.
 - `dyn`, a part's dynamics bar by bar: one marking for the bar (`'| p< | - | f |'`, with `<` and `>` hairpins that
   ramp to the next marking), or several at their steps, written like notes (`'| mf:12 <:4 | f |'`: mf, then a
-  crescendo over the last beat to f; `'| p f |'` puts f half way).
+  crescendo over the last beat to f; `'| p f |'` puts f half way). A hairpin whose next marking is not louder (or
+  softer) moves a level and lets that one come suddenly: `'| p< | p |'`, `'| p< | > | p |'`. A level may be a number from 0
+  to 1 (pp is 0.2, mf 0.6, ff 0.92), and a hairpin may name where it goes: the importers write one that crosses into the next
+  section as `'| p<0.47 |'` and `'| 0.47<f | f |'`.
 - `meter` and `grid`: a 3/4 waltz has `meter: [3, 4], grid: 12`.
 - `bpm`, or a `tempo` line with one BPM per bar.
 - `hold`, which stretches steps for fermatas: `'| - | 12:4*2 |'`.
@@ -585,7 +613,7 @@ The ten cues of `songs/themes/cues.mjs` are a tested starting point. Each style 
   `loops: { calm: { intro: [...], body: [...] }, fight: { body: [...] } }`. The player changes cue on the next bar.
 - `layers: { drums: ['kick', 'snare'] }` renders those parts as a separate stem whose volume the game sets.
 - `stingers: { win: ['fanfare'] }` are sections played once over the music, on a beat or a bar. One named `end` is the
-  piece's own ending: `player.finish()` leaves the loop at the next bar line and plays it.
+  piece's own ending: `player.finish()` leaves the loop at the next phrase (or bar) and plays it.
 - `intensity: ['bass', 'winds', 'brass']` lists layers in the order they come in as `player.intensity(x)` goes from 0 to 1.
   `tiers: [{ cue: 'main', from: 0 }, { cue: 'tier2', from: 0.5 }]` switches between equally long cues instead, at the
   same place in the music. A cue in `loops` may have its own loudness: `{ body: [...], lufs: -19 }`.
@@ -614,7 +642,8 @@ engine's own music clock. The attach call returns an object whose `player` is th
 
 ## Sound effects
 
-There are 232 named sounds in twelve categories (`SOUND_CATEGORIES`), each with seeded takes so repeats vary.
+There are 250 named sounds in thirteen categories (`SOUND_CATEGORIES`), each with seeded takes so repeats vary (an
+interface's tones and the jingles are the same each time).
 `npm run sfx` lists them with their lengths, levels and descriptions. `SOUNDS[name].desc` says what each one is, in a
 few words: show it as a caption for players who cannot hear the sound.
 
@@ -643,8 +672,11 @@ few words: show it as a caption for players who cannot hear the sound.
   `floor_creak`, `gust`, `quake`.
 - **Creatures (14):** `growl`, `roar`, `hiss`, `slime`, `squeak`, `bat`, `bird`, `owl`, `frog`, `bee`, `ghost`,
   `howl`, `groan`, `bite`.
-- **Machines and vehicles (17):** `computer`, `scanner`, `alarm`, `siren`, `power_down`, `power_on`, `servo`,
-  `keypad`, `car_horn`, `tire_screech`, `jet_pass`, `gears`, `phone`, `warp`, `glitch`, `static`, `elevator`.
+- **Machines (14):** `computer`, `scanner`, `alarm`, `siren`, `power_down`, `power_on`, `servo`, `keypad`, `gears`,
+  `phone`, `warp`, `glitch`, `static`, `elevator`.
+- **Vehicles (21):** loops to drive with `set({ pitch })`: `engine_idle`, `engine_car`, `engine_race`, `engine_motorbike`,
+  `engine_truck`, `engine_boat`, `engine_plane`, `engine_jet`, `engine_electric`, `thruster`, `helicopter`, `tires_skid`,
+  `train`, `hooves`; and `engine_start`, `engine_rev`, `car_crash`, `bike_bell`, `car_horn`, `tire_screech`, `jet_pass`.
 - **Sports (10):** `whistle`, `crowd_cheer`, `applause`, `ball_kick`, `bat_hit`, `racket_hit`, `glove_catch`,
   `post_hit`, `buzzer`, `goal_horn`.
 - **Jingles (9):** `level_up`, `victory`, `game_over`, `checkpoint`, `complete`, `discover`, `hurry`, `high_score`,
@@ -657,12 +689,14 @@ few words: show it as a caption for players who cannot hear the sound.
 player.sfx('coin');
 player.sfx('step_grass', { pan: -0.3 });
 const rain = player.sfx('amb_rain', { loop: true, fade: 2 }); // later: rain.stop(2), a two-second fade
+const car = player.sfx('engine_car', { loop: true });         // an engine: one call a frame keeps it with the car
+car.set({ pitch: 0.5 + 1.5 * speed, volume: 0.4 + 0.4 * throttle });
 player.define('zap', { layers: [{ type: 'tone', wave: 'square', freq: 'C6', slide: -3, d: 0.15 }], level: -18 });
 await player.preload(['coin', 'jump', 'zap']);               // render ahead in a worker, while a level loads
 ```
 
-A new effect is layers of small models: `tone`, `noise`, `modal`, `boom`, `step`, `whoosh`, `crackle`, `drip`, `creak`
-and `scatter` (their settings are in API.md). Start from the library sound nearest to what you want, copy its spec,
+A new effect is layers of small models: `tone`, `noise`, `modal`, `boom`, `step`, `whoosh`, `crackle`, `drip`, `creak`,
+`scatter` and `engine` (their settings are in API.md). Start from the library sound nearest to what you want, copy its spec,
 and change it. Set `level` (about -18 LUFS for most sounds; interface sounds sit lower, at -22). Any layer also takes
 `trem` (an amplitude wobble or gate), `vowel` (a formant filter: growls, moans), `rep` (played again: knocks, bursts)
 and `seq` (played as notes: jingles); a one-shot takes a `room` (a reverb tail: shots, bells, roars). For an ambient
@@ -672,7 +706,7 @@ Check a new sound two ways. `sfxLoudness` and `npm run ears -- out/x.wav` give i
 `desc` and run `npm run sfx -- match --try mine.mjs` (a module whose default export maps names to specs): a listening
 model (CLAP) ranks the sound's description among the library's. Rank 1 to 5 means it sounds like what it says; far
 down the list, it does not, and the sounds it was heard as say what it sounds like instead. The library's own median
-rank is 5. Interface sounds rank lowest (median 13), because the model knows little about menus: there, trust the
+rank is 6. Interface sounds rank lowest (median 17), because the model knows little about menus: there, trust the
 description and the ears.
 
 ## Voices
@@ -735,15 +769,14 @@ Check a studio songbook from this checkout with `node tools/ears.mjs music.abc`.
 
 A cue renders once, then plays from memory and from IndexedDB on later visits.
 
-- **One thread in Node:** the cue of `songs/chiptune.mjs` takes 6 s, the synthwave song's 12 s, the orchestral
-  song's 35 s.
-- **Parallel workers:** `createPlayer({ workers: 4 })` renders a cue's parts in parallel. The orchestral cue takes 15
-  s on four workers against 35 s on one. The cue sets' cues take 1 to 7 s each on four worker threads.
-- **On a phone-class CPU:** emulated with Chromium's 4x slowdown, a 35-second chiptune cue renders in 26 s on one
-  thread.
+- **One thread in Node:** the cue of `songs/chiptune.mjs` (35 s of music) takes 1.9 s, the synthwave song's (38 s) 6.1 s, the
+  orchestral song's (33 s) 4.6 s. The list's loops for full orchestra take 3 to 11 s.
+- **Parallel workers:** `createPlayer({ workers: 4 })` renders a cue's parts in parallel. Those three take 1.5, 3.3 and 3.0 s on
+  four worker threads, and the cue sets' cues 0.3 to 1.1 s each.
+- **On a phone-class CPU:** emulated with Chromium's 4x slowdown, the chiptune cue renders in 9 s on one thread.
 
-So call `prepare()` while a level loads. Music that is not ready streams within about a second, at an estimated
-loudness.
+(0.32.0, on a shared 2.3 GHz processor.) So call `prepare()` while a level loads. Music that is not ready streams within a second or
+two, at an estimated loudness.
 
 ## Studio exercise for the music team
 

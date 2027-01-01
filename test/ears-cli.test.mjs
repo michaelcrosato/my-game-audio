@@ -104,3 +104,35 @@ test('ears measures a stinger on its own, records score notes, and fails only on
   assert.equal(run('--cue', 'typo').status, 1);
   assert.equal(run('--workers', '0').status, 2);
 });
+
+test('npm run ears -- piece.abc --score and --notes: the score alone, and what each voice plays, without a render', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ears-score-')), abc = join(dir, 'two.abc');
+  writeFileSync(abc, 'X:1\nT:Two\nM:4/4\nL:1/4\nQ:1/4=120\nK:F\nV:1 name="Flute"\nV:2 name="Clarinet" transpose=-2\n[V:1] c2 (d e) | f4 | f4 |]\n[V:2] G2 A B | c4 | .c z c2 |]\n');
+  const run = (...args) => spawnSync(process.execPath, ['tools/ears.mjs', abc, ...args], { cwd: root, encoding: 'utf8' });
+  const score = run('--score', '--strict');
+  assert.equal(score.status, 0, score.stdout + score.stderr);
+  assert.match(score.stdout, /critic notes: none\n$/, 'nothing was rendered');
+  const all = run('--notes').stdout;
+  assert.match(all, /fl \(Flute\)\n\s+1 {2}1 C5:2 {2}3 D5:1 {2}4 E5:1_\n\s+2 {2}1 F5:4\n\s+\(and 1 more bar of it\)/);
+  const one = run('--notes', 'clarinet', '--bars', '3');
+  assert.match(one.stdout, /cl \(Clarinet\)\n\s+3 {2}1 Bb4:1\^ {2}3 Bb4:2\n$/, 'its sounding pitch, a tone lower');
+  assert.ok(!/Flute\)/.test(one.stdout.split('critic')[1]));
+  assert.equal(run('--notes', 'tuba').status, 1);
+  assert.equal(run('--bars', 'x').status, 2);
+});
+
+test('npm run ears hears a loop come round: each cue at its own level, a step at the seam, the strengths of its intensity', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ears-loop-')), file = join(dir, 'den.mjs');
+  const bar = '| [C4 E4 G4]:4 [C4 E4 G4]:4 [C4 E4 G4]:4 [C4 E4 G4]:4 ', low = '| C3:8 C3:8 ';
+  const song = {
+    title: 'den', bpm: 120, meter: [4, 4], grid: 16, tail: 1, instruments: { a: 'synth_pluck', b: 'synth_bass' }, parts: { a: { inst: 'a' }, b: { inst: 'b' } },
+    sections: { even: { bars: 4, parts: { a: bar.repeat(4) + '|', b: low.repeat(4) + '|' } }, steps: { bars: 4, parts: { a: bar.repeat(4) + '|' }, dyn: { a: '| ff | f | mf | pp |' } } },
+    loops: { calm: { body: ['even'], lufs: -22 }, broken: { body: ['steps'] } }, layers: { low: ['b'] }, intensity: ['low'], form: ['even'],
+  };
+  writeFileSync(file, `export default ${JSON.stringify(song)};\n`);
+  const r = spawnSync(process.execPath, ['tools/ears.mjs', file, '--workers', '1'], { cwd: root, encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /PASS den calm .* -2[12][\d.]* LUFS/, 'its own level, not the song\'s');
+  assert.match(r.stdout, /intensity from 0 to 1: -[\d.]+, \+low -[\d.]+ LUFS/);
+  assert.match(r.stdout, /FAIL den broken [^]*problem: the level steps [\d.]+ dB where the loop comes round/);
+});

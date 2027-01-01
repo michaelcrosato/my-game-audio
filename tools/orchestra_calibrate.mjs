@@ -31,6 +31,6 @@ for (const [name, p] of Object.entries(P.instruments)) {
 }
 for (const [n, L, t, g] of rows) console.log(`${n.padEnd(22)} measured ${L.toFixed(1).padStart(6)} LUFS  target ${t}  gain ${g > 0 ? '+' : ''}${g} dB`);
 if (write) {
-  writeFileSync(PATH, JSON.stringify(P, null, 1));
+  writeFileSync(PATH, JSON.stringify(P, null, 1) + '\n');
   console.log('wrote', PATH);
 }

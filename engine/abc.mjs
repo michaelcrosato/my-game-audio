@@ -1,16 +1,17 @@
 // abc.mjs: ABC notation (abcnotation.com, the text format of folk tunes) to songs, through the MusicXML importer's
 // layout. Reads the header (X T C M L Q K V), notes with accidentals, octaves and lengths, rests, chords, ties,
 // slurs, broken rhythm, tuplets, grace notes, decorations (staccato, accent, fermata, trill, roll, dynamics,
-// hairpins, the sustain pedal), bar lines with repeats and first and second endings, inline fields, several voices,
-// lyrics (w:), and chord symbols ("Am"), which become each section's chords line and, unless `accompany: false`, a
+// hairpins, the sustain pedal), bar lines with repeats and endings, D.C., D.S., Fine and Coda, inline fields, several
+// voices, lyrics (w:), and chord symbols ("Am"), which become each section's chords line and, unless `accompany: false`, a
 // harp and a bass that play them.
 //
 //   const { song, text, report } = importABC(abcText, { instrument: 'flute', title, tempo });
 import { log10 } from './math.mjs';
-import { buildSong, ROOMS, mapPart, gmPreset, GM_PERC } from './musicxml.mjs';
-import { padLine, arpLine, parseChord, parseChords, midiToName } from './score.mjs';
+import { buildSong, jumpWords, ROOMS, mapPart, gmPreset, GM_PERC } from './musicxml.mjs';
+import { padLine, arpLine, NO_CHORD, parseChord, parseChords, midiToName } from './score.mjs';
 import PRESETS from './orchestra-presets.json' with { type: 'json' };
 import { GM_DRUM, useDrumKit } from './midi.mjs';
+import { tiersOf } from './excerpt.mjs';
 
 const INST = PRESETS.instruments;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -18,27 +19,44 @@ const TPQ = 20160; // ticks per quarter: divisible by every ABC length and tuple
 const STEP_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const ORDER_SHARPS = 'FCGDAEB';
 const MODES = { '': 0, maj: 0, ion: 0, m: -3, min: -3, aeo: -3, mix: -1, dor: -2, phr: -4, lyd: 1, loc: -5 };
-const TONIC_FIFTHS = { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F#': 6, 'C#': 7, F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5, Gb: -6, Cb: -7 };
+const TONIC_FIFTHS = { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F#': 6, 'C#': 7, F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5, Gb: -6, Cb: -7, 'G#': 8, 'D#': 9, 'A#': 10, 'E#': 11 }; // (the last four for minor keys and modes)
 const NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
 const spell = (step, alter, oct) => `${step}${alter > 0 ? '#'.repeat(alter) : alter < 0 ? 'b'.repeat(-alter) : ''}${oct}`;
 
+// Whether a tune goes on from line `i` although a blank one came before: past comments and fields, a line that is notes and bar
+// lines from end to end (between its words, marks and fields), and no sentence about the tune
+const goesOnAt = (lines, i) => {
+  while (i < lines.length && (/^\s*(%.*)?$/.test(lines[i]) || /^[A-WYZa-z]:/.test(lines[i]))) i++;
+  const notes = (lines[i] ?? '').replace(/"[^"]*"|![^!\s]*!|\+[^+\s]+\+|\[[A-Za-z]:[^\]]*\]|%.*$/g, ' ');
+  return !/^X:/.test(lines[i] ?? '') && notes.includes('|') && /[A-Ga-gzxZ]/.test(notes) && /^[\sA-Ga-gzxyZXHLMOPSTuv\d,'/^_=[\]|:()<>{}.~&$*!`\\-]+$/.test(notes);
+};
+// a K: field's tonic and mode: 'F#m', 'B-flat major', 'D dorian', 'G clef=bass'
+const keyOf = (k) => {
+  const m = /^\s*([A-G])(b|\s*[#♯♭]|[\s-]*(?:sharp|flat)\b)?[\s-]*([A-Za-z]*)(.*)$/i.exec(k ?? '');
+  if (!m || m[1] !== m[1].toUpperCase()) return null;
+  // what follows may be the mode, or already a setting of the staff: clef=bass, octave=-1, a clef by its name
+  const sign = { '#': '#', '♯': '#', sharp: '#', b: 'b', '♭': 'b', flat: 'b' }[(m[2] ?? '').toLowerCase().replace(/[\s-]/g, '')] ?? '', word = m[3].toLowerCase();
+  const staff = m[4][0] === '=' || /^(treble|bass|alto|tenor|soprano|mezzosoprano|baritone|perc|none|auto|clef)$/.test(word), mode = staff ? '' : word, rest = staff ? m[3] + m[4] : m[4];
+  const known = mode === '' || mode === 'exp' || MODES[mode.slice(0, 3)] != null;
+  // ('Cblues' is a word after C, not C flat)
+  return !known && /^\s*[A-G]b[A-Za-z]/.test(k) ? { tonic: m[1], mode: '', rest, known } : { tonic: m[1] + sign, mode, rest, known };
+};
+const keyKnown = (k) => !k?.trim() || /^\s*(none|hp|[_^=]|clef|exp)/i.test(k) || !!keyOf(k)?.known;
 /** The key signature's place on the circle of fifths (sharps positive): K:D 2, K:Dm -1, K:Amix 2. */
 export function keyFifths(k) {
-  const m = /^\s*([A-G])([#b]?)\s*([A-Za-z]*)/.exec(k ?? '');
-  if (!m || /^none/i.test(k)) return 0;
-  return (TONIC_FIFTHS[m[1] + m[2]] ?? 0) + (MODES[m[3].toLowerCase().slice(0, 3)] ?? 0);
+  const key = /^\s*(none|hp)/i.test(k ?? '') ? null : keyOf(k);
+  return key ? (TONIC_FIFTHS[key.tonic] ?? 0) + (MODES[key.mode.slice(0, 3)] ?? 0) : 0;
 }
 
 /** The accidental (-1, 0, +1) a key signature gives each letter: K:G, K:Dm, K:Amix, K:F ^c. */
 export function keyAccidentals(k) {
-  const m = /^\s*([A-G])([#b]?)\s*([A-Za-z]*)(.*)$/.exec(k ?? '');
-  const acc = { C: 0, D: 0, E: 0, F: 0, G: 0, A: 0, B: 0 };
-  if (!m || /^none/i.test(k)) return acc;
+  const key = keyOf(k), acc = { C: 0, D: 0, E: 0, F: 0, G: 0, A: 0, B: 0 };
+  if (!key || /^none/i.test(k)) return acc;
   const fifths = keyFifths(k);
   for (let i = 0; i < Math.min(7, fifths); i++) acc[ORDER_SHARPS[i]] = 1;
   for (let i = 0; i < Math.min(7, -fifths); i++) acc[ORDER_SHARPS[6 - i]] = -1;
   // explicit accidentals after the key: K:D =c ^g
-  for (const x of m[4].matchAll(/(\^{1,2}|_{1,2}|=)([A-Ga-g])/g)) acc[x[2].toUpperCase()] = x[1] === '=' ? 0 : x[1][0] === '^' ? x[1].length : -x[1].length;
+  for (const x of key.rest.matchAll(/(\^{1,2}|_{1,2}|=)([A-Ga-g])/g)) acc[x[2].toUpperCase()] = x[1] === '=' ? 0 : x[1][0] === '^' ? x[1].length : -x[1].length;
   return acc;
 }
 
@@ -55,8 +73,30 @@ function lengthOf(s) {
   const num = m[1] ? +m[1] : 1;
   let den = 1;
   if (m[2]) den = m[3] ? +m[3] * 2 ** (m[2].length - 1) : 2 ** m[2].length;
-  return num / den;
+  return num / den > 0 && den ? num / den : 1; // (c0 and c/0 have no length of their own)
 }
+
+// The lines of an ABC text, as its reader wants them: I: lines are %% lines by another name, a +: line goes on with the
+// field above it, and what stands between %%begintext and %%endtext is for the page
+function linesOf(abc) {
+  const out = [];
+  let block = null;
+  for (let l of abc.replace(/\r/g, '').split('\n')) {
+    const edge = /^%%\s*(begin|end)(text|ps|svg|ml)\b/i.exec(l);
+    if (edge) block = edge[1].toLowerCase() === 'begin' ? edge[2].toLowerCase() : null;
+    if (edge || (block && !/^X:/.test(l))) {
+      out.push('%'); // (a line is still a line: a blank one would end the tune)
+      continue;
+    }
+    block = null;
+    if (/^I:\s*\S/.test(l)) l = l.replace(/^I:\s*/, '%%');
+    if (/^\+:/.test(l) && out.length) out[out.length - 1] += ` ${l.slice(2).trim()}`;
+    else out.push(l);
+  }
+  return out;
+}
+// what a file header (the lines before the first tune) gives every tune: everything but a tune's own fields
+const headOf = (lines, end) => lines.slice(0, Math.max(0, end)).filter((l) => /^(%%|[A-Za-z]:)/.test(l) && !/^[XTKVPw]:/.test(l));
 
 /**
  * Import ABC notation (the first tune in the text, or the one numbered `opt.index`). Options: instrument (a preset
@@ -65,14 +105,25 @@ function lengthOf(s) {
  * marks it: `!ped!` presses (again, a change), `!ped-up!` lifts.
  */
 export function importABC(abc, opt = {}) {
-  const lines = abc.replace(/\r/g, '').split('\n');
-  // the tune: from its X: line to the next blank line
+  const lines = linesOf(abc);
+  const warnings = [];
+  // the tune: from its X: line to the next blank line. Music that goes on after one, with no X: of its own, is the same tune's:
+  // the line was only meant to part its voices
   let start = lines.findIndex((l) => /^X:/.test(l) && (opt.index == null || +l.slice(2) === opt.index));
   if (start < 0) start = 0;
-  let endI = lines.findIndex((l, i) => i > start && /^\s*$/.test(l) && i > lines.findIndex((x, j) => j >= start && /^K:/.test(x)));
-  if (endI < 0) endI = lines.length;
-  const tune = lines.slice(start, endI);
+  const next = lines.findIndex((l, i) => i > start && /^X:/.test(l)), last = next < 0 ? lines.length : next, tune = [];
+  for (let i = start, body = false; i < last; i++) {
+    if (body && !lines[i].trim()) {
+      while (i < last && !lines[i].trim()) i++;
+      if (i >= last || !goesOnAt(lines.slice(0, last), i)) break;
+      if (!warnings.length) warnings.push('a blank line ends a tune, and there is music after one: it is read as the same tune; take the blank line out, or write % on it');
+    }
+    body ||= /^K:/.test(lines[i]);
+    tune.push(lines[i]);
+  }
+  if (!opt.book && /^X:/.test(tune[0] ?? '')) tune.splice(1, 0, ...headOf(lines, lines.findIndex((l) => /^X:/.test(l))));
   const H = { M: '4/4', L: null, Q: null, K: 'C', T: null, C: null, P: null, program: null, drums: false };
+  const signs = { ...SIGNS }, unread = new Set(); // the one-letter marks, with the tune's own (U:T=!trill!)
   const voices = new Map(); // id -> { name, body: [], program, drums }
   let cur = null, inBody = false, lastV = null;
   // Parts (P:) in the order they are played. A heading is for every voice when the voices follow it (P:B, then V: or
@@ -105,10 +156,18 @@ export function importABC(abc, opt = {}) {
     for (const vo of voices.values()) vo.at = sharedAt;
     for (const item of [{ part: label, at: sharedAt }, ...fields]) forAll(item);
   };
+  // what a V: or K: field says of the pitch its notes sound at, in semitones: transpose=-2 (a B flat instrument's part),
+  // octave=-1, and a clef with an 8 under or over it (treble-8, a tenor's)
+  const soundsAt = (v) => {
+    const n = (re) => +(re.exec(v)?.[1] ?? 0);
+    const by = n(/\btranspose="?(-?\d+)/) + 12 * n(/\boctave="?(-?\d+)/) + (/\bclef="?\w+([-+])8/.exec(v)?.[1] === '-' ? -12 : /\bclef="?\w+\+8/.test(v) ? 12 : 0);
+    return /\b(transpose|octave)=|\bclef="?\w+[-+]8/.test(v) ? by : null;
+  };
   // a V: field's voice, with its name (name= or nm=, else its short name snm=) and a percussion clef
   const voiceField = (v) => {
     const id = v.trim().split(/\s+/)[0];
     const vo = voiceOf(id);
+    vo.transpose = soundsAt(v) ?? vo.transpose;
     const nm = /(?:name|nm)="([^"]*)"/.exec(v) ?? /(?:subname|snm)="([^"]*)"/.exec(v);
     if (nm) vo.name = nm[1];
     if (/clef=perc/.test(v)) vo.drums = true;
@@ -136,6 +195,8 @@ export function importABC(abc, opt = {}) {
     }
     // %%double: the voice double-tracked, two takes played apart and panned to either side (0 to 1, default 0.85)
     else if (/^double$/i.test(d)) vo.double = clamp(num ? n : 0.85, 0.1, 1);
+    // %%MIDI transpose -2: the semitones its notes sound from where they are written
+    else if (/^MIDI$/i.test(d) && /^transpose\s+-?\d+/.test(arg)) vo.transpose = parseInt(arg.slice(9), 10);
     else return false;
     return true;
   };
@@ -162,6 +223,15 @@ export function importABC(abc, opt = {}) {
     if (f && !(inBody && f[1] === '|')) {
       const [, k, v] = f;
       if (k !== 'w') prevMusic = null;
+      if (k === 'U') {
+        const u = /^([H-Wh-w~.])\s*=?\s*(?:!([^!\s]+)!|\+([^+\s]+)\+|"([^"]*)")/.exec(v);
+        if (u) signs[u[1]] = u[4] != null ? { words: u[4] } : /^(nil|none)$/.test(u[2] ?? u[3]) ? undefined : u[2] ?? u[3];
+        continue;
+      }
+      if (k === 's' || k === 'm') {
+        unread.add(k === 's' ? 's: lines (marks lined up under the notes) are not read; write each mark before its note' : 'm: macros are not read; write their notes out');
+        continue;
+      }
       if (k === 'V') {
         place(false);
         const vo = voiceField(v);
@@ -215,7 +285,14 @@ export function importABC(abc, opt = {}) {
     }
   }
   if (!voices.size) throw new Error('no tune in the ABC text (a K: line ends the header)');
-  const meter = (m) => (m === 'C' ? [4, 4] : m === 'C|' ? [2, 2] : /^none/i.test(m) ? [4, 4] : m.split('/').map((x) => +x.split('+').reduce((a, b) => +a + +b, 0)));
+  // M: 6/8, C, C|, (3+2)/8 or 2+2+3/8; anything else, and free meter (none), is counted as 4/4
+  const meter = (m) => {
+    const x = /^\(?\s*(\d+(?:\s*\+\s*\d+)*)\s*\)?\s*\/\s*(\d+)/.exec(m), beats = x ? x[1].split('+').reduce((a, b) => a + +b, 0) : 0;
+    if (/^C\|/.test(m)) return [2, 2];
+    if (beats > 0 && [1, 2, 4, 8, 16, 32].includes(+x[2])) return [beats, +x[2]];
+    if (!/^(C|none|free)?\s*$/i.test(m)) meterless.add(m);
+    return [4, 4];
+  }, meterless = new Set();
   const [mb, mu] = meter(H.M);
   const unit = H.L ? frac(H.L) : mb / mu < 0.75 ? 1 / 16 : 1 / 8;
   const parseQ = (q) => {
@@ -224,10 +301,12 @@ export function importABC(abc, opt = {}) {
     return m[2] ? { number: +m[2], referent: frac(m[1]) * 4 } : { number: +m[1], referent: unit * 4 };
   };
 
-  const warnings = [];
+  if (!keyKnown(H.K)) warnings.push(`K:${H.K} is not a key this reader knows, so the tune is read ${keyFifths(H.K) ? `as in ${Math.abs(keyFifths(H.K))} ${keyFifths(H.K) > 0 ? 'sharps' : 'flats'}` : 'without sharps or flats'}; write K:C, K:F#m, K:Ddor or K:none`);
   // P:ABAC in the header plays the parts in that order (P:A2B, P:(AB)2C repeat them)
   if (H.P) {
-    const order = partOrder(H.P).filter((l) => parted.includes(l));
+    const named = partOrder(H.P), order = named.filter((l) => parted.includes(l)), none = [...new Set(named.filter((l) => !parted.includes(l)))], left = [...new Set(parted.filter((l) => !named.includes(l)))];
+    if (none.length && parted.length) warnings.push(`the header's P:${H.P} names ${none.join(', ')}, which no P: line in the tune begins, so ${none.length > 1 ? 'they are' : 'it is'} left out`);
+    if (left.length && order.length) warnings.push(`the header's P:${H.P} leaves out ${left.join(', ')}, so ${left.length > 1 ? 'they are' : 'it is'} not played`);
     for (const v of voices.values()) {
       const head = [], chunks = new Map();
       let label = null;
@@ -252,6 +331,7 @@ export function importABC(abc, opt = {}) {
   const harmony = [];
   const vlist = [...voices.values()].filter((v) => v.body.some((it) => it.music));
   if (!vlist.length) throw new Error('no music in the ABC text');
+  if (!opt.book) for (const v of voices.values()) if (!vlist.includes(v)) warnings.push(`${v.name ?? `voice ${v.id}`} has no music`);
   for (const [d, arg] of early) {
     const set = {};
     setVoice(set, d, arg);
@@ -271,7 +351,7 @@ export function importABC(abc, opt = {}) {
   // Every voice plays the same bars, so they are settled across the voices before any is read for good: a first reading
   // takes each voice's bars as it writes them, and barPlan says how long each is and where each part starts
   const Q = parseQ(H.Q);
-  const read = (v, more, chords = null) => readVoice(v, { unit, meter: [mb, mu], key: isDrums(v) ? 'C' : H.K, Q, parseQ, meterOf: meter, voices: vlist.length, drums: isDrums(v), ...more }, chords);
+  const read = (v, more, chords = null) => readVoice(v, { signs, unit, meter: [mb, mu], key: isDrums(v) ? 'C' : H.K, Q, parseQ, meterOf: meter, voices: vlist.length, drums: isDrums(v), ...more }, chords);
   const first = vlist.map((v) => read(v)), plan = barPlan(first, parted), reads = [];
   const extraDrums = [];
   vlist.forEach((v, vi) => {
@@ -286,7 +366,7 @@ export function importABC(abc, opt = {}) {
       // a chord on a drum staff is several hits at once (kick and hi-hat). A drum line plays one hit at a time, so
       // the second hit of every chord goes to a second lane of the same voice, the third to a third
       const tokenOf = (m) => (orchestral ? one ?? GM_ORCH[m] ?? 'sd' : GM_DRUM[m] ?? 's');
-      const hits = res.notes.flatMap((n) => [...n.pitches].sort((a, b) => a - b).map((m, k) => ({ ...n, pitches: [m], names: [String(m)], unpitched: true, token: tokenOf(m), stack: k })));
+      const hits = res.notes.flatMap((n) => [...n.pitches].sort((a, b) => a - b).map((m, k) => ({ ...n, pitches: [m], names: [String(m)], tie: n.ties ? n.ties[n.pitches.indexOf(m)] : n.tie, ties: undefined, unpitched: true, token: tokenOf(m), stack: k })));
       res.notes = hits.filter((h) => h.stack === 0);
       for (const h of hits) if (h.stack > 0) (stacked[h.stack] ??= []).push(h);
     }
@@ -297,21 +377,21 @@ export function importABC(abc, opt = {}) {
     }
     parts.push({
       id: `P${vi + 1}`, name: (vlist.length > 1 ? v.name ?? opt.instrument : opt.instrument ?? v.name) ?? H.T ?? 'Melody', instName: null,
-      instSound: drums ? 'drum.group' : null, program: v.program ?? H.program, preset: chosen[v.id] ?? null, gainDb: v.gainDb, pan: v.pan, double: v.double, duty: v.duty, duck: v.duck, delay: v.delay,
+      instSound: drums ? 'drum.group' : null, program: v.program ?? H.program, preset: chosen[v.id] ?? null, transpose: v.transpose ?? soundsAt(H.K), gainDb: v.gainDb, pan: v.pan, double: v.double, duty: v.duty, duck: v.duck, delay: v.delay,
       measures: res.measures, notes: res.notes, dyns: res.dyns, words: res.words, wedges: res.wedges, metros: vi === 0 ? res.metros : res.metros.slice(Q ? 1 : 0), keys: res.keys, // the header's tempo once
-      pedal: res.pedal,
+      pedal: res.pedal, pauses: res.pauses,
     });
     for (let k = 1; k < stacked.length; k++) extraDrums.push({ ...parts[parts.length - 1], id: `P${vi + 1}.${k}`, notes: stacked[k], words: [], metros: [], pedal: [] });
   });
   // the drum staves' second and third hits, as lanes after every voice's own (so P1, P2... stay the voices in order)
   parts.push(...extraDrums);
   // the bars are the first voice's, with its repeats and endings, or the next one's where it writes none
-  const measures = plan.bars.map((b, i) => ({ ...(reads.find((r) => r.written[i]) ?? reads[0]).measures[i], part: b.part, partStart: b.partStart }));
+  // where the music goes on from (D.C., Fine, the coda) may stand over any voice; a P: line in the header has said it all
+  const measures = plan.bars.map((b, i) => ({ ...(reads.find((r) => r.written[i]) ?? reads[0]).measures[i], part: b.part, partStart: b.partStart, jump: H.P ? {} : Object.assign({}, ...reads.map((r) => r.measures[i]?.jump)) }));
   for (const p of parts) p.measures = measures;
   const score = { tpq: TPQ, parts, meta: { title: opt.title ?? H.T ?? 'Tune', composer: H.C ?? null }, harmony };
   // the chord symbols are written over the first voice: it is the melody the critic checks against them
-  // ABC reads every dynamic and hairpin where it is written, within the bar (dynamicsInBar: false reads one a bar)
-  const r = buildSong(score, { rooms: true, dynamicsInBar: true, octaves: false, tremoloTechnique: true, ...(harmony.length ? { melody: 'P1' } : {}), ...opt, title: opt.title ?? H.T ?? 'Tune', fileName: opt.fileName ?? 'tune.abc', key: opt.key ?? H.K }, opt.log);
+  const r = buildSong(score, { rooms: true, octaves: false, tremoloTechnique: true, ...(harmony.length ? { melody: 'P1' } : {}), ...opt, title: opt.title ?? H.T ?? 'Tune', fileName: opt.fileName ?? 'tune.abc', key: opt.key ?? H.K }, opt.log);
   // drum voices play the General MIDI band kit (the noise channel in a chip song), unless they are the orchestra's
   if (!orchestral && parts.some((p) => p.instSound === 'drum.group')) useDrumKit(r);
   // %%accompany off in a tune: its chord symbols are only the critic's chords
@@ -336,19 +416,62 @@ export function importABC(abc, opt = {}) {
     vlist.forEach((v, vi) => {
       const p = r.report.parts[vi];
       if (v.name && p?.how === 'no match: piano' && p.notes) warnings.push(`the voice "${v.name}" matched no instrument, so it plays the piano; name it after its instrument (Trumpet, Strings, Electric Bass, Flute, Synth Lead...) or give it %%MIDI program N`);
+      else if (!v.name && vlist.length > 1 && v.program == null && !v.drums && p?.preset === 'piano') warnings.push(`voice ${v.id} has no name, so it plays the piano; name its instrument where it is declared: V:${v.id} name="Trumpet"`);
     });
   }
+  // what stands on %% lines: this importer's own, a page's layout (abcm2ps, abc2svg), and what nobody here reads
+  const lost = [...new Set(directives.filter((d) => !OWN.has(d.name) && !LAYOUT.test(d.name)).map((d) => `%%${d.name}${d.name === 'midi' ? ` ${d.arg.split(/\s+/)[0]}` : ''}`))];
+  if (lost.length) warnings.push(`${lost.join(', ')}: not read, so ignored; the %% lines read are ${[...OWN].filter((n) => n !== 'midi').map((n) => `%%${n}`).join(' ')}, %%gain %%pan %%double %%duty %%duck %%delay and %%MIDI program, channel, control 7 and 10, transpose`);
   r.report.voices = vlist.length;
   r.report.voiceIds = vlist.map((v) => v.id);
+  warnings.push(...unread);
+  for (const m of meterless) warnings.push(`M:${m} is no meter this reads, so the bars are counted as 4/4; write it as M:3/4, M:6/8 or M:(3+2)/8`);
+  warnings.push(...(r.report.warnings ?? []).filter((w) => !warnings.includes(w)));
   r.report.warnings = warnings;
   r.report.directives = directives;
   r.report.chordSymbols = harmony.length;
-  if (!opt.book && directives.some((d) => d.name === 'layer')) {
+  if (!opt.book && directives.some((d) => ['layer', 'intensity', 'tiers', 'ending'].includes(d.name))) {
+    const named = (n) => directives.filter((d) => d.name === n).flatMap((d) => d.arg.split(/[\s,]+/)).filter(Boolean);
+    strengths(r, named('tiers'), named('ending'), warnings);
     addLayers(r.song, r.report, (l) => l, warnings);
+    if (!r.song.tiers) joining(r.song, named('intensity'), warnings);
+    else if (named('intensity').length) warnings.push('%%tiers and %%intensity are two ways to the same end: the tiers are used');
     r.report.layers = r.song.layers;
     r.text = songText(r.song);
   }
   return r;
+}
+const OWN = new Set(['cue', 'stinger', 'intro', 'ending', 'layer', 'intensity', 'tiers', 'accompany', 'midi']);
+const LAYOUT = /^(abc|ann|aligncomp|autoclef|bar|begin|end(text|svg|ps|ml)|bg|bot|break|cancel|capo|center|chord|cleftran|clip|combine|composer|contb|continueall|copyright|custos|dateformat|deco|dblrep|dynalign|dynamic|encoding|eps|eqbar|equal|exp|flat|font|footer|format|fullsvg|gchord|glyph|grace|graceslurs|gutter|hyphen|header|history|hor|hwf|image|indent|infoline|infospace|info|keep|key|land|left|line|linewarn|logo|lyrics|lyric|magnify|maps?|max|measure|ml|multi|music|newpage|notespacing|oneperpage|page|paper|parsk|part|percmap|pos|postscript|print|ps|repbra|repeat|right|sep|setbarnb|setdef|setfont|scale|score|shift|sig|slur|smallcaps|space|squarebreve|stafflines|staff|staves|stems?|straight|stretch|sub|svg|sync|sys|tablature|temperament|text|tie|time|title|top|trans|tstemdown|tune|tuplets|user|vocal|voice|vskip|voicecolor|volta|warn|wedge|word|writeout|writefields)/;
+
+// %%tiers A B C: parts that are the same music, quietest first, each a strength of one loop; %%ending D: the part that is
+// its own ending. Without tiers, all the other parts go round and the ending is kept for the end
+function strengths(r, tiers, ending, warnings) {
+  const bars = (label) => {
+    const secs = r.report.partSections?.[label], at = secs ? r.song.form.indexOf(secs[0]) : -1, count = (names) => names.reduce((a, n) => a + r.song.sections[n].bars, 0);
+    if (at < 0) return warnings.push(`no part ${label} to make a strength or an ending of (P:${label})`), null;
+    const from = count(r.song.form.slice(0, at)) + 1;
+    return [from, from + count(secs) - 1];
+  };
+  const T = tiers.map(bars), E = ending.length ? bars(ending[0]) : null;
+  if (T.length > 1 && T.every(Boolean)) {
+    try {
+      r.song = tiersOf(r.song, { tiers: T, ending: E, steady: false, range: 1 });
+      r.report.cues = Object.fromEntries(Object.entries(r.song.loops).map(([cue, { body }]) => [cue, { intro: [], body }]));
+    } catch (e) {
+      warnings.push(`%%tiers ${tiers.join(' ')}: ${e.message}`);
+    }
+  } else if (tiers.length === 1) warnings.push('%%tiers needs two parts or more, quietest first (%%tiers A B)');
+  else if (E) {
+    const secs = new Set(r.report.partSections[ending[0]]), loop = (r.song.loop ?? r.song.form).filter((n) => !secs.has(n));
+    if (loop.length) Object.assign(r.song, { loop, stingers: { end: r.report.partSections[ending[0]] } });
+  }
+}
+// %%intensity strings brass: the layers that join, in this order, as a game turns the intensity up
+function joining(song, names, warnings) {
+  const known = names.filter((n) => song.layers?.[n]), unknown = names.filter((n) => !song.layers?.[n]);
+  if (unknown.length) warnings.push(`%%intensity ${unknown.join(' ')}: no such layer (name them with %%layer ${unknown[0]} Voice, Voice)`);
+  if (known.length) song.intensity = known;
 }
 
 // Percussion voices: a drum kit by name, or an orchestral percussion instrument (its notes are General MIDI drum
@@ -440,16 +563,17 @@ function addLayers(song, report, lane, warnings) {
  *   %%stinger victory       a stinger instead of a cue: played once over the music (player.sting)
  *   %%intro A               the parts (P:) played once before the rest loops; a part named Intro is one already
  *   %%layer drums Drums     a layer (player.layer) of these voices (names or ids, comma separated) or lanes
+ *   %%intensity drums       the layers that join in this order as player.intensity() rises
  * Lines before the first X: (a file header) apply to every tune. Voices with the same instrument and name share their
  * lane across cues. Options: as importABC's (for every tune), title. Returns { song, text, report } with
  * report.cues ({ name: { intro, body, bars, warnings } }), report.stingers, report.layers and report.warnings.
  */
 export function importABCBook(abc, opt = {}) {
-  const lines = abc.replace(/\r/g, '').split('\n');
+  const lines = linesOf(abc);
   const starts = lines.flatMap((l, i) => (/^X:/.test(l) ? [i] : []));
   if (!starts.length) starts.push(0);
-  const fileHead = lines.slice(0, starts[0]).filter((l) => /^(%%|[A-Za-z]:)/.test(l) && !/^X:/.test(l));
-  const song = { title: opt.title ?? null, style: '', bpm: 120, meter: [4, 4], grid: 16, key: '', seed: 5, tail: 2, instruments: {}, parts: {}, buses: {}, sections: {}, loops: {}, form: [] };
+  const fileHead = headOf(lines, starts[0]), named = lines.slice(0, starts[0]).find((l) => /^T:/.test(l))?.slice(2).trim();
+  const song = { title: opt.title ?? (named || null), style: '', bpm: 120, meter: [4, 4], grid: 16, key: '', seed: 5, tail: 2, instruments: {}, parts: {}, buses: {}, sections: {}, loops: {}, form: [] };
   const report = { tunes: 0, cues: {}, stingers: {}, layers: {}, warnings: [], parts: [], bars: 0 };
   const rooms = [];
   const ident = (t) => (t ?? '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || null;
@@ -496,7 +620,8 @@ export function importABCBook(abc, opt = {}) {
         ? ['duck', { ...f[1], source: f[1].source.map((id) => laneMap[id]) }] : f);
       // a lane is shared whatever its role: the melody in one tune may be an inner voice in the next, and the critic
       // checks it as the melody wherever a tune has chords
-      const unroled = ({ role, ...rest }) => rest;
+      const unroled = ({ role, name, ...rest }) => rest;
+      if (pt.divides) pt.divides = laneMap[pt.divides] ?? pt.divides;
       let m = n, j = 1;
       while (song.parts[m] && !same(unroled(song.parts[m]), unroled(pt))) m = `${n}${++j}`;
       if (song.parts[m]?.role && !pt.role) pt.role = song.parts[m].role;
@@ -537,6 +662,9 @@ export function importABCBook(abc, opt = {}) {
   song.master = R.master;
   if (R.stage) song.stage = R.stage;
   if (!song.stingers) delete song.stingers;
+  const asked = lines.flatMap((l) => /^%%\s*(intensity|tiers|ending)\s+(.*)$/.exec(l)?.slice(1) ?? []);
+  joining(song, asked.filter((_, i) => i % 2 && asked[i - 1] === 'intensity').flatMap((x) => x.trim().split(/[\s,]+/)), report.warnings);
+  if (asked.some((x, i) => i % 2 === 0 && x !== 'intensity')) report.warnings.push('%%tiers and %%ending are read in a text of one tune with no %%cue; here, write the ending as a tune of its own with %%stinger end');
   report.room = room;
   report.layers = song.layers ?? {};
   const head = `// ${song.title}: imported from ABC by engine/abc.mjs importABCBook: ${report.tunes} tunes, ${report.bars} bars.\n`;
@@ -633,14 +761,21 @@ function barPlan(voices, parts) {
 // plan (ctx.plan), only the bars as this voice writes them, for barPlan.
 // The decorations this reader plays, and those it accepts without a sound of their own (bowings, fingerings,
 // navigation marks, tenuto: a note is held its full length anyway); any other is ignored with a warning
+const SIGNS = { '.': 'staccato', '~': 'roll', H: 'fermata', L: 'accent', M: 'mordent', O: 'coda', P: 'pralltriller', S: 'segno', T: 'trill', u: 'upbow', v: 'downbow' };
+const ORNAMENT = { trill: 'Trill', 'trill(': 'Trill', tr: 'Trill', mordent: 'Mordent', lowermordent: 'Mordent', pralltriller: 'InvertedMordent', uppermordent: 'InvertedMordent', turn: 'Turn', turnx: 'Turn', invertedturn: 'InvertedTurn', invertedturnx: 'InvertedTurn' };
+// an ornament with the accidental of its other note: !trill^!, !trill=!, !turn_! (or as they look: !trill#!, !trillb!)
+const SIGNED = /^(trill|tr|mordent|lowermordent|pralltriller|uppermordent|turn|turnx|invertedturn|invertedturnx)(\^\^?|__?|=|#|b)$/;
+const LEVEL_DECO = /^(p{1,4}|mp|mf|f{1,4}|s?fp|s?ff?z|sf|rfz?|sfpp)$/;
+// where the music goes on from: what stands at the end of its bar (or on the bar line), and the signs it goes back or on to
+const GOES = { fine: { fine: true }, 'd.c.': { dacapo: true }, dacapo: { dacapo: true }, 'd.s.': { dalsegno: '' }, dalsegno: { dalsegno: '' }, dacoda: { tocoda: '' } };
+const COMES = { segno: { segno: '' }, coda: { coda: '' } };
 const KNOWN_DECO = new RegExp('^(' + [
-  'ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff', 'sfz', 'sf', 'ped', 'ped-down', 'pedal', 'ped-?up', 'ped-?end', 'ped-?off',
-  'staccato', 'accent', '>', 'emphasis', 'fermata', 'invertedfermata', 'trill', 'tr', 'roll', '/{1,3}', 'trem', 'tremolo',
-  'marcato', '\\^', 'staccatissimo', 'wedge', 'mordent', 'lowermordent', 'pralltriller', 'uppermordent', 'turn',
-  'invertedturn', 'arpeggio', 'breath', 'caesura', 'tenuto', 'upbow', 'downbow', 'segno', 'coda', 'fine', 'd\\.c\\.',
-  'd\\.s\\.', 'dacapo', 'dacoda', 'open', 'thumb', 'snap', '[0-5]', '\\+', 'plus', 'shortphrase', 'mediumphrase',
-  'longphrase', 'harmonic', 'ghost',
+  'ped', 'ped-down', 'pedal', 'ped-?up', 'ped-?end', 'ped-?off',
+  'staccato', 'accent', '>', 'emphasis', 'fermata', 'invertedfermata', 'trill\\)', 'roll', '/{1,3}', 'trem', 'tremolo',
+  'marcato', '\\^', 'staccatissimo', 'wedge', 'arpeggio', 'breath', 'caesura', 'tenuto', 'upbow', 'downbow', 'open', 'thumb',
+  'snap', '[0-5]', '\\+', 'plus', 'shortphrase', 'mediumphrase', 'longphrase', 'harmonic', 'ghost', 'courtesy', 'editorial',
 ].join('|') + ')$');
+const knownDeco = (d) => KNOWN_DECO.test(d) || LEVEL_DECO.test(d) || SIGNED.test(d) || Object.hasOwn(ORNAMENT, d) || Object.hasOwn(GOES, d) || Object.hasOwn(COMES, d);
 const DECO_HINT = {
   rit: 'a ritardando is words above the staff: "^rit." (or "^poco rit."), and "^a tempo" ends it',
   'rit.': 'a ritardando is words above the staff: "^rit." (or "^poco rit."), and "^a tempo" ends it',
@@ -657,22 +792,25 @@ const DECO_HINT = {
   'pizz.': 'a technique is words above the staff: "^pizz."',
   arco: 'a technique is words above the staff: "^arco"',
   glissando: 'a glissando is a line from one note to the next: !-(! before the first and !-)! before the second (or !~(! and !~)!)',
-  slide: 'a glissando is a line from one note to the next: !-(! before the first and !-)! before the second (or !~(! and !~)!)',
+  slide: 'a slide into a note has no sound here; a glissando is a line from one note to the next: !-(! before the first and !-)! before the second (or !~(! and !~)!)',
 };
 // a mark's name this reader plays, accepts or has a hint for: what a mark left open (!mf C2) was meant to be
-const isDeco = (d) => KNOWN_DECO.test(d) || /^(crescendo|diminuendo|<|>)[()]$/.test(d) || /^[-~][()]$/.test(d) || Object.hasOwn(DECO_HINT, d);
+const isDeco = (d) => knownDeco(d) || /^(crescendo|diminuendo|<|>)[()]$/.test(d) || /^[-~][()]$/.test(d) || Object.hasOwn(DECO_HINT, d);
 
 function readVoice(v, ctx, harmony) {
   let unit = ctx.unit, [mb, mu] = ctx.meter;
   let keyAcc = keyAccidentals(ctx.key);
   const keys = [{ off: 0, fifths: keyFifths(ctx.key) }]; // for trills: their upper note is the key's
   const metros = ctx.Q ? [{ off: 0, number: ctx.Q.number, referent: ctx.Q.referent }] : [];
-  const notes = [], dyns = [], words = [], wedges = [], pedal = [];
+  const notes = [], dyns = [], words = [], wedges = [], pedal = [], pauses = [];
   const measures = [], plan = ctx.plan;
   const raw = [], marks = [{ at: -1, from: 0 }]; // the first reading: this voice's bars, and the bars its parts start at
   const written = []; // which of its measures this voice wrote, and which were added to keep it with the others
   let t = ctx.lead ?? 0, barStart = 0, barAcc = {}, sounds = false; // sounds: the bar being read has a note in it
-  let mFlags = { forward: false, endings: [] };
+  let mFlags = { forward: false, endings: [], jump: {} };
+  // repeats: how often the open one is played by the sign at its start (|:: three times), or null with none open; the bar
+  // after the last double bar line, where a section with no sign at its start begins; and the endings of this section
+  let opened = null, doubled = 0, volta = null;
   let part = null, partStart = 0; // the part (P:A) being read and the bar it starts on
   const warn = ctx.warn ?? (() => {});
   const vname = v.name ?? (ctx.voices > 1 ? `voice ${v.id}` : null);
@@ -683,7 +821,8 @@ function readVoice(v, ctx, harmony) {
   let pendDeco = [];
   let slurDepth = 0, slurOpen = [];
   const tieOpen = new Map();
-  let lastNote = null;
+  let lastNote = null, before = null; // the last note, and the last note or rest, { dur, el }, for a '>' after it
+  let sliding = 1; // how many notes slide from the last chord that a glissando leaves
   // the words being sung (ABC 2.1's alignment): a syllable a note, - between syllables, _ holding the last syllable
   // over the next note, * leaving a note without one, ~ keeping words on one note, | going on to the next bar; a tied
   // note takes no syllable of its own, nor does a rest or a grace note
@@ -707,6 +846,7 @@ function readVoice(v, ctx, harmony) {
       } else cur += c;
     }
     flush();
+    [unsung, worded] = [0, out.some((w) => w.t === 'syl')];
     lyr = out;
     lyrBar = measures.length;
     lyrWhere = where;
@@ -718,10 +858,13 @@ function readVoice(v, ctx, harmony) {
       lyrBar++;
     }
     const w = lyr.shift();
+    unsung += !w;
     if (w) lyrBar = measures.length; // the next | goes on from the bar this syllable is in, wherever the line began
     return w?.t === 'syl' ? w.text : null;
   };
+  let unsung = 0, worded = false; // notes of this line after its last syllable
   const wordsLeft = () => {
+    if (worded && unsung) warn(`${lyrWhere}: the words run out ${unsung} note${unsung === 1 ? '' : 's'} before their line does; a syllable is missing, or write _ to hold the last one and * for a note without one`);
     const left = lyr.filter((w) => w.t === 'syl');
     if (left.length) warn(`${lyrWhere}: ${left.length} syllable${left.length === 1 ? '' : 's'} of its words had no note to be sung on, from "${left[0].text}"; a syllable takes a note (_ holds one over the next note, * leaves a note without one)`);
     lyr = [];
@@ -732,7 +875,10 @@ function readVoice(v, ctx, harmony) {
   const beats = (x, unitOf = mu) => +((x / TPQ) * (unitOf / 4)).toFixed(3);
   // A bar that is not as long as the plan has it is padded with rest or cut at the bar line, with a warning: a miscounted
   // bar costs a beat, not every bar after it. A voice that only rests in a short bar rests for as long as the bar is.
+  let reach = 0; // how far a bar's other lines have come (& starts the bar again for a second line in it)
   const closeBar = (kind, own = true) => {
+    t = Math.max(t, reach);
+    reach = 0;
     if (t > barStart || kind) {
       let len = t - barStart;
       if (!plan) {
@@ -756,9 +902,9 @@ function readVoice(v, ctx, harmony) {
         len = want;
       }
       if (len > 0) {
-        measures.push({ number: measures.length + 1, suffix: '', offset: barStart, length: len, forward: mFlags.forward, backward: false, times: null, endings: mFlags.endings });
+        measures.push({ number: measures.length + 1, suffix: '', offset: barStart, length: len, meter: plan?.bars[measures.length]?.meter ?? [mb, mu], forward: mFlags.forward, backward: false, times: null, endings: mFlags.endings, jump: mFlags.jump });
         written.push(own);
-        mFlags = { forward: false, endings: [] };
+        mFlags = { forward: false, endings: [], jump: {} };
       }
       barStart = t;
       barAcc = {};
@@ -784,40 +930,79 @@ function readVoice(v, ctx, harmony) {
     const decos = pendDeco.map((d) => (typeof d === 'string' ? d.toLowerCase() : d));
     pendDeco = [];
     for (const d of decos) {
-      if (/^(ppp|pp|p|mp|mf|f|ff|fff|sfz|sf)$/.test(d)) dyns.push({ off: t, value: d });
+      if (LEVEL_DECO.test(d)) dyns.push({ off: t, value: d });
+      else if (Object.hasOwn(GOES, d)) Object.assign(mFlags.jump, GOES[d]);
+      else if (Object.hasOwn(COMES, d)) Object.assign(mFlags.jump, COMES[d]);
       // the sustain pedal, as abcm2ps writes it: !ped! presses (again: a change), !ped-up! lifts
       else if (/^(ped|ped-down|pedal)$/.test(d)) pedal.push({ off: t, type: 'P' });
       else if (/^(ped-?up|ped-?end|ped-?off)$/.test(d)) pedal.push({ off: t, type: 'U' });
-      else if (/^(crescendo|<)\($/.test(d) || d === 'crescendo(') openWedges.push({ cls: 'Crescendo', els: [], where: place() });
-      else if (/^(diminuendo|>)\($/.test(d)) openWedges.push({ cls: 'Diminuendo', els: [], where: place() });
+      else if (/^(crescendo|<)\($/.test(d) || d === 'crescendo(') openWedges.push({ cls: 'Crescendo', from: null, where: place() });
+      else if (/^(diminuendo|>)\($/.test(d)) openWedges.push({ cls: 'Diminuendo', from: null, where: place() });
       else if (/^(crescendo|diminuendo|<|>)\)$/.test(d)) {
         // a hairpin ends on the note its closing mark is written before, as every ABC mark belongs to the note after it
         const w = openWedges.pop();
         if (w) closing.push(w);
       } else if (/^[-~][()]$/.test(d)) continue; // a glissando's line, read with the note below
-      else if (!KNOWN_DECO.test(d)) warn(`${place()}: !${d}! is not read, so it is ignored${DECO_HINT[d] ? `; ${DECO_HINT[d]}` : ''}`);
+      else if (!knownDeco(d)) warn(`${place()}: !${d}! is not read, so it is ignored${DECO_HINT[d] ? `; ${DECO_HINT[d]}` : ''}`);
     }
-    // a breath or a caesura written before a note is a pause after the one before it
-    if (lastNote && decos.includes('breath')) lastNote.arts.push('BreathMark');
-    if (lastNote && decos.includes('caesura')) lastNote.arts.push('Caesura');
     return decos;
+  };
+  // the marks before a bar line: where the music goes on from is said of the bar that ends, a sign to come back to of the
+  // one that begins; a breath comes after the last note, and so does the pause a fermata over the bar line asks for
+  let coming = {};
+  const marksAtBar = () => {
+    pendDeco = pendDeco.filter((x) => {
+      const d = x.toLowerCase();
+      if (Object.hasOwn(GOES, d)) Object.assign(mFlags.jump, GOES[d]);
+      else if (Object.hasOwn(COMES, d)) Object.assign(coming, COMES[d]);
+      else if (lastNote && /^(breath|caesura|(inverted)?fermata)$/.test(d)) lastNote.arts.push(d === 'breath' ? 'BreathMark' : 'Caesura');
+      else return true;
+      return false;
+    });
+  };
+  const comes = () => {
+    Object.assign(mFlags.jump, coming);
+    coming = {};
+  };
+  // an ending is over where its section is: at a double bar or a repeat sign, and a part's end (a first ending, though,
+  // only at its repeat sign). Where nothing says so before the next section's endings, it was as long as the first
+  const endOver = (section) => {
+    if (!openEnding(measures)) return;
+    if (section && volta?.first && volta.at > volta.first.at) {
+      const last = volta.at + volta.first.bars - 1;
+      if (last < measures.length - 1) measures[last].endings.push({ numbers: [], type: 'stop' });
+    }
+    if (openEnding(measures)) closeEnding(measures);
+    if (section) volta = null;
+  };
+  const startEnding = (text) => {
+    const numbers = text.replace('[', '').split(',').flatMap((x) => {
+      const [a, b = a] = x.split('-').map(Number);
+      return a > 0 && b >= a && b < 100 ? Array.from({ length: b - a + 1 }, (_, k) => a + k) : [];
+    });
+    const again = volta && numbers.some((n) => volta.numbers.includes(n));
+    endOver(again);
+    if (volta?.first && volta.first.bars == null) volta.first.bars = measures.length - volta.first.at;
+    volta = { numbers: [...(again ? [] : volta?.numbers ?? []), ...numbers], first: again ? undefined : volta?.first, at: measures.length };
+    volta.first ??= { at: measures.length, bars: null };
+    mFlags.endings.push({ numbers, type: 'start' });
   };
   const closeWedges = (end) => {
     for (const w of closing.splice(0)) {
-      if (w.els.length) w.els.push(end);
-      // the importer ramps from the bar a hairpin starts in to the next dynamic, if the hairpin spans two notes
-      if (w.els.length && end.off > w.els[0].off) wedges.push(w);
+      if (w.from != null && end.off > w.from) wedges.push({ cls: w.cls, from: w.from, to: end.off });
       else warn(`${w.where}: a hairpin over one note is not heard; open it before one note and close it before a later one`);
     }
   };
   const restHere = () => {
     closeWedges({ off: t });
-    for (const w of openWedges) if (!w.els.length) w.els.push({ off: t });
+    for (const w of openWedges) w.from ??= t;
   };
   if (t > 0) warn(`${place()}: the voices' first bars differ, so ${beats(barLen() - t)} beat${beats(barLen() - t) === 1 ? '' : 's'} here start${beats(barLen() - t) === 1 ? 's' : ''} after a rest; write the same pickup in every voice, with rests in one that is silent`);
   for (const it of v.body) {
     if (it.part != null) {
       closeBar(false);
+      endOver(true);
+      [opened, doubled] = [null, measures.length];
       if (plan) catchUp(plan.starts[it.at]);
       else marks.push({ at: it.at, from: raw.length });
       part = it.part;
@@ -867,37 +1052,58 @@ function readVoice(v, ctx, harmony) {
         i += m[0].length;
         continue;
       }
+      if (s[i] === '&') {
+        reach = Math.max(reach, t);
+        t = barStart;
+        i++;
+        continue;
+      }
       // any other ([I:...], [N:...], [r:a remark]) has nothing to play, and is not a chord of the letters in it
       if ((m = /^\[[A-Za-z]:[^\]]*\]/.exec(rest))) { i += m[0].length; continue; }
       // bar lines, repeats and endings
-      if ((m = /^(:*\|\]|\[\||:*\|:*|::|:+)(\[?[0-9,\-]+)?/.exec(rest)) && /[|:]/.test(m[1])) {
-        const bar = m[1], end = m[2];
-        const backward = bar.startsWith(':');
-        const forward = bar.endsWith(':');
+      if ((m = /^(:*\|\]|\[\|:*|:*\|:*|::|:+)(\[?[0-9][0-9,\-]*)?/.exec(rest)) && /[|:]/.test(m[1])) {
+        const bar = m[1], end = m[2], colons = (re) => re.exec(bar)[0].length, both = /^:+$/.test(bar);
+        const backward = bar.startsWith(':'), forward = bar.endsWith(':'), double = lineEnd === i || /[:[\]]/.test(bar);
+        marksAtBar();
         closeBar(true);
-        if (!plan && raw.length && (lineEnd === i || /[:[\]]/.test(bar))) raw[raw.length - 1].closes = true;
+        comes();
+        if (!plan && raw.length && double) raw[raw.length - 1].closes = true;
         lineEnd = i + bar.length;
-        if (backward && lastMeasure()) lastMeasure().backward = true;
-        if (backward && openEnding(measures)) closeEnding(measures);
-        if (forward) mFlags.forward = true;
-        if (end) {
+        if (double && !backward && !volta?.numbers.every((n) => n === 1)) endOver(true);
+        if (backward && lastMeasure()) {
+          // :| twice, ::| three times; with no |: before it, from the last double bar line or the repeat before this one
+          const times = Math.max(opened ?? 0, 1 + (both ? Math.max(1, Math.floor(bar.length / 2)) : colons(/^:+/)));
+          Object.assign(lastMeasure(), { backward: true, ...(times > 2 ? { times } : {}) });
+          const from = measures[volta ? Math.min(doubled, volta.first.at) : doubled];
+          if (opened == null && from && doubled > 0 && !(volta && doubled > volta.first.at)) from.forward = true;
           if (openEnding(measures)) closeEnding(measures);
-          mFlags.endings.push({ numbers: end.replace('[', '').split(/[,\-]/).map(Number), type: 'start' });
+          opened = null;
+          if (!volta) doubled = measures.length;
         }
+        if (double && !volta) doubled = measures.length;
+        if (forward) {
+          mFlags.forward = true;
+          opened = 1 + (both ? Math.max(1, Math.ceil(bar.length / 2)) : colons(/:+$/));
+          volta = null;
+        }
+        if (end) startEnding(end);
         i += m[0].length;
         continue;
       }
       if ((m = /^\[([0-9][0-9,\-]*)/.exec(rest))) {
-        if (openEnding(measures)) closeEnding(measures);
-        mFlags.endings.push({ numbers: m[1].split(/[,\-]/).map(Number), type: 'start' });
+        startEnding(m[1]);
         i += m[0].length;
         continue;
       }
       // chord symbols and annotations in quotes
       if ((m = /^"([^"]*)"/.exec(rest))) {
         const q = m[1], sym = q.replace('min', 'm').replace(/^([A-G][#b]?)M(?=\/|$)/, '$1'); // Cmin is Cm, CM is C
-        if (/^[\^_<>@]/.test(q)) words.push({ off: t, content: q.slice(1) });
+        if (/^[\^_<>@]/.test(q)) {
+          words.push({ off: t, content: q.slice(1) });
+          Object.assign(mFlags.jump, jumpWords(q.slice(1)));
+        }
         else if (harmony && parseChord(sym)) harmony.push({ off: t, sym });
+        else if (harmony && NO_CHORD.test(q)) harmony.push({ off: t, sym: '.' }); // "N.C."
         // a chord symbol the critic cannot read, or one over another voice, would be dropped without a word
         else if (/^[A-G]/.test(q) && harmony) warn(`${place()}: the chord symbol "${q}" is not one this reader knows, so it is ignored; it reads C, Cm, C7, Cmaj7, Cm7, Cdim, Cdim7, Cm7b5, Caug, Csus2, Csus4, C6, Cm6, C9, Cm9, Cadd9, C5, and a bass note after a slash`);
         else if (/^[A-G]/.test(q) && !ctx.drums) warn(`${place()}: the chord symbol "${q}" is over a voice other than the first, so it is ignored; write chord symbols over the first voice`);
@@ -923,8 +1129,10 @@ function readVoice(v, ctx, harmony) {
         }
         warn(`${place()}: ${m[0].slice(0, 12)} has no closing ${m[1]}, so it is no mark and its letters are read as notes; a mark is written ${m[1]}name${m[1]}`);
       }
-      if ((m = /^[.~HTLMPSuv]/.exec(rest)) && /^[.~HTLMPSuv](?=[\^_=A-Ga-gz\[{(!.~HTLMPSuv]|$)/.test(rest)) {
-        pendDeco.push({ '.': 'staccato', '~': 'roll', H: 'fermata', T: 'trill', L: 'accent', M: 'mordent', P: 'pralltriller', S: 'segno', u: 'upbow', v: 'downbow' }[m[0]]);
+      if (ctx.signs[rest[0]] && /^[.~H-Wh-w](?=[\^_=A-Ga-gxz\[{(!"+.~H-Wh-w]|$)/.test(rest)) {
+        const sign = ctx.signs[rest[0]];
+        if (sign.words != null) words.push({ off: t, content: sign.words.replace(/^[\^_<>@]/, '') });
+        else pendDeco.push(sign);
         i += 1;
         continue;
       }
@@ -960,9 +1168,10 @@ function readVoice(v, ctx, harmony) {
       // broken rhythm
       if ((m = /^(>+|<+)/.exec(rest))) {
         const n = m[1].length, f = 1 - 0.5 ** n;
-        if (lastNote) {
-          const extra = Math.round(lastNote.dur * (m[1][0] === '>' ? f : -f));
-          lastNote.dur += extra;
+        if (before) {
+          const extra = Math.round(before.dur * (m[1][0] === '>' ? f : -f));
+          before.dur += extra;
+          if (before.el) before.el.dur += extra;
           t += extra;
           broken = m[1][0] === '>' ? 0.5 ** n : 2 - 0.5 ** n;
         }
@@ -971,6 +1180,16 @@ function readVoice(v, ctx, harmony) {
       }
       // a chord [CEG]2, a note ^c'2, a rest z2 x Z4
       let pitches = null, len = 1, isRest = false, mm;
+      // an accidental lasts to the bar line, and with a tie over it: for the tied note, and no other
+      const pitchHere = (acc, letter, marks) => {
+        const p = pitchOf(acc, letter, marks, keyAcc, barAcc, true), at = p.name.replace(/[#b]/g, '');
+        if (acc) return p;
+        for (const [midi, el] of tieOpen) if (el.off + el.dur === t) {
+          const name = el.names[el.pitches.indexOf(midi)];
+          if (name?.replace(/[#b]/g, '') === at) return { midi, name };
+        }
+        return p;
+      };
       // on a drum staff an accidental lasts to the bar line too, so after ^F,, (closed hi-hat) a plain F,, is the
       // hi-hat again, not the low tom: say so, as the drummer meant another instrument
       const carried = (acc, letter, marks) => {
@@ -985,23 +1204,23 @@ function readVoice(v, ctx, harmony) {
         warn(`${place()}: ${letter}${marks} plays as ${sign}${letter}${marks} (${ctx.drumName(heard) ?? 'that drum'}), as an accidental lasts to the bar line on a drum staff too; write =${letter}${marks} for the ${ctx.drumName(plain) ?? 'drum without it'}`);
       };
       if ((mm = /^\[([^\]]*)\]([\d/]*)(-?)/.exec(rest))) {
-        pitches = [...mm[1].matchAll(/(\^{1,2}|_{1,2}|=)?([A-Ga-g])([',]*)([\d/]*)(-?)/g)].map((g) => (carried(g[1], g[2], g[3]), { ...pitchOf(g[1], g[2], g[3], keyAcc, barAcc, true), len: lengthOf(g[4]), tie: !!g[5] }));
+        pitches = [...mm[1].matchAll(/(\^{1,2}|_{1,2}|=)?([A-Ga-g])([',]*)([\d/]*)(-?)/g)].map((g) => (carried(g[1], g[2], g[3]), { ...pitchHere(g[1], g[2], g[3]), len: lengthOf(g[4]), tie: !!g[5] }));
         len = (pitches[0]?.len ?? 1) * lengthOf(mm[2]);
         if (mm[3]) for (const p of pitches) p.tie = true;
         i += mm[0].length;
       } else if ((mm = /^(\^{1,2}|_{1,2}|=)?([A-Ga-g])([',]*)([\d/]*)(-?)/.exec(rest))) {
         carried(mm[1], mm[2], mm[3]);
-        pitches = [{ ...pitchOf(mm[1], mm[2], mm[3], keyAcc, barAcc, true), tie: !!mm[5] }];
+        pitches = [{ ...pitchHere(mm[1], mm[2], mm[3]), tie: !!mm[5] }];
         len = lengthOf(mm[4]);
         i += mm[0].length;
       } else if ((mm = /^([zx])([\d/]*)/.exec(rest))) {
         isRest = true;
         len = lengthOf(mm[2]);
         i += mm[0].length;
-      } else if ((mm = /^Z(\d*)/.exec(rest))) {
+      } else if ((mm = /^[ZX](\d*)/.exec(rest))) {
         // a multi-bar rest: whole bars, however long the voices' bars are here
         const nbar = mm[1] ? +mm[1] : 1;
-        readMarks();
+        if (readMarks().some((d) => /fermata$/.test(d))) pauses.push({ off: t, dur: t > barStart ? fullBar() : barLen() });
         restHere();
         for (let k = 0; k < nbar; k++) {
           t += t > barStart ? fullBar() : barLen();
@@ -1025,6 +1244,8 @@ function readVoice(v, ctx, harmony) {
       const decos = readMarks();
       if (isRest) {
         restHere();
+        if (decos.some((d) => /fermata$/.test(d))) pauses.push({ off: t, dur });
+        before = { dur };
         t += dur;
         continue;
       }
@@ -1034,37 +1255,36 @@ function readVoice(v, ctx, harmony) {
       if (decos.includes('ghost')) arts.push('Ghost');
       if (decos.includes('accent') || decos.includes('>') || decos.includes('emphasis')) arts.push('Accent');
       if (decos.includes('fermata') || decos.includes('invertedfermata')) exprs.push({ k: 'Fermata' });
-      if (decos.includes('trill') || decos.includes('tr')) exprs.push({ k: 'Trill' });
       if (decos.includes('roll')) exprs.push({ k: 'Tremolo', marks: 3 });
       // !/! !//! !///!: a measured tremolo of eighths, sixteenths, or an unmeasured one; !trem! is unmeasured
       const trem = decos.find((d) => /^\/{1,3}$/.test(d) || d === 'trem' || d === 'tremolo');
       if (trem) exprs.push({ k: 'Tremolo', marks: trem[0] === '/' ? trem.length : 3 });
       if (decos.includes('marcato') || decos.includes('^')) arts.push('StrongAccent');
       if (decos.includes('staccatissimo') || decos.includes('wedge')) arts.push('Staccatissimo');
-      const orn = { mordent: 'Mordent', lowermordent: 'Mordent', pralltriller: 'InvertedMordent', uppermordent: 'InvertedMordent', turn: 'Turn', invertedturn: 'InvertedTurn' };
-      for (const d of decos) if (orn[d]) exprs.push({ k: orn[d] });
+      if (decos.includes('breath')) arts.push('BreathMark');
+      if (decos.includes('caesura')) arts.push('Caesura');
       const ps = pitches.slice().sort((a, b) => a.midi - b.midi);
-      // ties: a note, or a whole chord, going on from the same one tied before it lengthens it instead of sounding again
-      // (before 0.30.1 a tied chord was struck again). A chord that keeps only some of its notes is struck whole: held
-      // apart, they would play on a lane of their own, with a whole section's players to a note
-      const tied = tieOpen.get(ps[0].midi);
-      if (tied && tied.off + tied.dur === t && tied.pitches.length === ps.length && ps.every((p) => tieOpen.get(p.midi) === tied)) {
-        closeWedges({ off: t });
-        tied.dur += dur;
-        for (const p of ps) if (!p.tie) tieOpen.delete(p.midi);
-        t += dur;
-        lastNote = tied;
-        continue;
+      for (const d of decos) {
+        const [, name = d, sign] = SIGNED.exec(d) ?? [];
+        if (!ORNAMENT[name]) continue;
+        // the accidental over an ornament is its other note's: the letter above, or below for a mordent
+        const k = ORNAMENT[name], alter = { '^': 1, '#': 1, '^^': 2, '=': 0, _: -1, b: -1, __: -2 }[sign];
+        exprs.push({ k, ...(sign ? { [k === 'Mordent' ? 'down' : 'up']: toNext(ps.at(-1), k === 'Mordent' ? -1 : 1, alter) } : {}) });
       }
+      // ties: each note of a chord says whether it goes on from the same one before it, and the importer holds those and
+      // strikes the rest (collectPart). One that goes on whole has no syllable of its own
+      const goesOn = (p) => tieOpen.has(p.midi) && tieOpen.get(p.midi).off + tieOpen.get(p.midi).dur === t;
       const el = {
         off: t, dur, grace: false, rest: false, voice: '1', pitches: ps.map((p) => p.midi), names: ps.map((p) => p.name),
-        unpitched: false, tie: null, arts, exprs, lyric: takeWord(), seq: seq++,
+        unpitched: false, tie: null, arts, exprs, lyric: ps.every(goesOn) ? null : takeWord(), seq: seq++,
         ...(decos.includes('arpeggio') ? { arp: true } : {}),
       };
       // a glissando, as abcm2ps and abc2svg write it: !-(! (or the wavy !~(!) before the note it leaves, !-)! before
-      // the note it reaches; it runs in the time of the first note (on a harp or a keyboard over the white keys)
-      const gl = [...(decos.some((d) => d === '-)' || d === '~)') ? [{ type: 'stop', number: 1, kind: 'glissando' }] : []),
-        ...(decos.some((d) => d === '-(' || d === '~(') ? [{ type: 'start', number: 1, kind: 'glissando' }] : [])];
+      // the note it reaches; it runs in the time of the first note (on a harp or a keyboard over the white keys). Each note
+      // of a chord slides to its own in the next one
+      const slides = (type, n) => Array.from({ length: n }, (_, k) => ({ type, number: k + 1, kind: 'glissando', at: Math.min(k, ps.length - 1) }));
+      const gl = [...(decos.some((d) => d === '-)' || d === '~)') ? slides('stop', sliding) : []),
+        ...(decos.some((d) => d === '-(' || d === '~(') ? slides('start', (sliding = ps.length)) : [])];
       if (gl.length) el.gliss = gl;
       // !harmonic!: a natural harmonic on its note, sounding as written; on a two-note chord, an artificial one (the
       // stopped note and the touch above it: a fourth sounds two octaves over the stopped note)
@@ -1075,15 +1295,22 @@ function readVoice(v, ctx, harmony) {
         el.seq = seq++;
       }
       // a slur joins every note after its first to the one before, as a player phrases it (strings in one bow, winds
-      // in one breath); music21, and the MusicXML importer with it, join only its last note (the guide said so, and
-      // a trial agent's legato lines came out struck note by note)
+      // in one breath)
       if (slurOpen.some((f) => f !== null)) el.slurred = true;
       for (let k = 0; k < slurOpen.length; k++) if (slurOpen[k] === null) slurOpen[k] = el;
       closeWedges(el);
-      for (const w of openWedges) if (!w.els.length) w.els.push(el);
+      for (const w of openWedges) w.from ??= el.off;
       notes.push(el);
-      for (const p of ps) if (p.tie) tieOpen.set(p.midi, el);
+      for (const p of ps) {
+        if (goesOn(p)) {
+          tieNote(tieOpen.get(p.midi), p.midi, 'start');
+          tieNote(el, p.midi, 'stop');
+        }
+        if (p.tie) tieOpen.set(p.midi, el);
+        else tieOpen.delete(p.midi);
+      }
       lastNote = el;
+      before = { dur, el };
       t += dur;
     }
     // words left over at the end of their line are lost: say so
@@ -1091,15 +1318,21 @@ function readVoice(v, ctx, harmony) {
   }
   for (const d of pendDeco) if (typeof d === 'string' && /^(crescendo|diminuendo|<|>)\)$/i.test(d) && openWedges.length) closing.push(openWedges.pop());
   if (closing.length) {
-    const end = lastNote ?? { off: t };
-    for (const w of closing.splice(0)) if (w.els.length && end.off > w.els[0].off) wedges.push(Object.assign(w, { els: [...w.els, end] }));
+    for (const w of closing.splice(0)) if (w.from != null && t > w.from) wedges.push({ cls: w.cls, from: w.from, to: t });
   }
   closeBar(false);
   if (!plan) return { raw, marks };
   catchUp(plan.bars.length);
   if (openEnding(measures)) closeEnding(measures);
   notes.sort((a, b) => a.off - b.off || (a.grace ? 0 : 1) - (b.grace ? 0 : 1) || a.seq - b.seq);
-  return { measures, written, notes, dyns, words, wedges, metros, keys, pedal };
+  return { measures, written, notes, dyns, words, wedges, metros, keys, pedal, pauses };
+}
+
+// One note of a chord, or a note alone, tied to the next ('start') or from the one before ('stop')
+function tieNote(el, midi, way) {
+  const both = (was) => (was && was !== way ? 'continue' : way);
+  if (el.pitches.length === 1) el.tie = both(el.tie);
+  else (el.ties ??= el.pitches.map(() => null))[el.pitches.indexOf(midi)] = both(el.ties[el.pitches.indexOf(midi)]);
 }
 
 const openEnding = (ms) => {
@@ -1110,6 +1343,12 @@ const openEnding = (ms) => {
   return false;
 };
 const closeEnding = (ms) => ms[ms.length - 1]?.endings.push({ numbers: [], type: 'stop' });
+
+// the semitones from a note to the letter next to it, above (way 1) or below (-1), altered by `alter`
+function toNext({ midi, name }, way, alter) {
+  const [, letter, oct] = /^([A-G])[#b]*(-?\d+)$/.exec(name), at = 'CDEFGAB'.indexOf(letter) + way, step = 'CDEFGAB'[(at + 7) % 7];
+  return (+oct + 1 + Math.floor(at / 7)) * 12 + STEP_PC[step] + alter - midi;
+}
 
 // a note's pitch: its letter and octave marks, its own accidental (kept for the rest of the bar) or the bar's or
 // the key's
@@ -1170,7 +1409,7 @@ function accompany(r) {
     // up (before 0.30.1 it was counted from that note as if it were a C, so an electric bass, whose lowest is E1, played
     // every root a major third too high)
     const lo = A.bass[1], bars = [];
-    for (const c of parseChords(sec.chords, sec.grid).chords) (bars[c.bar] ??= []).push(`${midiToName(lo + ((c.chord.bass - lo) % 12 + 12) % 12)}${c.steps > 1 ? ':' + c.steps : ''}`);
+    for (const c of parseChords(sec.chords, sec.grid).chords) (bars[c.bar] ??= []).push(!c.chord ? `.:${c.steps}` : `${midiToName(lo + ((c.chord.bass - lo) % 12 + 12) % 12)}${c.steps > 1 ? ':' + c.steps : ''}`);
     sec.parts[bassLane] = '| ' + bars.map((b) => b.join(' ')).join(' | ') + ' |';
     sec.dyn[bassLane] = '| mp |' + ' - |'.repeat(sec.bars - 1);
   }

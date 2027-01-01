@@ -4,10 +4,13 @@
 // npm run ears -- songs/<name>.mjs [--cue NAME|all] [--workers N]
 // npm run ears -- music.abc --strict         fail for import warnings and critic notes in addition to audio
 // npm run ears -- piece.abc --once           a piece that plays once: rendered start to end, not looped
+// npm run ears -- piece.abc --score          the score alone, in a moment: the import, its warnings, the critic's notes
+// npm run ears -- piece.abc --notes [Horn] [--bars 9-16]   and every note each voice plays, bar by bar, at sounding pitch
 // npm run ears -- quest.abc | piece.krn | piece.mid | score.mxl   a score file: imported as importScore does, then
 //   checked as a song: the import's warnings, the arranger's errors and repairs, the critic's notes, then the cues
 //   render a song's cues (all of them by default) as a game plays them, the head then the loop twice (both seams),
-//   and each stinger once. Prints numbers, flags and PASS or FAIL (engine/ears.mjs checkAudio), and writes
+//   and each stinger once. A loop's level is measured where it comes round, beside its other bar lines, and with each
+//   layer of its `intensity`. Prints numbers, flags and PASS or FAIL (engine/ears.mjs checkAudio), and writes
 //   out/<name>.<cue>.ears.json. Exits 1 when anything fails. No Python needed; tools/ears.py stays as the deeper view.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
@@ -16,12 +19,14 @@ import { availableParallelism } from 'node:os';
 import { ears, checkAudio, bandEnergy, EAR_BANDS } from '../engine/ears.mjs';
 import { SR } from '../engine/dsp.mjs';
 import { lufs } from '../engine/fx.mjs';
-import { renderCue, renderCueParallel, renderOnce, cuesOf } from '../engine/loop.mjs';
+import { renderCue, renderCueParallel, renderOnce, cuesOf, layersOf } from '../engine/loop.mjs';
 import { renderSong } from '../engine/render.mjs';
 import { renderSongParallel } from '../engine/parallel.mjs';
-import { arrange, critic } from '../engine/score.mjs';
+import { arrange, critic, midiToName } from '../engine/score.mjs';
+import { proofread, proofText } from './proof.mjs';
 import { importScore } from '../engine/importers.mjs';
 import { createPool } from './workers.mjs';
+import { nearest } from './cli.mjs';
 
 /** A WAV file's samples: { L, R, sr }. */
 export function readWav(bytes) {
@@ -166,6 +171,10 @@ export async function loadSong(arg) {
     return { song: imported.song, imported, name };
   }
   const path = /\.mjs$|[\\/]/.test(arg) ? resolve(arg) : resolve('songs', `${arg}.mjs`);
+  if (!existsSync(path)) {
+    const songs = existsSync('songs') ? readdirSync('songs').filter((f) => f.endsWith('.mjs')).map((f) => f.slice(0, -4)) : [], near = nearest(name, songs);
+    throw new Error(/\.mjs$|[\\/]/.test(arg) ? `no file ${arg}` : `no song "${arg}" in songs/${near ? `: did you mean ${near}?` : ''}`);
+  }
   return { song: (await import(pathToFileURL(path).href)).default, imported: null, name };
 }
 
@@ -200,6 +209,40 @@ export function printImport(file, imported, log = console.log) {
   }
   for (const [cue, voices] of byCue) log(`     ${cue}: ${voices.join(', ')}`);
   printList('import warnings', imported.report.warnings ?? [], log);
+  printList('put right on the way in (the file has them wrong for the instrument)', imported.report.moved ?? [], log);
+}
+
+/** Every note the voices play, a line for each bar: its beat, its sounding pitch or drum, and its length in quarter notes. */
+export function printNotes(song, arr, { voice = null, bars = null } = {}, log = console.log) {
+  const [from, to] = bars ? bars.split('-').map(Number) : [1, Infinity], wanted = voice?.toLowerCase();
+  let shown = 0;
+  for (const [p, { events }] of Object.entries(arr.parts)) {
+    const name = song.parts[p].name ?? '';
+    if (wanted && p.toLowerCase() !== wanted && !name.toLowerCase().includes(wanted)) continue;
+    const by = new Map();
+    for (const e of events) if (e.bar >= from && e.bar <= (to ?? from)) (by.get(e.bar) ?? by.set(e.bar, []).get(e.bar)).push(e);
+    if (!by.size) continue;
+    shown++;
+    log(`${p}${name && name !== p ? ` (${name})` : ''}`);
+    let last = null, same = 0;
+    for (const [bar, es] of [...by].sort((a, b) => a[0] - b[0])) {
+      const q = es[0].quarter, num = (x) => String(Math.round(x * 100) / 100), at = new Map();
+      for (const e of es) {
+        const beat = num(1 + (e.step / e.spb) * ((arr.timeline[bar - 1].stepDur * e.spb) / q));
+        (at.get(beat) ?? at.set(beat, []).get(beat)).push(e);
+      }
+      const text = [...at].map(([beat, xs]) => `${beat} ${xs.length > 1 ? `[${xs.map((e) => e.drum ?? midiToName(e.midi)).join(' ')}]` : xs[0].drum ?? midiToName(xs[0].midi)}:${num(xs[0].dur / q)}${xs[0].art}${xs[0].syl ? `@${xs[0].syl}` : ''}`).join('  ');
+      if (text === last?.text && bar === last.bar + 1 + same) {
+        same++;
+        continue;
+      }
+      if (same) log(`        (and ${same} more bar${same > 1 ? 's' : ''} of it)`);
+      log(`  ${String(bar).padStart(4)}  ${text}`);
+      [last, same] = [{ text, bar }, 0];
+    }
+    if (same) log(`        (and ${same} more bar${same > 1 ? 's' : ''} of it)`);
+  }
+  if (!shown) throw new Error(`no voice "${voice}" plays there (voices: ${Object.entries(song.parts).map(([p, x]) => (x.name ? `${p} (${x.name})` : p)).join(', ')})`);
 }
 
 /** A titled list, at most 40 lines of it. */
@@ -222,7 +265,7 @@ const show = (name, m, verdict) => {
 export async function* performances(song, { once = false, want = 'all', pool = null } = {}) {
   if (once) {
     const res = pool ? await renderSongParallel(song, { run: pool.run }) : renderSong(song);
-    yield { cue: 'once', L: res.L, R: res.R, renderMs: res.stats.renderMs, form: song.form };
+    yield { cue: 'once', L: res.L, R: res.R, renderMs: res.stats.renderMs, form: song.form, normDb: res.stats.normDb };
     return;
   }
   const loops = cuesOf(song), stings = song.stingers ?? {};
@@ -234,13 +277,63 @@ export async function* performances(song, { once = false, want = 'all', pool = n
     if (Object.hasOwn(loops, cue)) {
       if (Object.hasOwn(stings, cue)) throw new Error(`cue and stinger share the name "${cue}"`);
       const c = pool ? await renderCueParallel(song, { cue, run: pool.run }) : renderCue(song, { cue });
-      yield { cue, ...cueAudio(c), renderMs: c.stats.renderMs, form: [...loops[cue].intro, ...loops[cue].body] };
+      yield { cue, ...cueAudio(c), renderMs: c.stats.renderMs, form: [...loops[cue].intro, ...loops[cue].body], loop: c };
     } else {
       const form = stings[cue], t = performance.now();
       const { L, R } = renderOnce(song, form);
       yield { cue, L, R, renderMs: performance.now() - t, form, stinger: true };
     }
   }
+}
+
+// The mean power (dB) of stretches of a sound, through a filter that hears about as an ear does
+function levels(L, R, at) {
+  const y = new Float64Array(L.length + 1);
+  let a = 0, b = 0;
+  for (let i = 0; i < L.length; i++) {
+    // the lows count less: a one-pole high-pass at 100 Hz on each side
+    a += 0.01414 * (L[i] - a);
+    b += 0.01414 * (R[i] - b);
+    y[i + 1] = y[i] + (L[i] - a) ** 2 + (R[i] - b) ** 2;
+  }
+  return at.map(([s, e]) => 10 * Math.log10((y[Math.min(L.length, e)] - y[s]) / Math.max(1, e - s) + 1e-12));
+}
+const quantile = (xs, q) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(q * xs.length))] ?? 0;
+const r1 = (x) => Math.round(x * 10) / 10;
+
+/** Measure one cue as a game hears it: its loop twice round, and the seam beside the loop's own bar lines. */
+export function measureCue(r, target) {
+  const names = Object.keys(r.loop), n = r.loop[names[0]].L.length, L = new Float32Array(2 * n), R = new Float32Array(2 * n);
+  for (const s of Object.values(r.loop)) for (let i = 0; i < n; i++) {
+    L[i] += s.L[i];
+    R[i] += s.R[i];
+  }
+  L.copyWithin(n, 0, n);
+  R.copyWithin(n, 0, n);
+  // the loudest 0.4 s in the last 1.2 s before each bar line against the loudest in the first 1.2 s after it: a phrase
+  // that ends on a rest does not step down
+  const m = ears(L, R), w = Math.round(1.2 * SR), hop = Math.round(0.2 * SR), spans = [0, 1, 2, 3, 4].map((k) => k * hop);
+  const jump = (t) => {
+    const c = Math.round(t * SR), at = levels(L.subarray(Math.max(0, c - w), c + w), R.subarray(Math.max(0, c - w), c + w), [0, Math.min(c, w)].flatMap((side) => spans.map((s) => [side + s, side + s + 2 * hop])));
+    return Math.abs(Math.max(...at.slice(5)) - Math.max(...at.slice(0, 5)));
+  };
+  const inside = r.bodyBars.slice(1).map((b) => b.t).filter((t) => t > 1.3 && t < r.body - 1.3).map(jump), seam = jump(r.body), usual = quantile(inside, 0.9);
+  const problems = [];
+  if (Math.abs(m.integrated_lufs - target) > 1) problems.push(`loudness ${m.integrated_lufs} LUFS, meant ${target}`);
+  if (m.true_peak_dbtp > -1) problems.push(`true peak ${m.true_peak_dbtp} dBTP`);
+  if (m.clicks) problems.push(`${m.clicks} clicks`);
+  if (m.loudness_range_lu > 10) problems.push(`loud and soft ${m.loudness_range_lu} LU apart`);
+  if (seam > Math.max(5, 1.25 * usual)) problems.push(`the level steps ${r1(seam)} dB at the seam, ${r1(usual)} at most bar lines`);
+  return { seconds: r1(r.body), bars: r.bodyBars.length, lufs: m.integrated_lufs, range: m.loudness_range_lu, peak: m.true_peak_dbtp, seam: r1(seam), usual: r1(usual), problems, L, R };
+}
+
+/** How loud a loop is as its `intensity` rises: the layers that always play, then each one that joins. */
+function strengths(song, c) {
+  const joining = song.intensity.filter((l) => c.loop[l]), n = Object.values(c.loop)[0].L.length, L = new Float32Array(n), R = new Float32Array(n);
+  const add = (l) => { for (let i = 0; i < n; i++) (L[i] += c.loop[l].L[i]), (R[i] += c.loop[l].R[i]); };
+  const level = () => { const x = lufs(L, R); return x > -70 ? x.toFixed(1) : 'silence'; };
+  Object.keys(layersOf(song)).filter((l) => !joining.includes(l)).forEach(add);
+  return [level(), ...joining.map((l) => { add(l); return `+${l} ${level()}`; })];
 }
 
 async function checkFile(f, options) {
@@ -267,12 +360,30 @@ async function checkFile(f, options) {
   const notes = critic(song, arr).warnings;
   if (notes.length) printList('critic notes (repairs first)', notes);
   else console.log('critic notes: none');
+  // (advice: a wrong note, or an ornament that one of them has alone)
+  const parted = arr.errors.length ? [] : proofread(arr).map(proofText);
+  if (parted.length) printList('two voices double each other but for one note', parted);
+  if (notes.some((n) => n.startsWith('nothing plays'))) {
+    console.log(`FAIL ${name}: nothing plays`);
+    return 1;
+  }
   const score = { importWarnings: imported?.report.warnings ?? [], criticNotes: notes };
   const issues = score.importWarnings.length + notes.length;
+  if (options.notes != null) printNotes(song, arr, { voice: options.notes || null, bars: options.bars });
+  if (options.notes != null || options.scoreOnly) return options.strict && issues ? 1 : 0;
   let failed = 0;
-  for await (const { cue, L, R, form, renderMs, stinger } of performances(song, options)) {
+  const asked = song.loops || song.loop, loops = cuesOf(song);
+  for await (const { cue, L, R, form, renderMs, stinger, loop } of performances(song, options)) {
     const m = ears(L, R);
-    const v = checkAudio(m, { lufs: song.master?.lufs ?? -16 });
+    const v = checkAudio(m, { lufs: loops[cue]?.lufs ?? song.master?.lufs ?? -16 });
+    if (loop) {
+      // a loop that was asked for has to come round. A piece taken whole may end as pieces do: then it is not one
+      const { seam, usual, range } = measureCue(loop, m.integrated_lufs), beat = (b) => b.dur / b.beats, [first, last] = [loop.bodyBars[0], loop.bodyBars.at(-1)];
+      if (asked && range > 10) v.warnings.push(`loud and soft are ${range} LU apart: under a game, the soft passages go unheard`);
+      if (asked && Math.abs(beat(last) / beat(first) - 1) > 0.03) v.warnings.push(`its last bar is ${beat(last) > beat(first) ? 'slower' : 'faster'} than its first (${Math.round(100 * Math.abs(beat(last) / beat(first) - 1))}%), so the tempo jumps each time it comes round`);
+      if (seam > Math.max(5, 1.25 * usual)) (asked ? v.problems : v.warnings).push(`the level steps ${seam} dB where the loop comes round, ${usual} at most bar lines${asked ? '' : ' (a piece that ends is played once: --once)'}`);
+      v.pass = !v.problems.length;
+    }
     if (options.strict && issues) {
       v.pass = false;
       v.problems.push(`--strict: ${issues} import warning(s) or critic note(s) in the score`);
@@ -281,6 +392,7 @@ async function checkFile(f, options) {
     show(`${name}${label} (rendered in ${(renderMs / 1000).toFixed(1)} s)`, m, v);
     const sections = sectionLoudness(song, L, R, form);
     if (sectionLine(sections)) console.log(`     ${sectionLine(sections)}`);
+    if (loop && song.intensity?.length) console.log(`     intensity from 0 to 1: ${strengths(song, loop).join(', ')} LUFS`);
     writeFileSync(`out/${name}.${cue}.ears.json`, JSON.stringify({ ...m, score, sections, verdict: v }, null, 1));
     if (!v.pass) failed++;
   }
@@ -290,26 +402,34 @@ async function checkFile(f, options) {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const args = process.argv.slice(2), files = [];
   let nW = availableParallelism(), want, usage = false;
-  const once = args.includes('--once'), strict = args.includes('--strict');
+  const once = args.includes('--once'), strict = args.includes('--strict'), scoreOnly = args.includes('--score');
+  let notes = null, bars = null;
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === '--workers') nW = Number(args[++i]);
+    else if (a === '--notes') { // a voice may follow, a file may too
+      const next = args[i + 1];
+      notes = next && !next.startsWith('--') && !SCORE.test(next) && !/\.mjs$/.test(next) && files.length ? args[++i] : '';
+    } else if (a === '--bars') {
+      bars = args[++i];
+      if (!/^\d+(-\d+)?$/.test(bars ?? '')) usage = true;
+    }
     else if (a === '--cue') {
       want = args[++i];
       if (!want || want.startsWith('--')) usage = true;
     } else if (!a.startsWith('--')) files.push(a);
-    else if (a !== '--once' && a !== '--strict') usage = true;
+    else if (!['--once', '--strict', '--score'].includes(a)) usage = true;
   }
   if (!files.length || usage || (once && want) || !Number.isSafeInteger(nW) || nW <= 0) {
-    console.error('usage: npm run ears -- FILE.wav [...] | out/stems/<name> | songs/<name>.mjs | quest.abc | piece.krn | piece.mid | score.mxl [--cue NAME|all | --once] [--strict] [--workers N]');
+    console.error('usage: npm run ears -- FILE.wav [...] | out/stems/<name> | songs/<name>.mjs | quest.abc | piece.krn | piece.mid | score.mxl [--cue NAME|all | --once] [--strict] [--score | --notes [VOICE] [--bars A-B]] [--workers N]');
     process.exit(args.includes('--help') ? 0 : 2);
   }
   mkdirSync('out', { recursive: true });
-  const pool = files.some((f) => !/\.wav$/i.test(f) && !(existsSync(f) && statSync(f).isDirectory())) && nW > 1 ? createPool(nW) : null;
+  const pool = files.some((f) => !/\.wav$/i.test(f) && !(existsSync(f) && statSync(f).isDirectory())) && nW > 1 && !scoreOnly && notes == null ? createPool(nW) : null;
   try {
     for (const f of files) {
       try {
-        if (await checkFile(f, { once, strict, want, pool })) process.exitCode = 1;
+        if (await checkFile(f, { once, strict, want, pool, scoreOnly, notes, bars })) process.exitCode = 1;
       } catch (err) {
         console.error(`FAIL ${basename(f)}: ${err.message}`);
         process.exitCode = 1;

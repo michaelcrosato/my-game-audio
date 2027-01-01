@@ -1461,9 +1461,10 @@ The owner asked whether a blind rewrite or improving the engine is the better wa
       score and samples as in 0.30.0.
 - [ ] Projects that pin the 0.29.0 pack still offer the two older ones. Each has to move to the new pack in its own
       repository.
-- [ ] Decide on tied chords. The default MusicXML import strikes them again: about 4,400 notes in 60 of the library's
+- [x] Decide on tied chords. The default MusicXML import strikes them again: about 4,400 notes in 60 of the library's
       95 MusicXML scores. Holding them changes approved scores, so the catalogue needs a new revision and a listen.
-- [ ] Decide on `songs/beethoven_moonlight.mjs`: a wrong note in bar 48 (F sharp for E), 24 keys struck twice at once,
+      *Held since 0.32.0, as they are written (M24). The listen is still to come.*
+- [x] *(Corrected in 0.32.0.)* Decide on `songs/beethoven_moonlight.mjs`: a wrong note in bar 48 (F sharp for E), 24 keys struck twice at once,
       and mf where the score says "sempre pp". No game can pick it now, but the studio and the library play it.
 - [ ] With the owner's approval, offer the pianist treatment for the library's other piano pieces.
 
@@ -1503,3 +1504,41 @@ silent: the tune played wrong and every check passed.
       second listener's round (M21) needs the page published again.
 - [ ] `compat: true` still differs from the Python importer on scores without MusicXML sound IDs, where music21 guesses a
       sound from the MIDI program or the name (an Alto staff is a choir there and violas here). The test scores have IDs.
+
+### M23. An orchestra, loops, words (0.31.0, 31 December 2026)
+
+The owner asked for a plan to improve everything, with the orchestra and a library for loops, and gave full authority over the
+repository's rules. [PLAN.md](PLAN.md) has what was found, built and measured; [the changelog](../CHANGELOG.md) has the
+details. What to remember:
+
+- The hall, not the instruments, kept the orchestra from sounding real. The same notes went from 0.83 to 0.89 in similarity to
+  recordings with a longer, fuller room. Instruments with the right partials alone changed nothing a listening model noticed.
+- Loops were in the library all along: 76 of its first 100 pieces contain a passage that returns to its own beginning.
+- Three reviewers who had not written the code found about sixty faults before the merge.
+
+### M24. A score is played as it is written (0.32.0, 1 January 2027)
+
+Four agents used 0.31.0 as newcomers would. What stopped or misled them, and what the repair turned up:
+
+- [x] **A slur joined only its last note, every second pair of endings was skipped and tied chords were struck again**, and no
+      check said so. A score sounds plausible either way: only somebody who reads the notes beside the score sees it. 232,000
+      notes of the library are joined now (116,000 before), and thirteen of its scores got lost repeats back.
+- [x] **Decided: ties hold, and a breath mark is a breath after its note**, as the scores and the ABC standard have them. Both
+      change music that was approved or kept as a take. The takes' marks were moved so that they play the same.
+- [x] **Music that was being prepared made the player wait** for the whole render: 10 to 14 seconds from click to note in the
+      game the agent built. It streams meanwhile now.
+- [x] **Wrong notes in the library.** A check for voices out of step or in the wrong key was built against planted mistakes (half of
+      the library to fit it, the other half to report on), and then found real ones. Looking at why some stayed hidden gave the
+      proofreader: two voices that double each other and part for one note. Of 121 places it was sure of, 90 were accepted by
+      hand, each by its line, its chord and who else has the note. With the other searches that made 177 corrections in 48
+      scores. None is in a file: `import.transpose` has them all, and deleting a line undoes it.
+- [x] **Two readers looked for ways to break it** before the merge, one with scores written for the purpose, one with a player on a
+      simulated clock. The first found fifteen faults where two rules meet: a hairpin over a section's edge, a mark on the second
+      note of a tie, an ornament on a chord. The second found as many, the worst of them a crossfade that broke when the exact
+      loop came in the middle of it, and music that stopped for good when the loop took too long.
+- [x] **Two more read the repairs**, and found twenty-one faults, nearly all of them in code written the day before: a note held over
+      the sign of a repeat, a loop that arrived in the last bar of its stream and made the music swell by 12 dB, full storage that
+      counted as stored. A repair needs its own reader.
+- [x] **The simulated page stays** (`test/page.mjs`, `test/player-random.test.mjs`): the player of 0.31.0 fails one in forty of its
+      plays. Made harder by the second reader's ideas (loops of one bar, fades longer than a stream, full and slow storage, music
+      whose level the player measures), it runs clean for twenty thousand, and it found two faults that no reader had.

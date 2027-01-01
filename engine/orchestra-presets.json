@@ -39,7 +39,9 @@
     "geige",
     "vln",
     "vn",
-    "vl"
+    "vl",
+    "violines",
+    "violinos"
    ],
    "gm": [
     40,
@@ -144,7 +146,13 @@
     "bass viol",
     "gamba",
     "vc",
-    "vlc"
+    "vlc",
+    "violonchelo",
+    "violonchelos",
+    "violoncelo",
+    "violoncelos",
+    "chelo",
+    "chelos"
    ],
    "gm": [
     42
@@ -197,7 +205,11 @@
     "bassi",
     "basses",
     "bass (strings)",
-    "violone"
+    "violone",
+    "contrabajo",
+    "contrabajos",
+    "contrabaixo",
+    "contrabaixos"
    ],
    "gm": [
     43
@@ -308,7 +320,8 @@
      "pick": 0.18,
      "decay": 0.7,
      "damp": 0.55,
-     "ring": true
+     "ring": true,
+     "dyn": "touch"
     }
    },
    "range": [
@@ -317,7 +330,7 @@
    ],
    "pan": -0.5,
    "send": -11,
-   "gain": 0.5,
+   "gain": 2.7,
    "fx": [
     [
      "eq",
@@ -385,7 +398,8 @@
      "pick": 0.18,
      "decay": 0.9,
      "damp": 0.55,
-     "ring": true
+     "ring": true,
+     "dyn": "touch"
     }
    },
    "range": [
@@ -394,7 +408,7 @@
    ],
    "pan": 0.15,
    "send": -11,
-   "gain": -1.4,
+   "gain": 0.8,
    "fx": [
     [
      "eq",
@@ -454,7 +468,8 @@
      "pick": 0.18,
      "decay": 1.3,
      "damp": 0.55,
-     "ring": true
+     "ring": true,
+     "dyn": "touch"
     }
    },
    "range": [
@@ -463,7 +478,7 @@
    ],
    "pan": 0.4,
    "send": -11,
-   "gain": -3.2,
+   "gain": -0.8,
    "fx": [
     [
      "eq",
@@ -523,7 +538,8 @@
      "pick": 0.18,
      "decay": 1.8,
      "damp": 0.55,
-     "ring": true
+     "ring": true,
+     "dyn": "touch"
     }
    },
    "range": [
@@ -532,7 +548,7 @@
    ],
    "pan": 0.6,
    "send": -11,
-   "gain": -3.9,
+   "gain": -1.5,
    "fx": [
     [
      "eq",
@@ -606,7 +622,9 @@
     "flûte",
     "flûtes",
     "grande flute",
-    "fl"
+    "fl",
+    "flauta",
+    "flautas"
    ],
    "gm": [
     73,
@@ -649,7 +667,9 @@
     "ottavino",
     "kleine flote",
     "petite flute",
-    "picc"
+    "picc",
+    "flautin",
+    "flautim"
    ],
    "gm": [
     72
@@ -689,7 +709,9 @@
     "recorder",
     "flauto dolce",
     "blockflote",
-    "flute a bec"
+    "flute a bec",
+    "flauta dulce",
+    "flauta doce"
    ],
    "gm": [
     74
@@ -768,7 +790,8 @@
     "cor anglais",
     "corno inglese",
     "englischhorn",
-    "eh"
+    "eh",
+    "corno ingles"
    ],
    "gm": [
     69
@@ -819,7 +842,9 @@
     "bassetthorner",
     "cor de basset",
     "cl",
-    "kl"
+    "kl",
+    "clarinete",
+    "clarinetes"
    ],
    "gm": [
     71
@@ -857,7 +882,9 @@
     "clarinetto basso",
     "bassklarinette",
     "clarinette basse",
-    "b cl"
+    "b cl",
+    "clarinete bajo",
+    "clarinete baixo"
    ],
    "gm": [],
    "sounds": [
@@ -898,7 +925,10 @@
     "basson",
     "bassons",
     "fg",
-    "bsn"
+    "bsn",
+    "fagot",
+    "fagotes",
+    "fagote"
    ],
    "gm": [
     70
@@ -941,7 +971,9 @@
     "cfg",
     "sarrusophone",
     "contrabass sarrusophone",
-    "bass sarrusophone"
+    "bass sarrusophone",
+    "contrafagot",
+    "contrafagote"
    ],
    "gm": [],
    "sounds": [
@@ -978,7 +1010,10 @@
     "sopranino saxophone",
     "sopranino sax",
     "soprano saxophone",
-    "soprano sax"
+    "soprano sax",
+    "saxofon soprano",
+    "saxofone soprano",
+    "saxo soprano"
    ],
    "gm": [
     64
@@ -1014,7 +1049,10 @@
     "alto saxophone",
     "alto sax",
     "saxophone",
-    "sax"
+    "sax",
+    "saxofon alto",
+    "saxofone alto",
+    "saxo alto"
    ],
    "gm": [
     65
@@ -1050,7 +1088,10 @@
    "fx": [],
    "aliases": [
     "tenor saxophone",
-    "tenor sax"
+    "tenor sax",
+    "saxofon tenor",
+    "saxofone tenor",
+    "saxo tenor"
    ],
    "gm": [
     66
@@ -1089,7 +1130,10 @@
     "contrabass saxophone",
     "baritone saxophone",
     "baritone sax",
-    "bari sax"
+    "bari sax",
+    "saxofon baritono",
+    "saxofone baritono",
+    "saxo baritono"
    ],
    "gm": [
     67
@@ -1176,7 +1220,9 @@
     "waldhorn",
     "horner",
     "hn",
-    "hr"
+    "hr",
+    "trompa",
+    "trompas"
    ],
    "gm": [
     60
@@ -1221,11 +1267,19 @@
     "trompete",
     "trompeten",
     "trompette",
-    "trompettes", "piccolo trumpet", "tromba piccola", "trompette piccolo", "piccolotrompete", "kleine trompete",
+    "trompettes",
+    "piccolo trumpet",
+    "tromba piccola",
+    "trompette piccolo",
+    "piccolotrompete",
+    "kleine trompete",
     "clarino",
     "clarini",
     "tpt",
-    "tr"
+    "tr",
+    "trompeta",
+    "trompetas",
+    "trompetes"
    ],
    "gm": [
     56,
@@ -1266,7 +1320,9 @@
     "cornetto",
     "cornetti",
     "kornett",
-    "cornet a pistons"
+    "cornet a pistons",
+    "corneta",
+    "cornetas"
    ],
    "gm": [],
    "sounds": [
@@ -1305,7 +1361,8 @@
     "posaunen",
     "tbn",
     "trb",
-    "pos"
+    "pos",
+    "trombon"
    ],
    "gm": [
     57
@@ -1343,7 +1400,9 @@
     "bass trombone",
     "bassposaune",
     "trombone basso",
-    "trombone basse"
+    "trombone basse",
+    "trombon bajo",
+    "trombone baixo"
    ],
    "gm": [],
    "sounds": [
@@ -1564,7 +1623,9 @@
     "timbales",
     "kettledrum",
     "kettledrums",
-    "timp"
+    "timp",
+    "timbal",
+    "timpanos"
    ],
    "gm": [
     47
@@ -1669,7 +1730,8 @@
     "xylophone",
     "xilofono",
     "xylophon",
-    "xyl"
+    "xyl",
+    "xilofone"
    ],
    "gm": [
     13
@@ -1764,7 +1826,8 @@
     "vibraphon",
     "vibrafono",
     "vibes",
-    "vib"
+    "vib",
+    "vibrafone"
    ],
    "gm": [
     11
@@ -1824,7 +1887,8 @@
     "campane",
     "glocken",
     "cloches",
-    "bells"
+    "bells",
+    "campanas"
    ],
    "gm": [
     14
@@ -1967,7 +2031,8 @@
     "pick": 0.27,
     "decay": 5,
     "damp": 0.32,
-    "ring": true
+    "ring": true,
+    "dyn": "touch"
    },
    "range": [
     24,
@@ -1975,7 +2040,7 @@
    ],
    "pan": -0.6,
    "send": -10,
-   "gain": -4.6,
+   "gain": -2.4,
    "fx": [
     [
      "eq",
@@ -2003,7 +2068,8 @@
     "harfen",
     "harpe",
     "harpes",
-    "hp"
+    "hp",
+    "harpa"
    ],
    "gm": [
     46
@@ -2064,7 +2130,9 @@
     "clavecin",
     "continuo",
     "basso continuo",
-    "cemb"
+    "cemb",
+    "clave",
+    "cravo"
    ],
    "gm": [
     6
@@ -2092,7 +2160,8 @@
     "orgel",
     "orgue",
     "pipe organ",
-    "org"
+    "org",
+    "orgao"
    ],
    "gm": [
     19,
@@ -2992,7 +3061,9 @@
     "clean guitar",
     "jazz guitar",
     "elec guitar",
-    "el guitar"
+    "el guitar",
+    "guitarra electrica",
+    "guitarra eletrica"
    ],
    "gm": [
     26,
@@ -3152,7 +3223,9 @@
     "fender bass",
     "elec bass",
     "bassgitarre",
-    "basse electrique"
+    "basse electrique",
+    "bajo electrico",
+    "baixo eletrico"
    ],
    "gm": [
     32,
@@ -3582,7 +3655,9 @@
     "große trommel",
     "tamburo grande",
     "bd",
-    "gc"
+    "gc",
+    "bombo",
+    "bumbo"
    ],
    "sounds": [
     "drum.bass-drum"
@@ -3599,7 +3674,10 @@
     "caisse claire",
     "tambour",
     "kleine trommel",
-    "sd"
+    "sd",
+    "caja",
+    "redoblante",
+    "caixa"
    ],
    "sounds": [
     "drum.snare-drum",
@@ -3615,7 +3693,10 @@
     "piatto",
     "becken",
     "cymbales",
-    "cym"
+    "cym",
+    "platillo",
+    "platillos",
+    "pratos"
    ],
    "sounds": [
     "metal.cymbal.crash",
@@ -3627,7 +3708,9 @@
     "suspended cymbal",
     "piatto sospeso",
     "cymbale suspendue",
-    "hangendes becken"
+    "hangendes becken",
+    "platillo suspendido",
+    "prato suspenso"
    ],
    "sounds": [
     "metal.cymbal.suspended"
@@ -3639,7 +3722,8 @@
     "triangolo",
     "triangel",
     "trgl",
-    "tri"
+    "tri",
+    "triangulo"
    ],
    "sounds": [
     "metal.triangle"
@@ -3664,7 +3748,9 @@
     "tambour de basque",
     "schellentrommel",
     "tamburin",
-    "tamb"
+    "tamb",
+    "pandereta",
+    "pandeiro"
    ],
    "sounds": [
     "drum.tambourine"
@@ -3689,7 +3775,9 @@
     "castanets",
     "castagnette",
     "castagnettes",
-    "kastagnetten"
+    "kastagnetten",
+    "castanuelas",
+    "castanholas"
    ],
    "sounds": [
     "wood.castanets"

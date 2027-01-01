@@ -4,7 +4,7 @@
 // of partJob(job) computed somewhere (a Web Worker, a Node worker thread, or this thread for tests).
 import { hash } from './dsp.mjs';
 import { arrange, freeze } from './score.mjs';
-import { renderPart, createMix, mixOrder, partFrames, planSong, busOut, masterCueJob } from './render.mjs';
+import { renderTracks, createMix, mixOrder, partFrames, planSong, busOut, masterCueJob, startingIn } from './render.mjs';
 import { songOf } from './orchestra.mjs';
 
 const now = () => (globalThis.performance ? performance.now() : Date.now());
@@ -23,8 +23,8 @@ function arrangementOf(song, key) {
 }
 
 /**
- * The worker's side: one part of a song rendered, as renderPart returns it ([{ L, R, pan }] or null). The job is
- * { song (frozen: no functions), key (names the song and form, for the arrangement cache), pname, N, offset, range }.
+ * The worker's side: one part of a song rendered ([{ L, R, pan, at }], the stretches where it sounds, or null). The job is
+ * { song (frozen: no functions), key (names the song and form, for the arrangement cache), pname, N, offset, range, lead }.
  * A bus job, { bus, spec, L, R, bpm }, returns the bus's output for that input as [{ L, R }] (busOut), and a master
  * job, { master }, a cue's mastered head, loop and entry (masterCueJob): the reverbs and the master run in the pool
  * too, not on the thread that mixes.
@@ -35,10 +35,10 @@ export function partJob(job) {
     const w = busOut(job.bus, job.spec, job.L, job.R, job.bpm);
     return [{ L: w.L, R: w.R, pan: 0 }];
   }
-  const { key, pname, N, offset = 0, range = null } = job;
+  const { key, pname, N, offset = 0, range = null, lead = false } = job;
   const song = songOf(job.song);
   const arr = arrangementOf(song, key ?? JSON.stringify(song).length + ':' + hash(JSON.stringify(song)));
-  return renderPart(song, arr, pname, N, { offset, range });
+  return renderTracks(song, arr, pname, N, { offset, range, lead });
 }
 /** The buffers a part job's result can transfer to the thread that asked for it: every typed array in it, once. */
 export function partTransfer(result) {
@@ -56,10 +56,10 @@ export function partTransfer(result) {
  * mixParts with the parts rendered by `run`: at most `ahead` parts in flight or waiting their turn (memory stays
  * bounded), each added in order as soon as it and those before it are back. Returns { L, R, partMs }.
  */
-export async function mixPartsParallel(song, arr, N, { only = null, offset = 0, range = null, stems = null, take = N, run, ahead = 8 } = {}) {
+export async function mixPartsParallel(song, arr, N, { only = null, offset = 0, range = null, lead = false, stems = null, take = N, run, ahead = 8 } = {}) {
   if (!Number.isInteger(ahead) || ahead <= 0) throw new Error('ahead must be a positive integer');
   song = songOf(song); // a preset named in place of a spec, a room in one word (orchestra.mjs)
-  const names = mixOrder(song, only).filter((p) => (range ? arr.parts[p].events.some((e) => e.t >= range[0] && e.t < range[1]) : arr.parts[p].events.length));
+  const names = mixOrder(song, only).filter((p) => arr.parts[p].events.some(startingIn(range, lead)));
   const text = JSON.stringify(song);
   const key = `${text.length}:${hash(text)}`;
   const mix = createMix(song, take, { only, stems });
@@ -68,7 +68,7 @@ export async function mixPartsParallel(song, arr, N, { only = null, offset = 0, 
   const start = (k) => {
     const t = now();
     const n = partFrames(song, names[k], N, take);
-    jobs[k] = Promise.resolve(run({ song, key, pname: names[k], N: n, offset, range })).then((tr) => ((partMs[names[k]] = Math.round(now() - t)), tr));
+    jobs[k] = Promise.resolve(run({ song, key, pname: names[k], N: n, offset, range, lead })).then((tr) => ((partMs[names[k]] = Math.round(now() - t)), tr));
     // We await in mix order. A later part may fail first or be cancelled with the whole pool.
     jobs[k].catch(() => {});
   };

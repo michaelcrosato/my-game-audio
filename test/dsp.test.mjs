@@ -66,7 +66,7 @@ test('stereo mastering matches shared stem curves on both sides of the true-peak
   for (const delay of [1, 7, 8, 64, 221, L.length + 1]) {
     const gain = curve(delay), a = L.slice(), b = R.slice();
     limit(a, b, { lookahead: delay / SR });
-    const apply = (x) => x.map((_, i) => i < delay ? 0 : x[i - delay] * gain[i]);
+    const apply = (x) => x.map((v, i) => v * gain[Math.min(x.length - 1, i + delay)]); // in time: the gain is read ahead
     assert.deepEqual(a, apply(L));
     assert.deepEqual(b, apply(R));
   }

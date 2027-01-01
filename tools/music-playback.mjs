@@ -7,7 +7,7 @@ import { selection } from './game-list.mjs';
 export async function offlinePage(html, run, { init, timeout = 180000 } = {}) {
   const browser = await chromium.launch({ channel: process.env.MGA_BROWSER_CHANNEL || undefined, chromiumSandbox: true });
   const url = 'http://127.0.0.1:47893/game.html';
-  const policy = "default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; img-src data: blob:; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+  const policy = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src data: blob:; img-src data: blob:; media-src data: blob:; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
   const problems = [];
   let timer;
   try {
@@ -16,6 +16,7 @@ export async function offlinePage(html, run, { init, timeout = 180000 } = {}) {
     page.setDefaultTimeout(10000);
     let loaded = false;
     await context.route('**/*', async (route) => {
+      if (/^(data|blob):/.test(route.request().url())) return route.continue(); // what the page carries itself
       if (!loaded && route.request().url() === url) {
         loaded = true;
         return route.fulfill({ contentType: 'text/html; charset=utf-8', headers: { 'Content-Security-Policy': policy }, body: html });
@@ -63,13 +64,28 @@ function install() {
     p.sfx = (sound, options) => {
       const spec = typeof sound === 'string' ? own.get(sound) ?? api.SOUNDS[sound] : sound;
       if (spec?.cat === 'jingles') record({ review: 'Review the musical jingle on the effects bus. No listed track supplies a stinger.' });
-      return fx(sound, options);
+      try {
+        return fx(sound, options);
+      } catch (e) {
+        record({ error: `A sound failed. ${e.message}` });
+        throw e;
+      }
+    };
+    const say = p.say;
+    p.say = (...args) => {
+      const said = say(...args);
+      said.catch((e) => record({ error: `A spoken line failed. ${e.message}` }));
+      return said;
     };
     // intensity() and finish() turn layers, cues and the piece's ending themselves: what they call is theirs, not the game's
     for (const name of ['intensity', 'finish']) {
       const call = p[name];
       p[name] = (...args) => {
-        if (args.length || name === 'finish') record({ name, value: args[0] });
+        // a game may ask at every frame: one record of how low and how high it asked since the last look
+        const x = { calm: 0.15, tense: 0.55, full: 1 }[args[0]] ?? args[0], last = events.at(-1);
+        if (name === 'finish') record({ name });
+        else if (args.length && last?.name === name) Object.assign(last, { lo: Math.min(last.lo, x), hi: Math.max(last.hi, x) });
+        else if (args.length) record({ name, lo: x, hi: x });
         inside = true;
         try {
           return call(...args);
@@ -147,14 +163,19 @@ const NAMED = { calm: 0.15, tense: 0.55, full: 1 };
 /** Whether an intensity is the one planned, or lies between the two planned. */
 const within = (x, plan) => (Array.isArray(plan) ? (NAMED[x] ?? x) >= plan[0] - 1e-9 && (NAMED[x] ?? x) <= plan[1] + 1e-9 : (NAMED[x] ?? x) === plan);
 
-function verifyCall(event, row, plan, list, review) {
+// One thing the page did, against the row of its scene. While one scene gives way to the next, what either plans is right:
+// `rows` are both
+function verifyCall(event, rows, plan, list, review) {
+  rows = rows.filter(Boolean);
+  const row = rows[0];
   if (event.review) review.add(event.review);
   if (event.error) throw Error(event.error);
-  if (event.name === 'layer') {
-    if (!row?.id || row.layers[event.layer] !== event.gain) throw Error(`Unplanned layer ${event.layer} or level. Follow the scene row.`);
+  if (event.name === 'layer' && !rows.some((r) => r.id && r.layers[event.layer] === event.gain)) throw Error(`Unplanned layer ${event.layer} or level. Follow the scene row.`);
+  if (event.name === 'intensity' && rows.some((r) => r.id)) {
+    const odd = [event.lo, event.hi].find((x) => !rows.some((r) => r.id && within(x, r.intensity)));
+    if (odd !== undefined) throw Error(`Unplanned intensity ${odd} in "${row.scene}", which plans ${row.intensity === undefined ? 'none' : [row.intensity].flat().join('..')}. Follow the scene row, or plan a range such as intensity=0.2..1 for a value the game moves.`);
   }
-  if (event.name === 'intensity' && row?.id && !within(event.value, row.intensity)) throw Error(`Unplanned intensity ${event.value}. Follow the scene row, or plan a range such as intensity=0.2..1 for a value the game moves.`);
-  if (event.name === 'finish' && !row?.finish) throw Error('finish() is not in the plan for this scene. Follow the scene row.');
+  if (event.name === 'finish' && !rows.some((r) => r.finish)) throw Error('finish() is not in the plan for this scene. Follow the scene row.');
   if (!['music', 'prepare', 'instance'].includes(event.name)) return;
   const digest = event.raw && sha256(event.raw);
   const track = list.tracks.find((t) => t.sha256 === digest);
@@ -178,6 +199,21 @@ function verifyCall(event, row, plan, list, review) {
   return track.id;
 }
 
+// What the page was doing when the check gave up, for whoever has to mend it
+function whatWasSeen(s, row, requested, current) {
+  const { id } = row, off = (n, v) => `${n} is at ${v === undefined ? 'nothing' : Math.round(v * 1000) / 1000}`;
+  if (!s.player) return 'The page has made no player yet.';
+  if (!id) return s.active || s.fading ? `${current ?? 'Music'} still plays.` : 'Something else still sounds on the music bus.';
+  if (!s.active && requested !== id) return 'The page has not asked for it. Check the gesture and the action of this row.';
+  if (!s.active || !s.running) return 'The page asked for it and it has not begun: it is still being rendered (a busy machine may take longer: --timeout 120), or the audio is still locked (unlock() on the gesture).';
+  if (current !== id) return `${current ?? 'Another score'} plays instead.`;
+  const layers = Object.entries({ base: 1, ...(row.intensity === undefined ? {} : s.asked), ...row.layers }).filter(([n, v]) => Math.abs(s.layers[n] - v) >= 0.0015);
+  if (row.intensity !== undefined && !within(s.intensity, row.intensity)) return `It plays, but its ${off('intensity', s.intensity)} where the plan has ${[row.intensity].flat().join('..')}.`;
+  if (s.tier && s.cue !== s.tier) return `It plays, and is still on its way from ${s.cue} to ${s.tier}.`;
+  if (layers.length) return `It plays, but its layer ${layers.map(([n, v]) => `${off(n, s.layers[n])}, planned ${Math.round(v * 1000) / 1000}`).join(' and ')}.`;
+  return 'It plays, but nothing of it reaches the output. Check the mute, the volumes and the buses.';
+}
+
 /**
  * How long a plan's whole route may take: each scene's planned wait or click, and up to TIMEOUT to be ready and TIMEOUT
  * to be verified. A scene that hangs still fails on its own timeout.
@@ -189,10 +225,10 @@ export async function observe(html, plan, list, { timeout = 45000 } = {}) {
   return offlinePage(html, async (page) => {
     const scenes = [], review = new Set();
     let current, previous, requested, finished;
-    async function sample(row, next = row) {
+    async function sample(row, next = row, before = null) {
       const s = await page.evaluate((x) => window.__scoreProbe(x), [next?.intensity].flat()[0]);
       for (const event of s.events) {
-        const id = verifyCall(event, row, plan, list, review);
+        const id = verifyCall(event, [row, before], plan, list, review);
         if (event.name === 'instance') current = id;
         if (event.name === 'music') requested = id;
         if (event.name === 'finish') finished = true;
@@ -215,17 +251,21 @@ export async function observe(html, plan, list, { timeout = 45000 } = {}) {
       try {
         if (action.startsWith('#')) await page.locator(action).click({ timeout: Math.min(timeout, 5000) });
         else if (action.startsWith('key:')) await page.keyboard.press(action.slice(4));
-        else await page.waitForTimeout(+action.slice(5) * 1000);
-      } catch {
+        else for (let left = +action.slice(5) * 1000; left > 0; left -= 250) { // what happens meanwhile is the scene before's
+          await page.waitForTimeout(Math.min(left, 250));
+          await sample(previous, row, left <= 500 ? row : null);
+        }
+      } catch (e) {
+        if (action.startsWith('wait:')) throw e;
         review.add(`${scene}: could not exercise ${action}. Supply a reproducible route before approval.`);
         break;
       }
       const until = Date.now() + timeout * (row.finish ? 2 : 1); // an ending waits for its phrase, then plays out
-      let first, peak = 0;
+      let first, seen, peak = 0;
       const track = id && selection(list, id);
       while (true) {
         await page.waitForTimeout(65);
-        const s = await sample(row);
+        const s = seen = await sample(row, row, previous);
         const prepared = !row.prepare || s.prepared.includes(row.prepare);
         if (!id) {
           if (!s.active && !s.fading && !s.music && s.player) {
@@ -257,7 +297,7 @@ export async function observe(html, plan, list, { timeout = 45000 } = {}) {
           }
         }
         if (Date.now() > until && !prepared) throw Error(`${scene}: call prepare() for ${row.prepare} before leaving this scene.`);
-        if (Date.now() > until) throw Error(`${scene}: no verified ${id ?? 'music-off'} playback. Check gesture, layers, intensity, clock, mute and actual music output.`);
+        if (Date.now() > until) throw Error(`${scene}: no verified ${id ?? 'music-off'} playback in ${Math.round(timeout / 1000)} s. ${whatWasSeen(seen, row, requested, current)}`);
       }
       if (!id) previous = row;
     }

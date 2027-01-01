@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, w
 import { dirname, join } from 'node:path';
 import { engineText, inlineJSON, listFiles, scoreHash, selection, trustedList } from './game-list.mjs';
 import { prepareScore } from './score-export.mjs';
+import { VERSION } from '../engine/version.mjs';
 
 export const rule = 'Choose only finished music from this pinned My Game Audio list. Play at least one fitting ID. Other scenes may be off. Keep each score and credit intact. Never compose, transcribe, rearrange, edit, retime, re-orchestrate or add music, including stingers or melodies via effects. Use only listed starts, modes, layers, intensity and finish. Switch, fade or stop freely. Generate effects and character voices in code. Start music at 10%, respect host levels and mute, and verify after a gesture. If nothing fits, report MUSIC GAP with a reason and leave music off for review. A missing asset or failed render is an integration error.';
 
@@ -37,8 +38,8 @@ ${separator}
 ## Row syntax
 
 Use an actual clickable #element-id, key:Space (a keyboard code) or wait:2 (seconds after the previous action) in play order. Start with a gesture.
-Optional tokens are fade=seconds, intensity=0.3 (loops marked I in the list; 0.2..1 where the game moves it), a listed layer=0..1, prepare=ID for a future loop, or ready to skip that loop if late.
-On a row that turns the music off, finish plays the piece's own ending (loops marked E, others fade).
+Optional tokens are fade=seconds, intensity=0.3 (loops marked I +4 in the list; 0.2..1 where the game moves it), a listed layer=0..1, prepare=ID for a future loop, or ready to skip that loop if late.
+On a row that turns the music off, finish plays the piece's own ending (loops marked E 12 s, others fade).
 Only use ready after an earlier prepare. Repeating a playing ID means keep playing and change its intensity or layer. A missed start stays off.
 Mode follows the ID. A complete work streams once. Use off to fade or stop. List every chosen ID where it plays.
 Silence for a scene needs a reason too. No placeholders. Test each scene with music off.
@@ -72,11 +73,12 @@ function startRace() {
 function lastLap() {
   if (p.cur?.song === race) p.intensity(1);
 }
-function finish() { p.finish().catch(console.error); }
+function finish() { p.finish({at:'bar'}).catch(console.error); }
+document.addEventListener('visibilitychange', () => p.pause(document.hidden));
 \`\`\`
 
-**Loops** go round for ever. One marked I in the list follows \`intensity\` from 0 (calm) to 1 (the whole orchestra).
-One marked E has the piece's own ending, which \`finish()\` plays from the next phrase. The others fade out.
+**Loops** go round for ever. One marked I +4 in the list follows \`intensity\` from 0 (calm) to 1 (the whole orchestra, 4 LU louder).
+One marked E 12 s has the piece's own ending, which \`finish()\` plays from the next phrase (or bar). The others fade out.
 **Complete pieces** stream once: \`gameAudio.music(gameScores['satie-gymnopedie-1'], {loop:false}).catch(console.error)\`
 with the chosen ID on a gesture after \`gameAudio.unlock()\`. Do not call prepare on them.
 Use \`music()\` for a different score. Keep the base layer fixed. Set the intensity or layers on entry, since a player's
@@ -88,8 +90,8 @@ Use \`gameAudio.sfx('coin')\` for feedback, \`gameAudio.say('Well done!', 'villa
 \`gameAudio.say('Final lap!', 'announcer')\` for a short call in real words, or route your code effects to
 \`gameAudio.bus('sfx')\`. Never build a tune with effects. Use \`gameAudio.dispose()\` on final teardown.
 Keep repeated clicks quiet, for instance \`gameAudio.sfx('button', { volume: 0.2 })\`. Musical jingles require review.
-If saving a loop causes long frames on a target device, the host can test \`createPlayer({cache:false})\` in the setup script.
-The in-memory cues stay available. A reload will render again. Leave the engine and score blocks unchanged.
+\`gameAudio.pause()\` stops music, effects, voices and their clock, and \`pause(false)\` goes on from there. \`duck(true)\` holds
+only the music down. Leave the engine and score blocks unchanged.
 Open the finished HTML directly while offline. Compare a full scene with effects and with music off. Preserve every block during translation.
 `;
 
@@ -101,8 +103,10 @@ const gameScores = Object.fromEntries(Array.from(document.querySelectorAll('scri
   node => [node.id.slice(10), JSON.parse(node.textContent)]));
 </script>
 `;
-export function scoreBlock(track, song) {
-  if (scoreHash(song) !== track.sha256) throw Error(`Stale export for ${track.id}. Restore the pinned source and engine.`);
+export function scoreBlock(track, song, engine = trustedList().engine.version) {
+  if (scoreHash(song) !== track.sha256) {
+    throw Error(`Stale export for ${track.id}. ${engine === VERSION ? 'Its score, or how it is made, has changed since the list was: run npm run catalogue' : `This checkout is between versions: its list was made with engine ${engine}, and its engine is ${VERSION}. Use a release (git checkout v${engine}, or its offline pack)`}.`);
+  }
   return `<script type="application/json" id="mga-score-${track.id}" data-mode="${track.mode}">${inlineJSON(song)}</script>\n`;
 }
 
@@ -139,7 +143,8 @@ export async function writePack(list = trustedList()) {
       writeFileSync(join(stage, name), content);
     }
     mkdirSync(join(stage, 'scores'));
-    for (const track of list.tracks) {
+    for (const [i, track] of list.tracks.entries()) {
+      if (i && i % 50 === 0) console.error(`${i} of ${list.tracks.length} scores ...`);
       const { song } = await prepareScore(track.id);
       writeFileSync(join(stage, 'scores', track.id + '.html.txt'), scoreBlock(track, song));
     }

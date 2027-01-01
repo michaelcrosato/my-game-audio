@@ -170,3 +170,24 @@ test('a complete selection ends naturally and stays silent', { timeout: 95000 },
     assert.deepEqual(await page.evaluate(() => [gameAudio.pos.playing, gameAudio.stats.streams, gameAudio.ctx.currentTime >= gameAudio.ctx.baseLatency + 32]), [false, 1, true]);
   });
 });
+
+test('a sound that is fading in goes on to a new volume, and one that plays follows a new pitch', async () => {
+  const heard = await offlinePage(`<!doctype html><title>Sounds</title>${song}`, (page) => page.evaluate(async () => {
+    const SR = 44100, ctx = new OfflineAudioContext(2, 6 * SR, SR), p = MyGameAudio.createPlayer({ context: ctx, workers: 0, cache: false });
+    p.define('bed', { loop: 1, level: -20, layers: [{ type: 'tone', wave: 'sine', freq: 440 }] });
+    await p.preload(['bed']);
+    const a = p.sfx('bed', { fade: 2 });
+    const at = (t, fn) => ctx.suspend(t).then(() => { fn(); ctx.resume(); });
+    at(1, () => a.set({ volume: 0.25 }));
+    at(4, () => a.set({ pitch: 2 }));
+    const buf = await ctx.startRendering(), x = buf.getChannelData(0);
+    const rms = (t) => { let e = 0; for (let i = Math.round(t * SR); i < (t + 0.1) * SR; i++) e += x[i] * x[i]; return Math.sqrt(e / (0.1 * SR)); };
+    const pitch = (t) => { let n = 0; for (let i = Math.round(t * SR); i < (t + 0.5) * SR; i++) if (x[i - 1] < 0 && x[i] >= 0) n++; return n / 0.5; };
+    let wrong = [];
+    for (const call of [() => p.volume('effects', 0.3), () => p.mute('sounds'), () => p.sfx('bed', { bus: 'fx' })]) try { call(); wrong.push('no error'); } catch (e) { wrong.push(e.message); }
+    return { full: rms(0.9) / 0.45, before: rms(1), later: rms(2.5), last: rms(3.5), pitch: [pitch(3), pitch(5)], wrong };
+  }));
+  assert.ok(Math.abs(heard.later / (0.25 * heard.full) - 1) < 0.1 && Math.abs(heard.last / heard.later - 1) < 0.02, JSON.stringify(heard));
+  assert.ok(Math.abs(heard.pitch[0] - 440) < 6 && Math.abs(heard.pitch[1] - 880) < 12, JSON.stringify(heard.pitch));
+  assert.deepEqual(heard.wrong.map((w) => /no bus "(effects|sounds|fx)": they are master, music, sfx, voice/.test(w)), [true, true, true], heard.wrong.join('\n'));
+});

@@ -17,8 +17,8 @@ test('the page and the library are served to this machine only, and no path lead
   });
   try {
     assert.equal(address, '127.0.0.1');
-    assert.deepEqual([await ask('/'), await ask('/library/library.json')], [200, 200]);
-    for (const path of ['/library/', '/library/../package.json', '/library/..%2fpackage.json', '/library/%2e%2e%2fpackage.json', '/package.json', '/%', '//etc/passwd']) assert.equal(await ask(path), 404, path);
+    assert.deepEqual([await ask('/'), await ask('/library/library.json'), await ask('/library/loops/minuet.json')], [200, 200, 200]); // (a loop is cut when it is asked for)
+    for (const path of ['/library/', '/library/../package.json', '/library/..%2fpackage.json', '/library/%2e%2e%2fpackage.json', '/library/loops/no-such-loop.json', '/library/loops/../../package.json', '/package.json', '/%', '//etc/passwd']) assert.equal(await ask(path), 404, path);
     const other = Object.values(networkInterfaces()).flat().find((i) => !i.internal && i.family === 'IPv4');
     if (other) assert.equal(await ask('/', other.address), 'ECONNREFUSED');
   } finally {

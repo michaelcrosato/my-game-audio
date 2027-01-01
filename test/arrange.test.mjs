@@ -97,7 +97,7 @@ test('references copy another section\'s line, transposed', () => {
 test('dynamics: one marking per bar, hairpins ramp to the next marking, "*" sets every part', () => {
   const arr = arrange(base({ A: { bars: 4, parts: { a: '| C4:16 |' }, dyn: { a: '| p | p< | f | - |' } } }, ['A']));
   assert.deepEqual(arr.errors, []);
-  const lv = arr.parts.a.levelAt;
+  const lv = arr.parts.a.levelRaw;
   near(lv(1), 0.32, 'p in bar 1');
   near(lv(3), 0.32 + (0.78 - 0.32) * 0.5, 'halfway through the crescendo', 1e-3);
   near(lv(5), 0.78, 'f in bar 3');

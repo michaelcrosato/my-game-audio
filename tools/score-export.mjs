@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { arrange, freeze } from '../engine/score.mjs';
 import { importMusicXML } from '../engine/musicxml.mjs';
 import { LICENCES, loadPiece, readLibrary, sha256 } from './library.mjs';
+import { gainsOf } from './gains.mjs';
 import { loopOf, tiersOf } from '../engine/excerpt.mjs';
 import { LOOPS } from '../library/loops.mjs';
 import { nightRun } from '../arrangements/night-run.mjs';
@@ -54,6 +55,12 @@ export function loopSong(entry, score) {
   return freeze({ ...(entry.tiers ? tiersOf : loopOf)(score, how), title: entry.title });
 }
 
+// The score's own loudness gains, where this engine has measured them, so that a game's stream starts at the right level
+const levelled = (song, id) => {
+  const norm = gainsOf(id, song);
+  return norm ? Object.assign(song, { norm }) : song;
+};
+
 /** Return an independent score, its source credit and suggested playback mode. */
 export async function prepareScore(id, { concert = false, pianist: seat = false } = {}) {
   const loop = LOOPS.find((l) => l.id === id);
@@ -64,7 +71,7 @@ export async function prepareScore(id, { concert = false, pianist: seat = false 
     made.credit = { ...song.credit, loop: id, ...(loop.tiers ? { tiers: loop.tiers } : { bars: loop.bars }) };
     const { errors } = arrange(made, { strict: true });
     if (errors.length) throw new Error(`${id} has score errors\n${errors.join('\n')}`);
-    return { song: made, loop: true };
+    return { song: levelled(made, id), loop: true };
   }
   const edition = editions.find((e) => e.id === id);
   const from = edition?.voices ? JSON.parse(readFileSync(new URL('../compare/pieces.json', import.meta.url), 'utf8')) : readLibrary(dir);
@@ -91,5 +98,5 @@ export async function prepareScore(id, { concert = false, pianist: seat = false 
   }
   const { errors } = arrange(song, { strict: true });
   if (errors.length) throw new Error(`${id} has score errors\n${errors.join('\n')}`);
-  return { song, loop: edition?.group === 'game' };
+  return { song: concert || seat ? song : levelled(song, id), loop: edition?.group === 'game' };
 }

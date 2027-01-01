@@ -69,16 +69,35 @@ They do not say what is beautiful.
 
 ### 5. Speed, faults, words
 
-- [ ] Rendering faster where the profile says it pays, with the same samples on every engine.
+- [x] Rendering faster where the profile says it pays, with the same samples on every engine.
+      *Loops take 7 to 47% less processor time than in 0.31.0, a quarter less in the middle. What a player notices is the start: music that is still being
+      prepared streams meanwhile, and the first note comes after 0.5 to 1.6 s, from 4 to 11 (0.32.0).*
 - [x] Independent reviews of the player, the voices, the instruments, the importers and the tools, every confirmed fault fixed
   with a test.
       *About sixty, among them bars that never played in four library scores, and wrong octaves in 46 parts of thirty.*
 - [x] Rules and guides rewritten for the agents who read them: shorter, current, loops first. The handoff keeps what is
       true today, and its history moves out of the way.
 
-### 6. Shipped
+### 6. What the agents who used it found (0.32.0)
 
-- [ ] Merged step by step, released, and running in 52in1's Lab.
+Four agents worked with 0.31.0 as newcomers: one composed, one built a racing game, one went over the effects and the command
+line, one over the speed. A fifth built a check, and four more looked for ways to break the importers and the player.
+
+- [x] **A score is played as it is written**: repeats, slurs, hairpins, ties, trills, tremolos, divided sections, jumps in ABC.
+      *Thirteen library scores had lost repeats; 116,000 more notes are joined; 55 pauses over silence are held.*
+- [x] **Wrong notes are found.** The critic names a voice that is out of step or in the wrong key, the proofreader single notes
+      where two voices double each other.
+      *177 corrections in 48 library scores.*
+- [x] **Engines and vehicles** for the games that need them most, from a model of cylinders and an exhaust.
+      *18 sounds. A listening model ranks 16 of the family's 21 among its first five of 250 for their own description.*
+- [x] Every tool says what was meant when a name or an option is wrong.
+- [x] **The player holds up under any calls**: a test plays thousands of random ones in a simulated page.
+      *One play in forty went wrong in 0.31.0. None of twenty thousand harder ones does now.*
+
+### 7. Shipped
+
+- [x] Merged step by step and released: 0.31.0, 0.32.0.
+- [ ] Running in 52in1's Lab.
 
 ## Decisions taken for this work
 

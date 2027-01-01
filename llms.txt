@@ -4,7 +4,7 @@
 
 ## For a game
 
-- [Download the v0.31.0 pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.31.0/my-game-audio-0.31.0-pack.zip) for offline use.
+- [Download the v0.32.0 pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.32.0/my-game-audio-0.32.0-pack.zip) for offline use.
 - [Music by scene](https://github.com/michaelcrosato/my-game-audio/blob/main/catalogue/README.md) and [JSON](https://github.com/michaelcrosato/my-game-audio/blob/main/catalogue/index.json): loops first, then pieces that play once, with their feel, cautions, controls and credits. Use the copy in the pinned pack.
 - Run `node tools/arrange.mjs --inline pit-lane open-road` with your chosen IDs. Paste `out/arrangements/music.html` once. Offline, copy from `pack/` following `pack/README.md`.
 - [Planning, playback and verification](https://github.com/michaelcrosato/my-game-audio/blob/main/docs/GAMES.md): the four-column plan, `intensity` and `finish`, 232 sounds, voices in gibberish or words, host volume and tests after translation.

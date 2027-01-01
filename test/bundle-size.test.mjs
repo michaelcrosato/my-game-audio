@@ -35,6 +35,7 @@ test('a real oversized bundle builds and checks successfully, but stale dist sti
   }
   const data = Array.from({ length: 7500 }, (_, i) => createHash('sha256').update(String(i)).digest('base64')).join('');
   writeFileSync(join(dir, 'engine/browser.mjs'), `export const data = "${data}";`);
+  writeFileSync(join(dir, 'engine/game.mjs'), 'export const small = true;');
   const run = (...args) => spawnSync(process.execPath, args, { cwd: dir, encoding: 'utf8',
     env: { ...process.env, BASE_SHA: '', GITHUB_OUTPUT: join(dir, 'output'), GITHUB_STEP_SUMMARY: join(dir, 'summary') } });
   for (const args of [[], ['--check']]) {

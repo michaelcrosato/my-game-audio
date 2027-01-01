@@ -13,69 +13,38 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { parseArgs } from 'node:util';
 import { availableParallelism } from 'node:os';
 import { LOOPS } from '../library/loops.mjs';
 import { arrange, critic } from '../engine/score.mjs';
 import { cueTiming, cuesOf, renderCueParallel } from '../engine/loop.mjs';
 import { findLoops, findLadders } from '../engine/loopfind.mjs';
 import { importScore } from '../engine/importers.mjs';
-import { ears } from '../engine/ears.mjs';
+import { measureCue } from './ears.mjs';
 import { wav } from '../engine/render.mjs';
+import { lufs } from '../engine/fx.mjs';
 import { SR } from '../engine/dsp.mjs';
 import { VERSION } from '../engine/version.mjs';
 import { createPool } from './workers.mjs';
+import { commandLine, nearest, run, stop } from './cli.mjs';
 import { prepareScore } from './score-export.mjs';
+import { keepGains } from './gains.mjs';
 import { readLibrary, loadPiece } from './library.mjs';
 import { audiobox } from './takes.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url)), OUT = join(ROOT, 'out', 'loops'), KEPT = join(ROOT, 'library', 'loops.json');
 export const measuredLoops = () => (existsSync(KEPT) ? JSON.parse(readFileSync(KEPT, 'utf8')) : { loops: {} });
-const dB = (x) => 10 * Math.log10(x + 1e-12), r1 = (x) => Math.round(x * 10) / 10;
 
-// The mean power (dB) of stretches of a sound, through a filter that hears about as an ear does
-function levels(L, R, at) {
-  const y = new Float64Array(L.length + 1);
-  let a = 0, b = 0;
-  for (let i = 0; i < L.length; i++) {
-    // the lows count less: a one-pole high-pass at 100 Hz on each side
-    a += 0.01414 * (L[i] - a);
-    b += 0.01414 * (R[i] - b);
-    y[i + 1] = y[i] + (L[i] - a) ** 2 + (R[i] - b) ** 2;
-  }
-  return at.map(([s, e]) => dB((y[Math.min(L.length, e)] - y[s]) / Math.max(1, e - s)));
-}
-const quantile = (xs, q) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(q * xs.length))] ?? 0;
-
-/** Measure one cue as a game hears it: its loop twice round, and the seam beside the loop's own bar lines. */
-export function measureCue(r, target) {
-  const names = Object.keys(r.loop), n = r.loop[names[0]].L.length, L = new Float32Array(2 * n), R = new Float32Array(2 * n);
-  for (const s of Object.values(r.loop)) for (let i = 0; i < n; i++) {
-    L[i] += s.L[i];
-    R[i] += s.R[i];
-  }
-  L.copyWithin(n, 0, n);
-  R.copyWithin(n, 0, n);
-  // the loudest 0.4 s in the last 1.2 s before each bar line against the loudest in the first 1.2 s after it: a phrase
-  // that ends on a rest does not step down
-  const m = ears(L, R), w = Math.round(1.2 * SR), hop = Math.round(0.2 * SR), spans = [0, 1, 2, 3, 4].map((k) => k * hop);
-  const jump = (t) => {
-    const c = Math.round(t * SR), at = levels(L.subarray(c - w, c + w), R.subarray(c - w, c + w), [0, w].flatMap((side) => spans.map((s) => [side + s, side + s + 2 * hop])));
-    return Math.abs(Math.max(...at.slice(5)) - Math.max(...at.slice(0, 5)));
-  };
-  const inside = r.bodyBars.slice(1).map((b) => b.t).filter((t) => t > 1.3 && t < r.body - 1.3).map(jump), seam = jump(r.body), usual = quantile(inside, 0.9);
-  const problems = [];
-  if (Math.abs(m.integrated_lufs - target) > 1) problems.push(`loudness ${m.integrated_lufs} LUFS, meant ${target}`);
-  if (m.true_peak_dbtp > -1) problems.push(`true peak ${m.true_peak_dbtp} dBTP`);
-  if (m.clicks) problems.push(`${m.clicks} clicks`);
-  if (m.loudness_range_lu > 10) problems.push(`loud and soft ${m.loudness_range_lu} LU apart`);
-  if (seam > Math.max(5, 1.25 * usual)) problems.push(`the level steps ${r1(seam)} dB at the seam, ${r1(usual)} at most bar lines`);
-  return { seconds: r1(r.body), bars: r.bodyBars.length, lufs: m.integrated_lufs, range: m.loudness_range_lu, peak: m.true_peak_dbtp, seam: r1(seam), usual: r1(usual), problems, L, R };
+/** How loud a loop is (LUFS) with only some of its layers. */
+function loopLoudness(stems, plays) {
+  const all = Object.entries(stems), n = all[0][1].L.length, L = new Float32Array(n), R = new Float32Array(n);
+  for (const [layer, s] of all) if (plays(layer)) for (let i = 0; i < n; i++) { L[i] += s.L[i]; R[i] += s.R[i]; }
+  return Math.max(-70, lufs(L, R));
 }
 
-/** Make, render and measure a loop: { id, cues, pass, renderMs }; its audio goes to out/loops/. */
+/** Make, render and measure a loop; its audio goes to out/loops/ (`paths`), and `gains` has each cue's loudness gain. */
 export async function measureLoop(id, { run }) {
-  const { song } = await prepareScore(id), arr = arrange(song), t0 = performance.now(), cues = {}, paths = [];
+  const { song } = await prepareScore(id), arr = arrange(song), t0 = performance.now(), cues = {}, paths = [], gains = {};
+  let adds = null;
   const steps = new Set(cuesOf(song).main.body.flatMap((n) => song.sections[n].tempo ? ['its tempo moves'] : []));
   mkdirSync(OUT, { recursive: true });
   for (const [cue, def] of Object.entries(cuesOf(song))) {
@@ -84,9 +53,14 @@ export async function measureLoop(id, { run }) {
     writeFileSync(path, wav(L, R));
     paths.push(path);
     cues[cue] = m;
+    gains[cue] = r.normDb;
+    if (cue === 'main' && song.intensity?.length) adds = m.lufs - loopLoudness(r.loop, (layer) => !song.intensity.includes(layer));
   }
+  // what full intensity adds to none (LU): the layers that join, or the last tier over the first
+  if (song.tiers?.length) adds = cues[song.tiers.at(-1).cue].lufs - cues[song.tiers[0].cue].lufs;
+  adds = adds == null ? null : Math.round(Math.min(adds, 30) * 10) / 10;
   const problems = [...steps, ...arr.errors, ...critic(song, arr).warnings.filter((w) => /^repaired|clash with/.test(w)).slice(0, 3)];
-  return { engine: VERSION, layers: song.intensity ?? [], tiers: song.tiers?.length ?? 0, ending: !!song.stingers?.end, cues, problems, renderMs: Math.round(performance.now() - t0), paths };
+  return { engine: VERSION, layers: song.intensity ?? [], tiers: song.tiers?.length ?? 0, ...(adds == null ? {} : { adds }), ending: !!song.stingers?.end, cues, problems, renderMs: Math.round(performance.now() - t0), paths, gains, song };
 }
 
 async function render(ids, { missing, workers, score }) {
@@ -95,7 +69,8 @@ async function render(ids, { missing, workers, score }) {
   let bad = 0;
   try {
     for (const { id } of todo) {
-      const { paths, ...m } = await measureLoop(id, pool);
+      const { paths, gains, song, ...m } = await measureLoop(id, pool);
+      keepGains(id, song, gains);
       if (score) {
         const box = audiobox(paths);
         if (box.scores) Object.values(m.cues).forEach((c, i) => (c.audiobox = { CE: box.scores[i].CE, PQ: box.scores[i].PQ }));
@@ -137,19 +112,22 @@ async function find(names) {
   const lib = readLibrary().pieces;
   for (const name of names) {
     const p = lib.find((x) => x.id === name), song = p ? (await loadPiece(p)).song : (await importScore(readFileSync(name), { fileName: name })).song;
-    console.log(`${song.title}`);
-    for (const l of findLoops(song, { top: 10 })) console.log(`  bars ${l.bars.join('-').padEnd(9)} ${String(l.whole).padStart(3)} bars ${l.seconds.toFixed(0).padStart(4)} s  score ${l.score.toFixed(0)}  ${l.join}, ${l.ending}; longest wait ${l.gap} s, range ${l.range} dB, seam ${l.jump} dB; ${l.key}, ${l.bpm} BPM`);
-    for (const l of findLadders(song)) console.log(`  a ladder of ${l.steps.length}: ${l.steps.map((s) => s.join('-')).join(', ')} (${l.seconds} s each)`);
+    const loops = findLoops(song, { top: 10 }), ladders = findLadders(song);
+    console.log(`${song.title}${loops.length || ladders.length ? '' : ': nothing in it goes round for 12 seconds or more'}`);
+    for (const l of loops) console.log(`  bars ${l.bars.join('-').padEnd(9)} ${String(l.whole).padStart(3)} bars ${l.seconds.toFixed(0).padStart(4)} s  score ${l.score.toFixed(0)}  ${l.join}, ${l.ending}; longest wait ${l.gap} s, range ${l.range} dB, seam ${l.jump} dB; ${l.key}, ${l.bpm} BPM`);
+    for (const l of ladders) console.log(`  a ladder of ${l.steps.length}: ${l.steps.map((s) => s.join('-')).join(', ')} (${l.seconds} s each)`);
   }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const { values, positionals: [what = 'list', ...ids] } = parseArgs({ allowPositionals: true, options: { missing: { type: 'boolean' }, score: { type: 'boolean' }, workers: { type: 'string' } } });
-  const unknown = what === 'render' ? ids.filter((id) => !LOOPS.some((l) => l.id === id)) : [];
-  if (unknown.length) throw new Error(`no loop ${unknown.join(', ')} in library/loops.mjs`);
-  if (what === 'render') await render(ids, { ...values, workers: Number(values.workers ?? availableParallelism()) });
-  else if (what === 'measure') await again(ids);
-  else if (what === 'find') await find(ids);
+  const usage = 'usage: npm run loops [-- list | find SCORE ... | render [ID ...] [--missing] [--workers N] [--score] | measure [ID ...]]';
+  const { files: [what = 'list', ...ids], opt } = commandLine(usage, { missing: Boolean, score: Boolean, workers: Number }), all = LOOPS.map((l) => l.id);
+  if (!['list', 'find', 'render', 'measure'].includes(what)) stop(`no command "${what}"`, usage);
+  const unknown = what === 'find' ? null : ids.find((id) => !all.includes(id));
+  if (unknown) stop(`no loop "${unknown}" in library/loops.mjs${nearest(unknown, all) ? `: did you mean ${nearest(unknown, all)}?` : ''}`);
+  if (what === 'render') await run(() => render(ids, { ...opt, workers: opt.workers ?? availableParallelism() }));
+  else if (what === 'measure') await run(() => again(ids));
+  else if (what === 'find') await run(() => find(ids));
   else {
     const { loops } = measuredLoops();
     for (const l of LOOPS) console.log(`${l.id.padEnd(22)} ${(l.tiers ? l.tiers.map((b) => b.join('-')).join(' ') : l.bars.join('-')).padEnd(32)} ${l.scenes.padEnd(22)} ${l.energy.padEnd(7)} ${loops[l.id] ? Object.values(loops[l.id].cues).map((c) => `${c.seconds} s ${c.lufs} LUFS`).join(' | ') : 'not measured'}`);

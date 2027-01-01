@@ -101,9 +101,9 @@ test('ABC: keys, accidentals, lengths, broken rhythm, triplets, repeats and endi
   const broken = ev.filter((e) => e.where === 'm9 bar 3').slice(0, 4).map((e) => +(e.dur / q).toFixed(3));
   assert.deepEqual(broken, [0.75, 0.25, 0.75, 0.25]);
   // the trill on E alternates with F sharp, the key's next note; the fermata holds its note twice as long
-  assert.match(r.song.sections.m9.parts.fl, /F#4 E4_ F#4_/);
+  assert.match(r.song.sections.m9.parts.fl, /F#4:2 E4:2_ F#4:2_/);
   assert.equal(r.song.sections.end.tempo, '| 110 | 110 | 110 | 110 |');
-  assert.equal(r.song.sections.end.hold, '| - | - | - | 0:32*2 |');
+  assert.equal(r.song.sections.end.hold, '| - | - | - | 0:48*2 |');
   assert.deepEqual(r.song.form, ['m1', 'm1', 'm9', 'end'], 'the first strain twice, the second with each ending');
 });
 

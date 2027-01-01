@@ -103,10 +103,11 @@ const voiced = (ph) => ph[1] === 'v' || ph[1] === 'r', length = (list) => list.r
  * A syllable around a note of `dur` seconds: { early, lead, ends, gate(t), noises }. The voice starts `early` seconds
  * before the beat, for a voiced consonant, and stops at `ends`; `lead` is when the first consonant starts, before the
  * beat; `gate` is how open the mouth is (0 to 1) at t seconds from the voice's start; `noises` are the hisses and bursts,
- * [phone, seconds from the beat].
+ * [phone, seconds from the beat]. Held over several notes, it has its first consonants on the first (`part: 'start'`) and
+ * its last ones on the last (`'end'`).
  */
-export function syllable(syl, dur) {
-  const { onset, coda } = syllableParts(syl), noises = [];
+export function syllable(syl, dur, part = null) {
+  const whole = syllableParts(syl), onset = part === 'end' ? [] : whole.onset, coda = part === 'start' ? [] : whole.coda, noises = [];
   const lastNoise = onset.findLastIndex((ph) => !voiced(ph)), humming = onset.slice(lastNoise + 1), early = Math.min(length(humming), 0.12), tap = humming.some((ph) => ph[1] === 'r');
   const lead = early + length(onset.slice(0, lastNoise + 1));
   let at = -lead;

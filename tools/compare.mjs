@@ -24,7 +24,7 @@
 // their samples from where each library fetches them; the soundfonts come from Ubuntu's packages.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { basename, dirname, join, resolve, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { createHash } from 'node:crypto';
@@ -40,6 +40,7 @@ import { VERSION } from '../engine/version.mjs';
 import { createPool } from './workers.mjs';
 import { readWav } from './ears.mjs';
 import { audiobox } from './takes.mjs';
+import { stop } from './cli.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const DIR = resolve(process.env.MGA_COMPARE_DIR ?? join(ROOT, 'compare'));
@@ -1040,8 +1041,11 @@ function audits(from) {
 
 // --- main ----------------------------------------------------------------------------------------------------------
 const args = process.argv.slice(2);
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const cmd = ['setup', 'inputs', 'render', 'measure', 'page', 'audits'].includes(args[0]) ? args.shift() : 'all';
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const steps = ['setup', 'inputs', 'render', 'measure', 'page', 'audits'], cmd = steps.includes(args[0]) ? args.shift() : 'all';
+  // it downloads and installs: a step nobody knows must not become all of them
+  const odd = args.find((a, i) => (a.startsWith('--') ? !['--only', '--from', '--no-score'].includes(a) : cmd === 'all' && !['--only', '--from'].includes(args[i - 1]) && !readPieces().pieces.some((p) => p.id === a)));
+  if (odd) stop(`no step or piece "${odd}"`, `usage: npm run compare [-- ${steps.join(' | ')}] [PIECE ...] [--only RENDERER,...] [--no-score] [--from FILE]   (no step: all of them, downloads included)`);
   if (cmd === 'audits') {
     const from = args.flatMap((a, i) => (args[i - 1] === '--from' ? [a] : []));
     audits(from);

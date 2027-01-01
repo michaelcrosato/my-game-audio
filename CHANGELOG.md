@@ -4,6 +4,154 @@ All notable changes to my-game-audio. Versions follow [semantic versioning](http
 alters the rendered samples of existing songs bumps the version, says so here, and rewrites `test/golden.json`
 (`npm run golden -- --write`).
 
+## 0.32.0 (2027-01-01)
+
+A score is played as it is written, music starts sooner, and a game has engines. Eight agents used and read the tools as
+newcomers (one wrote music, one built a racing game, one went over the effects and the command line, one over the speed
+work, and four looked for ways to break the importers and the player), and what they ran into is fixed here. Every song sounds a
+little different or starts 10 ms sooner, and 105 of the 232 effects changed (the golden hashes say which). The characters' voices
+play as before. No person has heard the changes yet.
+
+### A score is played as it is written
+
+- **Repeats.** The second pair of endings in a row was skipped, so thirteen of the library's 208 scores lost repeats:
+  Für Elise (now 127 bars, was 113), The Blue Danube (562, was 448), Stars and Stripes (212, was 140), the Can-can, the
+  Wedding March, the Waltz of the Flowers, Jingle Bells, movements of Beethoven's Third, Seventh and Ninth. Three endings in a
+  row, endings for several times, and brackets drawn short, left open or without a number are read as a player reads them, and
+  a repeat does not go back into the movement before. Four loops have new bar numbers and the same music.
+- **Slurs** join every note after their first. Only their last note was joined: the library has 232,000 joined notes now,
+  where it had 116,000. Dots and dashes under a slur set the notes apart.
+- **Hairpins** begin and end where they are written, under one long note too. A crescendo to a sudden piano rises first, and
+  one that nothing follows rises a level. (0.31.0 read dynamics within the bar, and made "p < | f" climb to mp and jump.)
+  "cresc. - - -" is a hairpin, and one left open in a part no longer closes in the next.
+- **Ties.** A tied chord is held, where it was struck again, and of a chord whose notes change, the tied ones are held and the
+  others struck. A tie goes into the second ending as into the first, and back to where a repeat begins; what is held into a bar
+  that a repeat comes back to is struck there. Rolls end where their
+  marks end, and a tied cymbal rings on.
+- **Trills** go to the next letter of the key, over their ties and as far as their line, with the accidental written over them,
+  at about twelve notes a second whatever the tempo. Two-note tremolos alternate (1,243 of them in 22 scores were one chord).
+  An ornament on a chord is its top note's, or each player's on a staff for two. It was left out.
+- **A pause over a rest** holds the silence, where nobody plays: 55 of them in 33 library scores, as in *La donna è mobile* and
+  before the bassoon in *The Sorcerer's Apprentice*.
+- A harp glissando runs over the notes of its key, and one from a chord takes all its notes along. Small notes have the level of the note they lead to, and a run of thirty
+  takes the time it needs.
+- **Bars are settled across the parts**, so a part with its rests left out stays in step, and a bar that does not add up is
+  named in a warning.
+- **A section that divides shares its players** among its lines. Each line had the whole section.
+- **The harp and plucked strings follow dynamics** (16 dB from pp to ff). They played everything alike.
+- 6/8 is two beats and 2/2 two, for the critic, for `onBeat` and in MIDI files.
+- A note keeps its own level to its end. One that ended where a louder mark began burst out in its last 15 ms, 5 to 17 dB louder.
+- A syllable held over several notes closes on the last of them, and timpani are damped where their note ends and nothing follows.
+- A pedal that nobody lifts comes up with the last bar, and one that is lifted at a repeat's bar line comes up each time round. The
+  Wedding March rang on for twenty seconds.
+- Bars before the first chord symbol have no chord, and neither have those under `N.C.`: the accompaniment played C major.
+- A key that two voices of a keyboard, harp or guitar part share is struck once, by the longer of them. It was struck twice at
+  once, and louder (1,500 times in 28 library scores).
+
+### Wrong notes in the library's scores
+
+Volunteers type these scores, and slips come with that. Two new checks (below) went through all 211, and what the rest of the
+orchestra proves wrong is corrected at import: **177 corrections in 48 scores**. The files stay as they came. What was
+doubtful was left alone, since Bach and Beethoven meant most of their clashes.
+
+- Parts in the wrong key: the horns in the slow movement of Beethoven's Eighth (a fifth too high), the trumpets in the *Eroica*'s
+  scherzo (a fourth too low), the second trumpet and the glockenspiel of the Tarantella.
+- Passages: the horns of the *Barber of Seville* overture miss a change of crook for 48 bars. The bass clarinet in *Snowflakes*,
+  timpani and a horn in *The Sorcerer's Apprentice*, the third horn of the *Eroica*'s funeral march, a flute in *William Tell*.
+- Single notes, most of them an accidental that one voice lost: an oboe on D where nine instruments rise to D sharp (Brahms's
+  Fourth), violins that miss a chromatic step of *The Blue Danube*, the timpani's F sharps in the *Unfinished*.
+- `songs/beethoven_moonlight.mjs` follows its score: pp where it had mf, and E, not F sharp, in bar 48.
+
+### ABC
+
+- `!D.C.!`, `!D.S.!`, `!fine!`, `!segno!`, `!coda!` and `!dacoda!`, and the words for them (`"^D.C. al Fine"`), are played. They were
+  passed over in silence. So are `|1-3`, `|1,3` and `|::` ... `::|` for three times, and a section with no `|:` begins at
+  the last double bar line.
+- **`!breath!c` is a breath after c**, as the ABC standard has it. It was one before it. Move the mark one note to the left in
+  older tunes.
+- `!trill^!`, `!trill=!`, `!trill_!` (and for the other ornaments), `!trill(!`, `!turnx!`, `!fp!` and the other accents, `&` for a second
+  line in a bar, `X` rests, `U:` signs, `I:` and `+:` lines, and what a file header sets for all its tunes.
+- `transpose=`, `octave=` and a clef with an 8 say where a voice sounds. `%%intensity`, `%%tiers` and `%%ending` give a loop its
+  strengths and its ending.
+- Marks on the second note of a tie (a pause, a breath, a trill, a slide), and an accidental that a tie carries over the bar line.
+  `c>d` after a tie or a rest takes its dot from the right note. G sharp, D sharp and A sharp minor have their sharps.
+- Meters such as `(3+2)/8` are read. An unreadable one hung every tool, and is now 4/4 with a warning. So is every mark,
+  line and voice that is not read: music after a blank line (which is read on), a voice without any, a part that `P:` leaves out, a
+  key nobody knows, a D.S. without its sign.
+
+### In a game
+
+- **Music starts sooner.** A loop that is being prepared streams meanwhile: in a game that prepared its title music at load,
+  the first note came 10 to 14 seconds after the click, and now comes after one or two. A scene's music no longer queues
+  behind renders for the scene before. On an idle page, prepared a second before the click, `pit-lane` starts after 0.5 s (was 4.0)
+  and `open-road` after 1.6 (was 8.4); not prepared at all, after 0.5 (was 0.8) and 1.9 (was 2.5). Four shared 2.3 GHz processors.
+- **A stream starts at its level.** The scores of the list carry their loudness gain (`norm`), tied to the very music it was
+  measured on. Any other song's is guessed from its own opening, off by 0.8 dB on average and 3.5 at most, where the guess
+  was out by up to 23.
+- **Saving a loop no longer freezes the page** (93 ms at most in four loops, where three had 136 to 315), and endings are stored too.
+- **Nothing jumps, and nothing falls silent.** A crossfade goes on when the exact loop arrives in the middle of it. A stream that
+  fails, or runs out because the loop is not there after three passes, keeps its place, and the loop goes on from there: the music
+  stopped for good, without a word. The stream is no longer 10 ms behind the loop that takes over from it, and as loud as it
+  (within a decibel on 23 loops at five intensities, where it was up to four louder). In twenty thousand plays of random calls nothing
+  clicks, hangs or changes its level, and what was asked for last is what plays (`test/player-random.test.mjs`).
+- `music(song)` may be asked at every frame: each call began another render, and the music came after six seconds. `cue()` and
+  `finish()` right after `music()` mean the music just asked for.
+- **Memory has a bound** (`memory`, 400 MB where the device does not say what it has): over that, loops that are stored as well
+  are let go, and `release(song)` lets go of one. `ready(song)` says yes to those too, as they come back in a moment. A long piece is
+  rendered 60 to 90 seconds ahead; a symphony took half a gigabyte.
+- Where a page forbids workers, its own thread renders, the music that plays before anything else. Nothing did, and there was no music.
+- `finish()` has its ending ready, and the ending is over when its sound is: `open-road`'s was 22 seconds long, ten of them silent.
+- `intensity()` may be asked at every frame: the last lap opens in 0.8 s, where each call began the fade again and it took 3.6.
+- `pause()` stops music, effects, voices and their clock for a hidden tab. `sfx(...).set({ pitch, volume, pan })` moves a sound
+  that plays, and `stop(fade)` has the last word over it. A misspelt score, bus or sound is an error that says so.
+- The list says what a loop's controls do: **I +4** is 4 LU louder at full intensity, **E 12 s** an ending of 12 seconds.
+- The check follows a game that moves its intensity at every frame, judges a wait by the scene it waits in, allows
+  WebAssembly and data addresses, finds sounds and speakers that do not exist, and says what it saw when it gives up. It no
+  longer holds a plan over "make sure the music stops".
+
+### Effects
+
+- **Engines.** 18 new sounds, 250 in all, in a family of their own: cars, a racing car, a motorcycle, a lorry, a boat, planes, a
+  helicopter, a rocket, skids, a train, hooves, a crash. They come from a model of cylinders firing into an exhaust (`type:
+  'engine'`). Of the 21 sounds in the family a listening model ranks 16 among the first five of 250 for their own description.
+- **Loops go round without a swell.** Steady beds are joined in phase, tones tuned to come round, and a strike in a loop is whole
+  wherever it falls. Before, a hum swelled by 3 dB at the seam and a tick near it was lost.
+- `hardness` works on high strikes, thin pulses have no offset, `seq` plays a tune on bells, and sounds that were the same each time
+  vary a little. A material, surface or field that does not exist is an error, and so is a number that is none.
+
+### Faster
+
+- **A game's copy of the engine is more than a fifth smaller**: 138 KiB gzipped, where it was 177. `dist/my-game-audio.game.js` has the player
+  and everything it plays with, and leaves out the readers of score files, which a game never uses. The fragments of
+  `tools/arrange.mjs` and the offline pack have it. The whole engine is 204 KiB, 4 over its soft budget.
+- **Only what sounds is rendered**, each note exactly as long as it sounds. Fourteen loops take 7 to 47% less time than in 0.31.0,
+  a quarter less in the middle, and a rest costs nothing.
+- A bass drum, a triangle and a cymbal struck a hundred times are made four times and kept. Drum envelopes, the stage and the
+  hall do the same sums in fewer steps.
+
+### Checks and tools
+
+- **The critic finds a voice that is out of step or in the wrong key**, from the notes alone, and names the voice, the bars and
+  what would fit better. Of mistakes planted in library scores it names the right voice and bars for 77% of voices a bar late
+  for sixteen bars, 91% of those late to the end, and 89% of parts in the wrong key. It is silent on 208 of the 211 scores as
+  they are now, and on sevenths and ninths with their root in the bass alone. It does not hear a voice a third off: that mostly
+  still fits the chord. All its notes name the voice, the bar and a songbook's cue now, and are written only when they are read.
+- **A proofreader** (`tools/proof.mjs`, in `npm run ears` and `npm run library -- check ID`) finds single wrong notes by the voices
+  that double each other: two that agree before and after and part for one note. Three of four places it is sure of were
+  wrong notes in the library; the others were ornaments and offset lines.
+- `transpose` can move some bars, beats or notes of a part: `{ Oboe: [{ bars: '33', beat: 2, notes: 'C#6', by: 1 }] }`. With `cut: true` a
+  note that was tied by mistake is struck. A part's name that is none of the score's is an error.
+- Spanish and Portuguese instrument names are understood ("3y4 Trompas", "Violonchelos"), and "Horn 3 & 4", "1st and 2nd Flute" or
+  "1o e 2o" on one staff are two players. "Horn III" is one.
+- **The studio plays the loops**: all 143, by the scene they suit, with their intensity and their own endings (`npm run page -- --serve`).
+- `npm run ears -- FILE --score` checks without rendering, and `--notes VOICE --bars 9-12` prints what each voice plays. Ears judge a
+  cue by its own loudness, its seam, its range and its strengths.
+- `convert` writes what the file is called (a score to `.mid` in one step). Every tool refuses an option or a name that it
+  does not know and says what was meant. A file that is no score, or half of one, says so, and UTF-16 is read.
+- A number in a mix or an instrument that is none (`gain: '-6 dB'`) stops the song and is named. It silenced the page. A drum
+  that the kit does not have is left out with a note, where it stopped the render.
+- MIDI files say 2/2 and 12/8 where the music does, and 6/8 comes in from MIDI and Humdrum with two beats.
+
 ## 0.31.0 (2026-12-31)
 
 An orchestra that is measured, not drawn; 141 loops cut from real scores; characters that say real words. Every song that

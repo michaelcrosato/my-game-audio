@@ -4,7 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { importABC } from '../engine/abc.mjs';
-import { arrange } from '../engine/score.mjs';
+import { arrange, critic } from '../engine/score.mjs';
+import { exportMidi, parseMidi } from '../engine/midi.mjs';
 
 const quiet = { log: () => {} };
 const NAMES = ['Flute', 'Cellos', 'Violins'], LANES = ['fl', 'vc', 'vn'];
@@ -153,7 +154,8 @@ test('every note comes where a player reading the score would play it: pickups, 
     const order = Array.from({ length: 1 + next(4) }, () => pick(Object.keys(parts)));
     const body = Object.entries(parts).map(([l, s]) => `P:${l}\n` + s.bars.map((_, v) => (s.silent.includes(v) ? '' : `[V:${v + 1}] ${text(s, v, ' |]')}\n`)).join('')).join('');
     const r = tune(body, { voices, head: `P:${order.join('')}\n` });
-    assert.deepEqual([r.report.warnings, played(r, voices)], [[], perform(order.map((l) => parts[l]), voices)], body);
+    // (a voice may have no music at all, and the order may leave a part out: the importer says so)
+    assert.deepEqual([r.report.warnings.filter((w) => !/ has no music$| leaves out /.test(w)), played(r, voices)], [[], perform(order.map((l) => parts[l]), voices)], body);
   }
 });
 
@@ -172,5 +174,99 @@ test('voices and parts within a line switch there, and other inline fields are n
 
 test('a tune with nothing to play says so', () => {
   assert.throws(() => tune('| |'), /no bars to play/);
-  assert.throws(() => tune('|2 c4 |]'), /no bars to play: .*an ending that is never reached/);
+  assert.deepEqual(played(tune('|2 c4 |]')).notes, [[[0, 72]]], 'an ending with no first one is played');
+});
+
+// what a tune of whole notes plays, as letters
+const order = (body, opt = {}) => played(tune(body, { L: '1/1', ...opt }), opt.voices).notes.map((v) => v.map(([, m]) => 'CCDDEFFGGAAB'[m % 12]).join('')).join(' ');
+
+test('repeats: twice, three times, every way of numbering endings, and sections with no sign at their start', () => {
+  for (const [body, plays] of [
+    ['|: C | D :| E |]', 'CDCDE'], ['C | D :| E |]', 'CDCDE'], ['|: C :: D :|', 'CCDD'], ['|: C :||: D :|', 'CCDD'],
+    ['|:: C | D ::| E |]', 'CDCDCDE'], ['|::: C :| D |]', 'CCCCD'],
+    ['|: C |1 D :|2 E | F |]', 'CDCEF'], ['C | D | [1 E :| [2 F |]', 'CDECDF'], ['|: C |1 D :|2 E :| F |]', 'CDCEF'],
+    ['|::: C |1-3 D :::|4 E | F |]', 'CDCDCDCEF'], ['|:: C |1,2 D ::|3 E | F |]', 'CDCDCEF'], ['|: C |1,3 D :|2 E :|4 F |]', 'CDCECDCF'],
+    // a section begins where the one before ended, or at a double bar line
+    ['C |1 D :|2 E || F |1 G :|2 A |]', 'CDCEFGFA'], ['C || D :| E |]', 'CDDE'], ['C | D | E |1 F :|2 G |]', 'CDEFCDEG'],
+    ['C |1 D :|2 E | F | G |1 A :|2 B |]', 'CDCEFGAFGB'], // with no line to end the second ending: as long as the first
+    ['C |1 D || E :|2 F |]', 'CDECF'], // a double bar line within the first ending
+    ['P:A\n|: C |1 D :|2 E |\nP:B\nF |1 G :|2 A |]', 'CDCEFGFA'],
+  ]) assert.deepEqual([body, order(body)], [body, plays]);
+  assert.equal(order('[V:1] |: C |1 D :|2 E |]\n[V:2] C | D | E |]', { voices: 2 }), 'CDCE CDCE', 'written over either voice');
+});
+
+test('D.C. and D.S., al Fine and al Coda, as signs or as words, over any voice', () => {
+  for (const [body, plays] of [
+    ['C | !fine!D | E | !D.C.!F |]', 'CDEFCD'], ['C | D !fine!| E | F !D.C.!|]', 'CDEFCD'], ['C | "^Fine"D | E | "^D.C. al Fine"F |]', 'CDEFCD'],
+    ['C | !segno!D | !fine!E | !D.S.!F |]', 'CDEFDE'], ['C | D !segno!| E | !fine!F | !D.S.!G |]', 'CDEFGEF'],
+    ['C | !segno!D | !dacoda!E | !D.S.!F | !coda!G | A |]', 'CDEFDEGA'], ['C | SD | "^To Coda"E | "^D.S. al Coda"F | OG | A |]', 'CDEFDEGA'],
+    ['C | !coda!D | E | !dacapo!F | !coda!G |]', 'CDEFCDG'], // two signs of the coda: the first is where to leave
+    ['|: C | !fine!D :| E | !D.C.!F |]', 'CDCDEFCD'], // repeats are not taken again
+  ]) assert.deepEqual([body, order(body)], [body, plays]);
+  assert.equal(order('[V:1] C | D | E | F |]\n[V:2] C | !fine!D | E | !D.C.!F |]', { voices: 2 }), 'CDEFCD CDEFCD');
+  // a P: line in the header is the order itself
+  assert.equal(order('P:A\nC | !fine!D |\nP:B\nE | !D.C.!F |]', { head: 'P:ABA\n' }), 'CDEFCD');
+});
+
+test('ornaments with the accidental of their other note, and a trill written as a line', () => {
+  const notes = (body, opt) => [...new Set(played(tune(body, opt)).notes[0].map(([, m]) => m))];
+  assert.deepEqual(notes('!trill!B4 |]'), [72, 71]);
+  assert.deepEqual(notes('!trill^!B4 |]'), [73, 71], 'B with C sharp');
+  assert.deepEqual(notes('!trill=!^F4 |]'), [67, 66]);
+  assert.deepEqual(notes('!trill_!D4 |]'), [63, 62]);
+  assert.deepEqual(notes('!trill#!F4 |]'), [68, 65], 'as written, even where it is an odd one');
+  assert.deepEqual(notes('!mordent^!B4 |]'), [71, 70], 'the note below: A sharp');
+  assert.deepEqual(notes('!turn^!B4 |]'), [73, 71, 69]);
+  assert.ok(played(tune('!trill(!B4- | !trill)!B4 |]')).notes[0].length > 60, 'over its tie');
+  assert.deepEqual(tune('!trill(!B4- | !trill)!B4 | !turnx!c4 | !fp!c2 !ffff!c2 | !courtesy!^c4 |]').report.warnings, []);
+});
+
+test('a breath comes after the note that has it, or the one before the bar line', () => {
+  const ends = (body) => { const arr = arrange(tune(body).song); return arr.parts.fl.events.map((e) => +e.dur.toFixed(2)); };
+  const [plain, , breath] = ends('!breath!c2 d2 | !tenuto!e4 |]');
+  assert.ok(plain < 1.6 && breath > 3.5, `${plain} ${breath}`);
+  assert.ok(ends('c2 d2 !breath!| e4 |]')[1] < 1.6);
+  assert.equal(played(tune('c4 !fermata!| d4 |]')).total > played(tune('c4 | d4 |]')).total, true, 'a fermata over the bar line: a pause there');
+});
+
+test('fields: signs of the tune\'s own, a line that goes on, a file header, I: lines, text for the page', () => {
+  const text = (head, body, file = '') => importABC(`${file}X:1\nT:t\n${head}M:4/4\nQ:1/4=60\nK:C\nV:1 name="Flute"\n${body}\n`, quiet);
+  const notes = (r) => r.song.sections[r.song.form[0]].parts.fl;
+  assert.equal(notes(text('L:1/4\nU:W=!staccato!\nU:T=!nil!\n', 'Wc Tc c2 |]')), notes(text('L:1/4\n', '.c c c2 |]')));
+  assert.equal(notes(text('', 'c d e2 |]', 'L:1/4\n\n')), notes(text('L:1/4\n', 'c d e2 |]')), 'the file header\'s L:');
+  assert.equal(notes(text('L:1/4\n', 'c d\n%%begintext\nA bad cab\n%%endtext\ne2 |]')), notes(text('L:1/4\n', 'c d e2 |]')));
+  assert.equal(text('L:1/4\nI:MIDI program 40\n', 'c4 |]').report.parts[0].preset, text('L:1/4\n%%MIDI program 40\n', 'c4 |]').report.parts[0].preset);
+  const sung = importABC('X:1\nT:t\nM:4/4\nL:1/4\nK:C\nV:1 name="Soprano"\nc d e f |]\nw: one two\n+: three four\n', { ...quiet, instrument: 'soprano_choir' });
+  assert.deepEqual(sung.report.warnings, []);
+  assert.match(text('L:1/4\nm:~c=c/d/\n', 'c4 |]').report.warnings.join(), /m: macros are not read/);
+  assert.equal(played(text('L:1/4\n', 'c4 | X2 | d4 |]')).total, 16, 'bars of rest that are not shown');
+});
+
+test('a meter as composers add it up, and one nobody can read: counted as 4/4, and said so', () => {
+  const bars = (M, body, L = '1/8') => { const r = tune(body, { M, L }); return [r.report.bars, played(r).total, r.report.warnings.join()]; }; // (in quarter notes)
+  assert.deepEqual(bars('(3+2)/8', 'c2 c d2 | e5 |]'), [2, 5, '']);
+  assert.deepEqual(bars('2+2+3/8', 'c2 d2 e3 | f7 |]'), [2, 7, '']);
+  for (const M of ['4', '0/4', '4/0', '3/7', 'free as a bird']) {
+    const [n, beats, warned] = bars(M, 'c4 | d4 |]', '1/4');
+    assert.deepEqual([n, beats], [2, 8], M);
+    assert.match(warned, /is no meter this reads, so the bars are counted as 4\/4/, M);
+  }
+  for (const M of ['C', 'none', '']) assert.deepEqual(bars(M, 'c4 | d4 |]', '1/4'), [2, 8, ''], M);
+});
+
+test('six eighths are two beats: for the critic, the player\'s beats and a MIDI file', () => {
+  const r = tune('"C"c2 d e2 c | "G"d2 e g2 d |]', { M: '6/8', L: '1/8' });
+  const arr = arrange(r.song);
+  assert.deepEqual([...new Set(arr.parts.fl.events.map((e) => e.beats))], [2]);
+  // every note on a beat is the chord's; the d and the e between them are not
+  assert.ok(!critic(r.song).warnings.some((w) => /chord tones/.test(w)), critic(r.song).warnings.join());
+  const wrong = tune('"C"c2 d f2 c | "G"d2 e a2 d | "C"c2 d f2 c | "G"d2 e a2 d |]', { M: '6/8', L: '1/8' });
+  assert.match(critic(wrong.song).warnings.join(), /only 50% of on-beat notes are chord tones/);
+  assert.deepEqual(parseMidi(exportMidi(r.song)).tracks[0].events.filter((e) => e.type === 'meter').map((e) => [e.num, e.den]), [[6, 8]]);
+});
+
+test('a syllable held over several notes keeps its last consonant for the last of them', () => {
+  const r = importABC('X:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\nV:1 name="Soprano"\nV:2 name="Alto"\n[V:1] (c d e) f |]\nw: light _ _ on\n[V:2] E4 |]\nw: ah\n', quiet);
+  const ev = Object.values(arrange(r.song).parts)[0].events;
+  assert.deepEqual(ev.map((e) => [e.syl ?? null, !!e.open, e.coda ?? null]), [['light', true, null], [null, false, null], [null, false, 'light'], ['on', false, null]]);
 });

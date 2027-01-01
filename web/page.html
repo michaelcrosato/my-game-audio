@@ -93,7 +93,7 @@ details>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .mini button{background:transparent;color:var(--deck-ink);border-color:var(--deck-line)}
 html.mini-on{scroll-padding-bottom:calc(var(--mini,64px) + 12px)}html.mini-on body{padding-bottom:var(--mini,64px)}
 
-main{padding:28px 0 96px}
+main.wrap{padding-block:28px 96px}
 .intro{margin-bottom:6px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
 .card h4{font-size:19px;margin:0;line-height:1.2}
@@ -110,11 +110,15 @@ main{padding:28px 0 96px}
 .lib .t{font-weight:600;line-height:1.25}
 .lib .s{font-size:13px;color:var(--soft);line-height:1.35}
 .lib .n{font-size:13px;color:var(--soft);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lib .f{font-size:14px;line-height:1.35;margin-top:2px}
+.lib .f span{color:var(--soft)}
+.lib .do{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:end}
+.lib .do label{flex:1 1 160px;font-size:13px;color:var(--soft);display:grid}
 .play{width:44px;height:44px;border-radius:50%;padding:0}
 .play svg{width:15px;height:15px;fill:currentColor}
 .play.on{background:var(--hot);border-color:var(--hot);color:#fff}
 .sfx{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px}
-.sfx button{display:grid;justify-items:start;text-align:left;gap:1px;border-radius:12px;padding:8px 12px;min-height:56px;font-weight:600}
+.sfx button{display:grid;justify-content:start;align-content:start;justify-items:start;text-align:left;gap:1px;border-radius:12px;padding:8px 12px;min-height:56px;font-weight:600}
 .sfx button small{font-weight:400;font-size:13px;color:var(--soft);line-height:1.3}
 .sfx button[aria-pressed=true] small{color:inherit}
 .sfx h4{grid-column:1/-1;margin:14px 0 2px;font-size:15px;color:var(--soft);font-weight:600}
@@ -201,7 +205,7 @@ tr.mine td{font-weight:600;color:var(--hot-ink)}
 @media(max-width:900px){.write,.tune{grid-template-columns:minmax(0,1fr)}.deck-in{grid-template-columns:minmax(0,1fr) auto}.deck .roll{grid-column:1/-1;grid-row:2}}
 @media(max-width:700px){.crow,.axis{grid-template-columns:44px minmax(0,1fr) 3.6em 3.6em}.crow .track,.axis{display:none}.blind .crow{grid-template-columns:40px minmax(0,1fr) auto;gap:8px;padding:8px}
   .grp{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grp .nm{grid-column:1/-1}.grp .ms{align-self:end}}
-@media(max-width:600px){.top{padding-block:10px}nav.tabs{margin-left:0;width:100%}nav.tabs a{padding:0 12px}.roll{height:112px}.lib .it{grid-template-columns:44px minmax(0,1fr) auto}.lib .it .n.ce{display:none}table{font-size:13px}th,td{padding:6px 4px}.deck .legend{display:none}}
+@media(max-width:600px){.top{padding-block:10px}nav.tabs{margin-left:0;width:100%}nav.tabs a{padding:0 12px}.roll{height:112px}.lib .it{grid-template-columns:44px minmax(0,1fr) auto}.lib .it>:nth-child(-n+2){grid-row:1/3}.lib .it>.n{align-self:end}.lib .it>.small{grid-column:3;align-self:start;justify-self:end}.lib .it>.do{grid-column:1/-1}table{font-size:13px}th,td{padding:6px 4px}.deck .legend{display:none}}
 @media(prefers-reduced-motion:no-preference){.track .pt{transition:left .4s ease}}
 </style>
 </head>
@@ -238,9 +242,14 @@ tr.mine td{font-weight:600;color:var(--hot-ink)}
   <section class="view" id="view-listen" aria-labelledby="listen-h">
     <div class="intro">
       <h2 id="listen-h">Listen</h2>
-      <p class="lede">Every note here is text: sheet music or a song file, synthesized in your browser as it plays. There are no audio files. Game songs loop for ever and change cue on the next bar; the concert pieces and the library play once, from their scores.</p>
+      <p class="lede">Every note here is text: sheet music or a song file, synthesized in your browser as it plays. There are no audio files. Loops and game songs go round for ever and change on the next bar; the concert pieces and the library play once, from their scores.</p>
     </div>
-    <h3>Game music</h3>
+    <h3>Loops for games</h3>
+    <p class="note" id="loops-note"></p>
+    <div class="filters" id="loop-filters"><input type="search" id="loop-q" placeholder="Search loops: sea, march, Brahms…" aria-label="Search the loops"></div>
+    <p class="note" id="loop-scene"></p>
+    <div class="lib" id="loops"></div>
+    <h3>Game music written here</h3>
     <div class="cards" id="songs"></div>
     <h3>Concert pieces, imported from their scores</h3>
     <div class="cards" id="concert"></div>
@@ -258,7 +267,7 @@ tr.mine td{font-weight:600;color:var(--hot-ink)}
     <div class="filters" id="sfx-filters"><input type="search" id="sfx-q" placeholder="Search sounds: coin, door, rain…" aria-label="Search the sound effects"></div>
     <div class="sfx" id="board"></div>
     <h3>Voices</h3>
-    <p class="note">Characters speak gibberish from their lines: a blip a syllable on its vowel, a pitch contour from the punctuation and the emotion. The music ducks while they talk.</p>
+    <p class="note">Fourteen characters say a line in words, or in gibberish: a blip a syllable on its vowel, a pitch contour from the punctuation and the emotion. The music ducks while they talk.</p>
     <div class="card" style="max-width:780px">
       <div class="dialog"><p class="note" id="speaker"></p><p id="dialog-text" aria-live="polite" style="font-size:18px"></p></div>
       <div class="row">

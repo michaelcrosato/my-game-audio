@@ -1,4 +1,4 @@
-// The standalone game script is the download we track. Size is advisory. A stale
+// The whole engine as one script is the download we track. Size is advisory. A stale
 // dist/ remains a build error, independently of this measurement.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 
 export const SCRIPT = 'dist/my-game-audio.js';
+export const GAME = 'dist/my-game-audio.game.js'; // what a game embeds: the same engine without the readers of score files
 export const BUDGET_GZIP = 200 * 1024;
 const root = fileURLToPath(new URL('../', import.meta.url));
 
@@ -17,7 +18,7 @@ export function sizes(source) {
 export function sizeLine(file, { bytes, gzip }) {
   const size = (n) => (n / 1024).toFixed(1) + ' KiB';
   const budget = file === SCRIPT ? ` (soft budget ${BUDGET_GZIP / 1024} KiB, ${gzip} bytes)` : '';
-  return `${file.padEnd(24)} ${size(bytes)}, ${size(gzip)} gzipped${budget}`;
+  return `${file.padEnd(27)} ${size(bytes)}, ${size(gzip)} gzipped${budget}`;
 }
 
 export function warning(gzip) {
