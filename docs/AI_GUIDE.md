@@ -620,8 +620,7 @@ The ten cues of `songs/themes/cues.mjs` are a tested starting point. Each style 
 
 ```js
 // in the browser, with dist/my-game-audio.js loaded (global MyGameAudio) or engine/index.mjs imported
-const player = MyGameAudio.createPlayer();
-document.addEventListener('pointerdown', () => player.unlock(), { once: true });
+const player = MyGameAudio.createPlayer();            // silent until the player's first tap, key or controller button, as browsers have it
 player.volume('music', 0.1);                          // the player's default: music at 10%, sfx and voice at full
 await player.prepare(song, 'exploration');            // render while the level loads (it is cached after)
 await player.music(song, { cue: 'exploration' });     // starts at once if prepared, else streams within ~1 s

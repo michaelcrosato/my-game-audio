@@ -43,7 +43,10 @@ Agents make music, sound effects and voices here, as code. Three kinds of task, 
 - `dist/` is built, never edited: change `engine/`, run `npm run build`, and commit what it writes (a test fails
   while `dist/` is out of date). The 200 KiB gzip budget is advisory. At that size, report the change and compare
   the measured costs and benefits with `npm run benchmark`. Keep support for new and six- to seven-year-old devices
-  in view. See [the benchmark guide](benchmarks/README.md).
+  in view. See [the benchmark guide](benchmarks/README.md). TVs keep the browser they were sold with, so `dist/` and `web/` have to
+  run in Chromium 85 (`engine/fill.mjs` brings the methods it lacks).
+- The studio works with a controller or a TV's remote alone ([how](docs/HANDOFF.md#the-studio-from-the-sofa)). After a change to
+  `web/`, run `npm run pad:test`.
 - Docs are written for agents and people alike: concrete, short sentences, real commands, measured numbers with
   their conditions.
 - New instruments get a preset, a range, a calibrated gain (`tools/orchestra_calibrate.mjs`) and a bar in
@@ -64,6 +67,7 @@ npm run page -- --serve                        # the same, served at localhost:8
 npm run page -- --publish                      # the page to publish (out/studio/) and the list of files to publish
 npm run page -- --site                         # the page for another site (out/site/), as 52in1's Lab takes it
 npm run page:test                              # the studio in headless Chromium
+npm run pad:test                               # the studio with a controller alone, and with a TV's remote alone (a minute)
 npm run ears -- quest.abc                      # sheet music: the import, the score and every cue, PASS or FAIL
 npm run ears -- quest.abc --score              # the import and the critic alone, without rendering; --notes: what each voice plays
 npm run take -- quest.abc                      # keep this version in takes/: checked, scored; five takes at most

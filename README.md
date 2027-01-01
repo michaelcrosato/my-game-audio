@@ -11,7 +11,7 @@ audio files, no dependencies. The same score gives the same sound, sample for sa
 | **Sound effects or voices** | [Effects](docs/GAMES.md#5-sound-effects) (250 of them) and [voices](docs/GAMES.md#6-voices), in gibberish or in words |
 | **To change the engine** | [CLAUDE.md](CLAUDE.md), then [HANDOFF.md](docs/HANDOFF.md) and [API.md](docs/API.md) |
 
-[Download the v0.32.0 pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.32.0/my-game-audio-0.32.0-pack.zip) to build a game offline.
+[Download the v0.32.1 pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.32.1/my-game-audio-0.32.1-pack.zip) to build a game offline.
 
 ## In a game
 
@@ -25,7 +25,7 @@ player. The next classic script connects them to what happens.
 
 ```js
 const race = gameScores['open-road'];
-function openGarage() {                              // from a click or a key
+function openGarage() {                              // from a click, a key or a controller's button
   gameAudio.unlock().catch(console.error);
   gameAudio.music(gameScores['pit-lane'], { layers: { groove: 0.35 } }).catch(console.error);
   gameAudio.prepare(race).catch(console.error);
@@ -143,6 +143,7 @@ npm run catalogue -- --check            # is the game list current
 npm run sfx                             # the sound effects: list, render, match against their descriptions
 npm run page -- --serve                 # the studio at localhost:8080: listen, write, tune, compare
 npm run page:test                       # the studio in headless Chromium
+npm run pad:test                        # the studio with a controller alone, and with a TV's remote alone
 npm run music:test                      # game playback in headless Chromium
 npm run compare                         # the same scores on MuseScore, LilyPond, Tone.js and others: compare/
 npm run benchmark                       # browser costs against v0.28.0

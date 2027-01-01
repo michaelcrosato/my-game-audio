@@ -210,7 +210,8 @@ all the workers and mix them on the page's thread, the same samples; default tru
 orchestral cue renders 1.5 times as fast on 4 workers as on one), `cache` (IndexedDB, default true: a database of
 the page's own, `my-game-audio:` and the page's path, pruned only of its own old renders, so games that share a site
 keep apart; a string names it, `cache: 'my-game'` is `my-game:my-game-audio`; `false` turns it off),
-`stream` (start music that is not cached while it renders, default true), `memory` (megabytes of decoded music to keep
+`stream` (start music that is not cached while it renders, default true; on a device that is too slow for an orchestra, its sections
+have three players each until the exact loop takes over, and `'light'` begins so, as is best on a TV), `memory` (megabytes of decoded music to keep
 ready; default 100 for each gigabyte the device says it has, at least 200, and 400 where it does not say: over that, what is
 stored as well is let go, the longest unused first, and never the song that plays), `voiceDuck` (music level while a voice
 speaks, default 0.6). Where a page's Content-Security-Policy forbids workers made from a blob, all is rendered on the page's own
@@ -238,7 +239,7 @@ thread, which a game feels; allow `worker-src blob:`. The music starts at 10% (`
 | `sfx(nameOrSpec, { volume, pan, pitch, loop, fade, at, bus })` | Plays a sound effect through the sfx bus: a name from `SOUNDS` or a spec. Each play takes the next of several seeded takes, rendered in a worker, so repeats vary; a sound's first play starts when its first take is ready (20 to 460 ms in Chromium), and its handle works meanwhile, so `preload` the sounds a level uses. Ambient beds loop. `at: 'beat'` puts it on the music's beat. Returns `{ stop(fade), set({ volume, pan, pitch }), duration, playing }` |
 | `define(name, spec)`, `sounds()`, `preload(names)` | Adds a named sound; lists the names; renders sounds ahead of their first play, in a worker, and resolves when they are ready (await it before an `OfflineAudioContext` render) |
 | `say(text, character, { emotion, words, said, seed, volume, pan, onSyllable })` | Speaks a line through the voice bus, in gibberish or in words (`speak`), ducking the music meanwhile; `onSyllable(s, i)` fires as each syllable or word sounds (reveal `text.slice(0, s.to)`). Resolves when it starts to `{ duration, syllables, done, stop() }` |
-| `unlock()` | Resumes the context after the first tap or key (browsers start audio suspended) |
+| `unlock()` | Lets the page sound, at a press of the player's: browsers start audio suspended. The player does it by itself at the first tap, key or controller button, for a context it made (Safari counts no controller's button) |
 | `stats`, `dispose()` | Counters for renders, streams and cache hits. Disposal stops all audio, cancels queued work and releases workers and the cache connection. It closes only a context it created |
 
 Rendered cues and endings are cached in memory and in IndexedDB (16-bit), keyed by `cueKey`, so each renders once per engine

@@ -3,6 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPlayer } from '../engine/player.mjs';
+import { fewer } from '../engine/loop.mjs';
+import { renderSong } from '../engine/render.mjs';
 import { audioContext } from './audiocontext.mjs';
 
 const wait = (ms = 20) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -643,4 +645,84 @@ test('a page that allows no workers renders on its own thread', async (t) => {
     for (let k = 0; k < 100 && !came.includes('cue'); k++) await wait(50);
     assert.match(came.join(' '), /^chunk( chunk)+ done cue$/, `workers: ${workers}`);
   }
+});
+
+test('on a slow device a stream that will not keep up begins again with fewer players, and the loop has them all', async (t) => {
+  const asked = []; // every request, with the worker that got it
+  globalThis.Worker = class {
+    postMessage(m) { asked.push({ w: this, m }); }
+    terminate() { this.gone = true; }
+  };
+  t.after(() => delete globalThis.Worker);
+  const streams = () => asked.filter(({ m }) => m.type === 'stream'), players = ({ m }) => m.song.instruments.i.players;
+  // the last stream's first SECONDS of music arrive, and it is over
+  const comes = (seconds) => {
+    const { w, m: { id } } = streams().at(-1), sr = 44100, n = seconds * sr;
+    w.onmessage({ data: { id, type: 'chunk', start: 0, L: new Float32Array(n), R: new Float32Array(n), total: 60 * sr, sr, normDb: 0 } });
+    w.onmessage({ data: { id, type: 'done' } });
+  };
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  let now = 1000;
+  t.mock.method(performance, 'now', () => now);
+  const pass = (ms) => {
+    now += ms;
+    t.mock.timers.tick(ms);
+  };
+  const play = async (over, p) => {
+    const music = p.music(song({ instruments: { i: 'violins' }, ...over }));
+    music.catch(() => {});
+    await wait();
+    return { music, n: streams().length };
+  };
+  const p = createPlayer({ context: audioContext(), cache: false, workers: 2 });
+  t.after(() => p.dispose());
+  // its first seconds come in time: it plays on with the whole section
+  const a = await play({}, p);
+  pass(900);
+  comes(2);
+  await a.music;
+  pass(9000);
+  assert.deepEqual(streams().map(players), [undefined]);
+  // and here they do not: three players, and the loop that is rendered beside it has all twelve
+  const b = await play({ seed: 2 }, p);
+  pass(2750);
+  assert.deepEqual(streams().slice(1).map(players), [undefined, 3]);
+  assert.ok(streams()[1].w.gone && !streams()[2].w.gone);
+  const loops = [...p.renderer.jobs].filter((j) => j.req.type === 'cue');
+  assert.ok(loops.length && loops.every((j) => players({ m: j.req }) === undefined));
+  pass(1000);
+  comes(2);
+  assert.equal(await b.music, p.cur);
+  // the next one begins so, until one shows that there is room: ten seconds of music in one
+  const c = await play({ seed: 3 }, p);
+  assert.equal(players(streams().at(-1)), 3);
+  pass(1000);
+  comes(10);
+  await c.music;
+  await play({ seed: 4 }, p);
+  assert.equal(players(streams().at(-1)), undefined);
+  comes(2);
+  // a piece without sections is never begun again
+  const { n } = await play({ seed: 5, instruments: { i: 'flute' } }, p);
+  pass(20000);
+  assert.equal(streams().length, n);
+  // a page on a TV says so, and its first one has three already
+  const tv = createPlayer({ context: audioContext(), cache: false, workers: 2, stream: 'light' });
+  t.after(() => tv.dispose());
+  await play({ seed: 6 }, tv);
+  assert.equal(players(streams().at(-1)), 3);
+});
+
+test('fewer(): a section of three sounds as loud as one of twelve, and a song without sections stays itself', () => {
+  const few = (instruments) => fewer(song({ instruments }), 3).instruments;
+  assert.deepEqual(few({ i: 'violins' }), { i: { preset: 'violins', players: 3 } });
+  assert.deepEqual(few({ i: { type: 'tone', players: 8 }, j: 'flute', k: { preset: 'cellos', players: 2 } }), { i: { type: 'tone', players: 3 }, j: 'flute', k: { preset: 'cellos', players: 2 } });
+  const s = song({ instruments: { i: 'horn' } });
+  assert.equal(fewer(s, 3), s);
+  const level = (x) => {
+    const { L } = renderSong(x);
+    return 10 * Math.log10(L.reduce((n, v) => n + v * v, 0) / L.length);
+  };
+  const full = song({ instruments: { i: 'violins' }, master: { lufs: false } });
+  assert.ok(Math.abs(level(full) - level(fewer(full, 3))) < 2);
 });

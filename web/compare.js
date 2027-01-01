@@ -65,7 +65,7 @@ else {
       <li>Had enough? <strong>I'm done</strong> ends it where it is: the clips still standing tie for first.</li>
       <li><strong>Why</strong>, if you like: the words that made up your mind. Real and Game-like are different things to like; say which.</li>
       <li>Play each clip for 20 to 30 seconds. With Switch at the same moment on, the next clip goes on from the same bar. Keep the same headphones and volume throughout: a phone speaker drops the low notes.</li></ul></details>`;
-  $('#pieces').innerHTML = pieces.map((p) => {
+  $('#pieces').innerHTML = pieces.map((p, n) => {
     const list = [...ranked(p), ...p.items.filter((i) => !i.audiobox)], rec = p.recording;
     const src = `<a href="${esc(p.source.musescore ?? p.source.url)}">${esc(p.source.corpus)} (CC0)</a>`;
     return `<section class="piece" id="cmp-${esc(p.id)}" data-piece="${esc(p.id)}">
@@ -78,7 +78,7 @@ else {
         <p class="note resumed" hidden></p>
         <div class="round"><span class="rl"></span><span class="steps"></span><span class="note cnt"></span></div></div>
       <div class="axis open-only"><span></span><span></span><div class="ticks">${[3, 4, 5, 6, 7, 8, 9].map((t) => `<span style="left:${at(t)}">${t}</span>`).join('')}</div><span>CE</span><span>PQ</span></div>
-      <div class="rows">${list.map((i) => crow(p, i)).join('')}
+      <div class="rows"${n ? '' : ' data-pad-start'}>${list.map((i) => crow(p, i)).join('')}
       ${rec?.audiobox ? `<div class="crow rec"><span></span><div><div class="name">People playing it</div><div class="sub"><a href="${esc(rec.url)}">${esc(rec.performer)}</a>, ${esc(rec.licence)}; measured, not included</div></div>
       <div class="track"><div class="rule"></div><div class="ref" style="left:${at(rec.audiobox.CE)}"></div></div><div class="num">${f2(rec.audiobox.CE)}<small>enjoy</small></div><div class="num">${f2(rec.audiobox.PQ)}<small>quality</small></div></div>` : ''}</div>
       <div class="ko" style="margin-top:12px"><p class="note hint" role="status"></p>

@@ -33,7 +33,7 @@ The player has no built-in list and cannot fetch a score by ID.
 
 ## 2. Plan the scenes
 
-Use the [v0.32.0 offline pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.32.0/my-game-audio-0.32.0-pack.zip)
+Use the [v0.32.1 offline pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.32.1/my-game-audio-0.32.1-pack.zip)
 or run `node tools/arrange.mjs --pack` once from the trusted checkout. Stage the extracted or
 generated `pack/` directory next to the plan. Use the same pinned revision for every stage. Never substitute
 the current branch, a separately downloaded engine or a version tag with different contents.
@@ -75,7 +75,7 @@ specific reason. Leave music off for review. Missing assets, stale plans and pla
 ```js
 const player = gameAudio;
 const garage = gameScores['pit-lane'], race = gameScores['open-road'];
-function enterGarage() {                           // user gesture
+function enterGarage() {                           // from a click, a key or a controller's button
   player.unlock().catch(console.error);
   player.music(garage, { layers: { groove: 0.35 } }).catch(console.error);
   player.prepare(race).catch(console.error);        // background work
@@ -113,7 +113,15 @@ clock where they are, and `player.pause(false)` goes on from there: for a hidden
 **How loud things are.** Music at its default 10% plays at about -36 LUFS. Voices are at -20, most effects between -16 and -26.
 A sound that comes often needs `volume: 0.2` to 0.5.
 
-**Whole pieces** play once. Unlock on input and stream.
+**The sound starts at the player's first press**, as browsers keep a page silent until then. The player listens for it itself: a tap,
+a key, a TV remote's OK or a controller's button, whatever the game does with it. `unlock()` asks for the sound at once. Call it where
+the game starts, and never only from `pointerdown`: whoever plays on a TV has a controller or a remote, and nothing else. (Safari counts
+no controller's button. A game can say "press a key" while `player.ctx?.state` is `'suspended'`.)
+
+**On a slow device**, a TV or an old phone, an orchestra that was not prepared begins with fewer players, until its loop is ready with
+all of them. `prepare()` the loops of the next scene while the last one plays. Piano and small ensembles are ready soonest.
+
+**Whole pieces** play once and stream.
 
 ```js
 function enterGarden() {

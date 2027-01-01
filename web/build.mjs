@@ -1,6 +1,7 @@
 // node web/build.mjs (npm run page): writes web/index.html, the studio page. One file holds the engine
 // (dist/my-game-audio.js), the data (the songs frozen to plain values, the lists of loops and of the library, the Write
-// view's examples, the comparison) and the page's own scripts (web/studio.js, then web/compare.js). It plays everything but
+// view's examples, the comparison) and the page's own scripts (web/studio.js, web/compare.js, then web/pad.js for a
+// controller or a remote, with web/steer.mjs). It plays everything but
 // three kinds of file it fetches from beside itself: the loops (library/loops/ID.json, cut from their scores by the build or
 // the server), the library's scores (library/scores/...) and the comparison's clips (web/PIECE.ID.mp3, made by
 // npm run compare -- page). The claude.ai viewer serves no .mxl or .mid, so the
@@ -180,7 +181,8 @@ export async function build({ out = join(ROOT, 'web', 'index.html'), published =
   // a checkout has no recordings, but the published page does, and an update leaves them there
   if (published && !clips.some((item) => item.available)) for (const item of clips) item.available = true;
   const data = { songs, ...round, library: lib.list, libraryBytes: lib.bytes, libraryAhead: published || site, site, examples: examples(), compare };
-  const dist = read('dist/my-game-audio.js'), app = `(() => {\n'use strict';\n${read('web/studio.js')}\n${read('web/compare.js')}\n})();\n`;
+  const plain = read('web/steer.mjs').replace(/^export /gm, ''); // (a module for its tests, and here a part of the page's one block)
+  const dist = read('dist/my-game-audio.js'), app = `(() => {\n'use strict';\n${plain}\n${['studio', 'compare', 'pad'].map((f) => read(`web/${f}.js`)).join('\n')}\n})();\n`;
   // inlined code must not end its <script> early, nor open an HTML comment the parser would track (the MusicXML
   // reader's pattern holds one): in a string or a pattern, \x3C is the same <
   const js = (t) => t.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '\\x3C!--');

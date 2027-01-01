@@ -25,6 +25,8 @@ const SONGS = {
   layers: song('layers', { layers: { winds: ['b'], brass: ['c'] }, intensity: ['winds', 'brass'] }), tiers: song('tiers', TIERS),
   bar: song('bar', {}, 1), two: song('two', TIERS, 2), eight: song('eight', { intro: ['in'], loop: ['one'] }, 8), long: song('long', {}, 200),
 };
+// the same for a section of strings, which a slow device streams with fewer players
+const SECTIONS = Object.fromEntries(Object.entries(SONGS).map(([name, s]) => [name, { ...s, instruments: { i: 'violins' } }]));
 const times = new Map();
 farm.timing = (s, cue) => {
   if (!s.loops && cue !== 'main') throw new Error(`no cue "${cue}"`);
@@ -63,10 +65,10 @@ function play(seed) {
 }
 
 /** What goes wrong in it: a list of complaints, empty when all is well. */
-async function wrong({ calls, plan, options, storage }) {
+async function wrong({ calls, plan, options, storage, slow }) {
   world.timers.clear();
   farm.workers.length = 0;
-  farm.plan = () => plan;
+  farm.plan = ({ type, song }) => (slow && type === 'stream' && song.instruments.i === 'violins' ? { ...plan, first: 4000, chunk: 6000 } : plan);
   globalThis.indexedDB = storage ? disk(storage) : undefined;
   const ctx = new Context(), p = createPlayer({ context: ctx, cache: storage > 0, parallel: false, ...options }), bad = new Set(), open = [], gains = new Map(), streams = new Set();
   p.volume('music', 1);
@@ -96,7 +98,7 @@ async function wrong({ calls, plan, options, storage }) {
     const call = { name: `${name}(${args.map((x) => JSON.stringify(x)).join(', ')})`, done: false };
     open.push(call);
     try {
-      const song = ['music', 'prepare', 'release'].includes(name) ? [SONGS[args[0]], ...args.slice(1)] : args;
+      const song = ['music', 'prepare', 'release'].includes(name) ? [(slow ? SECTIONS : SONGS)[args[0]], ...args.slice(1)] : args;
       Promise.resolve(p[name](...song)).then(() => (call.done = true), (e) => {
         call.done = true;
         if (!/no music is playing|no stinger|no cue/.test(e.message) && plan.breaks !== 0) bad.add(`${call.name}: ${e.message}`);
@@ -141,7 +143,7 @@ test('any calls in any order', async () => {
   const from = Number(process.env.FROM ?? 1), count = Number(process.env.PLAYS ?? 200), failed = [], warn = console.warn;
   console.warn = () => {}; // (of layers a song has not, and streams that break off)
   for (let seed = from; seed < from + count && failed.length < 3; seed++) {
-    const scene = play(seed), bad = await wrong(scene);
+    const scene = { ...play(seed), slow: seed % 3 === 0 }, bad = await wrong(scene);
     if (bad.length) failed.push(`play ${seed}: ${bad.join('; ')}\n${JSON.stringify(scene)}`);
   }
   console.warn = warn;

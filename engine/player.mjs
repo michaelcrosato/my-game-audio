@@ -17,9 +17,10 @@
 import { SR, db } from './dsp.mjs';
 import { renderSfx } from './sfx.mjs';
 import { SOUNDS, nearestSounds } from './sounds.mjs';
-import { freeze, cueKey, layersOf, cueTiming, renderCueParallel, knownNorm } from './loop.mjs';
+import { freeze, cueKey, layersOf, cueTiming, renderCueParallel, knownNorm, fewer } from './loop.mjs';
 import { handle } from './worker.mjs';
 import { VERSION } from './version.mjs';
+import { onInput } from './wake.mjs';
 
 const BUSES = ['music', 'sfx', 'voice'];
 const named = (bus) => {
@@ -55,6 +56,9 @@ function makeWorker() {
 // What a render is for, which says how soon it is made: what a player waits for, the loop of the music that plays, or later use
 const WAITED = 2, NEXT = 1, LATER = 0;
 const AHEAD = 90; // seconds of a long piece that are rendered before they are heard
+// A stream's first two seconds take a slow device (a TV, an old phone) longer than SLOW ms where an orchestra plays them: it would
+// not keep up, and is given FEW players to a section
+const SLOW = 2500, FEW = 3;
 let serial = 0; // (requests are told apart by it on the page's own thread too, which several players may share)
 const next = () => NEXT + 1e-6 * ++serial; // of two scenes' loops, that of the later scene is made first
 
@@ -89,7 +93,8 @@ class Renderer {
   }
   /**
    * Run a request; onMsg gets every message for it. It goes ahead of those of a lower `rank` that wait, after its own.
-   * Returns { promise, cancel, hurry(rank), more(until) }: a stream that waits goes on to `until` seconds.
+   * Returns { promise, cancel, hurry(rank), more(until), age() }: a stream that waits goes on to `until` seconds, and its
+   * age is how long a worker has had it (ms).
    */
   run(req, onMsg, rank = LATER, transfer = []) {
     if (this.closed) throw new Error('player disposed');
@@ -99,7 +104,10 @@ class Renderer {
     const job = { id, req: { ...req, id }, onMsg, settle, fail, w: null, cancelled: false, rank, transfer, told: req.until ?? Infinity };
     this.jobs.add(job);
     this._enter(job);
-    return { promise, cancel: () => this._cancel(job), hurry: (to) => this._hurry(job, to), more: (until) => this._more(job, until) };
+    return {
+      promise, cancel: () => this._cancel(job), hurry: (to) => this._hurry(job, to), more: (until) => this._more(job, until),
+      age: () => (job.begun ? performance.now() - job.begun : 0),
+    };
   }
   _enter(job) {
     const at = this.queue.findIndex((j) => j.rank < job.rank);
@@ -157,6 +165,7 @@ class Renderer {
           this._enter(job);
         } else this._receive(job, { id: job.id, type: 'error', message: e.message || 'worker failed' });
       };
+      job.begun = performance.now();
       try { w.wk.postMessage(job.req, job.transfer); }
       catch (e) { this._receive(job, { id: job.id, type: 'error', message: e.message }); }
     }
@@ -296,7 +305,8 @@ class Renderer {
  *   parallel     render a cue's parts across all the workers, mixing them on this thread (default: true with
  *                3 or more workers); the samples are the same either way
  *   cache        keep renders in IndexedDB (default true): a database of this page's own; a string names it
- *   stream       play a cue that is not cached yet while it renders (default true)
+ *   stream       play a cue that is not cached yet while it renders (default true). On a device too slow for that, its sections
+ *                have fewer players until the exact loop takes over; 'light' begins so, as is best on a TV
  *   voiceDuck    music level while a voice speaks (default 0.6; 1 for none)
  */
 // The render cache's IndexedDB database: the page's own, so games that share a site (52in1 serves all of its games
@@ -325,6 +335,42 @@ export function createPlayer(opts = {}) {
     const meta = { cue: r.cue, sr: r.sr, layers: r.layers, intro: r.intro, body: r.body, headLoopAt: r.headLoopAt, introBars: r.introBars, bodyBars: r.bodyBars, normDb: r.normDb, stats: r.stats };
     return { meta, head: own(r.head), loop: own(r.loop), entry: r.entry === r.head ? null : own(r.entry) };
   };
+  // A stream that turns out too much for this device begins again with fewer players, and so do those after it, until one of them
+  // shows that there is room for all. The exact loop, which takes over from a stream, has every player
+  let slow = opts.stream === 'light';
+  function stream(req, onMsg, rank) {
+    const light = fewer(req.song, FEW);
+    let { until } = req, run = null, timer = 0, settle, fail;
+    const promise = new Promise((a, b) => ((settle = a), (fail = b)));
+    const go = (song) => {
+      const mine = run = R.run({ ...req, song, until }, (m) => {
+        clearInterval(timer);
+        // (its first two seconds in eight tenths of one: with all players, two to four times as much work, it would just keep up)
+        if (song !== req.song && m.type === 'chunk' && !m.start) slow = mine.age() > (400 * m.L.length) / m.sr;
+        onMsg(m);
+      }, rank);
+      mine.promise.then(settle, (e) => {
+        if (mine !== run) return;
+        clearInterval(timer);
+        fail(e);
+      });
+    };
+    go(slow ? light : req.song);
+    if (!slow && light !== req.song) timer = setInterval(() => {
+      if (run.age() < SLOW) return;
+      clearInterval(timer);
+      slow = true;
+      const full = run;
+      go(light);
+      full.cancel();
+    }, 250);
+    return {
+      promise,
+      cancel: () => run.cancel(),
+      hurry: (to) => run.hurry(rank = to),
+      more: (to) => run.more(until = to),
+    };
+  }
   const P = {
     version: VERSION,
     ctx: opts.context ?? null,
@@ -358,6 +404,11 @@ export function createPlayer(opts = {}) {
       P.ctx = new AC();
     }
     if (P._paused) P.pause();
+    // it sleeps until the player's first tap, key or controller button, whatever the game does with that
+    if (P.ctx.state === 'suspended') {
+      P._waits = onInput(() => P.unlock());
+      P.ctx.addEventListener?.('statechange', () => P.ctx.state === 'running' && P._waits?.());
+    }
     return P.ctx;
   };
 
@@ -417,7 +468,7 @@ export function createPlayer(opts = {}) {
     P._duck = on ? depth : 1;
     applyVolumes(fade);
   };
-  /** Resume the context after a user gesture (browsers start audio suspended). */
+  /** Let the page sound: at a press of the player's, as browsers start it silent. The player does this at the first one itself. */
   P.unlock = async () => {
     const c = P.context();
     if (P._paused) P._held = true; // it sounds when the pause is over
@@ -835,7 +886,7 @@ export function createPlayer(opts = {}) {
     const first = new Promise((resolve, reject) => { resolveStart = resolve; rejectStart = reject; });
     const requestedAt = c.currentTime;
     const normDb = knownNorm(frozen, once ? 'once' : cue) ?? undefined, chunks = [];
-    const job = R.run({ type: 'stream', song: plan, cue: once ? 'main' : cue, form: once ? plan.form : undefined, entry, gains, normDb, until: once ? AHEAD : undefined }, (m) => {
+    const job = stream({ type: 'stream', song: plan, cue: once ? 'main' : cue, form: once ? plan.form : undefined, entry, gains, normDb, until: once ? AHEAD : undefined }, (m) => {
       if (m.type !== 'chunk') return;
       if (inst.t0 === null) {
         starting = null;
@@ -1566,6 +1617,7 @@ export function createPlayer(opts = {}) {
     for (const old of P._fading) old.exit.disconnect();
     P._fading.clear();
     P._sum?.disconnect();
+    P._waits?.();
     for (const src of active) {
       try { src.stop(); } catch { /* already ended */ }
       src.onended();
