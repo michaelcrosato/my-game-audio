@@ -114,13 +114,15 @@ else {
   });
   function playClip(b) {
     const sec = b.closest('section.piece'), row = b.closest('.crow');
+    if (clip.button === b && paused) return pause(false); // it goes on
     if (clip.button === b && !clipAudio.paused) return stopClip();
     // another clip of the same piece goes on from the same moment; once one has ended, or is fading, the next starts over
     const t = clipAudio.readyState ? clipAudio.currentTime : seekTo;
     const goOn = clip.button && clip.button !== b && sec.querySelector('.sync')?.checked && clip.button.closest('section.piece') === sec && !clipAudio.ended && !(clipAudio.duration - t < FADE);
-    if (player.pos.playing) player.stop({ fade: 0.2 });
+    if (player.pos.playing) player.stop({ fade: paused ? 0 : 0.2 });
     const was = clip.button;
     stopClip();
+    pause(false); // (whatever is played next ends a pause)
     if (was !== b) {
       seekTo = goOn ? t : 0;
       clipAudio.src = b.dataset.file;

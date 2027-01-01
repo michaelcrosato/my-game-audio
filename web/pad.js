@@ -376,6 +376,13 @@
       write($(`#${id}`));
     },
   };
+  // A TV may hand a controller's press to the page twice, as the controller's and as a key of the remote's: it counts once
+  const heard = { pad: {}, remote: {} };
+  function twice(what, from) {
+    const other = heard[from === 'pad' ? 'remote' : 'pad'], now = performance.now();
+    heard[from] = { what, at: now };
+    return other.what === what && now - other.at < 100;
+  }
   function ask(what, again = false) {
     const layer = layers.at(-1);
     settle();
@@ -462,7 +469,7 @@
       aim = null;
       (layers.length ? scope() : document.scrollingElement).scrollBy({ top: state.scroll * 1600 * dt });
     }
-    for (const { what, again } of state.asks) ask(what, again);
+    for (const { what, again } of state.asks) if (!twice(what, 'pad')) ask(what, again);
   }
   const look = () => {
     const list = pads();
@@ -504,6 +511,7 @@
     // (a field that a pointer went into, as LG's remote has one, is being written in)
     if (!using && document.activeElement?.matches(TEXT) && !layer && what !== 'up' && what !== 'down') return;
     taken();
+    if (twice(what, 'remote')) return;
     by = 'remote';
     use();
     lay();

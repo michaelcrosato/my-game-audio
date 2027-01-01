@@ -253,6 +253,48 @@ await Promise.all([(async () => {
   for (const k of ['ArrowDown', 'Enter']) await tv.keyboard.press(k);
   check(await until(pad, plays) && await until(tv, plays) && !/sound off/.test(await quietly(pad, "document.getElementById('hints').textContent")), 'from a page just opened, two presses play a loop: of a controller where its buttons count, and of a remote');
   for (const p of [pad, tv]) await p.close();
+  // a TV that hands a controller's press on as a key of the remote's too: it counts once, whichever comes first
+  const both = await open({ pad: true, agent: TV });
+  await press(both, 'down', 400);
+  const rows = await both.evaluate(async () => {
+    const key = (name) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })), down = window.pad.buttons[13], out = [];
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms)), at = () => [...document.querySelectorAll('#loops .play')].indexOf(document.activeElement);
+    for (const first of ['key', 'pad']) {
+      if (first === 'key') key('ArrowDown');
+      Object.assign(down, { pressed: true, value: 1 });
+      await wait(40);
+      if (first === 'pad') key('ArrowDown');
+      Object.assign(down, { pressed: false, value: 0 });
+      await wait(200);
+      out.push(at());
+    }
+    key('ArrowDown');
+    await wait(200);
+    return [...out, at()];
+  });
+  check(rows.join() === '1,2,3', `a press that comes as a controller's and as a remote's counts once (rows ${rows.join(', ')})`);
+  await both.close();
+  // the comparison's recorded clips, for which a checkout has none: three seconds of silence stand in
+  const clips = await open({ pad: true }), wav = Buffer.alloc(44 + 48000);
+  wav.write('RIFF', 0), wav.writeUInt32LE(36 + 48000, 4), wav.write('WAVEfmt ', 8), wav.writeUInt32LE(16, 16), wav.writeUInt16LE(1, 20), wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(8000, 24), wav.writeUInt32LE(16000, 28), wav.writeUInt16LE(2, 32), wav.writeUInt16LE(16, 34), wav.write('data', 36), wav.writeUInt32LE(48000, 40);
+  await clips.route(/\.mp3$/, (r) => r.fulfill({ contentType: 'audio/wav', body: wav }));
+  await clips.evaluate(() => { for (const el of document.querySelectorAll('#view-compare :disabled')) el.disabled = false; });
+  await view(clips, 'compare');
+  await press(clips, 'down', 400);
+  const deck = async () => {
+    await clips.waitForTimeout(250);
+    return clips.evaluate(() => [document.getElementById('now-title').textContent, /^Paused/.test(document.getElementById('pos').textContent) ? 'paused' : 'plays', document.getElementById('pause-all').textContent].join(' '));
+  };
+  const heard = [];
+  for (const names of ['cross', 'square', 'down cross', 'square', 'cross']) {
+    await presses(clips, names);
+    heard.push(await deck());
+  }
+  const [one, held, two, still, on] = heard;
+  check(/ plays Pause$/.test(one) && held === one.replace('plays Pause', 'paused Resume') && two !== one && / plays Pause$/.test(two) && still === two.replace('plays Pause', 'paused Resume') && on === two,
+    `a recorded clip is paused, another one ends the pause, and its own button goes on (${heard.join('; ')})`);
+  await clips.close();
   // a wheel, or a controller that the browser has no table for, rests with an axis at its end: it moves nothing, and is told why
   const wheel = await open({ pad: true });
   await wheel.evaluate(() => Object.assign(window.pad, { mapping: '', axes: [0, -1, 0, 1], id: 'Racing Wheel' }));
