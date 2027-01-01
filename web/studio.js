@@ -353,7 +353,7 @@ function refresh() {
   for (const r of loopRows) {
     const on = !!r.song && player.cur?.song === r.song;
     r.row.classList.toggle('on', on);
-    r.controls.hidden = !on || !!player.cur.ending;
+    r.controls.hidden = !on || !!player.cur.ending || !r.controls.childElementCount;
   }
   for (const [name, c] of Object.entries(cards)) {
     const cur = player.cur && player.cur.song === SONGS[name] ? player.cur : null;
