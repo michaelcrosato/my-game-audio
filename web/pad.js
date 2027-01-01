@@ -431,7 +431,7 @@
   const SIGN = { ps: { press: '✕', back: '○', pause: '□', tune: '△', views: 'L1', views2: 'R1', l2: 'L2', r2: 'R2' }, xbox: { press: 'A', back: 'B', pause: 'X', tune: 'Y', views: 'LB', views2: 'RB', l2: 'LT', r2: 'RT' }, remote: { press: 'OK', back: 'Back' } };
   let said = '';
   function hints() {
-    if (performance.now() < tap) return;
+    if (!using && performance.now() < tap) return;
     const box = $('#hints'), at = using && focused(), pad = by === 'pad', layer = layers.at(-1), list = [];
     if (using && layer?.wrap) list.push([['press'], 'Type'], ...(pad ? [[['pause'], 'Delete'], [['tune'], 'Space'], [['views', 'views2'], 'Move'], [['l2'], 'Symbols'], [['r2'], 'Done']] : [[['back'], 'Close']]));
     else if (using && layer) list.push([['press'], 'Choose'], [['back'], 'Close']);
@@ -571,7 +571,10 @@
     use(false);
   }, true);
   for (const kind of ['pointerup', 'pointercancel']) addEventListener(kind, () => { tap = performance.now() + 150; }, true);
-  addEventListener('pointermove', (e) => (e.movementX || e.movementY) && use(false), { passive: true });
+  addEventListener('pointermove', (e) => {
+    if (!e.buttons && tap === Infinity) tap = 0; // (a press whose end never came: a right click's menu takes it)
+    if (e.movementX || e.movementY) use(false);
+  }, { passive: true });
   for (const kind of ['wheel', 'scrollend']) addEventListener(kind, () => { aim = null; }, { passive: true });
 
   demo.pad = { ask, controls, trail, next: (el, way, items) => next(el, el.getBoundingClientRect(), way, items), start, tv, layers, get at() { return focused(); }, get using() { return using; }, get held() { return grip; } };

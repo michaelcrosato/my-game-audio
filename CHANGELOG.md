@@ -12,11 +12,11 @@ with a made-up controller, a remote's keys, and the browsers that TVs of 2022 to
 
 ### The studio, with a controller or a remote
 
-- **A controller** (a DualSense, or any pad the browser knows) does all that a mouse can, but for the computer's own window for
-  opening a file. The D-pad or the left stick goes to the nearest control, Cross presses it, Circle closes, then goes to where the
-  view begins, then to the view before. Square pauses, Triangle tunes the song in focus, L1 and R1 change the view, L2 and R2 turn a
-  page, the right stick scrolls, Create searches. The buttons are drawn along the foot of the page, as PlayStation's shapes or
-  Xbox's letters.
+- **A controller** (a DualSense, or any pad the browser knows) does all that a mouse can, but for two things: opening a file, which
+  needs the computer's own window, and following a link to another site, from where no button leads back. The D-pad or the left stick
+  goes to the nearest control, Cross presses it, Circle closes, then goes to where the view begins, then to the view before. Square
+  pauses, Triangle tunes the song in focus, L1 and R1 change the view, L2 and R2 turn a page, the right stick scrolls, Create
+  searches. The buttons are drawn along the foot of the page, as PlayStation's shapes or Xbox's letters.
 - **A TV's remote** does the same with its arrows, OK and Back, and with the keys for play, pause, stop, rewind, fast forward and
   channels where it has them (Samsung's, LG's and Fire TV's numbers for them).
 - Cross or OK takes hold of a slider, and left and right move it. A list opens as one that a controller can work, and a field opens

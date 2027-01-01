@@ -392,6 +392,27 @@ await Promise.all([(async () => {
   const line = await page.evaluate(() => document.getElementById('line').value.slice(-12));
   check(tapped === 'g' && typed === 'gigue,0' && line === 'lades in tow', `on the keyboard, a click types what it was on ("${tapped}"), a real one's Enter ends the search ("${typed}"), and Square takes the last letter away ("${line}")`);
 
+  // a press of the mouse whose end never comes, as with a right click's menu, leaves the row of hints to work on
+  const hints = () => page.evaluate(() => (document.getElementById('hints').hidden ? '' : document.getElementById('hints').textContent));
+  await view(page, 'listen');
+  await page.evaluate(() => {
+    const q = document.getElementById('loop-q');
+    q.value = '';
+    q.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await focusOn(page, '#loop-pit-lane');
+  await press(page, 'down');
+  const shown = [await hints()];
+  await page.evaluate(() => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, buttons: 2 })));
+  await press(page, 'r1');
+  await page.waitForTimeout(400);
+  shown.push(await hints());
+  await page.mouse.move(300, 200);
+  await page.mouse.move(320, 220);
+  await page.waitForTimeout(400);
+  shown.push(await hints());
+  check(/Tune/.test(shown[0]) && /Views/.test(shown[1]) && !/Tune/.test(shown[1]) && !shown[2], `the hints go on after a click that never ended (${shown.map((x) => x || 'none').join('; ')})`);
+
   // a page that was scrolled first goes on from what is on the screen
   await page.reload();
   await page.waitForFunction(() => window.demo?.pad);
