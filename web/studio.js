@@ -136,8 +136,8 @@ function buildRoll(song, cue) {
     if (job !== roll.job) return;
     let played = song;
     if (cue) {
-      const def = A.cuesOf(song)[cue];
-      if (def) played = { ...song, form: [...(def.intro ?? []), ...(def.body ?? [])] };
+      const def = A.cuesOf(song)[cue], ending = cue === 'end' && song.stingers?.end;
+      if (def || ending) played = { ...song, form: def ? [...(def.intro ?? []), ...(def.body ?? [])] : ending };
     }
     let arr;
     try {
@@ -306,6 +306,7 @@ setInterval(() => {
   if (!mini.hidden) $('#mini-t').textContent = `${now.title} · ${where}`;
   if (music && now.loop && p.cue && p.cue !== now.cue) {
     now.cue = p.cue;
+    if (player.cur?.ending) now.loop = false; // the score's own last bars: they play once
     buildRoll(now.song, p.cue);
   }
   refresh();
@@ -346,9 +347,14 @@ async function playOnce(song, info = {}) {
   return inst;
 }
 
-// --- Listen: game songs, concert pieces, the library ------------------------------------------------------------------
-const cards = {};
+// --- Listen: loops, game songs, concert pieces, the library -----------------------------------------------------------
+const cards = {}, loopRows = [];
 function refresh() {
+  for (const r of loopRows) {
+    const on = !!r.song && player.cur?.song === r.song;
+    r.row.classList.toggle('on', on);
+    r.controls.hidden = !on || !!player.cur.ending;
+  }
   for (const [name, c] of Object.entries(cards)) {
     const cur = player.cur && player.cur.song === SONGS[name] ? player.cur : null;
     c.card.classList.toggle('on', !!cur);
@@ -398,6 +404,70 @@ function songCard(name, song) {
 }
 for (const [name, song] of Object.entries(SONGS)) $(song.group === 'game' ? '#songs' : '#concert').append(songCard(name, song));
 refresh();
+
+// loops for games, cut from the library's scores (library/loops.mjs): by scene, as the list that games choose from has them,
+// with what a game can do to each. Its music is fetched beside the page when it is first asked for
+const SCENES = DATA.scenes ?? {};
+let scene = Object.keys(SCENES)[0];
+$('#loops-note').textContent = `${DATA.loops.length} loops, nearly all cut from famous scores. Each goes round for ever with no seam. Intensity brings in more of the orchestra, or a fuller statement of the tune, as a game does when the fight heats up; the ending is the score's own last bars, from the next phrase on. Play another and it crossfades on the bar.`;
+async function loopSong(it, say) {
+  if (it.song) return SONGS[it.song];
+  if (!it.music) {
+    say('Fetching the score…');
+    const res = await fetch(`library/loops/${it.id}.json`);
+    if (!res.ok) throw new Error(`the loop is not beside this page (${res.status})`);
+    it.music = await res.json();
+  }
+  return it.music;
+}
+async function loopOpen(r, what) {
+  const { it, st } = r, say = (t) => { st.textContent = t ? `${r.about} · ${t}` : r.about; };
+  const token = what === 'play' ? starting(it.title) : null;
+  try {
+    await player.unlock();
+    r.song = await loopSong(it, say);
+    if (token != null && token !== playToken) return say('');
+    if (what === 'tune') {
+      say('');
+      return openTune(r.song, { title: it.title, origin: `loop:${it.id}` });
+    }
+    say('Starting…');
+    await playLoop(r.song, it.intensity ? { intensity: +r.intensity.value } : {}, { title: it.title, name: `loop:${it.id}` });
+    say('');
+    refresh();
+  } catch (e) {
+    startFailed(token);
+    say(`could not play: ${e.message}. Open the published page, or run npm run page -- --serve.`);
+  }
+}
+for (const it of DATA.loops) {
+  const r = { it, song: null, about: [it.by, it.scoring].filter(Boolean).join(' · '), text: fold(`${it.title} ${it.by} ${it.scoring} ${it.feel} ${it.care} ${it.id}`) };
+  const slider = (label, value, oninput) => h('input', { type: 'range', min: 0, max: 1, step: 0.01, value, 'aria-label': `${label}, ${it.title}`, oninput: (e) => oninput(+e.target.value) });
+  const button = h('button', { type: 'button', class: 'play', id: `loop-${it.id}`, 'aria-label': `Play ${it.title}`, onclick: () => loopOpen(r, 'play') });
+  button.innerHTML = ICON.play;
+  r.st = h('div', { class: 's', text: r.about });
+  r.intensity = it.intensity ? slider('Intensity', 1, (x) => player.intensity(x)) : null;
+  r.controls = h('div', { class: 'do', hidden: true },
+    r.intensity ? h('label', {}, 'Intensity', r.intensity) : it.layers.map((l) => h('label', {}, `Layer: ${l}`, slider(`${l} layer`, 1, (x) => player.layer(l, x, 0.3)))),
+    it.ending && h('button', { type: 'button', class: 'small', onclick: () => player.finish() }, 'Play the ending'));
+  r.row = h('div', { class: 'it', 'data-loop': it.id }, button,
+    h('div', {}, h('div', { class: 't', text: it.title }), r.st, h('div', { class: 'f' }, it.feel, '. ', h('span', { text: it.care }))),
+    h('div', { class: 'n' }, clock(it.seconds), h('br'), it.energy),
+    h('button', { type: 'button', class: 'small', onclick: () => loopOpen(r, 'tune') }, 'Tune'), r.controls);
+  loopRows.push(r);
+}
+const loopFilters = $('#loop-filters');
+for (const [k, { label }] of [...Object.entries(SCENES), ['all', { label: 'All' }]]) loopFilters.append(h('button', { type: 'button', class: 'chip', 'data-scene': k, 'aria-pressed': String(k === scene), onclick: () => { scene = k; $('#loop-q').value = ''; filterLoops(); } }, label));
+function filterLoops() {
+  const q = fold($('#loop-q').value.trim()), list = SCENES[scene]?.loops;
+  // a search looks through all of them; a scene has its own, the likeliest first
+  const shown = q ? loopRows.filter((r) => q.split(/\s+/).every((w) => r.text.includes(w))) : list ? list.map((id) => loopRows.find((r) => r.it.id === id)) : loopRows;
+  $('#loops').replaceChildren(...shown.map((r) => r.row));
+  $$('[data-scene]', loopFilters).forEach((b) => b.setAttribute('aria-pressed', String(!q && b.dataset.scene === scene)));
+  $('#loop-scene').textContent = q ? plural(shown.length, 'loop') : SCENES[scene]?.guidance ?? '';
+}
+$('#loop-q').addEventListener('input', filterLoops);
+filterLoops();
 
 // the library: public-domain scores, fetched beside the page and imported here, in a worker
 const LIB = DATA.library ?? [];
@@ -1029,6 +1099,7 @@ function fillPick() {
   const og = (label, list) => list.length && sel.append(h('optgroup', { label }, list.map(([v, t]) => h('option', { value: v }, t))));
   if (write.result) og('From Write', [['write', write.result.song.title || write.name]]);
   og('Game music', Object.entries(SONGS).filter(([, s]) => s.group === 'game').map(([n, s]) => [`song:${n}`, s.title]));
+  og('Loops, opened', loopRows.filter((r) => r.song && !r.it.song).map((r) => [`loop:${r.it.id}`, r.it.title]));
   og('Concert pieces', Object.entries(SONGS).filter(([, s]) => s.group !== 'game').map(([n, s]) => [`song:${n}`, titleOf(s)]));
   og('The library, opened', [...libSongs.keys()].map((id) => [`lib:${id}`, LIB.find((x) => x.id === id)?.title ?? id]));
   sel.value = [...sel.options].some((o) => o.value === cur) ? cur : '';
@@ -1037,6 +1108,7 @@ $('#t-pick').addEventListener('change', async (e) => {
   const v = e.target.value;
   if (v === 'write' && write.result) openTune(write.result.song, { title: write.result.song.title || write.name, origin: 'write', report: write.result.report });
   else if (v.startsWith('song:')) openTune(SONGS[v.slice(5)], { title: titleOf(SONGS[v.slice(5)]), origin: v });
+  else if (v.startsWith('loop:')) loopOpen(loopRows.find((r) => r.it.id === v.slice(5)), 'tune');
   else if (v.startsWith('lib:')) {
     const got = libSongs.get(v.slice(4));
     if (got) openTune(got.song, { title: LIB.find((x) => x.id === v.slice(4))?.title, origin: v, report: got.report });

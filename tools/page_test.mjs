@@ -8,6 +8,7 @@
 //   3. layers fade, a second song crossfades in on a bar line, a section change lands on the next bar, a stinger
 //      lands on a beat, and bar and beat callbacks keep time;
 //   4. sound effects and voices through their buses; the sound board and the dialog box;
+//      (and a loop of the game list: cut from its score, its layers following the intensity, its ending played once);
 //   5. sheet music: a dropped MusicXML symphony and ABC tune play, and so does every example in Write, one for each
 //      format (ABC, an ABC songbook, Humdrum, MusicXML, MIDI and the song text format); a library score is fetched
 //      from beside the page and played, and in the page built to publish, from its score read ahead of time; the
@@ -28,7 +29,7 @@ import { prepareScore } from './score-export.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 execFileSync('node', ['tools/build.mjs'], { cwd: root, stdio: 'inherit' });
-const { build, serve, librarySongs } = await import('../web/build.mjs');
+const { build, serve, librarySongs, loopSongs } = await import('../web/build.mjs');
 const srv = await serve(0, await build());
 await new Promise((r) => (srv.listening ? r() : srv.once('listening', r)));
 const url = `http://localhost:${srv.address().port}/`;
@@ -376,8 +377,24 @@ await page.click('#w-play');
 await page.waitForFunction(() => window.demo.score?.title === 'Win' && window.demo.score.startMs != null || window.demo.score?.error, null, { timeout: 30000 });
 check(await page.evaluate(() => window.demo.player.cur?.once && !window.demo.score.error), 'a book of only a stinger plays once without a main cue');
 
-// a library score, fetched from beside the page, read in a worker and played
+// a loop of the game list, cut from its score by the server: played, quietened, and brought to its own end
 await page.click('nav a[data-view=listen]');
+await page.click('[data-scene=racing]');
+const scene = await page.evaluate(() => [...document.querySelectorAll('#loops .it')].map((r) => r.dataset.loop));
+await page.fill('#loop-q', 'brahms dash');
+await page.click('#loop-open-road');
+await page.waitForFunction(() => window.demo.playing === 'loop:open-road' && window.demo.player.pos.playing && !window.demo.player.cur.streaming, null, { timeout: 90000 });
+const round = await page.evaluate(() => ({ shown: document.querySelectorAll('#loops .it').length, loops: window.demo.player.cur.sources.some((s) => s.loop), layers: window.demo.player.layers() }));
+await page.locator('[data-loop=open-road] input[type=range]').evaluate((e) => { e.value = 0; e.dispatchEvent(new Event('input')); });
+const calm = await page.evaluate(() => window.demo.player.layers());
+await page.click('[data-loop=open-road] .do button');
+await page.waitForFunction(() => window.demo.player.pos.cue === 'end', null, { timeout: 30000 });
+const closing = await page.waitForFunction(() => { const t = document.getElementById('pos').textContent; return / of 0:/.test(t) && t; }, null, { timeout: 5000 }).then((x) => x.jsonValue());
+check(scene.length > 20 && scene.includes('open-road') && round.shown === 1 && round.loops && Object.values(round.layers).every((g) => g === 1) && calm.brass === 0 && calm.base === 1,
+  `a loop plays from its scene (${scene.length} for a race) and goes round, and its intensity moves its layers (${Object.keys(calm).join(', ')})`);
+check(!await page.isVisible('[data-loop=open-road] .do'), `its ending plays once (${closing})`);
+
+// a library score, fetched from beside the page, read in a worker and played
 await page.fill('#lib-q', 'traumerei');
 await page.click('#lib-schumann-traumerei');
 await page.waitForFunction(() => window.demo.playing === 'lib:schumann-traumerei' && window.demo.player.pos.playing, null, { timeout: 30000 });
@@ -386,7 +403,9 @@ check(lib.shown === 1 && lib.title.includes('Träumerei') && lib.from === 'score
 // the page built to publish: the claude.ai viewer serves no score files, so there the piece comes read ahead of time
 const songs = join(root, 'out', 'page-test', 'songs');
 await librarySongs(songs, { only: ['schumann-traumerei'] });
-const pub = await serve(0, await build({ out: null, published: true }), { songs });
+const cut = join(root, 'out', 'page-test', 'loops');
+await loopSongs(cut, { only: ['swan-theme'] });
+const pub = await serve(0, await build({ out: null, published: true }), { songs, loops: cut });
 await new Promise((r) => (pub.listening ? r() : pub.once('listening', r)));
 const page2 = await browser.newPage({ viewport: { width: 1100, height: 1400 } });
 page2.on('pageerror', (e) => problems.push(`page error (as published): ${e.message}`));
@@ -400,12 +419,16 @@ await page2.click('#lib-schumann-traumerei');
 await page2.waitForFunction(() => window.demo.playing === 'lib:schumann-traumerei' && window.demo.player.pos.playing, null, { timeout: 30000 });
 const from2 = await page2.evaluate(() => window.demo.libFrom['schumann-traumerei']);
 check(from2 === 'read ahead', `as published, with no score files beside the page, it plays from its score read ahead of time (${from2})`);
+await page2.fill('#loop-q', 'swan lake');
+await page2.click('#loop-swan-theme');
+await page2.waitForFunction(() => window.demo.playing === 'loop:swan-theme' && window.demo.player.pos.playing, null, { timeout: 30000 });
+check(true, 'and so does a loop');
 await page2.close();
 pub.close();
 // the page built for another site (--site), in a frame on another origin's page as 52in1 runs its games, with the
 // player's volumes in window.AIHubSettings as 52in1 hands them over: nothing from other sites, no Compare view, the
 // library read ahead of time, music and effects scaled by the host's volumes, and a MIDI file saved from the frame
-const site = await serve(0, await build({ out: null, site: true }), { songs });
+const site = await serve(0, await build({ out: null, site: true }), { songs, loops: cut });
 await new Promise((r) => (site.listening ? r() : site.once('listening', r)));
 const page3 = await browser.newPage({ viewport: { width: 1100, height: 1400 } });
 const away = [];

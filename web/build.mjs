@@ -1,8 +1,9 @@
 // node web/build.mjs (npm run page): writes web/index.html, the studio page. One file holds the engine
-// (dist/my-game-audio.js), the data (the songs frozen to plain values, the library's catalogue, the Write view's
-// examples, the comparison) and the page's own scripts (web/studio.js, then web/compare.js). It plays everything but
-// two kinds of file it fetches from beside itself: the library's scores (library/scores/...) and the comparison's
-// clips (web/PIECE.ID.mp3, made by npm run compare -- page). The claude.ai viewer serves no .mxl or .mid, so the
+// (dist/my-game-audio.js), the data (the songs frozen to plain values, the lists of loops and of the library, the Write
+// view's examples, the comparison) and the page's own scripts (web/studio.js, then web/compare.js). It plays everything but
+// three kinds of file it fetches from beside itself: the loops (library/loops/ID.json, cut from their scores by the build or
+// the server), the library's scores (library/scores/...) and the comparison's clips (web/PIECE.ID.mp3, made by
+// npm run compare -- page). The claude.ai viewer serves no .mxl or .mid, so the
 // page built to publish carries each score read ahead of time by the same importer (library/songs/ID.json). A page
 // built for another site carries the library the same way, and ships no rendered audio, so it has no comparison; it
 // loads nothing from other sites (the fonts fall back to the system's) and offers its saves in a frame too.
@@ -11,10 +12,12 @@
 //   node web/build.mjs --serve [PORT]   build it, then serve it at http://localhost:PORT/ (default 8080), with
 //                                       library/ and the clips in out/compare/web/ beside it
 //   node web/build.mjs --publish        build the page to publish (out/studio/index.html), write the library read
-//                                       ahead of time beside it (out/studio/library/songs/), and list the files to
-//                                       publish with the path each is served at
+//                                       ahead of time beside it (out/studio/library/songs/) and the loops
+//                                       (out/studio/library/loops/), and list the files to publish with the path each
+//                                       is served at
 //   node web/build.mjs --site [DIR]     build the page for another site, in a folder of its own (default out/site/):
-//                                       index.html and library/songs/, nothing else; 52in1's Lab takes it this way
+//                                       index.html, library/songs/ and library/loops/, nothing else; 52in1's Lab takes
+//                                       it this way
 //
 // Build dist first: npm run build (npm run page does both).
 import { readFileSync, writeFileSync, statSync, existsSync, readdirSync, createReadStream, mkdirSync, rmSync } from 'node:fs';
@@ -131,6 +134,18 @@ function library() {
   return { list, bytes };
 }
 
+// the loops that games choose from, as the game list has them (catalogue/index.json), and the scenes they suit
+function loops() {
+  const { scenes, tracks } = JSON.parse(read('catalogue/index.json')), list = tracks.filter((t) => t.mode === 'loop'), ids = new Set(list.map((t) => t.id));
+  return {
+    loops: list.map(({ id, title, credit, seconds, scoring, layers, intensity, ending, suggestion: s }) => ({
+      id, title, by: [credit.composer, credit.title].filter(Boolean).join(', '), seconds, scoring, energy: s.energy, feel: s.feel, care: s.caution ?? '', intensity: !!intensity, ending,
+      layers: intensity ? [] : layers.filter((l) => l !== 'base'), ...(credit.loop ? {} : { song: credit.arrangement }), // (two are whole songs of the page)
+    })),
+    scenes: Object.fromEntries(Object.entries(scenes).map(([k, { label, guidance, shortlist }]) => [k, { label, guidance, loops: shortlist.filter((id) => ids.has(id)) }])),
+  };
+}
+
 /** The page as one HTML string; written to OUT unless OUT is null. */
 export async function build({ out = join(ROOT, 'web', 'index.html'), published = false, site = false } = {}) {
   const songs = {};
@@ -152,6 +167,8 @@ export async function build({ out = join(ROOT, 'web', 'index.html'), published =
   if (missing.length) console.warn(`web/build.mjs: songs/ has songs the page leaves out: ${missing.join(', ')}`);
   const lib = library();
   for (const it of lib.list) if (it.song && !songs[it.song]) throw new Error(`library ${it.id}: no song ${it.song}`);
+  const round = loops();
+  for (const it of round.loops) if (it.song && !songs[it.song]) throw new Error(`loop ${it.id}: no song ${it.song}`);
   // published: the library's scores come read ahead of time (librarySongs), as the claude.ai viewer serves no score
   // files. site: the same, with no comparison, whose clips are rendered audio (other renderers' among them)
   const compare = site ? null : pageData();
@@ -160,7 +177,7 @@ export async function build({ out = join(ROOT, 'web', 'index.html'), published =
     const file = statSync(join(ROOT, 'out', 'compare', item.file), { throwIfNoEntry: false });
     item.available = !!(file?.isFile() && file.size);
   }
-  const data = { songs, library: lib.list, libraryBytes: lib.bytes, libraryAhead: published || site, site, examples: examples(), compare };
+  const data = { songs, ...round, library: lib.list, libraryBytes: lib.bytes, libraryAhead: published || site, site, examples: examples(), compare };
   const dist = read('dist/my-game-audio.js'), app = `(() => {\n'use strict';\n${read('web/studio.js')}\n${read('web/compare.js')}\n})();\n`;
   // inlined code must not end its <script> early, nor open an HTML comment the parser would track (the MusicXML
   // reader's pattern holds one): in a string or a pattern, \x3C is the same <
@@ -173,7 +190,7 @@ export async function build({ out = join(ROOT, 'web', 'index.html'), published =
     .replace('/*APP*/', () => js(app));
   if (out) writeFileSync(out, html);
   const kb = (n) => `${Math.round(n / 1024)} KB`;
-  console.log(`${out ? out.replace(ROOT, '') : 'the page'}: ${kb(html.length)} (engine ${kb(dist.length)}, songs ${kb(JSON.stringify(songs).length)}, comparison ${kb(JSON.stringify(data.compare).length)}, page scripts ${kb(app.length)}); ${Object.keys(songs).length} songs, ${lib.list.length} library pieces, ${data.examples.length} examples, ${clips.filter((i) => i.available).length}/${clips.length} clips available`);
+  console.log(`${out ? out.replace(ROOT, '') : 'the page'}: ${kb(html.length)} (engine ${kb(dist.length)}, songs ${kb(JSON.stringify(songs).length)}, comparison ${kb(JSON.stringify(data.compare).length)}, page scripts ${kb(app.length)}); ${Object.keys(songs).length} songs, ${lib.list.length} library pieces, ${round.loops.length} loops, ${data.examples.length} examples, ${clips.filter((i) => i.available).length}/${clips.length} clips available`);
   return html;
 }
 
@@ -194,15 +211,28 @@ export async function librarySongs(dir = join(STUDIO, 'library', 'songs'), { onl
   }
   return out;
 }
+/** The loops cut from their scores, as the page fetches them: DIR/ID.json, a song each. ONLY limits it to some ids. */
+export async function loopSongs(dir = join(STUDIO, 'library', 'loops'), { only = null } = {}) {
+  mkdirSync(dir, { recursive: true });
+  const out = [];
+  for (const it of loops().loops.filter((x) => !x.song && (!only || only.includes(x.id)))) {
+    const file = join(dir, `${it.id}.json`);
+    writeFileSync(file, JSON.stringify((await prepareScore(it.id)).song));
+    out.push(file);
+  }
+  return out;
+}
 const STUDIO = join(ROOT, 'out', 'studio');
 const SITE = join(ROOT, 'out', 'site');
 
 /**
  * Serve the page as published, to this machine only: the library's scores (or, given SONGS, its scores read ahead of
- * time) and the clips, with ranges. Resolves to the server once it listens.
+ * time), the loops (each cut from its score when it is asked for, or those in LOOPS) and the clips, with ranges. Resolves to the
+ * server once it listens.
  */
-export function serve(port, html, { songs = null } = {}) {
-  const dirs = { ...(songs ? { '/library/songs/': resolve(songs) } : { '/library/': join(ROOT, 'library') }), '/web/': join(ROOT, 'out', 'compare', 'web') };
+export function serve(port, html, { songs = null, loops: cut = null } = {}) {
+  const dirs = { ...(cut ? { '/library/loops/': resolve(cut) } : {}), ...(songs ? { '/library/songs/': resolve(songs) } : { '/library/': join(ROOT, 'library') }), '/web/': join(ROOT, 'out', 'compare', 'web') };
+  const known = new Set(cut ? [] : loops().loops.filter((x) => !x.song).map((x) => `/library/loops/${x.id}.json`));
   const server = createServer((q, r) => {
     let path;
     try {
@@ -213,6 +243,12 @@ export function serve(port, html, { songs = null } = {}) {
     if (path === '/' || path === '/index.html') {
       r.writeHead(200, { 'content-type': TYPES.html, 'cache-control': 'no-store' });
       return r.end(html);
+    }
+    if (known.has(path)) {
+      return void prepareScore(path.slice(15, -5)).then(({ song }) => {
+        r.writeHead(200, { 'content-type': TYPES.json });
+        r.end(JSON.stringify(song));
+      }, (e) => r.writeHead(500).end(e.message));
     }
     const base = Object.keys(dirs).find((b) => path.startsWith(b)), dir = base && dirs[base];
     const file = dir && resolve(dir, `.${path.slice(base.length - 1)}`);
@@ -245,10 +281,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     await serve(port, await build());
     console.log(`serving the page at http://localhost:${port}/ (library scores from library/, clips from out/compare/web/); Ctrl-C stops it`);
   } else if (args.includes('--publish')) {
-    const songs = await librarySongs();
+    const songs = await librarySongs(), round = await loopSongs();
     await build({ out: join(STUDIO, 'index.html'), published: true });
     const clips = join(ROOT, 'out', 'compare', 'web');
-    const files = [['index.html', join(STUDIO, 'index.html')], ...songs.map((f) => [`library/songs/${f.split(sep).pop()}`, f]),
+    const files = [['index.html', join(STUDIO, 'index.html')], ...songs.map((f) => [`library/songs/${f.split(sep).pop()}`, f]), ...round.map((f) => [`library/loops/${f.split(sep).pop()}`, f]),
       ...(existsSync(clips) ? readdirSync(clips).filter((n) => n.endsWith('.mp3')).map((n) => [`web/${n}`, join(clips, n)]) : [])];
     const mb = files.reduce((n, [, f]) => n + statSync(f).size, 0) / 1e6;
     console.log(`to publish, ${files.length} files, ${mb.toFixed(1)} MB (served at, from):`);
@@ -256,10 +292,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   } else if (args.includes('--site')) {
     const at = args.indexOf('--site'), dir = args[at + 1] && !args[at + 1].startsWith('--') ? resolve(args[at + 1]) : SITE;
     // what an earlier build wrote there goes first, so a piece gone from the library is gone from the folder too
-    for (const f of [join(dir, 'index.html'), join(dir, 'library', 'songs')]) rmSync(f, { recursive: true, force: true });
-    const t = Date.now(), songs = await librarySongs(join(dir, 'library', 'songs'));
+    for (const f of [join(dir, 'index.html'), join(dir, 'library', 'songs'), join(dir, 'library', 'loops')]) rmSync(f, { recursive: true, force: true });
+    const t = Date.now(), songs = await librarySongs(join(dir, 'library', 'songs')), round = await loopSongs(join(dir, 'library', 'loops'));
     await build({ out: join(dir, 'index.html'), site: true });
-    const files = [join(dir, 'index.html'), ...songs], mb = files.reduce((n, f) => n + statSync(f).size, 0) / 1e6;
+    const files = [join(dir, 'index.html'), ...songs, ...round], mb = files.reduce((n, f) => n + statSync(f).size, 0) / 1e6;
     console.log(`for another site, ${files.length} files, ${mb.toFixed(1)} MB, in ${dir} (${((Date.now() - t) / 1000).toFixed(0)} s)`);
   } else await build({ out: args[0] ? resolve(args[0]) : undefined });
 }

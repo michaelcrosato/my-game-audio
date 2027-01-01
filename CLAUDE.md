@@ -60,7 +60,7 @@ npm run check                                  # quick health check of every son
 npm run build                                  # dist/: the whole engine (.js, .mjs) and the build for games (commit them)
 npm run benchmark                              # compare browser costs and capabilities against v0.28.0
 npm run page                                   # build, then web/index.html: the studio (listen, write, tune, compare)
-npm run page -- --serve                        # the same, served at localhost:8080 with the library scores and clips
+npm run page -- --serve                        # the same, served at localhost:8080 with the loops, library scores and clips
 npm run page -- --publish                      # the page to publish (out/studio/) and the list of files to publish
 npm run page -- --site                         # the page for another site (out/site/), as 52in1's Lab takes it
 npm run page:test                              # the studio in headless Chromium

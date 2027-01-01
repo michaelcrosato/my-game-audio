@@ -87,7 +87,7 @@ arrives and is stored (four loops).
 
 ## Waiting for a person
 
-- **A listen**: the loops in a game at game volume, the orchestra against 0.30.1, the announcer in a noisy moment, a car at
+- **A listen**: the loops (the studio's Listen page has all of them by scene), and in a game at game volume, the orchestra against 0.30.1, the announcer in a noisy moment, a car at
   idle and at speed. Say so in `library/loops.mjs` when a loop has been heard, and drop what does not hold up.
 - **The player's own soundtrack**, asked for on 7 December 2026: the research and a plan are in `docs/SOUNDTRACK.md` on the
   branch `claude/dazzling-lamport-bvy0dc`. It needs a yes or a no, and a rewrite, since games choose finished music now.

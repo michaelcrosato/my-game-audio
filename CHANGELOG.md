@@ -143,6 +143,7 @@ doubtful was left alone, since Bach and Beethoven meant most of their clashes.
   note that was tied by mistake is struck. A part's name that is none of the score's is an error.
 - Spanish and Portuguese instrument names are understood ("3y4 Trompas", "Violonchelos"), and "Horn 3 & 4", "1st and 2nd Flute" or
   "1o e 2o" on one staff are two players. "Horn III" is one.
+- **The studio plays the loops**: all 143, by the scene they suit, with their intensity and their own endings (`npm run page -- --serve`).
 - `npm run ears -- FILE --score` checks without rendering, and `--notes VOICE --bars 9-12` prints what each voice plays. Ears judge a
   cue by its own loudness, its seam, its range and its strengths.
 - `convert` writes what the file is called (a score to `.mid` in one step). Every tool refuses an option or a name that it
