@@ -20,6 +20,7 @@ adds an instrument you will hardly hear. Loops without it ignore the setting.
 Checkout → `node tools/arrange.mjs --inline open-road fireworks` writes `out/arrangements/music.html` to paste. Use your IDs.
 Offline pack → join `engine.html.txt`, one `scores/ID.html.txt` per choice, then `player.html.txt` inside the game.
 
+Hear them all, by scene, in the studio: <https://52in1.com/g/my-game-audio>, or `npm run page -- --serve` in a checkout.
 Every loop passed its measurements: loudness, clicks, the seam. No person has listened to the ones new in 0.31.0 yet, so
 play your choice to the person you work for.
 
