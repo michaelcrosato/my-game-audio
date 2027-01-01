@@ -97,7 +97,7 @@ line, one over the speed. A fifth built a check, and four more looked for ways t
 ### 7. Shipped
 
 - [x] Merged step by step and released: 0.31.0, 0.32.0.
-- [ ] Running in 52in1's Lab.
+- [x] Running in 52in1's Lab: [the studio](https://52in1.com/g/my-game-audio), where every loop plays by scene.
 
 ## Decisions taken for this work
 
