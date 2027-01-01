@@ -17,13 +17,15 @@
 // controller begins in a view, data-pad-group a row that it enters as one, data-pad-skip a control that it passes by.
 {
   const html = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const CONTROLS = 'a[href],button,input,select,textarea,summary', TEXT = 'textarea:not([readonly]),input[type=text],input[type=search]';
+  const CONTROLS = 'a[href]:not([target=_blank]),button,input,select,textarea,summary', TEXT = 'textarea:not([readonly]),input[type=text],input[type=search]';
   html.classList.toggle('is-tv', tv); // no mouse, touch screen or keyboard: the arrows and OK are a remote's there, and the browser's elsewhere
   const layers = []; // what lies over the page: a list, the keyboard
   let using = false, by = tv ? 'remote' : 'pad', family = 'ps';
   let strange = -1e9; // when a button was last down on a controller that the browser has no table for
   let grip = null; // the slider held
-  let spot = null; // where the control in focus is, for when it goes: { view, y, box }
+  let spot = null; // where the control in focus is, for when it goes: { view, y, box, row }
+  let deaf = 0; // until when a press is not taken, as it was meant for a control that has gone
+  let tap = 0; // until when nothing may move under a finger
   let aim = null; // where the page is scrolling to: { top, by }
   const trail = []; // the views gone through to this one, each with the control that was left there
   let here = { view: demo.view, el: null };
@@ -64,27 +66,31 @@
     const group = target.closest?.('[data-pad-group]');
     if (group) left.set(group, target);
   });
+  const rowOf = (el) => el.closest('.it,.crow'), inLine = (el) => rowOf(el) && !el.closest('.do,.why'); // (a row may have a second line)
   function next(at, from, way, items = controls()) {
-    const all = items.filter((x) => x.el !== at), group = at.closest('[data-pad-group]');
-    const inside = group && towards(from, all.filter((x) => group.contains(x.el)), way);
+    // a group is one stop from outside, and from above or below a row of buttons is too
+    const side = way === 'left' || way === 'right', setOf = (el) => el.closest(side ? '[data-pad-group]' : '[data-pad-group],.row');
+    const all = items.filter((x) => x.el !== at), own = setOf(at);
+    const inside = own && towards(from, all.filter((x) => own.contains(x.el)), way);
     if (inside) return inside.el;
-    // any other group is one stop
     const stops = new Map();
     for (const x of all) {
-      const g = x.el.closest('[data-pad-group]');
-      if (!g) stops.set(x.el, x);
-      else if (stops.has(g)) stops.get(g).items.push(x);
-      else if (g !== group) stops.set(g, { box: g.getBoundingClientRect(), items: [x] });
+      const set = setOf(x.el);
+      if (!set) stops.set(x.el, x);
+      else if (stops.has(set)) stops.get(set).items.push(x);
+      else if (set !== own) stops.set(set, { set, box: set.getBoundingClientRect(), items: [x] });
     }
-    const stop = towards(from, [...stops.values()], way), to = stop?.el;
-    if (!stop?.items) {
-      // into a list from above or below: to the play button of its row, wherever the press came from
-      const list = (way === 'up' || way === 'down') && to?.closest('.lib,.rows');
-      return list && !list.contains(at) ? all.find((x) => to.closest('.it,.crow').contains(x.el)).el : to ?? null;
+    const stop = towards(from, [...stops.values()], way);
+    if (stop?.set) {
+      // a group is entered on the one picked there (the view shown, the scene chosen), or where it was left
+      const on = stop.set.matches('[data-pad-group]')
+        && (stop.items.find((x) => x.el.matches('[aria-current=page],[aria-pressed=true]')) ?? stop.items.find((x) => x.el === left.get(stop.set)));
+      return (on || towards(from, stop.items, way) || stop.items[0]).el;
     }
-    // it is entered on the one picked there (the view shown, the scene chosen), or where it was left
-    const on = stop.items.find((x) => x.el.matches('[aria-current=page],[aria-pressed=true]')) ?? stop.items.find((x) => x.el === left.get(stop.items[0].el.closest('[data-pad-group]')));
-    return (on ?? towards(from, stop.items, way) ?? stop.items[0]).el;
+    const to = stop?.el;
+    // into a row of a list from above or below: to its play button, but for a press that comes down a column of buttons in it
+    if (side || !to || !inLine(to) || (inLine(at) && rowOf(at).parentElement === rowOf(to).parentElement)) return to ?? null;
+    return all.find((x) => rowOf(to).contains(x.el)).el;
   }
 
   // --- going there -----------------------------------------------------------------------------------------------------
@@ -117,6 +123,18 @@
     const el = start();
     if (el) land(el);
   };
+  // the first whole control in sight, from the side that a press comes from
+  const first = (way) => controls().filter(whole).reduce((a, b) => (!a || (way === 'up' ? b.box.bottom > a.box.bottom : b.box.top < a.box.top) ? b : a), null)?.el;
+  // With no control in focus yet, a press only shows where it begins: at the view's start, or in what is on the screen where the page
+  // was scrolled before
+  function enter(way, again) {
+    if (layers.length) return land(controls()[0].el);
+    const el = start();
+    if (scrollY + ahead() < 40 || (el && whole({ box: el.getBoundingClientRect() }))) return begin();
+    const to = first(way);
+    if (to) land(to, again);
+    else if (way === 'up' || way === 'down') scrollOn(way, again);
+  }
   // half a screen on, where there is more of the page: what lies between two controls is there to be read
   function scrollOn(way, quick) {
     if (layers.length) return false;
@@ -132,14 +150,15 @@
   }
   function move(way, again = false) {
     const side = way === 'left' || way === 'right';
+    deaf = 0;
     if (grip && side) return slide(way);
     letGo();
     const at = focused(), from = at?.getBoundingClientRect();
-    if (!at) return layers.length ? land(controls()[0].el) : begin(); // the first press only shows where it begins
+    if (!at) return enter(way, again);
     if (!inSight(from)) {
-      // the page was scrolled away from it: on from the first in sight, from the side that the press comes from
-      const to = controls().filter(whole).reduce((a, b) => (!a || (way === 'up' ? b.box.bottom > a.box.bottom : b.box.top < a.box.top) ? b : a), null);
-      return to ? land(to.el, again) : void scrollOn(way, again);
+      // the page was scrolled away from it: on from what is in sight
+      const to = first(way);
+      return to ? land(to, again) : void (side || scrollOn(way, again));
     }
     const to = next(at, from, way);
     if (!to) {
@@ -192,7 +211,7 @@
   }
   function press(again = false) {
     const at = focused();
-    if (again && !at?.dataset.again) return;
+    if ((again && !at?.dataset.again) || performance.now() < deaf) return;
     if (!at || !inSight(at.getBoundingClientRect())) return move('down');
     if (grip) return letGo();
     if (at.matches('select')) choose(at);
@@ -215,6 +234,7 @@
   const nameOf = (el) => el.getAttribute('aria-label') ?? [...(el.closest('label')?.childNodes ?? [])].find((n) => n.nodeType === 3 && n.data.trim())?.data.trim() ?? '';
   // over the page until it is closed: the focus stays within it, and goes back to where it was
   function open(kind, name, kids, more = {}) {
+    letGo();
     const from = document.activeElement, box = h('div', { class: `over ${kind}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': name }, kids);
     from?.classList.add('under');
     const outside = (e) => box.contains(e.target) || layer.close(null);
@@ -263,10 +283,15 @@
   };
   function write(field) {
     const many = field.matches('textarea'), found = FOUND[field.id], count = h('span'), line = h('div', { class: 'line', 'aria-hidden': 'true' });
-    let at = field.selectionStart ?? field.value.length, big = 0, signs = false; // (big: 1 for the next letter, 2 until it is turned off)
+    // (a field that nobody has been in has its caret before the first letter: this goes on behind the last)
+    let at = field.selectionStart || field.value.length, big = 0, signs = false; // (big: 1 for the next letter, 2 until it is turned off)
+    // a real keyboard at work, whose Enter is its own; a TV has a remote, with digits at most
+    let typing = !tv;
+    // one step of the caret: two for a sign that is written with two
+    const step = (by) => (by < 0 ? (/[\uDC00-\uDFFF]/.test(field.value[at - 1]) ? -2 : -1) : /[\uD800-\uDBFF]/.test(field.value[at]) ? 2 : 1);
     const edit = (text, gone = 0) => {
-      const was = field.value, from = Math.max(0, at - gone);
-      if (field.maxLength > 0 && was.length + text.length - gone > field.maxLength) return;
+      const was = field.value, from = Math.max(0, at + (gone ? step(-1) : 0));
+      if (field.maxLength > 0 && text && was.length + text.length > field.maxLength) return;
       field.value = was.slice(0, from) + text + was.slice(at);
       at = from + text.length;
       field.dispatchEvent(new Event('input', { bubbles: true }));
@@ -283,6 +308,7 @@
       at = lines.slice(0, to).join('\n').length + (to ? 1 : 0) + Math.min(before[k].length, lines[to].length);
       paint();
     };
+    const enter = () => (many ? edit('\n') : done());
     // on to the first that a search found
     const done = () => layer.close((found && $$(found.first).find(seen)) || field);
     const keys = LETTERS.map((row) => [...row].map(() => h('button', { type: 'button', onclick: (e) => {
@@ -306,25 +332,30 @@
     const key = (label, span, onclick, more) => h('button', { type: 'button', class: 'wide', style: `grid-column:span ${span}`, onclick, ...more }, label);
     const shiftKey = key('Shift', 1, () => shift((big + 1) % 3)), signKey = key('#+=', 1, swap, { 'aria-label': 'Letters or symbols' });
     const again = { 'data-again': 'true' };
-    const rows = [...keys, [shiftKey, signKey, key('◀', 1, () => turn(-1), { 'aria-label': 'Back a letter', ...again }), key('▶', 1, () => turn(1), { 'aria-label': 'On a letter', ...again }),
+    const rows = [...keys, [shiftKey, signKey, key('◀', 1, () => turn(step(-1)), { 'aria-label': 'Back a letter', ...again }), key('▶', 1, () => turn(step(1)), { 'aria-label': 'On a letter', ...again }),
       key('Space', 3, () => edit(' ')), key('Delete', 1, () => edit('', 1), again), key('Done', 2, done)]];
     if (many) rows.push([key('▲', 1, () => rise(-1), { 'aria-label': 'A line up', ...again }), key('▼', 1, () => rise(1), { 'aria-label': 'A line down', ...again }), key('New line', 2, () => edit('\n'))]);
     const layer = open('keys', nameOf(field), [h('h4', {}, nameOf(field), count), line, ...rows.map((row) => h('div', { class: 'row' }, row))], {
-      wrap: true, repeats: new Set([...AGAIN, 'pause', 'before', 'after']),
-      asks: { pause: () => edit('', 1), tune: () => edit(' '), before: () => turn(-1), after: () => turn(1), pageUp: swap, pageDown: done },
+      wrap: true, repeats: new Set(['up', 'down', 'left', 'right', 'pause', 'before', 'after']),
+      asks: { pause: () => edit('', 1), tune: () => edit(' '), before: () => turn(step(-1)), after: () => turn(step(1)), pageUp: swap, pageDown: done },
       // a real keyboard, or the digits of a remote, write too
       key: (e) => {
         if (e.key === 'Backspace') edit('', 1);
         else if (e.key.length === 1) edit(e.key);
+        else if (e.key === 'Enter' && typing) enter();
+        else if (e.key.startsWith('Arrow')) return (typing = false);
         else return false;
+        typing ||= /^\D$/.test(e.key);
         return true;
       },
     });
-    // the line that is being written, and for a longer text its neighbours
+    // the line that is being written, and for a longer text its neighbours, as far along as the caret is
     function paint() {
-      const lines = field.value.split('\n'), k = field.value.slice(0, at).split('\n').length - 1, x = at - (k ? lines.slice(0, k).join('\n').length + 1 : 0), from = Math.max(0, x - 56);
-      const show = (t) => h('div', {}, t.slice(from, from + 90));
-      line.replaceChildren(...(many ? [show(lines[k - 1] ?? '')] : []), h('div', {}, lines[k].slice(from, x), h('i'), lines[k].slice(x, from + 90)), ...(many ? [show(lines[k + 1] ?? '')] : []));
+      const lines = field.value.split('\n'), k = field.value.slice(0, at).split('\n').length - 1, x = at - (k ? lines.slice(0, k).join('\n').length + 1 : 0), from = Math.max(0, x - 200);
+      const show = (t) => h('div', {}, t.slice(from, from + 400)), caret = h('i');
+      line.replaceChildren(...(many ? [show(lines[k - 1] ?? '')] : []), h('div', {}, lines[k].slice(from, x), caret, lines[k].slice(x, from + 400)), ...(many ? [show(lines[k + 1] ?? '')] : []));
+      line.scrollLeft = 0;
+      line.scrollLeft = caret.getBoundingClientRect().left - line.getBoundingClientRect().left - 0.8 * line.clientWidth;
       count.textContent = found?.count() ?? '';
       field.setSelectionRange(at, at);
       if (many) field.scrollTop = (field.scrollHeight * (k + 0.5)) / lines.length - field.clientHeight / 2; // (near enough: long lines wrap)
@@ -352,6 +383,8 @@
   }
   // A view came up. A press on its tab stays there; any other way in goes on to where it begins, or to what was left in it
   demo.shown = () => {
+    while (layers.length) layers.at(-1).close(null);
+    letGo();
     const k = trail.findIndex((x) => x.view === demo.view), { el } = trail[k] ?? {};
     if (demo.view !== here.view) {
       if (k < 0) trail.push(here);
@@ -380,12 +413,16 @@
   const heard = { pad: {}, remote: {} };
   function twice(what, from) {
     const other = heard[from === 'pad' ? 'remote' : 'pad'], now = performance.now();
+    if (other.what === what && now - other.at < 150) return true;
     heard[from] = { what, at: now };
-    return other.what === what && now - other.at < 100;
+    return false;
   }
+  // what a slider in hand stays in hand for
+  const HELD = new Set(['left', 'right', 'press', 'back', 'pause', 'hold', 'resume', 'stop']);
   function ask(what, again = false) {
     const layer = layers.at(-1);
     settle();
+    if (!HELD.has(what)) letGo();
     if (layer?.asks?.[what] && by === 'pad') layer.asks[what](again);
     else if (!layer || !['before', 'after', 'tune', 'search'].includes(what)) acts[what](again);
   }
@@ -394,6 +431,7 @@
   const SIGN = { ps: { press: '✕', back: '○', pause: '□', tune: '△', views: 'L1', views2: 'R1', l2: 'L2', r2: 'R2' }, xbox: { press: 'A', back: 'B', pause: 'X', tune: 'Y', views: 'LB', views2: 'RB', l2: 'LT', r2: 'RT' }, remote: { press: 'OK', back: 'Back' } };
   let said = '';
   function hints() {
+    if (performance.now() < tap) return;
     const box = $('#hints'), at = using && focused(), pad = by === 'pad', layer = layers.at(-1), list = [];
     if (using && layer?.wrap) list.push([['press'], 'Type'], ...(pad ? [[['pause'], 'Delete'], [['tune'], 'Space'], [['views', 'views2'], 'Move'], [['l2'], 'Symbols'], [['r2'], 'Done']] : [[['back'], 'Close']]));
     else if (using && layer) list.push([['press'], 'Choose'], [['back'], 'Close']);
@@ -427,17 +465,19 @@
     const at = focused();
     if (!at) return false;
     if ($('main').contains(at)) here.el = at;
-    spot = { view: demo.view, y: scrollY, box: at.getBoundingClientRect() };
+    spot = { view: demo.view, y: scrollY, box: at.getBoundingClientRect(), row: rowOf(at) };
     return true;
   }
-  // A press can take its own control away: Stop has nothing more to stop, an ending hides its button. The focus goes to the nearest
+  // A press can take its own control away: Stop has nothing more to stop, an ending hides its button. The focus goes to the play button
+  // of the same row, else to the nearest, where a press already on its way does nothing
   function settle() {
     if (!using) return;
     if (grip && !seen(grip)) letGo();
     if (keep() || !spot || spot.view !== demo.view || layers.length) return;
-    const by = spot.y - scrollY, { left: l, right: r, top, bottom } = spot.box;
-    const el = nearest({ left: l, right: r, top: top + by, bottom: bottom + by }, controls());
+    const by = spot.y - scrollY, { left: l, right: r, top, bottom } = spot.box, all = controls();
+    const el = all.find((x) => spot.row?.contains(x.el))?.el ?? nearest({ left: l, right: r, top: top + by, bottom: bottom + by }, all);
     spot = null;
+    deaf = performance.now() + 600;
     if (el) land(el);
   }
   setInterval(() => {
@@ -462,10 +502,11 @@
     // a page of its own that is in sight but not in use leaves the controller to whatever is; a frame's host says whose it is
     if (!list.length || (window.top === window.self && !document.hasFocus())) return;
     if (state.asks.length || state.scroll) {
-      [by, family] = ['pad', padFamily(list[0].id)];
+      [by, family] = ['pad', padFamily((list.find((p) => p.buttons.some((b) => b.pressed)) ?? list[0]).id)];
       use();
     }
     if (state.scroll) {
+      letGo();
       aim = null;
       (layers.length ? scope() : document.scrollingElement).scrollBy({ top: state.scroll * 1600 * dt });
     }
@@ -482,7 +523,7 @@
   // --- the remote, whose keys come as a keyboard's ------------------------------------------------------------------------
   // Its Back is the browser's: a step back in the history, and no key. So one step of the page's own lies there for it to take. Back
   // then closes what is open, or goes to where the view begins, and the step is laid again; with nothing to close, it goes on back
-  let laid = false;
+  let laid = history.state?.mga === 'back'; // (so it is where the page was loaded again)
   steps.add = !tv;
   function lay() {
     if (!tv || laid) return;
@@ -494,9 +535,12 @@
     if (!laid || history.state?.mga) return;
     laid = false;
     history.replaceState(history.state, '', `#${demo.view}`); // (the view stays the one that shows)
-    if (back()) lay();
+    by = 'remote';
+    use();
+    if (twice('back', 'remote') || back()) lay();
     else history.back();
   });
+  let backed = false; // whether the last Back was the page's
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     const what = remoteAsks(e), layer = layers.at(-1), taken = () => {
@@ -504,8 +548,12 @@
       e.stopPropagation();
     };
     if (layer?.key?.(e)) return taken();
-    if (['pause', 'hold', 'resume', 'stop'].includes(what)) return taken(), acts[what]();
-    if (what === 'back') return void (back() && taken());
+    // (one press of these is one, however long it is held)
+    if (['pause', 'hold', 'resume', 'stop'].includes(what)) return taken(), e.repeat || twice(what, 'remote') || acts[what]();
+    if (what === 'back') {
+      if (e.repeat ? backed : (backed = twice(what, 'remote') || back())) taken();
+      return;
+    }
     // the arrows and OK are a remote's on a TV, and in a list or on the keyboard that a controller opened
     if (!what || (!tv && !layer)) return what || e.key === 'Tab' ? use(false) : undefined;
     // (a field that a pointer went into, as LG's remote has one, is being written in)
@@ -518,9 +566,13 @@
     ask(what, e.repeat);
   }, true);
   // the mouse or a finger takes over
-  addEventListener('pointerdown', () => use(false), true);
+  addEventListener('pointerdown', () => {
+    tap = Infinity; // (what the buttons do stays at the page's foot until the tap is over: all that stands on it would sink away under it)
+    use(false);
+  }, true);
+  for (const kind of ['pointerup', 'pointercancel']) addEventListener(kind, () => { tap = performance.now() + 150; }, true);
   addEventListener('pointermove', (e) => (e.movementX || e.movementY) && use(false), { passive: true });
-  addEventListener('wheel', () => { aim = null; }, { passive: true });
+  for (const kind of ['wheel', 'scrollend']) addEventListener(kind, () => { aim = null; }, { passive: true });
 
   demo.pad = { ask, controls, trail, next: (el, way, items) => next(el, el.getBoundingClientRect(), way, items), start, tv, layers, get at() { return focused(); }, get using() { return using; }, get held() { return grip; } };
 }

@@ -9,7 +9,9 @@
 //   3. the remote does the same in a frame on another origin's page, as 52in1 runs its games: its Back, a step back in the
 //      history, closes, goes to the start, then to the view before, and then leaves;
 //   4. the sound wakes at the first key or button in a page that never calls unlock(), and where a browser does not count a
-//      controller's button, the page says what to do.
+//      controller's button, the page says what to do;
+//   5. what an agent who tried to break it broke: a pause that undid itself, a second press that ended the blind test, a tap that
+//      typed the letter beside, a slider that stayed in hand, a song that came late, and the like.
 // usage: node tools/pad_test.mjs (CHROME=/path/to/chrome to use another browser)
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -84,6 +86,20 @@ const at = (page) => page.evaluate(() => {
   const el = document.activeElement;
   return el.id || (el.closest('.it') ? `${el.closest('.it').dataset.loop ?? el.closest('.it').dataset.id}: ${el.type === 'range' ? 'slider' : el.textContent.trim()}` : el.textContent.trim() || el.tagName);
 });
+// the focus on a control, as if somebody had gone there: in sight, and the page at rest
+const focusOn = (page, selector) => page.evaluate(async (x) => {
+  const rest = async () => {
+    for (let y = NaN; y !== scrollY;) {
+      y = scrollY;
+      await new Promise((ok) => setTimeout(ok, 120));
+    }
+  };
+  await rest();
+  const el = document.querySelector(x);
+  el.focus({ preventScroll: true });
+  el.scrollIntoView({ block: 'center' });
+  await rest();
+}, selector);
 const view = (page, name) => page.evaluate((v) => new Promise((ok) => {
   location.hash = v;
   const t = setInterval(() => window.demo.view === v && (clearInterval(t), ok()), 20);
@@ -151,7 +167,8 @@ await Promise.all([(async () => {
 
   // the intensity of a race's loop: nothing lies left of the slider, so left takes hold of it
   await page.evaluate(() => document.querySelector('[data-scene=racing]').click());
-  await page.evaluate(() => document.querySelector('#loop-open-road').focus());
+  await page.waitForTimeout(900); // (the row that had the focus has gone: for a moment a press counts for nothing)
+  await focusOn(page, '#loop-open-road');
   await press(page, 'cross');
   await page.waitForSelector('[data-loop=open-road] .do', { timeout: 60000 });
   await presses(page, 'down left left left left left left left left left left cross');
@@ -178,7 +195,7 @@ await Promise.all([(async () => {
   await presses(page, 'up cross');
   const list = await page.evaluate(() => document.querySelectorAll('.pick button').length);
   await presses(page, 'down circle');
-  await page.evaluate(() => document.querySelector('#t-parts .ms button').focus());
+  await focusOn(page, '#t-parts .ms button');
   await presses(page, 'cross');
   const muted = await page.evaluate(() => [document.activeElement.textContent, document.activeElement.getAttribute('aria-pressed'), document.querySelector('#t-changes').textContent]);
   check(tune === 't-play' && list > 20 && muted[0] === 'Mute' && muted[1] === 'true' && /muted/.test(muted[2]), `Triangle tunes it (${tune}), Cross opens the list of songs (${list}) and Circle closes it; Mute keeps the focus (${muted[2].slice(0, 40)})`);
@@ -217,7 +234,7 @@ await Promise.all([(async () => {
     return { rows: rows.size, foot: Math.abs(document.documentElement.scrollHeight - innerHeight - Math.max(...ys)) < 2, tab: !!document.activeElement.closest('nav.tabs'), y: scrollY };
   }, [i, ms]);
   await presses(page, 'down right right');
-  await page.evaluate(() => document.querySelector('#t-parts .ms button').focus());
+  await focusOn(page, '#t-parts .ms button');
   const down = await walk(13, 6500), up = await walk(12, 8000), parts = await page.locator('#t-parts .grp').count();
   check(down.rows === parts && down.foot && up.tab && up.y === 0, `held down, it walks through all ${parts} parts of a symphony to the foot of the page, and up again to the tabs (${JSON.stringify({ down, up })})`);
   await press(page, 'l1');
@@ -304,6 +321,130 @@ await Promise.all([(async () => {
   await wheel.waitForFunction(() => /can't tell this controller's buttons apart/.test(document.getElementById('hints').textContent));
   check(rest.join() === 'false,0,' && !(await wheel.evaluate(() => window.demo.pad.using)), 'a controller whose buttons the browser does not know moves nothing, and is told why');
   await wheel.close();
+})()]);
+
+// 5. what broke once
+await Promise.all([(async () => {
+  // a pause holds: with a change made in Tune just before it, or in it, and with a song still on its way
+  const page = await open({ pad: true }), sounds = () => page.evaluate(() => [window.demo.player.ctx.state, /^Paused/.test(document.getElementById('pos').textContent)].join());
+  await page.evaluate(() => document.querySelector('#tune-chiptune').click());
+  await press(page, 'down', 400);
+  await press(page, 'cross');
+  await page.waitForFunction(() => window.demo.playing === 'tune' && window.demo.player.pos.time > 0, null, { timeout: 30000 });
+  await focusOn(page, '#t-tempo');
+  await presses(page, 'cross left square');
+  await page.waitForTimeout(700);
+  const held = [await sounds()];
+  await presses(page, 'left');
+  await page.waitForTimeout(700);
+  held.push(await sounds());
+  await presses(page, 'square');
+  await page.waitForFunction(() => window.demo.player.cur?.song.bpm === window.demo.tunedSong().bpm && window.demo.player.ctx.state === 'running' && window.demo.player.pos.time > 0, null, { timeout: 30000 });
+  const tempo = await page.evaluate(() => window.demo.tunedSong().bpm / window.demo.songs.chiptune.bpm);
+  await page.route(/library\/loops\//, async (r) => {
+    await new Promise((ok) => setTimeout(ok, 1000));
+    await r.continue();
+  });
+  await view(page, 'listen');
+  await page.waitForTimeout(200);
+  await focusOn(page, '#loop-spring-streams');
+  await presses(page, 'cross square');
+  await page.waitForFunction(() => window.demo.playing === 'loop:spring-streams', null, { timeout: 30000 });
+  held.push(await sounds());
+  await presses(page, 'square');
+  await page.waitForFunction(() => window.demo.player.ctx.state === 'running' && window.demo.player.pos.time > 0);
+  check(held.every((x) => x === 'suspended,true') && Math.abs(tempo - 0.9) < 0.001, `a pause holds through changes in Tune and a loop on its way, and they are heard once it is over (${held.join('; ')}; tempo ${tempo})`);
+
+  // Tune, asked for with a loop that comes late: twice is once, and it does not come up over a search begun meanwhile
+  await focusOn(page, '#loop-brandenburg-engine');
+  await presses(page, 'triangle create');
+  await page.waitForTimeout(1600);
+  const late = await page.evaluate(() => [window.demo.view, window.demo.pad.layers.length].join());
+  await presses(page, 'circle');
+  await focusOn(page, '#loop-brandenburg-engine');
+  await presses(page, 'triangle');
+  await page.waitForFunction(() => window.demo.view === 'tune');
+  check(late === 'listen,1', `a song that comes late to Tune leaves a search alone (${late})`);
+
+  // a slider in hand is let go as the person goes elsewhere
+  await focusOn(page, '#music-vol');
+  await presses(page, 'cross left');
+  const before = await page.evaluate(() => [document.getElementById('music-vol').value, !!window.demo.pad.held].join());
+  await presses(page, 'r1 right right');
+  const after = await page.evaluate(() => [document.getElementById('music-vol').value, !!window.demo.pad.held].join());
+  check(before === '0.95,true' && after === '0.95,false', `a slider in hand is let go with the view (${before}, then ${after})`);
+  await page.close();
+})(), (async () => {
+  // the keyboard on the screen, by other hands: a mouse's press counts where it was, and a real keyboard's Enter is its own
+  const page = await open({ pad: true });
+  await press(page, 'down', 400);
+  await press(page, 'create');
+  await page.locator('.keys button', { hasText: /^g$/ }).click();
+  const tapped = await page.evaluate(() => document.getElementById('loop-q').value);
+  await press(page, 'circle');
+  await press(page, 'create');
+  await page.keyboard.type('igue');
+  await page.keyboard.press('Enter');
+  const typed = await page.evaluate(() => [document.getElementById('loop-q').value, window.demo.pad.layers.length].join());
+  await view(page, 'sounds');
+  await focusOn(page, '#line');
+  await presses(page, 'cross square square circle');
+  const line = await page.evaluate(() => document.getElementById('line').value.slice(-12));
+  check(tapped === 'g' && typed === 'gigue,0' && line === 'lades in tow', `on the keyboard, a click types what it was on ("${tapped}"), a real one's Enter ends the search ("${typed}"), and Square takes the last letter away ("${line}")`);
+
+  // a page that was scrolled first goes on from what is on the screen
+  await page.reload();
+  await page.waitForFunction(() => window.demo?.pad);
+  await view(page, 'listen');
+  await page.evaluate(() => scrollTo(0, 0));
+  await press(page, 'r2', 400);
+  for (let k = 0; k < 4; k++) await press(page, 'r2');
+  const far = await page.evaluate(() => scrollY);
+  await press(page, 'down');
+  await page.waitForTimeout(600);
+  const near = await page.evaluate(() => scrollY);
+  check(far > 1000 && Math.abs(near - far) < 540, `after pages down, the first direction goes on from there (${far}, then ${near})`);
+
+  // the blind test: the button that began a round is off, and another press of it does not end the test. Links to other sites are passed by
+  await view(page, 'compare');
+  const links = await page.evaluate(() => {
+    for (const el of document.querySelectorAll('#view-compare :disabled')) el.disabled = false;
+    const c = window.demo.compare, id = 'moonlight';
+    c.start(id);
+    c.ko[id].rounds[0].order.forEach((x, k) => c.thumb(id, x, k < 3 ? 'up' : 'down'));
+    return window.demo.pad.controls().filter(({ el }) => el.matches('a') && !el.dataset.view).length;
+  });
+  await focusOn(page, '.blind .next');
+  await presses(page, 'cross');
+  const on = await page.evaluate(() => [document.activeElement.getAttribute('aria-label'), window.demo.compare.ko.moonlight?.rounds.length].join());
+  check(links === 0 && on === 'Play A,2', `the next round of the blind test begins on its first clip (${on}), and no link leads out of the studio`);
+  await page.close();
+})(), (async () => {
+  // a TV with a pointer beside its arrows: a click on a tab stays, and Back after it is Back. A key held down is one press
+  const page = await open({ agent: TV }), cdp = await page.context().newCDPSession(page);
+  const back = async () => {
+    const { currentIndex, entries } = await cdp.send('Page.getNavigationHistory');
+    await cdp.send('Page.navigateToHistoryEntry', { entryId: entries[currentIndex - 1].id });
+    await page.waitForTimeout(250);
+  };
+  for (const k of ['ArrowDown', 'ArrowDown']) await page.keyboard.press(k);
+  await page.click('nav a[data-view=sounds]');
+  await page.waitForTimeout(250);
+  const clicked = await page.evaluate(() => window.demo.view);
+  await page.mouse.move(300, 300);
+  await page.mouse.move(320, 320);
+  await back();
+  const start = await page.evaluate(() => [window.demo.view, window.demo.pad.at === window.demo.pad.start()].join());
+  await back();
+  const was = await page.evaluate(() => window.demo.view);
+  check(clicked === 'sounds' && start === 'sounds,true' && was === 'listen', `on a TV with a pointer, a click on a tab stays (${clicked}), and Back goes to its start and then back (${start}; ${was})`);
+  await page.evaluate(() => window.demo.play('chiptune'));
+  await page.waitForFunction(() => !document.getElementById('pause-all').disabled);
+  for (let k = 0; k < 5; k++) await page.keyboard.down('MediaPlayPause');
+  await page.keyboard.up('MediaPlayPause');
+  await page.waitForTimeout(250);
+  check(/^Paused/.test(await page.evaluate(() => document.getElementById('pos').textContent)), 'play/pause held down pauses once');
+  await page.close();
 })()]);
 
 // 3. the remote, in a frame on another origin's page; that page's own history lies under it

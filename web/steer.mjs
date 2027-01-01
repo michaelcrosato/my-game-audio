@@ -75,18 +75,22 @@ const CODES = {
 /** What a key (a keydown event) asks for, or null for one that no remote has or that has another meaning here. */
 export const remoteAsks = ({ key, keyCode }) => (Object.prototype.hasOwnProperty.call(KEYS, key) ? KEYS[key] : CODES[keyCode]) ?? null;
 
-/** Whether the browser says that it is a TV's: 52in1's app there, Samsung, LG, Fire TV, Google's and the rest. */
-export const isTv = (agent) => /\b(52in1TV\/|Smart-?TV\b|Tizen\b.*\bTV\b|Web0S|webOS\.?TV|NetCast|HbbTV|Google ?TV|Android ?TV|CrKey|BRAVIA|VIDAA|Roku)/i.test(agent) || /\bAFT[A-Z]/.test(agent);
+/**
+ * Whether the browser is a TV's: it says so (52in1's app there, Samsung, LG, Fire TV, Google's and the rest), or it is an Android's
+ * that is BARE, with nothing to point with. A computer without a mouse is no TV: it has a keyboard, whose keys are its own.
+ */
+export const isTv = (agent, bare = false) => (bare && /\bAndroid\b/.test(agent)) || /\b(52in1TV\/|Smart-?TV\b|Tizen\b.*\bTV\b|Web0S|webOS\.?TV|NetCast|HbbTV|Google ?TV|Android ?TV|CrKey|BRAVIA|VIDAA|Roku)/i.test(agent) || /\bAFT[A-Z]/.test(agent);
 
 /**
  * The one of ITEMS ({ box }) that a press goes to from the box FROM, or null at an edge. Sideways, only what shares the row
  * counts, so the end of a row is an end. Up and down take what lies a row away: how near counts once and how far to the side
- * twice, so a press keeps to its column, and crosses over where the column ends.
+ * twice, so a press keeps to its column, and crosses over where the column ends. Of two alike, the one straight ahead.
  */
 export function towards(from, items, way) {
   const side = way === 'left' || way === 'right', on = way === 'right' || way === 'down';
   // [a, b] is the axis the press goes along, [c, d] the one across it
   const [a, b, c, d] = side ? ['left', 'right', 'top', 'bottom'] : ['top', 'bottom', 'left', 'right'];
+  const mid = (from[c] + from[d]) / 2;
   let best = null, least = Infinity;
   for (const item of items) {
     const to = item.box, gap = on ? to[a] - from[b] : from[a] - to[b];
@@ -94,7 +98,7 @@ export function towards(from, items, way) {
     if (gap < -Math.min(from[b] - from[a], to[b] - to[a]) / 2) continue;
     const off = Math.max(to[c] - from[d], from[c] - to[d]);
     if (side && off >= 0) continue;
-    const drift = Math.abs(to[c] + to[d] - from[c] - from[d]) / 2;
+    const drift = Math.max(0, to[c] - mid, mid - to[d]);
     const cost = Math.max(0, gap) + 2 * Math.max(0, off) + drift / 10;
     if (cost < least) [best, least] = [item, cost];
   }

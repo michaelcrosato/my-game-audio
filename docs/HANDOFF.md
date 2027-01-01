@@ -84,10 +84,16 @@ plain functions in `web/steer.mjs`). They move as on 52in1's own pages (its READ
 studio is a tool in a frame. What to keep to when a view changes:
 
 - Any `button`, `a`, `input`, `select`, `textarea` or `summary` that shows can be reached, with no work. `npm run pad:test` walks every view
-  at three sizes and names a control that directions cannot reach or leave.
+  at three sizes and names a control that directions cannot reach or leave. A link to another site opens beside the studio
+  (`target="_blank"`) and is passed by, as nothing on a controller would bring the studio back.
 - `data-pad-start` marks where a view begins, `data-pad-group` a row that is entered as one stop, `data-pad-skip` a control that has
   another way (the small bar's Stop: Square, or the row's own button).
-- A list (`.lib`, `.rows`) is entered on a row's first button. A press of Triangle finds the `.tune-it` in the focus's row or card.
+- A list (`.lib`, `.rows`) is entered on a row's first button, and a row of buttons (`.row`) counts as one stop from above and below.
+  A press of Triangle finds the `.tune-it` in the focus's row or card.
+- Where a press takes its own button away, say where the focus goes next (`toFirst()` in `web/compare.js`). Otherwise it goes to the play
+  button of the same row, or to the nearest control, and a second press counts for nothing there for 0.6 s.
+- What starts music from a press calls `wake()`, which ends a pause. What goes on later (a fetch, a change in Tune) calls
+  `player.unlock()`, and a pause holds.
 - PS, and Create held with Options, belong to the page around this one. So does a remote's Back, once there is nothing to close: it
   arrives as a step back in the history, where one step of the studio's own waits for it.
 - TVs keep the browser they were sold with. The page and `dist/` have to run in Chromium 85: no `light-dark()`, `inset` or

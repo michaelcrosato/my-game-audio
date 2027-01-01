@@ -100,6 +100,9 @@ test('a TV by what its browser says of itself', () => {
     'Mozilla/5.0 (Linux; Android 16; Pixel 10) AppleWebKit/537.36 Chrome/153.0.0.0 Mobile Safari/537.36',
     'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 Version/27.0 Mobile/15E148 Safari/604.1',
   ]) assert.ok(!isTv(agent), agent);
+  // one that says nothing of itself: an Android with nothing to point with is a TV's box, a computer with none has a keyboard
+  const box = 'Mozilla/5.0 (Linux; Android 11; MXQ-4K) AppleWebKit/537.36 Chrome/138.0.0.0 Safari/537.36';
+  assert.deepEqual([isTv(box, true), isTv(box), isTv('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/153.0.0.0 Safari/537.36', true)], [true, false, false]);
 });
 
 const box = (left, top, width, height) => ({ left, top, right: left + width, bottom: top + height });
@@ -127,6 +130,17 @@ test('down keeps to its column of cards, and crosses over where the column ends'
   assert.equal(from(items, 'a1', 'down'), 'a2'); // b2 is nearer, and in another card
   assert.equal(from(items, 'a2', 'down'), 'b3');
   assert.equal(from(items, 'b3', 'up'), 'b2');
+});
+
+test('down from a row\'s button reaches the wide slider under it before the next row, whatever the width of the screen', () => {
+  for (const width of [800, 1100, 1800]) {
+    const items = [
+      { name: 'play', box: box(50, 100, 44, 44) }, { name: 'tune', box: box(width - 70, 104, 60, 36) },
+      { name: 'slider', box: box(107, 160, width - 300, 32) }, { name: 'ending', box: box(width - 170, 158, 160, 36) },
+      { name: 'next play', box: box(50, 215, 44, 44) }, { name: 'next tune', box: box(width - 70, 219, 60, 36) },
+    ];
+    assert.deepEqual([from(items, 'play', 'down'), from(items, 'tune', 'down'), from(items, 'next play', 'up')], ['slider', 'ending', 'slider'], `${width}`);
+  }
 });
 
 test('a slider moves by its own steps, or by a twentieth where those are many', () => {
