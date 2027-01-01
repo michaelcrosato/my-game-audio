@@ -14,7 +14,7 @@
 //   node web/build.mjs --publish        build the page to publish (out/studio/index.html), write the library read
 //                                       ahead of time beside it (out/studio/library/songs/) and the loops
 //                                       (out/studio/library/loops/), and list the files to publish with the path each
-//                                       is served at
+//                                       is served at (recordings that are not in the checkout stay on the page)
 //   node web/build.mjs --site [DIR]     build the page for another site, in a folder of its own (default out/site/):
 //                                       index.html, library/songs/ and library/loops/, nothing else; 52in1's Lab takes
 //                                       it this way
@@ -177,6 +177,8 @@ export async function build({ out = join(ROOT, 'web', 'index.html'), published =
     const file = statSync(join(ROOT, 'out', 'compare', item.file), { throwIfNoEntry: false });
     item.available = !!(file?.isFile() && file.size);
   }
+  // a checkout has no recordings, but the published page does, and an update leaves them there
+  if (published && !clips.some((item) => item.available)) for (const item of clips) item.available = true;
   const data = { songs, ...round, library: lib.list, libraryBytes: lib.bytes, libraryAhead: published || site, site, examples: examples(), compare };
   const dist = read('dist/my-game-audio.js'), app = `(() => {\n'use strict';\n${read('web/studio.js')}\n${read('web/compare.js')}\n})();\n`;
   // inlined code must not end its <script> early, nor open an HTML comment the parser would track (the MusicXML
@@ -287,7 +289,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const files = [['index.html', join(STUDIO, 'index.html')], ...songs.map((f) => [`library/songs/${f.split(sep).pop()}`, f]), ...round.map((f) => [`library/loops/${f.split(sep).pop()}`, f]),
       ...(existsSync(clips) ? readdirSync(clips).filter((n) => n.endsWith('.mp3')).map((n) => [`web/${n}`, join(clips, n)]) : [])];
     const mb = files.reduce((n, [, f]) => n + statSync(f).size, 0) / 1e6;
-    console.log(`to publish, ${files.length} files, ${mb.toFixed(1)} MB (served at, from):`);
+    console.log(`to publish, ${files.length} files, ${mb.toFixed(1)} MB (served at, from)${files.some(([at]) => at.startsWith('web/')) ? '' : '; the comparison\'s recordings are not here, and stay on the page as they are'}:`);
     for (const [at, f] of files) console.log(`${at}\t${f}`);
   } else if (args.includes('--site')) {
     const at = args.indexOf('--site'), dir = args[at + 1] && !args[at + 1].startsWith('--') ? resolve(args[at + 1]) : SITE;
