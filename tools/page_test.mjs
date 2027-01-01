@@ -38,12 +38,18 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME || (existsSync('/opt/pw-browsers/chromium') ? undefined : undefined),
   args: ['--autoplay-policy=no-user-gesture-required'],
 });
-const page = await browser.newPage({ viewport: { width: 1100, height: 1400 } });
 const problems = [];
-page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
-page.on('console', (m) => {
-  if (m.type() === 'error' || m.type() === 'warning') problems.push(`console ${m.type()}: ${m.text()}`);
-});
+// A page whose errors and warnings count. Its fonts come from another site, which may not answer: they are left out here
+async function openPage(where = '') {
+  const page = await browser.newPage({ viewport: { width: 1100, height: 1400 } });
+  await page.route(/^https:\/\/fonts\./, (r) => r.fulfill({ contentType: 'text/css', body: '' }));
+  page.on('pageerror', (e) => problems.push(`page error${where}: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error' || m.type() === 'warning') problems.push(`console ${m.type()}${where}: ${m.text()} (${m.location().url})`);
+  });
+  return page;
+}
+const page = await openPage();
 let failed = 0;
 // every step in the page gets a time limit, so a promise that never settles fails the test instead of hanging it
 const within = (ms, what, fn, arg) => Promise.race([page.evaluate(fn, arg), new Promise((_, no) => setTimeout(() => no(new Error(`${what}: no answer in ${ms / 1000} s`)), ms))]);
@@ -407,11 +413,7 @@ const cut = join(root, 'out', 'page-test', 'loops');
 await loopSongs(cut, { only: ['swan-theme'] });
 const pub = await serve(0, await build({ out: null, published: true }), { songs, loops: cut });
 await new Promise((r) => (pub.listening ? r() : pub.once('listening', r)));
-const page2 = await browser.newPage({ viewport: { width: 1100, height: 1400 } });
-page2.on('pageerror', (e) => problems.push(`page error (as published): ${e.message}`));
-page2.on('console', (m) => {
-  if (m.type() === 'error' || m.type() === 'warning') problems.push(`console ${m.type()} (as published): ${m.text()}`);
-});
+const page2 = await openPage(' (as published)');
 await page2.goto(`http://localhost:${pub.address().port}/`);
 await page2.waitForFunction(() => window.demo && window.MyGameAudio);
 await page2.fill('#lib-q', 'traumerei');
@@ -430,15 +432,11 @@ pub.close();
 // library read ahead of time, music and effects scaled by the host's volumes, and a MIDI file saved from the frame
 const site = await serve(0, await build({ out: null, site: true }), { songs, loops: cut });
 await new Promise((r) => (site.listening ? r() : site.once('listening', r)));
-const page3 = await browser.newPage({ viewport: { width: 1100, height: 1400 } });
+const page3 = await openPage(' (for a site)');
 const away = [];
 page3.on('request', (q) => {
   const u = new URL(q.url());
   if (!['data:', 'blob:', 'about:'].includes(u.protocol) && u.port !== String(site.address().port)) away.push(q.url());
-});
-page3.on('pageerror', (e) => problems.push(`page error (for a site): ${e.message}`));
-page3.on('console', (m) => {
-  if (m.type() === 'error' || m.type() === 'warning') problems.push(`console ${m.type()} (for a site): ${m.text()}`);
 });
 await page3.addInitScript(() => {
   if (window.top === window.self) return;
