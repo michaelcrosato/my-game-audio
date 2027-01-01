@@ -364,7 +364,22 @@ await Promise.all([(async () => {
   await focusOn(page, '#loop-brandenburg-engine');
   await presses(page, 'triangle');
   await page.waitForFunction(() => window.demo.view === 'tune');
-  check(late === 'listen,1', `a song that comes late to Tune leaves a search alone (${late})`);
+  // it comes to whoever went ahead to Tune, but not once something is changed there
+  const ahead = [];
+  for (const [id, change] of [['swan', false], ['jesu-joy', true]]) {
+    await view(page, 'listen');
+    await focusOn(page, `#loop-${id}`);
+    await presses(page, 'triangle');
+    await view(page, 'tune');
+    if (change) await page.evaluate(() => {
+      const el = document.getElementById('t-tempo');
+      el.stepDown();
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.waitForTimeout(1600);
+    ahead.push(await page.evaluate(() => `${window.demo.view} ${document.getElementById('tune-h').textContent}`));
+  }
+  check(late === 'listen,1' && ahead.join() === 'tune The swan,tune The swan', `a song that comes late to Tune leaves a search alone (${late}), and comes to who went ahead to Tune and changed nothing there (${ahead.join('; ')})`);
 
   // a slider in hand is let go as the person goes elsewhere
   await focusOn(page, '#music-vol');

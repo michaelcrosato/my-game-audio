@@ -305,7 +305,7 @@ function pause(on = !paused) {
     tune.late = true;
   } else if (!on && tune.late) {
     tune.late = false;
-    playTune(true);
+    if (now.tune) playTune(true);
   }
 }
 $('#pause-all').addEventListener('click', () => pause());
@@ -490,7 +490,8 @@ async function loopSong(it, say) {
   }
   return it.music;
 }
-// Tune, asked for with a song that is still to be fetched: twice is once, and whoever went on to something else meanwhile stays there
+// Tune, asked for with a song that is still to be fetched: twice is once, and whoever went on to something else meanwhile stays there.
+// Whoever went ahead to Tune gets it there, until something is changed in the song that lies there
 const wish = { of: null, view: '' };
 function wished(of) {
   if (wish.of === of) return false;
@@ -500,7 +501,7 @@ function wished(of) {
 function still(of) {
   if (wish.of !== of) return false;
   wish.of = null;
-  return demo.view === wish.view && !demo.pad.layers.length;
+  return (demo.view === wish.view || demo.view === 'tune') && !demo.pad.layers.length;
 }
 async function loopOpen(r, what) {
   const { it, st } = r, say = (t) => { st.textContent = t ? `${r.about} · ${t}` : r.about; };
@@ -1354,6 +1355,7 @@ function changesOf() {
 }
 let tuneT1 = 0, tuneT2 = 0;
 function tuneChanged({ replay = true } = {}) {
+  wish.of = null;
   const ch = changesOf();
   $('#t-changes').replaceChildren(...(ch.length ? ch.map((c) => h('li', { text: c })) : [h('li', { text: 'Nothing yet: it plays as written.' })]));
   clearTimeout(tuneT1);
