@@ -23,7 +23,7 @@ Offline pack → join `engine.html.txt`, one `scores/ID.html.txt` per choice, th
 Every loop passed its measurements: loudness, clicks, the seam. No person has listened to the ones new in 0.31.0 yet, so
 play your choice to the person you work for.
 
-Revision `01fc3d83f0d10c9d43d361246818600d0511aca273b49d22eb9e66fe52fccc2b` · [JSON, full credits, controls and SHA-256](index.json)
+Revision `72a7446e3a98a5860a6a7babec7ab5dd9fdddb8b466bf5709ec354a2f4ebbda7` · [JSON, full credits, controls and SHA-256](index.json)
 
 ## Title and menus
 

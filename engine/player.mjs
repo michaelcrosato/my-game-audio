@@ -1115,7 +1115,7 @@ export function createPlayer(opts = {}) {
   function follow(fade = 0.5) {
     const cur = playing(), want = wanted, request = token;
     if (!cur || !want || cur.song !== want.song || cur.cue === want.cue || cur.once) return;
-    change(want.cue, { keep: true, fade }, (old) => request === token && wanted === want && !old.stopped && old.song === want.song && old.cue !== want.cue)
+    change(want.cue, { keep: true, fade }, (old) => request === token && wanted === want && !old.stopped && !old.once && old.song === want.song && old.cue !== want.cue)
       .catch((e) => { if (!R.closed && e.message !== 'cancelled') console.warn('my-game-audio:', e.message); });
   }
   /**

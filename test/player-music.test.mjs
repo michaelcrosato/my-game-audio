@@ -410,6 +410,23 @@ test('music asked for in place of music that has not begun: what plays fades for
   assert.deepEqual([levels(4.9), levels(5.5), levels(6.5), levels(7.5)], [[['a', 1]], [['a', 0.75], ['c', 0.25]], [['a', 0.25], ['c', 0.75]], [['c', 1]]]);
 });
 
+test('a song that is about to play once stays as it is, whatever intensity is asked for meanwhile', async (t) => {
+  const { p, ctx, asked } = waiting(t), s = tiered(), looped = p.music(s), last = (type) => asked.findLast((j) => j.type === type);
+  await wait();
+  last('stream').chunk(0, 12);
+  const { t0 } = await looped;
+  ctx.currentTime = t0 + 1;
+  const once = p.music(s, { loop: false });
+  p.intensity(0.9); // (the loop still plays)
+  await wait();
+  const fullest = last('cue');
+  last('stream').chunk();
+  const inst = await once;
+  fullest.cue();
+  await wait();
+  assert.ok(inst.once && p.cur === inst, 'not a loop of its fullest tier');
+});
+
 test('a stream that fails or runs out keeps its place, and the exact loop goes on from there', async (t) => {
   const warned = [], warn = console.warn;
   console.warn = (...a) => warned.push(a.join(' '));
