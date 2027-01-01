@@ -109,7 +109,8 @@ arrives and is stored (four loops).
 **Then the pages that carry a copy.**
 
 - *52in1's Lab* takes `npm run page -- --site` (`out/site/`). Only on the owner's word, in that repository.
-- *The private studio page* takes `npm run page -- --publish` (`out/studio/`), which lists every file and the path it is
-  served at. Files an update does not name stay. The 37 comparison recordings are not in a checkout, and without them
-  the build turns off the Compare view: put a file, whatever is in it, under each one's name in `out/compare/web/`
-  before building, and do not send those.
+- *The private studio page* gets every release too, on the owner's standing word (1 January 2027). It is the owner's claude.ai
+  artifact "my-game-audio studio". `npm run page -- --publish` writes it to `out/studio/` and lists every file with the path it is
+  served at. Files an update does not name stay: the 37 comparison recordings are there and in no checkout. One call takes 256
+  files. Send those the page does not have yet first, then `index.html` together with those that change, so that the page is never
+  half old. Afterwards compare the checksums, and see that the saved listening rounds (its `audits` collection) are still there.

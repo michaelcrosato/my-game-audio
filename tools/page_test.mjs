@@ -425,6 +425,8 @@ await page2.fill('#loop-q', 'swan lake');
 await page2.click('#loop-swan-theme');
 await page2.waitForFunction(() => window.demo.playing === 'loop:swan-theme' && window.demo.player.pos.playing, null, { timeout: 30000 });
 check(true, 'and so does a loop');
+const kept = await page2.evaluate(() => ({ clips: document.querySelectorAll('.crow button.play').length, off: document.querySelectorAll('.crow button.play[disabled]').length }));
+check(kept.clips > 0 && (kept.off === 0 || existsSync(join(root, 'out', 'compare', 'web'))), `as published, the comparison counts on the recordings that are on the page already (${kept.clips - kept.off} of ${kept.clips})`);
 await page2.close();
 pub.close();
 // the page built for another site (--site), in a frame on another origin's page as 52in1 runs its games, with the
