@@ -4,7 +4,7 @@
 // The builders register themselves in instruments.mjs's BUILDERS, so `build({ type: 'organ', ... })` works anywhere
 // once this module is imported (render.mjs imports it). Strings, brass and woodwinds are in tone.mjs.
 import { exp, sin } from './math.mjs';
-import { pow, SR, TAU, rng, gauss, mtof, clamp, hash, Biquad, ADSR, levelGain } from './dsp.mjs';
+import { pow, SR, frameOf, TAU, rng, gauss, mtof, clamp, hash, Biquad, ADSR, levelGain } from './dsp.mjs';
 import { BUILDERS, RANGES, build, hit, noteLevels } from './instruments.mjs';
 import PRESETS from './orchestra-presets.json' with { type: 'json' };
 import './tone.mjs'; // registers the sustained instruments made from measured spectra
@@ -46,7 +46,7 @@ export function organ(spec) {
       const nb = new Biquad('bp', Math.min(9000, f0 * 3), 1.2);
       for (let s = 0; s < Math.min(n, Math.round(0.08 * SR)); s++) buf[s] += nb.tick(r() * 2 - 1) * chiff * exp(-s / (0.025 * SR));
       const [gl, gr] = ctx.pan(ev.pan);
-      const i0 = Math.round(ev.t * SR);
+      const i0 = frameOf(ev.t);
       const per = gain * (0.6 + 0.4 * ev.vel);
       for (let s = 0; s < n; s++) {
         const i = i0 + s;
@@ -112,14 +112,11 @@ export function perc(spec) {
       const [gl, gr] = ctx.pan(clamp(ev.pan + (p.pan ?? 0), -1, 1));
       const len = (p.len ?? (p.d ?? p.nd ?? 0.4) * 1.1) + (p.swell ?? 0);
       for (const [ht, hv] of hits) {
-        const y = hit(p, hv * base, r, Math.max(0.02, len));
-        const i0 = Math.round((ev.t + ht) * SR);
-        for (let s = 0; s < y.length; s++) {
-          const i = i0 + s;
-          if (i < 0) continue;
-          if (i >= out.L.length) break;
-          out.L[i] += y[s] * gl;
-          out.R[i] += y[s] * gr;
+        const { y, g } = hit(p, hv * base, r, Math.max(0.02, len)), { L, R } = out, i0 = frameOf(ev.t + ht);
+        for (let s = Math.max(0, -i0), end = Math.min(y.length, L.length - i0); s < end; s++) {
+          const x = y[s] * g;
+          L[i0 + s] += x * gl;
+          R[i0 + s] += x * gr;
         }
       }
     },
@@ -252,7 +249,7 @@ export function songOf(song) {
       const P = calibrated[p.inst];
       if (!P) return [n, p];
       const fx = [...(P.fx ?? []), ...(p.fx ?? [])];
-      return [n, { ...p, gain: (P.gain ?? 0) + (p.gain ?? 0), ...(fx.length ? { fx } : {}) }];
+      return [n, { ...p, gain: typeof (p.gain ?? 0) === 'number' ? (P.gain ?? 0) + (p.gain ?? 0) : p.gain, ...(fx.length ? { fx } : {}) }];
     }));
   }
   if (song.room) {

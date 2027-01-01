@@ -234,8 +234,10 @@ export async function measureSong(song, { imported = null, mode = 'cues', audioB
     for (const w of v.warnings) log(`     warning: ${w}`);
     if (sectionLine(sections)) log(`     ${sectionLine(sections)}`);
   };
-  for await (const { cue, L, R, renderMs, form } of performances(song, { pool, once: mode === 'once' })) {
+  let gain = null; // the loudness gain of a piece played once
+  for await (const { cue, L, R, renderMs, form, normDb } of performances(song, { pool, once: mode === 'once' })) {
     take(cue, L, R, renderMs, form);
+    if (mode === 'once') gain = normDb;
   }
   let box = null, boxError = null;
   if (score) {
@@ -252,7 +254,7 @@ export async function measureSong(song, { imported = null, mode = 'cues', audioB
   }
   const measured = { engine: VERSION, date: today(), mode, importWarnings: imported?.report.warnings ?? [], criticNotes: notes, cues, audiobox: box };
   const voices = imported ? voicesOf(imported) : Object.keys(song.instruments ?? {});
-  return { title: song.title, voices, measurement: measured, wavs, boxError };
+  return { title: song.title, voices, measurement: measured, wavs, boxError, gain };
 }
 
 function printBook(book, log = console.log) {

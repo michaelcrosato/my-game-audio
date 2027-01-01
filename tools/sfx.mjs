@@ -14,7 +14,8 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { renderSfx } from '../engine/sfx.mjs';
-import { SOUNDS, SOUND_CATEGORIES, soundNames } from '../engine/sounds.mjs';
+import { SOUNDS, SOUND_CATEGORIES, nearestSounds, soundNames } from '../engine/sounds.mjs';
+import { stop } from './cli.mjs';
 import { wav } from '../engine/render.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -30,7 +31,8 @@ const flag = (name, dflt) => {
 };
 const seed = +flag('--seed', 1);
 const tryFile = flag('--try', null);
-const named = args.filter((a) => !a.startsWith('--'));
+const named = args.filter((a) => !a.startsWith('--')), odd = args.find((a) => a.startsWith('--'));
+if (odd || !Number.isFinite(seed)) stop(odd ? `no option ${odd}` : '--seed takes a number', 'usage: npm run sfx [-- list [CATEGORY] | render [NAME ...] [--seed N] | match [NAME ...] [--try FILE]]');
 
 function render(name, spec, dir = OUT) {
   const r = renderSfx(spec, { seed });
@@ -43,7 +45,7 @@ function render(name, spec, dir = OUT) {
 if (cmd === 'list') {
   const cats = named.length ? named : SOUND_CATEGORIES;
   for (const c of cats) {
-    if (!SOUND_CATEGORIES.includes(c)) throw new Error(`no category "${c}" (categories: ${SOUND_CATEGORIES.join(', ')})`);
+    if (!SOUND_CATEGORIES.includes(c)) stop(`no category "${c}" (categories: ${SOUND_CATEGORIES.join(', ')})`);
     console.log(`\n${c} (${soundNames(c).length})`);
     for (const n of soundNames(c)) {
       const s = SOUNDS[n];
@@ -54,7 +56,7 @@ if (cmd === 'list') {
   console.log(`\n${Object.keys(SOUNDS).length} sounds in ${SOUND_CATEGORIES.length} categories`);
 } else if (cmd === 'render') {
   for (const n of named.length ? named : Object.keys(SOUNDS)) {
-    if (!SOUNDS[n]) throw new Error(`no sound "${n}"`);
+    if (!SOUNDS[n]) stop(`no sound "${n}" (near it: ${nearestSounds(n).slice(0, 4).join(', ')})`);
     const { path, r } = render(n, SOUNDS[n]);
     console.log(`${path}  ${r.seconds.toFixed(2)} s, ${r.loudness.toFixed(1)} LUFS, peak ${r.peakDb.toFixed(1)} dBFS`);
   }

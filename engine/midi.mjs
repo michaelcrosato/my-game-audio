@@ -201,7 +201,7 @@ export function importMidi(input, opt = {}) {
     }
     const length = Math.round((num * 4 * tpq) / den);
     if (!Number.isSafeInteger(length) || length <= 0) throw new Error(`invalid MIDI bar length at ${num}/${den}`);
-    measures.push({ number: measures.length + 1, suffix: '', offset: off, length, forward: false, backward: false, times: null, endings: [] });
+    measures.push({ number: measures.length + 1, suffix: '', offset: off, length, meter: [num, den], forward: false, backward: false, times: null, endings: [] });
     off += length;
   }
   let metros = tempos.map((t) => ({ off: snap(t.tick), number: Math.round((60e6 / t.us) * 100) / 100, referent: 1 }));
@@ -328,7 +328,7 @@ export function exportMidi(song, { ppq = 480 } = {}) {
           else segs.push([j, 1, tb.stepDur * f[j], f[j]]);
         }
       }
-      bars.push({ t0: tb.t0, t1: tb.t1, tick, len, quarters, beats: st.beats, unit, spb: tb.spb, segs });
+      bars.push({ t0: tb.t0, t1: tb.t1, tick, len, quarters, beats: st.beats, unit, pulse: st.pulse, spb: tb.spb, segs });
       tick += len;
     }
   });
@@ -366,8 +366,11 @@ export function exportMidi(song, { ppq = 480 } = {}) {
       if (us !== lastTempo) t0.push({ tick: tk, data: [0xff, 0x51, 3, (us >> 16) & 255, (us >> 8) & 255, us & 255] });
       lastTempo = us;
     }
-    // a meter is whole beats over a power of two: a bar of 2.5 quarter notes is written 5/8
+    // a meter is whole beats over a power of two: a bar of 2.5 quarter notes is written 5/8. Where the beats are felt as
+    // halves, dotted quarters or dotted halves, it says so: 2/2, 6/8, 6/4
     let num = bar.beats, den = bar.unit;
+    const beat = bar.pulse ? bar.quarters / bar.pulse : 1, felt = { 2: [1, 2], 1.5: [3, 8], 3: [3, 4] }[beat];
+    if (felt && Number.isInteger(bar.pulse)) [num, den] = [felt[0] * bar.pulse, felt[1]];
     while (!Number.isInteger(num) && den < 64) {
       num *= 2;
       den *= 2;

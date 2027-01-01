@@ -15,7 +15,7 @@
 // - A section is that many players, each with a seat, a body, a pitch, a vibrato and an entry of their own.
 // The score's techniques (sul ponticello, spiccato, flutter-tongue, rips...) reshape the curve or the envelope.
 import { exp, sin, cos, naturalLog } from './math.mjs';
-import { pow, SR, TAU, rng, gauss, mtof, db, clamp, hash, levelGain } from './dsp.mjs';
+import { pow, SR, frameOf, TAU, rng, gauss, mtof, db, clamp, hash, levelGain } from './dsp.mjs';
 import { BUILDERS } from './instruments.mjs';
 import { fft } from './hall.mjs';
 import { singer, syllable, consonants, vowelFor } from './singer.mjs';
@@ -135,7 +135,7 @@ function waves(sound, midi, at, seed) {
   const K = level.length - 1, wood = sound.box && box(sound.spectrum, seed);
   // what the level of a partial depends on besides its number: the box, the bore or the throat it passes through
   const shape = sound.voice ? sound.voice.throat(sound.vowel, seed, f0) : wood ? (f) => body * boxAt(wood, f) : (f) => body * grain(seed, f);
-  const bend = Array.from({ length: M }, (_, e) => pow(swing, (2 * e) / (M - 1) - 1));
+  const bend = M === 1 ? [1] : Array.from({ length: M }, (_, e) => pow(swing, (2 * e) / (M - 1) - 1));
   let n = 256;
   while (n < 16 * K && n < 4096) n *= 2;
   const amp = Array.from({ length: M }, () => new Float64Array(K + 1));
@@ -228,6 +228,7 @@ const KINDS = {
   voice: { body: 0, swell: 2.4, scatter: 0.35, chiff: 0, late: 0.3, join: [12, 1, 0.05, 0.05], shake: [0.8, 0.1] },
 };
 
+const TRACKS = [0, 0, 0].map(() => new Float64Array(512)); // one note's curves, used again by the next
 const shakeOf = (vib, kind) => (vib[1] > 0.03 ? kind.shake : [0, 0]);
 
 /**
@@ -253,7 +254,8 @@ export function tone(spec) {
   const sung = kind === KINDS.voice ? singer(spec.voice, { solo }) : null;
   const wooden = bow && solo && !!BOXES[spectrum], body = spec.body ?? (wooden ? 1 : kind.body);
   const widest = Math.max(0.02, vib[1] * 1.3), swing = pow(2, widest / 12); // the widest any player swings, each way
-  const nodes = (wooden || sung) && vib[1] >= 0.02 ? Math.max(2, Math.ceil((widest * 200) / (wooden ? 20 : 40)) + 1) : 2; // at most 20 cents apart, or 40
+  // points of the swing with a wave each, at most 20 cents apart, or 40. A horn or a clarinet, which hardly swings, needs one
+  const nodes = (wooden || sung) && vib[1] >= 0.02 ? Math.max(2, Math.ceil((widest * 200) / (wooden ? 20 : 40)) + 1) : vib[1] > 0.03 ? 2 : 1;
   const kit = hash(sung ? `voice:${spec.voice}` : `${spectrum}:${shift}`), slope = span / 0.72, sounds = new Map();
   const soundOf = (name) => {
     let S = sounds.get(name);
@@ -273,13 +275,14 @@ export function tone(spec) {
     render(ev, out, ctx) {
       // a syllable: the vowel starts on the beat, and what comes before it takes its time from the note before
       const zero = ctx.zero ?? -Infinity; // where the piece begins: nobody sings or plays before it
-      let words = sung && ev.syl ? syllable(ev.syl, ev.dur) : null;
+      const sing = (dur) => (sung && (ev.syl || ev.coda) ? syllable(ev.syl ?? ev.coda, dur, ev.syl ? (ev.open ? 'start' : null) : 'end') : null);
+      let words = sing(ev.dur);
       if (words && ev.t - words.lead < zero) { // on the very first beat the consonant has the beat, and the vowel comes after it
         const wait = Math.min(zero - ev.t + words.lead, 0.5 * ev.dur);
         ev = { ...ev, t: ev.t + wait, dur: ev.dur - wait, next: ev.next - wait };
-        words = syllable(ev.syl, ev.dur);
+        words = sing(ev.dur);
       }
-      const beat = Math.round(ev.t * SR);
+      const beat = frameOf(ev.t);
       if (words) ev = { ...ev, t: ev.t - words.early, dur: ev.dur + words.early, next: (ev.next ?? Infinity) + words.early };
       const r = rng(ev.seed), a = ev.art, tech = ev.tech ?? [], has = (t) => tech.includes(t);
       const stacc = a.includes('^'), acc = a.includes('!'), leg = a.includes('_');
@@ -320,7 +323,8 @@ export function tone(spec) {
       const arc = ev.dur > 0.45 && !roll && !stroke ? (swell / slope) * Math.min(1, (ev.dur - 0.45) / 0.8) * (leg || ev.slurNext ? 0.5 : 1) : 0;
 
       // what every player shares, at the ends of the blocks: how loud the note is, and how bright that makes it
-      const env = new Float64Array(nB + 1), amp = new Float64Array(nB + 1), bright = new Float64Array(nB + 1);
+      if (TRACKS[0].length <= nB) TRACKS.forEach((_, i) => { TRACKS[i] = new Float64Array(2 * nB + 64); });
+      const [env, amp, bright] = TRACKS;
       const hotter = (acc ? 0.35 : 0) + (has('brassy') ? 0.9 : 0) + (spicc || stacc ? 0.1 : 0), mf = levelGain(0.6);
       for (let b = 0; b <= nB; b++) {
         const t = (b * BLOCK) / SR, open = words ? words.gate(t) : 1, e = envAt(t) * open, x = Math.min(1, t / Math.max(0.01, ev.dur));
@@ -333,9 +337,9 @@ export function tone(spec) {
       if (words?.noises.length) consonants(words.noises, out, beat, 1.4 * gain * (0.55 + 0.45 * ev.vel) * mf * db(slope * (ctx.levelAt(ev.t) - 0.6)), ev.seed);
 
       let soft = 3, hard = 0;
-      for (const x of bright) {
-        soft = Math.min(soft, x);
-        hard = Math.max(hard, x);
+      for (let b = 0; b <= nB; b++) {
+        soft = Math.min(soft, bright[b]);
+        hard = Math.max(hard, bright[b]);
       }
       const wide = shakeOf(vib, kind)[1] + 1e-6, layers = [soft - wide < 1, true, hard + wide > 1]; // the loudnesses this note reaches
 
@@ -343,12 +347,12 @@ export function tone(spec) {
       const nP = ev.cn > 1 && !solo ? Math.max(1, Math.round(players / ev.cn)) : players; // divisi
       const from = ev.prevMidi != null && ev.ci === 0 && Math.abs(ev.prevMidi - ev.midi) <= 12 ? ev.prevMidi - ev.midi : 0;
       const glideT = !from ? 0 : port ? Math.min(0.22, 0.4 * ev.dur) : leg ? 0.012 : 0;
-      const ripT = rip ? Math.min(0.22, 0.5 * ev.dur) : 0, i0 = Math.round(ev.t * SR), N = out.L.length;
+      const ripT = rip ? Math.min(0.22, 0.5 * ev.dur) : 0, i0 = frameOf(ev.t), N = out.L.length;
       const still = a.includes('*') ? 0.4 : 1, [shakeDb, shakeBright] = shakeOf(vib, kind);
       // a section enters scattered, a little ahead of the beat, and closer together in fast or slurred notes
       const apart = Math.min(timing, 0.1 * ev.dur) * (leg || stroke ? 0.4 : 1) * (stacc || spicc || legno ? 0.5 : 1) * (words ? 0.5 : 1), lead = solo || words ? 0 : 0.25 * att; // a consonant brings singers together
       for (let p = 0; p < nP; p++) {
-        const seat = (((ev.ci || 0) * nP) + p) % players;
+        const seat = ((ev.place ?? ev.ci ?? 0) * nP + p) % players;
         const base = (solo ? (r() - 0.5) * 2 : clamp(gauss(r), -2, 2) * detune) / 100;
         const start = Math.max(Math.round(zero * SR), i0 + Math.round((solo ? 0 : clamp(gauss(r), -2, 2) * apart - lead) * SR));
         const [gl, gr] = ctx.pan(clamp(ev.pan + seats[seat], -1, 1));
@@ -398,6 +402,27 @@ export function tone(spec) {
             // starts and ends with
             const s0 = clamp(bright[b] + shakeBright * v0 * sway, 0, 2.6), s1 = clamp(bright[b + 1] + shakeBright * v1 * sway, 0, 2.6);
             const k = s0 + s1 < 2 && layers[0] ? 0 : layers[2] ? 1 : 0;
+            if (nodes === 1) { // two waves: the loudnesses alone
+              const A = lay[k][0], C = lay[k + 1][0], y0 = s0 - k, y1 = s1 - k, L = out.L, R = out.R, end = Math.min(BLOCK, N - at), di = (inc1 - inc) / BLOCK;
+              let wa = (1 - y0) * g0, wc = y0 * g0, step = inc;
+              const da = ((1 - y1) * g1 - wa) / BLOCK, dc = (y1 * g1 - wc) / BLOCK;
+              for (let s = 0; s < end; s++) {
+                ph += step;
+                step += di;
+                if (ph >= 1) ph -= 1;
+                const x = ph * size, i = x | 0, f = x - i;
+                const y = wa * (A[i] + (A[i + 1] - A[i]) * f) + wc * (C[i] + (C[i + 1] - C[i]) * f);
+                wa += da; wc += dc;
+                const q = at + s;
+                if (q < 0) continue;
+                L[q] += y * gl;
+                R[q] += y * gr;
+              }
+              v0 = v1;
+              inc = inc1;
+              g0 = g1;
+              continue;
+            }
             const p0 = (0.5 + (0.5 * v0) / widest) * last, p1 = (0.5 + (0.5 * v1) / widest) * last, e = clamp(Math.floor((p0 + p1) / 2), 0, last - 1);
             const A = lay[k][e], B = lay[k][e + 1], C = lay[k + 1][e], D = lay[k + 1][e + 1];
             const y0 = s0 - k, y1 = s1 - k, x0 = p0 - e, x1 = p1 - e;

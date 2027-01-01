@@ -40,19 +40,21 @@ test('Beethoven 9, IV, bars 93 to 331: soloists, a choir that sings the words, a
 
 test('the feature score: endings, voices, grace notes, triplets, ties, slurs, trills, tremolos, pizz., lyrics', async () => {
   const { song } = await importMusicXML(fixture('features.musicxml'), { title: 'Feature test' });
-  assert.deepEqual(song.form, ['m1', 'm3', 'm4', 'm5', 'end'], 'bars 1 2 3 4 3 5: the second ending replaces the first');
+  assert.deepEqual(song.form, ['m1', 'end'], 'bars 1 2 3 4, then 3 5: the second ending replaces the first');
   const parts = (n) => song.sections[n].parts;
   assert.deepEqual(parts('m1'), {
-    fl: '| G5:8 A5:8 B5:8_ {B5}C6:8! | -:8 B5 A5_ B5_ A5_ B5_ A5_ B5_ A5_ B5_ A5_ B5_ A5_ B5_ A5_ B5_ A5_ [D5 F#5]:8 |',
-    cl: '| {A3}G4:32 | E4:2 E4:2 E4:2 E4:2 E4:2 E4:2 E4:2 E4:2 D4:16 |', clb: '| B3:16 D4:16 | .:32 |',
-    vn_pizz: '| G3:8 .:8 D4:8 .:8 | .:32 |', vn: '| .:32 | B4:32~ |', sop: '| .:16 D5:8@freu D5:8@de | E5:16@schöner F#5:16@götter |',
+    // the slur joins every note after its first; the trill has twelve notes a second at this tempo, six to a quarter
+    fl: '| G5:12 A5:12_ B5:12_ {B5}C6:12! | -:12 B5:2 A5:2_ B5:2_ A5:2_ B5:2_ A5:2_ B5:2_ A5:2_ B5:2_ A5:2_ B5:2_ A5:2_ [D5 F#5]:12 | E5:8^ F#5:8^ G5:8^ A5:24 | B5:48 |',
+    cl: '| {A3}G4:48 | E4:3 E4:3 E4:3 E4:3 E4:3 E4:3 E4:3 E4:3 D4:24 | C4:48 | B3:48 |', clb: '| B3:24 D4:24 | .:48 | .:48 | .:48 |',
+    vn_pizz: '| G3:12 .:12 D4:12 .:12 | .:48 | .:48 | .:48 |', vn: '| .:48 | B4:48~ | C5:24 B4:24 | A4:48 |',
+    sop: '| .:24 D5:12@freu D5:12@de | E5:24@schöner F#5:24@götter | G5:48@funken | F#5:48@tochter |',
   });
-  assert.deepEqual(parts('m3'), { fl: '| E5:2^ F#5:2^ G5:2^ A5:6 .:3 |', cl: '| C4:12 B3:3 |', vn: '| C5:6 B4:6 A4:3 |', sop: '| G5:12@funken F#5:3@tochter |' });
-  assert.deepEqual([song.sections.m3.meter, song.sections.m3.grid], [[5, 4], 15], 'the overfull bar is as long as what it holds');
-  assert.equal(song.sections.end.hold, '| 0:4*2 |', 'the last fermata');
-  // each mark where it is written: a crescendo from the third beat, a diminuendo that closes
-  assert.equal(song.sections.m1.dyn.fl, '| p:8 <:8 mp:16 | f |');
-  assert.equal(song.sections.m3.dyn.vn, '| mf>:6 mp:9 |');
+  // the flute has a rest too many in bar 3: its bar is no longer than the others', and nobody waits
+  assert.deepEqual([song.sections.m1.meter, song.sections.end.meter], [[4, 4], [4, 4]]);
+  assert.equal(song.sections.end.hold, '| - | 0:12*2 |', 'the last fermata');
+  // each mark where it is written: a crescendo from the second beat that leads to the f after it, a diminuendo to its end
+  assert.equal(song.sections.m1.dyn.fl, '| p:12 <:36 | f | > | - |');
+  assert.equal(song.sections.m1.dyn.vn, '| mf | - | > | mp |');
 });
 
 test('the song text is a module of the same song, and it arranges with no errors', async () => {
@@ -98,6 +100,19 @@ test('jumps: da capo, dal segno, to coda and fine; repeats not taken again after
   const e = [m({}, { forward: true }), m({}, { backward: true, endings: [{ numbers: [1], type: 'start' }, { numbers: [1], type: 'stop' }] }),
     m({}, { endings: [{ numbers: [2], type: 'start' }, { numbers: [2], type: 'discontinue' }] }), m({ dacapo: true })];
   assert.deepEqual(playOrder(e), [0, 1, 0, 2, 3, 0, 2, 3]);
+});
+
+test('endings as they are found in files: two pairs in a row, three in a row, brackets drawn short, left open or unnumbered', () => {
+  const m = (o = {}) => ({ number: 1, suffix: 'x', forward: false, backward: false, times: null, endings: [], ...o });
+  const end = (n, type = 'start') => ({ numbers: [n].flat(), type }), whole = (n, o = {}) => m({ endings: [end(n), end([], 'stop')], ...o }), back = { backward: true };
+  // |: 0 |1 1 :|2 2 |: 3 |1 4 :|2 5 |   (until 0.32.0 the second pair was skipped: Fuer Elise lost a repeat, the Blue Danube six)
+  assert.deepEqual(playOrder([m({ forward: true }), whole(1, back), whole(2), m({ forward: true }), whole(1, back), whole(2)]), [0, 1, 0, 2, 3, 4, 3, 5]);
+  assert.deepEqual(playOrder([m(), whole(1, back), whole(2, back), whole(3), m()]), [0, 1, 0, 2, 0, 3, 4]);
+  assert.deepEqual(playOrder([m(), whole([1, 2], back), whole(3), m()]), [0, 1, 0, 1, 0, 2, 3], 'as many times as its endings say');
+  assert.deepEqual(playOrder([m(), whole(1), m(back), whole(2), whole(2), m()]), [0, 1, 2, 0, 3, 4, 5], 'the first bracket is a bar short, the second in two pieces');
+  assert.deepEqual(playOrder([m(), whole(1, back), m({ endings: [end(2)] }), m(), m({ forward: true }), whole(1, back), whole(2)]), [0, 1, 0, 2, 3, 4, 5, 4, 6], 'a second one never closed');
+  assert.deepEqual(playOrder([m(), whole([], back), whole([]), m()]), [0, 1, 0, 2, 3], 'no numbers');
+  assert.deepEqual(playOrder([m(), whole(1, back), whole(3), m()]), [0, 1, 0, 2, 3], 'a 3 that should be a 2');
 });
 
 // a one-part score of whole notes; `dirs` puts direction XML at the start of a measure
@@ -273,6 +288,26 @@ test('timpani notes in octaves no drum has fold back, and `transpose` moves a pa
   assert.deepEqual([...new Set(of('timpani'))], [50]);
 });
 
+test('`transpose` can correct some bars or some notes of a part, and a name that is none of its parts is an error', async () => {
+  const roll = [...bars(2, ['G', 2]), ['F', 2], ['F', 3], ['C', 3], ['F', 2], ...bars(2, ['G', 2])], timpani = ['Timpani  in G.C.Fis', ['Timpani'], BASS, roll];
+  const fixed = async (said, opt) => (await heard(timpani, { transpose: { 'Timpani in G.C.Fis': said }, ...opt })).of('timpani');
+  assert.deepEqual(await fixed([{ notes: 'F', by: 1 }]), [43, 43, 42, 54, 48, 42, 43, 43], 'every F, whatever its octave');
+  assert.deepEqual(await fixed([{ notes: 'F2', by: 1 }]), [43, 43, 42, 53, 48, 42, 43, 43]);
+  assert.deepEqual(await fixed([{ bars: '3-4', by: 1 }]), [43, 43, 42, 54, 48, 41, 43, 43]);
+  assert.deepEqual(await fixed([{ bars: '4', notes: 'F C', by: 1 }, { bars: '8', by: -5 }]), [43, 43, 41, 54, 48, 41, 43, 50 - 12]);
+  // (counted in the whole piece, also where only some of it is read)
+  assert.deepEqual(await fixed([{ bars: '3-4', by: 1 }], { bars: '4-6' }), [54, 48, 41]);
+  // a repeated bar is the same bar each time
+  const again = file([['Flute', ['Flute'], TREBLE, [['C', 5], ['D', 5]]], ...STRINGS.map(([n, i, c]) => [n, i, c, bars(2, ['C', 4])])]).replace(/<\/measure><\/part>/g, '<barline location="right"><repeat direction="backward"/></barline></measure></part>');
+  const twice = await importMusicXML(again, { title: 'A test', transpose: { Flute: [{ bars: '3', by: 2 }] } });
+  assert.deepEqual(arrange(twice.song).parts.fl.events.map((e) => e.midi), [74, 74, 74, 74]);
+  for (const said of ['C#', { bars: '1-2' }, [{ bars: '1-2' }], [{ bar: 3, by: 1 }], 1.5]) await assert.rejects(fixed(said), /transpose: "Timpani in G\.C\.Fis": write a number of semitones, or a list of/);
+  await assert.rejects(fixed([{ bars: '20-22', by: 1 }]), /bars 20-22: the piece has 16/);
+  await assert.rejects(fixed([{ bars: 'all', by: 1 }]), /write them as 5-12/);
+  await assert.rejects(heard(timpani, { transpose: { Timpany: -5 } }), /transpose: no part is called "Timpany"; the parts are Timpani in G\.C\.Fis, Violins, Violas, Violoncellos, Contrabasses/);
+  await assert.rejects(heard(timpani, { instruments: { Kettledrums: 'timpani' } }), /instruments: no part is called "Kettledrums"/);
+});
+
 test('discord: the part in the wrong key, and how far off it is', async () => {
   // a clarinet in B flat whose file leaves out the transposition: E and G written as F sharp and A
   const line = Array.from({ length: 16 }, (_, i) => (i % 2 ? ['F#', 5] : ['A', 4]));
@@ -283,4 +318,24 @@ test('discord: the part in the wrong key, and how far off it is', async () => {
   assert.match(critic(r.song).warnings.join('\n'), /cl: \d+% of its notes clash with another part's, and 2 semitones lower they would fit/);
   const right = await tuned(TREBLE + down(-2));
   assert.deepEqual([discord(arrange(right.r.song)).parts, discord(arrange(right.r.song)).pairs], [[], 0]);
+});
+
+test('a staff named for two players has two, and a third player alone is one', async () => {
+  const players = async (name) => Object.entries((await heard([name, [name], TREBLE, bars(4, ['G', 4])])).r.song.parts).filter(([k]) => /^(hn|fl|bn|tp)/.test(k)).length;
+  // (a chord of two is divided between them: one note each)
+  const two = file([['Horns', ['Horns'], TREBLE, bars(4, ['G', 4])], ...STRINGS]).replace(/<duration>4<\/duration><voice>1<\/voice><type>whole<\/type>(?:<instrument id="P1-I1"\/>)?<\/note><\/measure>/g, (m, at, all) => (at < all.indexOf('<part id="P2">') ? `${m.slice(0, -10)}<note><chord/><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>whole</type></note></measure>` : m));
+  const lanes = async (name) => Object.keys((await importMusicXML(two.replaceAll('>Horns<', `>${name}<`), { title: 'A test' })).song.parts).filter((k) => k.startsWith('hn'));
+  for (const name of ['Horns 1.2', 'Horn 3 &amp; 4', 'Horn 3 &amp;amp; 4', '3y4 Trompas en Fa', 'Corni III e IV', 'CORNO 1o e 2o in MI', '1st and 2nd Horn in F', 'Corni I II']) assert.deepEqual(await lanes(name), ['hn', 'hn_2'], name);
+  for (const name of ['Horn III', 'Horn 3', 'Corno II', 'Horn in F 13']) assert.deepEqual(await lanes(name), ['hn'], name);
+  assert.equal(await players('Flute'), 1);
+});
+
+test('instrument names in Spanish and Portuguese, as many free scores have them', () => {
+  const named = Object.entries({
+    flute: 'Flautas', piccolo: 'Flautín', english_horn: 'Corno inglés', clarinet: 'Clarinete en Si♭', bass_clarinet: 'Clarinete bajo', bassoon: '1y2 Fagotes', contrabassoon: 'Contrafagot', horn: '3y4 Trompas en Fa', trumpet: 'Trompetas en Do',
+    trombone: 'Trombón', timpani: 'Timbales', violins: '1os Violines', cellos: 'Violonchelos', basses: 'Contrabajos', harp: 'Harpa', organ: 'Órgão', alto_sax: 'Saxofón alto',
+  });
+  for (const [preset, name] of named) assert.equal(mapPart(name, null, null, 0, false)[0], preset, name);
+  assert.deepEqual(['Platillos', 'Bombo', 'Triángulo', 'Caja'].map((n) => mapPart(n, null, null, 1, false)[1]), ['cym', 'bd', 'tri', 'sd']);
+  assert.equal(mapPart('Corno in Fa', null, null, 0, false)[0], 'horn');
 });

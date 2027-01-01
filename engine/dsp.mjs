@@ -4,6 +4,11 @@
 import { naturalLog, exp, sin, cos } from './math.mjs';
 export const SR = 44100;
 export const TAU = Math.PI * 2;
+/**
+ * The sample that a time in seconds falls on. Half-way between two (every other sixteenth at 120 bpm) it is the earlier, so
+ * that a note starts on the same one in a whole render, in a stream's window and in a loop, where rounding errors differ.
+ */
+export const frameOf = (t) => Math.round(t * SR - 1e-3);
 
 // V8 changed Math.pow between Node 22 and 24. DSP uses positive ratios and decay curves. Evaluate
 // those powers the same way on both, keeping squares and octave shifts exact.
@@ -302,5 +307,7 @@ export class ADSR {
 
 /** Dynamic marking to a 0..1 level. */
 export const DYN = { ppp: 0.1, pp: 0.2, p: 0.32, mp: 0.45, mf: 0.6, f: 0.78, ff: 0.92, fff: 1 };
+/** A level as a dynamics line has it: its name, or between two names the number, '0.53'. */
+export const dynName = (x) => Object.keys(DYN).find((k) => Math.abs(DYN[k] - x) < 0.006) ?? Math.max(0, Math.min(1, x)).toFixed(2);
 /** Level (0..1) to linear gain: pp is about -18 dB below ff. */
 export const levelGain = (lv) => db(-24 * (1 - lv));

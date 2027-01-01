@@ -6,8 +6,9 @@ whether players benefit from the added code and where slower devices need help.
 The v0.28.0 reference script is **112,621 bytes gzipped (109.98 KiB)**. The
 [piano and orchestra comparison](RENDERING.md) covers the updated build, including playback on two
 efficiency cores and memory during long pieces. The measurement uses gzip level 9 on the exact bytes of
-[the classic script](../dist/my-game-audio.js), including its worker. The build also prints the ES
-module's size. A game ships either file. The studio, test page and scores are outside this download.
+[the classic script](../dist/my-game-audio.js), including its worker. The build also prints the sizes of the ES
+module and of `my-game-audio.game.js`, which is what a game embeds since 0.32.0: the same engine without the importers, a third
+smaller. The studio, test page and scores are outside this download.
 
 ## What happens at 200 KiB
 

@@ -6,64 +6,95 @@ import { exp, sin, cos, naturalLog } from './math.mjs';
 import { pow, SR, TAU, clamp } from './dsp.mjs';
 
 // ---------------------------------------------------------------------------------------------------------------
-// FFT, radix 4 with a radix-2 step where needed, on separate real and imaginary arrays
+// FFT, radix 4 with a radix-2 step where needed, on separate real and imaginary arrays. A convolution multiplies two
+// spectra value by value and goes back, so it leaves them in the disorder they come out in: two trips through memory less
 // ---------------------------------------------------------------------------------------------------------------
 const PLANS = new Map();
 function plan(n) {
   let p = PLANS.get(n);
   if (!p) {
-    const c = new Float64Array(n), s = new Float64Array(n), rev = new Uint32Array(n);
+    const c = new Float64Array(n), s = new Float64Array(n), rev = new Uint32Array(n), bits = 31 - Math.clz32(n), odd = bits & 1;
     for (let i = 0; i < n; i++) {
       c[i] = cos((TAU * i) / n);
       s[i] = -sin((TAU * i) / n);
+      if (i) rev[i] = (rev[i >> 1] >>> 1) | ((i & 1) << (bits - 1));
     }
-    const bits = 31 - Math.clz32(n);
-    for (let i = 1; i < n; i++) rev[i] = (rev[i >> 1] >>> 1) | ((i & 1) << (bits - 1));
-    p = { c, s, rev };
+    // each pass has its rotations side by side, in the order it needs them: a quarter turn's blocks of q, three to a value
+    const passes = [];
+    for (let q = odd ? 2 : 1; q < n; q *= 4) {
+      const turn = new Float64Array(6 * q), step = n / (4 * q);
+      for (let k = 0; k < q; k++) for (let m = 1; m <= 3; m++) {
+        turn[6 * k + 2 * m - 2] = c[m * k * step];
+        turn[6 * k + 2 * m - 1] = s[m * k * step];
+      }
+      passes.push({ q, turn });
+    }
+    p = { rev, odd, passes };
     PLANS.set(n, p);
   }
   return p;
 }
 /** The transform of re + i im, in place. The inverse is the same with re and im exchanged (and divided by n). */
 export function fft(re, im) {
-  const n = re.length, { c, s, rev } = plan(n);
-  for (let i = 0; i < n; i++) {
+  const { rev } = plan(re.length);
+  for (let i = 0; i < rev.length; i++) {
     const j = rev[i];
     if (j > i) {
       let x = re[i]; re[i] = re[j]; re[j] = x;
       x = im[i]; im[i] = im[j]; im[j] = x;
     }
   }
-  let size = 2;
-  if ((31 - Math.clz32(n)) & 1) {
-    for (let i = 0; i < n; i += 2) {
-      const xr = re[i + 1], xi = im[i + 1];
-      re[i + 1] = re[i] - xr; im[i + 1] = im[i] - xi;
-      re[i] += xr; im[i] += xi;
-    }
-    size = 4;
-  }
-  // two radix-2 passes at a time: fewer trips through memory, and a quarter fewer multiplications
-  for (; size <= n / 2 || size === 2; size *= 4) {
-    if (size * 2 > n) break;
-    const q = size / 2, step = n / (size * 2), w = size * 2;
-    // block by block, each within the cache, rather than every block once per twiddle: the same butterflies
-    for (let base = 0; base < n; base += w) {
-      for (let k = 0; k < q; k++) {
-        const c1 = c[k * step * 2], s1 = s[k * step * 2], c2 = c[k * step], s2 = s[k * step];
+  gather(re, im);
+}
+
+/** The transform of values in the order of `rev`, which come out in their own: fft() after its shuffle. */
+function gather(re, im) {
+  const n = re.length, { odd, passes } = plan(n);
+  if (odd) pairs(re, im);
+  for (const { q, turn } of passes) {
+    // block by block, each within the cache, rather than every block once per rotation: the same butterflies
+    for (let base = 0; base < n; base += 4 * q) {
+      for (let k = 0, t = 0; k < q; k++, t += 6) {
+        const c1 = turn[t], s1 = turn[t + 1], c2 = turn[t + 2], s2 = turn[t + 3], c3 = turn[t + 4], s3 = turn[t + 5];
         const a = base + k, b = a + q, d = b + q, e = d + q;
-        // first pass: (a, b) and (d, e) with the twiddle of the half size
-        let tr = re[b] * c1 - im[b] * s1, ti = re[b] * s1 + im[b] * c1;
-        const ar = re[a] + tr, ai = im[a] + ti, br = re[a] - tr, bi = im[a] - ti;
-        tr = re[e] * c1 - im[e] * s1; ti = re[e] * s1 + im[e] * c1;
-        const dr = re[d] + tr, di = im[d] + ti, er = re[d] - tr, ei = im[d] - ti;
-        // second pass: (a, d) with w, (b, e) with -i w
-        tr = dr * c2 - di * s2; ti = dr * s2 + di * c2;
-        re[a] = ar + tr; im[a] = ai + ti; re[d] = ar - tr; im[d] = ai - ti;
-        tr = er * c2 - ei * s2; ti = er * s2 + ei * c2;
-        re[b] = br + ti; im[b] = bi - tr; re[e] = br - ti; im[e] = bi + tr;
+        const br = re[b] * c2 - im[b] * s2, bi = re[b] * s2 + im[b] * c2, dr = re[d] * c1 - im[d] * s1, di = re[d] * s1 + im[d] * c1;
+        const er = re[e] * c3 - im[e] * s3, ei = re[e] * s3 + im[e] * c3;
+        const xr = re[a] + br, xi = im[a] + bi, yr = re[a] - br, yi = im[a] - bi, ur = dr + er, ui = di + ei, vr = dr - er, vi = di - ei;
+        re[a] = xr + ur; im[a] = xi + ui; re[d] = xr - ur; im[d] = xi - ui;
+        re[b] = yr + vi; im[b] = yi - vr; re[e] = yr - vi; im[e] = yi + vr;
       }
     }
+  }
+}
+
+/** The transform of values in their own order, which come out in the order of `rev`: gather() backwards. */
+function scatter(re, im) {
+  const n = re.length, { odd, passes } = plan(n);
+  for (let i = passes.length - 1; i >= 0; i--) {
+    const { q, turn } = passes[i];
+    for (let base = 0; base < n; base += 4 * q) {
+      for (let k = 0, t = 0; k < q; k++, t += 6) {
+        const c1 = turn[t], s1 = turn[t + 1], c2 = turn[t + 2], s2 = turn[t + 3], c3 = turn[t + 4], s3 = turn[t + 5];
+        const a = base + k, b = a + q, d = b + q, e = d + q;
+        const xr = re[a] + re[d], xi = im[a] + im[d], yr = re[a] - re[d], yi = im[a] - im[d];
+        const ur = re[b] + re[e], ui = im[b] + im[e], vr = re[b] - re[e], vi = im[b] - im[e];
+        re[a] = xr + ur; im[a] = xi + ui;
+        let pr = xr - ur, pi = xi - ui;
+        re[b] = pr * c2 - pi * s2; im[b] = pr * s2 + pi * c2;
+        pr = yr + vi; pi = yi - vr;
+        re[d] = pr * c1 - pi * s1; im[d] = pr * s1 + pi * c1;
+        pr = yr - vi; pi = yi + vr;
+        re[e] = pr * c3 - pi * s3; im[e] = pr * s3 + pi * c3;
+      }
+    }
+  }
+  if (odd) pairs(re, im);
+}
+function pairs(re, im) {
+  for (let i = 0; i < re.length; i += 2) {
+    const xr = re[i + 1], xi = im[i + 1];
+    re[i + 1] = re[i] - xr; im[i + 1] = im[i] - xi;
+    re[i] += xr; im[i] += xi;
   }
 }
 
@@ -148,7 +179,7 @@ export function hall(opts = {}) {
   const spectrum = (h) => {
     const re = new Float64Array(n), im = new Float64Array(n);
     re.set(h);
-    fft(re, im);
+    scatter(re, im);
     return { re, im };
   };
   const made = { n, len, block: n - len + 1, paths: paths.map(spectrum), response: paths };
@@ -172,17 +203,23 @@ export function convolve(inL, inR, outL, outR, room, level = 1) {
     if (!any) continue; // a rest costs nothing
     re.fill(0, m);
     im.fill(0, m);
-    fft(re, im); // left in the real part, right in the imaginary: one transform for both
-    // take the two apart, send each along its paths, and put the ears together again as one spectrum
-    for (let k = 0; k <= n / 2; k++) {
-      const j = (n - k) % n;
+    scatter(re, im); // left in the real part, right in the imaginary: one transform for both
+    // take the two apart, send each along its paths, and put the ears together again as one spectrum. A frequency and
+    // its negative lie in the same run (1, 2-3, 4-7 ...), as far from its two ends
+    for (let k = 0, run = 1; k < n; k++) {
+      if (k === run * 2) run = k;
+      const j = k < 2 ? k : 3 * run - 1 - k;
+      if (j < k) {
+        k = 2 * run - 1; // the rest of the run is done
+        continue;
+      }
       const lr = (re[k] + re[j]) * 0.5, li = (im[k] - im[j]) * 0.5, rr = (im[k] + im[j]) * 0.5, ri = (re[j] - re[k]) * 0.5;
       const xr = lr * LL.re[k] - li * LL.im[k] + rr * RL.re[k] - ri * RL.im[k], xi = lr * LL.im[k] + li * LL.re[k] + rr * RL.im[k] + ri * RL.re[k];
       const yr = lr * LR.re[k] - li * LR.im[k] + rr * RR.re[k] - ri * RR.im[k], yi = lr * LR.im[k] + li * LR.re[k] + rr * RR.im[k] + ri * RR.re[k];
       re[k] = xr - yi; im[k] = xi + yr;
       re[j] = xr + yi; im[j] = yr - xi;
     }
-    fft(im, re);
+    gather(im, re);
     for (let i = 0, end = Math.min(n, N - a); i < end; i++) {
       outL[a + i] += re[i] * g;
       outR[a + i] += im[i] * g;

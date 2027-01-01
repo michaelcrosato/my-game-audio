@@ -75,3 +75,10 @@ test('a score whose notes stand after another spine is Humdrum too', async () =>
   assert.equal(scoreFormat(text), 'kern');
   assert.equal(first(await importScore(text, quiet)).pno, '| C4:4 |');
 });
+
+test('slurs join their notes after the first; hairpins, levels and sforzandi from the dynamics spine', () => {
+  const text = ['**kern\t**dynam', '*M4/4\t*', '*MM60\t*', '=1\t=1', '(4c\tp <', '4d\t.', '4e)\t.', '4f\t[', '=2\t=2', '4g\tf', '4a\tz', '2b\t>', '=3\t=3', '1cc\t] p', '==\t==', '*-\t*-'].join('\n');
+  const { song } = importKern(text, { log: () => {} }), at = (x) => song.form.map((n) => song.sections[n][x].pno).join(' ').replaceAll('| |', '|');
+  assert.equal(at('parts'), '| C4 D4_ E4_ F4 | G4 A4! B4:2 | C5:4 |');
+  assert.match(at('dyn'), /^\| p< \| f:2 >:2 \| p \|$/);
+});

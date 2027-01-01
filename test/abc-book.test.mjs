@@ -92,11 +92,11 @@ test('partOrder reads P: fields: letters, words, repeats and brackets', () => {
 test('decorations and annotations: tremolo strokes, marcato, mordent; pizz., arco, sul pont. and flz. as techniques', () => {
   const r = importABC(`X:1\nT:Marks\nM:4/4\nL:1/4\nK:C\nV:1 name="Violins"\nV:2 name="Flute"\n[V:1] "^pizz."c e g c' | "^arco" !//!c4 | "^sul pont." !trem!c4 | !mordent!c !marcato!e g2 |]\n[V:2] "^flz." c4 | z4 | z4 | z4 |]\n`, quiet);
   const s = Object.values(r.song.sections)[0];
-  assert.match(s.parts.vn_pizz, /^\| C5:8 E5:8 G5:8 C6:8 \|/);
-  assert.match(s.parts.vn, /\| C5:32%trem16 \|/, '!//! is a measured tremolo in sixteenths: one bowed note, its strokes in time');
-  assert.match(s.parts.vn, /C5:32~%pont/, '!trem! is unmeasured, with the bow at the bridge');
-  assert.match(s.parts.vn, /C5%pont B4_%pont C5:6_%pont E5:8!%pont G5:16%pont/, 'the mordent (down and back), then the marcato note');
-  assert.match(s.parts.fl, /C5:32%flz/);
+  assert.match(s.parts.vn_pizz, /^\| C5:6 E5:6 G5:6 C6:6 \|/);
+  assert.match(s.parts.vn, /\| C5:24%trem16 \|/, '!//! is a measured tremolo in sixteenths: one bowed note, its strokes in time');
+  assert.match(s.parts.vn, /C5:24~%pont/, '!trem! is unmeasured, with the bow at the bridge');
+  assert.match(s.parts.vn, /C5%pont B4_%pont C5:4_%pont E5:6!%pont G5:12%pont/, 'the mordent (down and back), then the marcato note');
+  assert.match(s.parts.fl, /C5:24%flz/);
 });
 
 test('a songbook: each tune a cue, the Intro part played once, layers by voice, a stinger, lanes shared across cues', () => {
@@ -107,8 +107,9 @@ test('a songbook: each tune a cue, the Intro part played once, layers by voice, 
   assert.deepEqual(r.song.layers, { drums: ['timp'], melody: ['fl', 'ob'], brass: ['hn'] });
   assert.deepEqual(r.report.warnings, []);
   assert.equal(r.report.room, 'hall');
-  // one violin lane plays in the title, the dungeon and the battle; the town's pizzicato is a lane of its own
-  assert.deepEqual(Object.keys(r.song.parts), ['vn', 'hn', 'vc', 'timp', 'acc', 'fl', 'ob', 'vn_pizz', 'cb', 'tp']);
+  // one violin lane plays in the title, the dungeon and the battle, a second where a note is held under others; the town's
+  // pizzicato is a lane of its own
+  assert.deepEqual(Object.keys(r.song.parts), ['vn', 'vnb', 'hn', 'vc', 'timp', 'acc', 'fl', 'ob', 'vn_pizz', 'cb', 'tp']);
   assert.ok(r.song.sections.dungeon_m1.parts.vn.includes('%pont'));
   assert.equal(r.song.sections.dungeon_m1.parts.acc, undefined, '%%accompany off');
   assert.equal(r.song.sections.town_m1.tempo.split('|')[1].trim(), '138');
@@ -172,7 +173,7 @@ test('hairpins end on the note their closing mark is written before, and the rea
   assert.match(chords[0], /^Flute, bar 1: the chord symbol "Cmaj13" is not one this reader knows/);
   assert.match(chords[1], /^Cello, bar 1: the chord symbol "C" is over a voice other than the first/);
   const marks = importABC(`X:1\nT:t\nM:4/4\nL:1/4\nK:C\nV:1 name="Piano"\n!arpeggio![CEGc]2 c !breath!d |]\n`, quiet);
-  assert.equal(Object.values(marks.song.sections)[0].parts.pno, '| [C4 E4 G4 C5]:8& C5:3 . D5:4 |', 'a rolled chord; a breath after the note before');
+  assert.equal(Object.values(marks.song.sections)[0].parts.pno, '| [C4 E4 G4 C5]:8& C5:4 D5:3 . |', 'a rolled chord; a breath after its note');
 });
 
 test('a mark left open (!mf c2) is read as the mark it was meant to be, not as notes, and the reader says so', () => {
@@ -228,7 +229,7 @@ test('dynamics and hairpins inside a bar are read where they are written', () =>
   // a diminuendo across a section's first bar starts again there from the level it began at
   const long = tune("[V:1] !f! c4 | c4 | c4 | !>(! c4 | c4 | !>)! !p! c4 |]");
   const lines = Object.values(long.song.sections).map((s) => s.dyn.vn);
-  assert.deepEqual(lines, ['| f | - | - | > |', '| f> | p |']);
+  assert.deepEqual(lines, ['| f | - | - | >0.55 |', '| 0.55>p | p |']);
   // dynamicsInBar: false reads one dynamic a bar, as for MIDI and Humdrum
   assert.equal(Object.values(importABC(`X:1\nT:t\nM:4/4\nL:1/4\nK:C\nV:1 name="Violins"\n[V:1] !p! c d !f! e f |]\n`, { ...quiet, dynamicsInBar: false }).song.sections)[0].dyn.vn, '| p |');
 });
@@ -416,12 +417,15 @@ test('the accompaniment fills its bars in any meter: chords on odd steps, sixtee
   assert.equal(end(solo('Pulse', '"C"cdefgabc\'d\'e\'f\'g\' |]', { M: '3/4', L: '1/16' })).parts.acc, '| C4:2 E4:2 G4:2 E4:2 C4:2 E4:2 |', 'eighths');
 });
 
-test('a tied chord is held as a tied note is; one whose notes change is struck again', () => {
+test('a tied chord is held as a tied note is; where only some of its notes go on, those are held and the others struck', () => {
+  const lanes = (body) => Object.values(solo('Piano', body).song.sections).map((s) => Object.values(s.parts).join(' + ')).join(' ');
   const pno = (body) => Object.values(solo('Piano', body).song.sections).map((s) => s.parts.pno).join(' ');
   assert.equal(pno('[CEG]4- | [CEG]4 |]'), '| [C4 E4 G4]:4 | -:4 |');
   assert.equal(pno('[C-E-G-]2 [CEG]- [CEG] |]'), '| [C4 E4 G4]:4 |', 'each note tied, and a chain of ties');
-  assert.equal(pno('[CEG]2- [CEA]2 |]'), '| [C4 E4 G4]:2 [C4 E4 A4]:2 |');
-  assert.equal(pno('[C-EG]2 [CEG]2 |]'), '| [C4 E4 G4]:2 [C4 E4 G4]:2 |', 'only the C is tied');
+  assert.equal(lanes('[CEG]2- [CEA]2 |]'), '| [C4 E4]:4 | + | G4:2 A4:2 |');
+  assert.equal(lanes('[C-EG]2 [CEG]2 |]'), '| C4:4 | + | [E4 G4]:2 [E4 G4]:2 |', 'only the C is tied');
+  assert.equal(lanes('C2- [CEG]2 |]'), '| C4:4 | + | .:2 [E4 G4]:2 |', 'a note that a chord is added to');
+  assert.equal(lanes('z2 [C-E-G]2 | [CEA]2 z2 |]'), '| .:2 [C4 E4]:2 | -:2 .:2 | + | .:2 G4:2 | A4:2 .:2 |', 'over a bar line');
 });
 
 test('marks before a whole-bar rest take effect where it starts', () => {
@@ -451,4 +455,37 @@ test('a voice\'s settings in the header are the one voice\'s; with several voice
   const two = head('V:1 name="Synth Pluck"\nV:2 name="Synth Bass"\n', '[V:1] c4 |]\n[V:2] C,4 |]');
   assert.equal(two.song.parts.arp.sends.delay_3_16, undefined);
   assert.match(two.report.warnings[0], /^%%delay 3\/16 -6 stands before any voice/);
+});
+
+test('a transposing voice sounds where it says: transpose=, octave=, a clef with an 8, %%MIDI transpose', () => {
+  const first = (head, more = '') => {
+    const r = importABC(`X:1\nT:t\nM:4/4\nL:1/4\nK:C\nV:1 name="Clarinet" ${head}\n${more}V:2 name="Flute"\n[V:1] c4 |\n[V:2] c4 |\n`, quiet);
+    return Object.values(r.song.sections)[0].parts;
+  };
+  assert.deepEqual(['', 'transpose=-2', 'octave=-1', 'clef=treble-8', 'clef=treble+8', 'octave=1 transpose=3'].map((h) => first(h).cl), ['| C5:4 |', '| Bb4:4 |', '| C4:4 |', '| C4:4 |', '| C6:4 |', '| Eb6:4 |']);
+  assert.deepEqual(Object.values(first('', '%%MIDI transpose -2\n')), ['| Bb4:4 |', '| C5:4 |'], 'the voice it stands under, and no other');
+  const lower = importABC('X:1\nT:t\nM:4/4\nL:1/4\nK:C\nV:1 name="Clarinet" transpose=-2\nc4 |\n', { ...quiet, transpose: { Clarinet: -12 } });
+  assert.deepEqual(Object.values(Object.values(lower.song.sections)[0].parts), ['| Bb3:4 |'], 'the option comes on top of it');
+});
+
+test('strengths of a loop in ABC alone: parts as tiers with an ending, or layers that join', () => {
+  const tune = (lines, body) => importABC(`X:1\nT:Dungeon\nM:4/4\nL:1/4\nQ:1/4=100\nK:Dm\n${lines}\nV:1 name="Violins"\nV:2 name="Trumpet"\n${body}`, quiet);
+  const three = 'P:A\n[V:1] !p! d f a f | e g a g |\nP:B\n[V:1] !f! d f a f | e g a g |\n[V:2] D4 | A,4 |\nP:C\n[V:1] !ff! d4 |\n';
+  const { song, report } = tune('%%tiers A B\n%%ending C', three);
+  assert.deepEqual(report.warnings, []);
+  assert.deepEqual(song.tiers.map((t) => t.cue), ['main', 'tier2']);
+  assert.ok(song.loops.tier2.lufs > song.loops.main.lufs);
+  assert.equal(song.stingers.end.length, 1);
+  const loop = tune('%%layer brass Trumpet\n%%intensity brass\n%%ending C', three).song;
+  assert.deepEqual([loop.intensity, loop.loop.length, loop.stingers.end], [['brass'], 2, ['C']]);
+  const bad = tune('%%intensity drums\n%%tiers A X\n%%tempo 3', three).report.warnings;
+  assert.equal(bad.length, 3, bad.join('\n'));
+  assert.match(bad.join(), /%%tempo: not read/);
+});
+
+test('a second line in a bar (&) sounds with the first; words that run out, and a voice nobody named, are told of', () => {
+  assert.deepEqual(Object.values(end(solo('Piano', 'c d e f & C2 G,2 | c4 |]')).parts), ['| C4:2 G3:2 | C5:4 |', '| C5 D5 E5 F5 | .:4 |']);
+  const sung = solo('Solo Soprano', 'c d e f | g4 |]\nw: one two three four').report.warnings;
+  assert.match(sung.join(), /the words run out 1 note before/);
+  assert.match(importABC('X:1\nT:t\nM:4/4\nL:1/4\nK:C\nV:1 name="Flute"\n[V:1] c4 |\n[V:12] e4 |\n', quiet).report.warnings.join(), /voice 12 has no name/);
 });

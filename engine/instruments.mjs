@@ -3,9 +3,9 @@
 // ev: { t, dur, midi | drum, vel, art, seed, pan, level, next, ci, prevMidi, legato }
 // out: { L, R } part buffers. ctx: { pan(p) -> [gl, gr], levelAt(t) -> 0..1 }
 import { tanh, exp, sin, cos } from './math.mjs';
-import { pow, SR, TAU, rng, mtof, db, clamp, Saw, Pulse, SVF, svfG, Biquad, OnePole, ADSR, levelGain } from './dsp.mjs';
+import { pow, SR, frameOf, TAU, rng, mtof, db, clamp, Saw, Pulse, SVF, svfG, Biquad, OnePole, ADSR, levelGain } from './dsp.mjs';
 import { piano } from './piano.mjs';
-import { plate } from './metal.mjs';
+import { plate, bell } from './metal.mjs';
 
 export const exp2s = (s) => {
   // 2^(s/12) for small s (|s| < 2 semitones): quadratic approximation, < 0.2 cent error.
@@ -38,7 +38,7 @@ export function chip(spec) {
     range: ch === 'tri' ? [28, 96] : [33, 108],
     render(ev, out, ctx) {
       const [gl, gr] = ctx.pan(ev.pan);
-      const i0 = Math.round(ev.t * SR);
+      const i0 = frameOf(ev.t);
       const p = ch === 'noise' && kit ? kit[ev.drum] : null;
       if (ch === 'noise' && kit && !p) throw new Error(`chip noise: unknown drum "${ev.drum}"`);
       const volM = p ? p.vol : vol;
@@ -127,7 +127,7 @@ export function va(spec) {
       const fStart = glide > 0 && ev.legato && ev.prevMidi != null ? mtof(ev.prevMidi) : f0;
       const onN = Math.round(ev.dur * SR);
       const n = onN + Math.round(A.r * SR);
-      const i0 = Math.round(ev.t * SR);
+      const i0 = frameOf(ev.t);
       const voices = [];
       for (let u = 0; u < unison; u++) {
         const pos = unison > 1 ? (u / (unison - 1)) * 2 - 1 : 0;
@@ -236,7 +236,7 @@ export function fm(spec) {
       const f0 = mtof(ev.midi);
       const onN = Math.round(ev.dur * SR);
       const n = onN + Math.round(A.r * SR);
-      const i0 = Math.round(ev.t * SR);
+      const i0 = frameOf(ev.t);
       const sides = [
         { ratio: pow(2, -detune / 1200), pan: ev.pan - width },
         { ratio: pow(2, detune / 1200), pan: ev.pan + width },
@@ -297,7 +297,8 @@ export function pluck(spec) {
       const H = Math.hypot(1 - S + S * cos(w0), S * sin(w0));
       const rho = Math.min(0.99995, pow(10, -3 / (T60 * f0)) / H);
       const rhoM = Math.min(rho, pow(10, -3 / (muteT * f0)) / H);
-      const br = (pm ? bright * 0.45 : bright) * (0.55 + 0.45 * ev.vel);
+      const soft = spec.dyn === 'touch' ? clamp(ctx.levelAt(ev.t) / 0.7, 0.3, 1.3) : 1; // plucked gently, a string is darker too
+      const br = (pm ? bright * 0.45 : bright) * (0.55 + 0.45 * ev.vel) * (0.55 + 0.45 * soft);
       const lp = new OnePole(Math.min(18000, f0 * (1.5 + 40 * br * br)));
       const ex = new Float64Array(L);
       for (let k = 0; k < L; k++) ex[k] = lp.lp(r() * 2 - 1);
@@ -321,7 +322,7 @@ export function pluck(spec) {
       for (let k = 0; k < L; k++) dl[k] *= amp;
       const [gl, gr] = ctx.pan(ev.pan);
       const off = Math.round((ev.ci || 0) * strum * SR);
-      const i0 = Math.round(ev.t * SR) + off;
+      const i0 = frameOf(ev.t) + off;
       const onN = Math.round(ev.dur * SR);
       const maxN = Math.round((ring ? T60 * 1.1 : Math.min(T60 * 1.1, ev.dur + muteT * 4)) * SR) + 1;
       const fadeN = Math.round(0.006 * SR);
@@ -400,7 +401,9 @@ export function modal(spec) {
       } else strikes.push([0, 1]);
       const lv = noteLevels(ev, ctx, Math.round((ev.dur + 0.1) * SR));
       const maxT = Math.max(...modes.map((m) => m[2]));
-      const n = Math.round((ev.dur * (roll ? 1 : 0) + maxT * tail) * SR);
+      // a timpanist lays a hand on the drum where the written note ends and nothing follows (`damp`: seconds to fall 60 dB)
+      const hush = damp && ev.next > ev.dur + 0.05 ? Math.max(0.12, ev.dur) : Infinity;
+      const n = Math.round(Math.min((roll ? ev.dur : 0) + maxT * tail, hush + 1.7 * damp) * SR);
       // impulses at the strikes; the mallet's softness is a per-mode weight (a soft mallet excites high modes less)
       const exc = new Float64Array(n);
       for (const [ts, sv] of strikes) {
@@ -409,7 +412,7 @@ export function modal(spec) {
         if (s0 < n) exc[s0] += sv * (roll ? levelGain(lvl) : 1);
       }
       const [gl, gr] = ctx.pan(ev.pan);
-      const i0 = Math.round(ev.t * SR);
+      const i0 = frameOf(ev.t);
       const lvl0 = dyn ? ctx.levelAt(ev.t) : 1;
       const v = dyn ? clamp(ev.vel * (0.55 + 0.6 * lvl0), 0.05, 1) : ev.vel; // dynamics: louder blows are brighter too
       const dg = dyn && !roll ? levelGain(lvl0) : 1;
@@ -424,17 +427,17 @@ export function modal(spec) {
         const mallet = 1 / (1 + pow(f / (hardness * (0.6 + 0.4 * v)), 2));
         const scale = amp * vb * mallet * sin(w) * 0.6;
         let y1 = 0, y2 = 0;
-        for (let s = 0; s < n; s++) {
+        // a mode that dies before the others is left alone once it is 100 dB down
+        for (let s = 0, end = Math.min(n, Math.round((strikes.at(-1)[0] + 1.7 * t60) * SR)); s < end; s++) {
           const yy = exc[s] * scale + a1 * y1 + a2 * y2;
           y2 = y1;
           y1 = yy;
           y[s] += yy;
         }
       });
-      // a timpanist lays a hand on the drum where the written note ends and nothing follows (`damp`: seconds to fall 60 dB)
-      if (damp && ev.next > ev.dur + 0.05) {
+      if (hush < Infinity) {
         const k = exp(-6.9 / (damp * SR));
-        for (let s = Math.round(Math.max(0.12, ev.dur) * SR), g = 1; s < n; s++) y[s] *= g *= k;
+        for (let s = Math.round(hush * SR), g = 1; s < n; s++) y[s] *= g *= k;
       }
       const nl = new OnePole(noiseLP);
       for (const [ts, sv] of strikes) {
@@ -458,36 +461,45 @@ export function modal(spec) {
 // ---------------------------------------------------------------------------------------------------------------
 const METAL = [205.3, 304.4, 369.6, 522.7, 540, 800];
 
+// What an exponential loses in one sample: a fall by e in tau seconds, and by 60 dB in t60. Multiplied up sample by
+// sample, they cost next to nothing beside working each value out
+const perE = (tau) => exp(-1 / (tau * SR)), per60 = (t60) => pow(10, -3 / (t60 * SR));
+/** One hit of a kit's sound `p`: { y, g }, the samples and how loud `v` makes them. Those of plates and bells are kept, so leave them be. */
 export function hit(p, v, r, len) {
-  const n = Math.round(len * SR);
+  const n = Math.round(len * SR), g = v * (p.gain ?? 1);
+  if (p.type === 'plate') return { y: plate(p, v, r, n), g };
+  if (p.type === 'bell') return { y: bell(p, r, n), g };
   const y = new Float64Array(n);
   const T = p.type;
   if (T === 'kick' || T === 'tom') {
     let ph = 0;
-    const kd = p.d, pd = p.pd;
-    const hp = new OnePole(2500);
+    const hp = new OnePole(2500), click = p.click ?? 0, thump = (p.thump ?? 0) * 0.3, top = p.drive ? tanh(p.drive) : 1;
+    const kBend = perE(p.pd), kBody = per60(p.d), kClick = perE(0.0025), kThump = perE(0.02);
+    let bend = 1, body = 1, tick = 1, thud = 1;
     for (let s = 0; s < n; s++) {
-      const t = s / SR;
-      const f = p.f0 + (p.f1 - p.f0) * exp(-t / pd);
-      ph += (TAU * f) / SR;
-      let x = sin(ph) * pow(10, (-3 * t) / kd);
-      x += (p.click ?? 0) * hp.hp(r() * 2 - 1) * exp(-t / 0.0025);
-      x += (p.thump ?? 0) * (r() * 2 - 1) * exp(-t / 0.02) * 0.3;
-      y[s] = p.drive ? tanh(x * p.drive) / tanh(p.drive) : x;
+      ph += (TAU * (p.f0 + (p.f1 - p.f0) * bend)) / SR;
+      let x = sin(ph) * body;
+      x += click * hp.hp(r() * 2 - 1) * tick;
+      x += thump * (r() * 2 - 1) * thud;
+      y[s] = p.drive ? tanh(x * p.drive) / top : x;
+      bend *= kBend; body *= kBody; tick *= kClick; thud *= kThump;
     }
   } else if (T === 'snare') {
     const [fa, fb] = p.tone;
     let pa = 0, pb = 0;
     const hp = new Biquad('hp', p.nf[0], 0.7), lp = new Biquad('lp', p.nf[1], 0.7);
-    const gtl = new OnePole(5200), gth = new OnePole(450);
+    const gtl = new OnePole(5200), gth = new OnePole(450), snap = (p.snap ?? 0.5) * 3, bodyMix = p.bodyMix ?? 0.55, noiseMix = p.noiseMix ?? 0.85;
+    const kBend = perE(0.01), kBody = per60(p.td), kWires = per60(p.nd), kSnap = perE(0.006);
+    let bend = 1, tone = 1, wires = 1, crack = 1;
     for (let s = 0; s < n; s++) {
       const t = s / SR;
-      pa += (TAU * fa * (1 + 0.25 * exp(-t / 0.01))) / SR;
-      pb += (TAU * fb * (1 + 0.2 * exp(-t / 0.01))) / SR;
-      const body = (sin(pa) * 0.65 + sin(pb) * 0.35) * pow(10, (-3 * t) / p.td);
+      pa += (TAU * fa * (1 + 0.25 * bend)) / SR;
+      pb += (TAU * fb * (1 + 0.2 * bend)) / SR;
+      const body = (sin(pa) * 0.65 + sin(pb) * 0.35) * tone;
       const white = r() * 2 - 1;
-      const nz = lp.tick(hp.tick(white)) * pow(10, (-3 * t) / p.nd) * (1 + (p.snap ?? 0.5) * 3 * exp(-t / 0.006));
-      y[s] = body * (p.bodyMix ?? 0.55) + nz * (p.noiseMix ?? 0.85);
+      const nz = lp.tick(hp.tick(white)) * wires * (1 + snap * crack);
+      y[s] = body * bodyMix + nz * noiseMix;
+      bend *= kBend; tone *= kBody; wires *= kWires; crack *= kSnap;
       if (p.gate) {
         // 1980s gated reverb: a dense plateau of filtered noise that is cut off hard
         const [lvl, hold, rel] = p.gate;
@@ -499,60 +511,42 @@ export function hit(p, v, r, len) {
     const oscs = METAL.map((f) => new Pulse(r()));
     const scale = p.scale ?? 1;
     const bp = new Biquad('bp', p.bp ?? 10000, p.q ?? 0.9), hp = new Biquad('hp', p.hp ?? 7000, 0.7), hp2 = new Biquad('hp', p.hp ?? 7000, 0.7);
-    const ns = new Biquad('hp', p.hp ?? 7000, 0.7);
+    const ns = new Biquad('hp', p.hp ?? 7000, 0.7), sw = p.swell ?? 0, metal = p.metal ?? 0.6, attack = p.attack ?? 0.6, steps = METAL.map((f) => (f * scale) / SR);
+    const kRing = per60(p.d), kTick = perE(0.004);
+    let ring = 1, tick = 1;
     for (let s = 0; s < n; s++) {
       const t = s / SR;
       let m = 0;
-      for (let k = 0; k < 6; k++) m += oscs[k].next((METAL[k] * scale) / SR, 0.5);
-      const sw = p.swell ?? 0;
-      const env = (sw ? Math.min(1, pow(t / sw, 2)) : 1) * pow(10, (-3 * Math.max(0, t - sw)) / p.d);
-      const x = hp2.tick(hp.tick(bp.tick(m * (p.metal ?? 0.6)))) + ns.tick(r() * 2 - 1) * (1 - (p.metal ?? 0.6));
-      y[s] = x * env * (1 + (p.attack ?? 0.6) * exp(-t / 0.004));
+      for (let k = 0; k < 6; k++) m += oscs[k].next(steps[k], 0.5);
+      const x = hp2.tick(hp.tick(bp.tick(m * metal))) + ns.tick(r() * 2 - 1) * (1 - metal);
+      y[s] = x * (sw ? Math.min(1, (t / sw) * (t / sw)) : 1) * ring * (1 + attack * tick);
+      if (t >= sw) ring *= kRing;
+      tick *= kTick;
     }
   } else if (T === 'clap') {
-    const bp = new Biquad('bp', 1250, 1.4);
+    const bp = new Biquad('bp', 1250, 1.4), hands = [0, 0.011, 0.023, 0.034].map((o) => ({ o, g: 1 })), kHand = perE(0.006), kRoom = perE(p.d ?? 0.18);
+    let room = 1;
     for (let s = 0; s < n; s++) {
       const t = s / SR;
       let env = 0;
-      for (const o of [0, 0.011, 0.023, 0.034]) if (t >= o) env += exp(-(t - o) / 0.006) * (t - o < 0.03 ? 1 : 0);
-      env += exp(-t / (p.d ?? 0.18)) * 0.35;
+      for (const h of hands) if (t >= h.o && t - h.o < 0.03) {
+        env += h.g;
+        h.g *= kHand;
+      }
+      env += room * 0.35;
+      room *= kRoom;
       y[s] = bp.tick(r() * 2 - 1) * env * 2;
     }
-  } else if (T === 'bell') {
-    // decaying sine partials [Hz, amp, T60 s] (triangle, tam-tam, wood block, cow bell) with a strike noise
-    const sw = p.swell ?? 0;
-    for (const [f, a, t60] of p.partials) {
-      if (f > SR * 0.45) continue;
-      const w = (TAU * f * (1 + (r() - 0.5) * 0.004)) / SR;
-      const rr = pow(10, -3 / (t60 * SR));
-      const c = cos(w), sn = sin(w);
-      let x = r() < 0.5 ? -1 : 1, yv = 0, amp = a; // each starts from rest, one way or the other
-      for (let s = 0; s < n; s++) {
-        const u = x * c - yv * sn;
-        yv = x * sn + yv * c;
-        x = u;
-        const t = s / SR;
-        y[s] += amp * yv * (sw ? Math.min(1, pow(t / sw, 2)) : 1);
-        if (!sw || t > sw) amp *= rr;
-      }
-    }
-    if (p.noise) {
-      const nl = new OnePole(p.noiseLP ?? 6000);
-      const nn = Math.min(n, Math.round(0.03 * SR));
-      for (let s = 0; s < nn; s++) y[s] += nl.lp(r() * 2 - 1) * p.noise * exp(-s / ((p.nd ?? 0.006) * SR));
-    }
-  } else if (T === 'plate') {
-    y.set(plate(p, v, r, n));
   } else if (T === 'noise') {
-    const bp = new Biquad('bp', p.bp ?? 5000, p.q ?? 0.6);
+    const bp = new Biquad('bp', p.bp ?? 5000, p.q ?? 0.6), sw = p.swell ?? 0, k = per60(p.d);
+    let fall = 1;
     for (let s = 0; s < n; s++) {
       const t = s / SR;
-      const env = (p.swell ? Math.min(1, pow(t / p.swell, 2)) : 1) * pow(10, (-3 * Math.max(0, t - (p.swell ?? 0))) / p.d);
-      y[s] = bp.tick(r() * 2 - 1) * env;
+      y[s] = bp.tick(r() * 2 - 1) * (sw ? Math.min(1, (t / sw) * (t / sw)) : 1) * fall;
+      if (t >= sw) fall *= k;
     }
   } else throw new Error(`drums: unknown hit type ${T}`);
-  for (let s = 0; s < n; s++) y[s] *= v * (p.gain ?? 1);
-  return y;
+  return { y, g };
 }
 
 export function drums(spec) {
@@ -566,13 +560,13 @@ export function drums(spec) {
       const r = rng(ev.seed);
       const len = p.len ?? (p.type === 'metal' || p.type === 'noise' ? p.d * 1.05 + (p.swell ?? 0) : (p.d ?? p.nd ?? 0.4) * 1.1);
       const v = ev.vel * (1 + (r() - 0.5) * 0.06);
-      const y = hit(p, v, r, Math.max(0.02, p.swell ? ev.dur + p.d : len));
+      const { y, g } = hit(p, v, r, Math.max(0.02, p.swell ? ev.dur + p.d : len));
       const [gl, gr] = ctx.pan(clamp(ev.pan + (p.pan ?? 0), -1, 1));
-      const i0 = Math.round(ev.t * SR) + Math.round((p.late ?? 0) * SR);
+      const i0 = frameOf(ev.t) + Math.round((p.late ?? 0) * SR);
       for (let s = 0; s < y.length; s++) {
         const i = i0 + s;
         if (i >= out.L.length) break;
-        const val = y[s] * gain;
+        const val = y[s] * g * gain;
         out.L[i] += val * gl;
         out.R[i] += val * gr;
       }
@@ -590,7 +584,8 @@ export function build(spec) {
   if (!b) throw new Error(`unknown instrument type "${spec.type}" (known: ${Object.keys(BUILDERS).join(', ')})`);
   const inst = b(spec);
   // dyn: such an instrument plays the score's dynamic at each note's start, on the orchestra's scale (pp to ff about
-  // 17 dB), and unmarked music (level 0.7) as before. Each of them takes its output gain from ctx.pan.
+  // 17 dB), and unmarked music (level 0.7) as before; 'touch': in its tone as well (a plucked string). Each of them takes
+  // its output gain from ctx.pan.
   if (spec.dyn && NO_DYN.has(spec.type)) {
     const render = inst.render;
     const ref = levelGain(0.7);

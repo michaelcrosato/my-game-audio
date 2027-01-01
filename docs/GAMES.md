@@ -17,7 +17,7 @@ node tools/arrange.mjs --list                          # by scene, then every ID
 node tools/arrange.mjs --inline pit-lane open-road  # the IDs you chose
 ```
 
-Paste `out/arrangements/music.html` **once** near the end of the body. Use a classic script after it. The fragment
+Paste `out/arrangements/music.html` (`out/` is made in the folder you run this from) **once** near the end of the body. Use a classic script after it. The fragment
 supplies `MyGameAudio`, `gameAudio` and `gameScores`. No extra engine, imports or network requests.
 
 **Only a plan and pack?** Follow `pack/README.md`. Read `pack/catalogue/README.md` or
@@ -33,7 +33,7 @@ The player has no built-in list and cannot fetch a score by ID.
 
 ## 2. Plan the scenes
 
-Use the [v0.31.0 offline pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.31.0/my-game-audio-0.31.0-pack.zip)
+Use the [v0.32.0 offline pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.32.0/my-game-audio-0.32.0-pack.zip)
 or run `node tools/arrange.mjs --pack` once from the trusted checkout. Stage the extracted or
 generated `pack/` directory next to the plan. Use the same pinned revision for every stage. Never substitute
 the current branch, a separately downloaded engine or a version tag with different contents.
@@ -53,13 +53,14 @@ Each trigger begins with a real `#button-id` or `key:Space` style keyboard code.
 
 | Token | What it does |
 | --- | --- |
-| `intensity=0.3` | A loop marked **I** in the list follows one number from calm to the whole orchestra. Repeat the ID with another number to move it. `intensity=0.2..1` is a number the game moves all the time, between those two |
+| `intensity=0.3` | A loop marked **I +4** in the list follows one number from calm to the whole orchestra, 4 LU louder. Repeat the ID with another number to move it. `intensity=0.2..1` is a number the game moves all the time, between those two |
 | `groove=0.35` | The level of one layer the list names, for the loops that have named layers |
-| `finish` | On the row that turns the music off: a loop marked **E** plays its own ending from the next phrase (at most four bars away). Others fade there |
+| `finish` | On the row that turns the music off: a loop marked **E 12 s** plays its own ending, 12 seconds long, from the next phrase (at most four bars away) or the next bar. Others fade there |
 | `prepare=ID` | Renders a future loop in the background. `ready` on its row skips it if it is late |
 | `fade=0.3` | Seconds to fade in, over or out |
 
-Do not add controls that the list lacks.
+Do not add controls that the list lacks. A plan is one way through the game. Where it can end in two (a race won, a race
+lost), play both in it: finish, results, again, finish, results.
 
 **Fit is a listening decision.** Start with the opening, the action and the sounds that carry information. The list says
 how each loop feels and what to beware of. Try a complete scene with and without music at game volume. A pulse might
@@ -87,14 +88,30 @@ function drive() {
 function speed(x) {                                // 0.2 to 1, as often as you like
   if (player.cur?.song === race) player.intensity(x);
 }
-function finish() { player.finish().catch(console.error); }                // its own ending, or a fade
+async function lastLap() {
+  const line = await player.say('Final lap!', 'announcer');   // the music ducks under a voice,
+  await line.done;                                            // so it rises after the words
+  speed(1);
+}
+function finish() { player.finish({ at: 'bar' }).catch(console.error); }   // its own ending, or a fade
+document.addEventListener('visibilitychange', () => player.pause(document.hidden));
 ```
 
 **Loops** go round until you change or stop them. Give the intensity or the layers on every entry, because the player
 remembers them. A loop that streams cold plays all its layers together until they are separate. Prefer preparing the
 next loop during loading. Where a scene starts loud, prepare and ask for that strength: `prepare(boss, { intensity: 1 })`,
-`ready(boss, { intensity: 1 })`. Never block gameplay on the render or launch it after a missed trigger.
+`ready(boss, { intensity: 1 })`. Never block gameplay on the render. A loop that is late for its moment does not burst in on
+the next corner: start it where the scene turns anyway, at the next lap, wave or room.
 If scenes can change before scheduling finishes, check the active scene before applying pending actions.
+
+`finish()` waits for the next phrase, which sounds best. `finish({ at: 'bar' })` comes sooner, for a finish line: it answers
+with `{ at, duration }`, seconds on the audio clock, and `player.music(results)` after that leaves the ending whole.
+
+**Pause.** `player.duck(true)` holds the music down under a pause menu. `player.pause()` stops music, effects, voices and their
+clock where they are, and `player.pause(false)` goes on from there: for a hidden tab, and for a game frozen altogether.
+
+**How loud things are.** Music at its default 10% plays at about -36 LUFS. Voices are at -20, most effects between -16 and -26.
+A sound that comes often needs `volume: 0.2` to 0.5.
 
 **Whole pieces** play once. Unlock on input and stream.
 
@@ -106,10 +123,8 @@ function enterGarden() {
 ```
 
 `music()` switches songs. Leave silence after a complete work ends. `stop()` cancels a pending
-start too. Do not use `cue()` to change songs. Keep workers and streaming enabled. Use the default cache first.
-If a device stalls when saving a large loop, test `createPlayer({ cache: false })` in the player setup.
-It keeps the current session's decoded cues but renders again on reload. Compare [the measured tradeoff](AGENT_MUSIC_RESULTS.md)
-on target hardware. Keep the pinned engine and score blocks unchanged.
+start too. Do not use `cue()` to change songs. Keep workers, streaming and the cache as they are: renders and their storing run off
+the page's thread. Keep the pinned engine and score blocks unchanged.
 
 ```js
 function hostMusic(level, muted) {
@@ -120,7 +135,7 @@ function hostMute(on) { gameAudio.mute('master', on); }
 function closeGame() { gameAudio.dispose(); }     // final teardown only
 ```
 
-Route custom engine or environmental sounds to `gameAudio.bus('sfx')` so master mute reaches them.
+Route sounds of your own code to `gameAudio.bus('sfx')` so master mute reaches them.
 Stop ambient loops when their scene ends. A player leaves a host-owned audio context open on disposal.
 
 ## 4. Check before dispatch and after packaging
@@ -144,13 +159,15 @@ node tools/check-music.mjs "$WORK/PLAN.md" --pack "$WORK/pack" --game "$WORK/gam
 - Require `played` on the actual delivered pages. A fresh, offline browser follows real gestures.
   It checks the requested and active scores, mode, clock, layer levels and nonzero music output.
   A missing trigger needs another reproducible route. Test mute and a deliberately late launch separately.
+  `#id`, `key:` and `wait:` are all it does to the page, so the game has to get from one row to the next by itself. What
+  happens during a `wait:` is judged by the row before it. A slow machine may need `--timeout 120` (seconds a scene).
 - Exit 1 means fix the integration. Exit 2 means hold for review, including gaps, conflicting prose and
   paths the probe could not exercise. A recording, title, successful preload or static match alone cannot pass.
   The probe covers observed player calls. It cannot rule out every melody in arbitrary code or judge taste.
 
 ## 5. Sound effects
 
-The library has 232 named sounds in twelve categories, each tested and loudness-matched, each with seeded takes so
+The library has 250 named sounds in thirteen categories, each tested and loudness-matched, each with seeded takes so
 repeats vary. Prefer the existing nonmusical effects. The nine jingle presets require a music review.
 [AI_GUIDE.md](AI_GUIDE.md) lists them all ("Sound effects"), and
 `MyGameAudio.SOUNDS[name].desc` says what each one is, in words a game can show as a caption.
@@ -187,12 +204,18 @@ repeats vary. Prefer the existing nonmusical effects. The nine jingle presets re
 | crowd, cheer, applause | `crowd_cheer`, `applause`, `amb_crowd` |
 | ball hits | `ball_kick`, `bat_hit`, `racket_hit`, `glove_catch`, `post_hit`, `ball_bounce` |
 | buzzer, goal horn | `buzzer`, `goal_horn` |
+| engine, motor | `engine_idle`, `engine_car`, `engine_race`, `engine_motorbike`, `engine_truck`, `engine_boat`, `engine_plane`, `engine_electric`, `thruster` and five more loops |
+| start the car, rev | `engine_start`, `engine_rev` |
+| skid, drift, brakes | `tires_skid` (a loop), `tire_screech` |
+| crash | `car_crash` |
 | ambience | `amb_rain`, `amb_wind`, `amb_forest`, `amb_night`, `amb_cave` and thirteen more loops |
 
 ```js
 player.preload(['jump', 'coin', 'hurt']);                   // render ahead in a worker, while a level loads
 player.sfx('step_grass', { pan: -0.3, volume: 0.8 });
 const rain = player.sfx('amb_rain', { loop: true, fade: 2 }); // later: rain.stop(2)
+const car = player.sfx('engine_car', { loop: true });        // an engine follows the speed: one call a frame
+car.set({ pitch: 0.5 + 1.5 * speed, volume: 0.4 + 0.4 * throttle });
 const zap = { ...MyGameAudio.SOUNDS.laser, level: -18 };     // a sound of your own: copy the nearest, change it
 player.define('zap', zap);
 player.sfx('zap');

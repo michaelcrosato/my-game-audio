@@ -70,33 +70,42 @@ export function stageTaps(song, part) {
   return { direct: ref / d0, taps };
 }
 
+const BLOCK = 512;
 /** Apply a part's stage (from stageTaps) to its stereo sound, in place: the direct sound, then the reflections. */
 export function stage(L, R, { direct, taps }) {
-  const n = L.length;
+  const n = L.length, far = Math.max(0, ...taps.map(([d]) => d));
   const tg = taps.map(([d, g, pan]) => {
     const a = ((pan + 1) * Math.PI) / 4;
-    return { d, left: g * cos(a) * Math.SQRT2, right: g * sin(a) * Math.SQRT2 };
+    return { from: far - d, left: g * cos(a) * Math.SQRT2, right: g * sin(a) * Math.SQRT2 };
   });
-  const maxD = Math.max(0, ...taps.map((t) => t[0]));
-  // Only the last reflection's worth of mono sound is needed. Keep the
-  // original Float32 rounding before applying any reflection's gain.
-  let size = 1;
-  while (size <= maxD) size *= 2;
-  const m = new Float32Array(size), mask = size - 1;
-  let last = -Infinity; // the last sample with sound: past it plus the longest delay, the reflections have died
-  for (let i = 0; i < n; i++) {
-    m[i & mask] = 0.5 * (L[i] + R[i]);
-    if (m[i & mask] !== 0 || L[i] !== 0) last = i;
-    else if (i - last > maxD) continue;
-    let yl = direct * L[i], yr = direct * R[i];
-    for (let k = 0; k < tg.length; k++) {
-      const tap = tg[k], j = i - tap.d;
-      if (j < 0) continue;
-      const x = m[j & mask];
-      yl += x * tap.left;
-      yr += x * tap.right;
+  while (tg.length % 4) tg.push({ from: 0, left: 0, right: 0 });
+  // the sound in the middle: as much of the past as the last reflection needs, then this block. Four reflections are added
+  // to a whole block at a time
+  const mono = new Float32Array(far + BLOCK), yl = new Float64Array(BLOCK), yr = new Float64Array(BLOCK);
+  let quiet = far; // samples since the last sound
+  for (let a = 0; a < n; a += BLOCK) {
+    const m = Math.min(BLOCK, n - a);
+    mono.copyWithin(0, BLOCK);
+    let heard = -1;
+    for (let i = 0; i < m; i++) {
+      const l = L[a + i];
+      if ((mono[far + i] = 0.5 * (l + R[a + i])) !== 0 || l !== 0) heard = i;
+      yl[i] = direct * l;
+      yr[i] = direct * R[a + i];
     }
-    L[i] = yl;
-    R[i] = yr;
+    if (heard < 0 && quiet >= far) continue; // a rest, and the last reflections have died
+    quiet = heard < 0 ? quiet + m : m - 1 - heard;
+    for (let t = 0; t < tg.length; t += 4) {
+      const { from: ia, left: la, right: ra } = tg[t], { from: ib, left: lb, right: rb } = tg[t + 1], { from: ic, left: lc, right: rc } = tg[t + 2], { from: id, left: ld, right: rd } = tg[t + 3];
+      for (let i = 0; i < m; i++) {
+        const w = mono[ia + i], x = mono[ib + i], y = mono[ic + i], z = mono[id + i];
+        yl[i] += w * la + x * lb + y * lc + z * ld;
+        yr[i] += w * ra + x * rb + y * rc + z * rd;
+      }
+    }
+    for (let i = 0; i < m; i++) {
+      L[a + i] = yl[i];
+      R[a + i] = yr[i];
+    }
   }
 }

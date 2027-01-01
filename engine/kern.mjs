@@ -1,5 +1,5 @@
 // kern.mjs: Humdrum **kern (the subset piano and small-ensemble scores use) to songs, through the MusicXML
-// importer's layout: the JavaScript port of tools/kern.py, so no Python is needed for any score format.
+// importer's layout.
 //
 // Timing follows the Humdrum rule: each data line starts when the earliest sounding event ends. Spine splits (*^)
 // and merges (*v) are followed, so a staff can have several voices. Ties are merged, grace notes (q, Q) attach to
@@ -60,7 +60,7 @@ const KEY_FIFTHS = (sig) => {
 
 /**
  * Read **kern into staves of notes, in ticks (TPQ to the quarter). Returns { notes: { staff: [{ on, dur, midi, name,
- * arts, grace, trill }] }, dyn: [[tick, mark]], barLen, pickup, bars (the tick of each bar line), end, order, tempo,
+ * arts, grace, trill, slurred }] }, dyn: [[tick, mark]], barLen, meters: [{ off, meter }], pickup, bars (the tick of each bar line), end, order, tempo,
  * keys: [[tick, fifths]], names: { staff: instrument }, pedal: [{ off, type }] }.
  */
 export function readKern(text, listName = '') {
@@ -69,7 +69,7 @@ export function readKern(text, listName = '') {
   let T = 0;
   const notes = {}, dyn = [], openTies = new Map(), keys = [], names = {};
   let pendGrace = new Map(), barLen = null, tempo = null;
-  const bars = [], pedal = [];
+  const bars = [], pedal = [], meters = [];
   for (const raw of ex.text.split('\n')) {
     if (!raw || raw.startsWith('!')) continue;
     const f = raw.split('\t');
@@ -91,7 +91,7 @@ export function readKern(text, listName = '') {
         const next = [];
         for (let i = 0; i < f.length;) {
           if (f[i] === '*^') {
-            next.push({ ...cols[i] }, { ...cols[i] });
+            next.push({ ...cols[i] }, { ...cols[i], slurs: 0 });
             i++;
           } else if (f[i] === '*v') {
             let j = i;
@@ -109,7 +109,10 @@ export function readKern(text, listName = '') {
         if (i >= cols.length) return;
         let m;
         if ((m = /^\*staff(\d+)/.exec(x))) cols[i].staff = +m[1];
-        if ((m = /^\*M(\d+)\/(\d+)/.exec(x)) && barLen == null) barLen = Math.round((+m[1] * 4 * TPQ) / +m[2]);
+        if ((m = /^\*M(\d+)\/(\d+)/.exec(x))) {
+          barLen ??= Math.round((+m[1] * 4 * TPQ) / +m[2]);
+          if (meters.at(-1)?.off !== T) meters.push({ off: T, meter: [+m[1], +m[2]] });
+        }
         if ((m = /^\*MM(\d+(?:\.\d+)?)/.exec(x)) && tempo == null) tempo = +m[1];
         if ((m = /^\*k\[([^\]]*)\]/.exec(x)) && cols[i].type === '**kern' && !keys.some((k) => k[0] === T)) keys.push([T, KEY_FIFTHS(m[1])]);
         if ((m = /^\*I"(.+)$/.exec(x)) && cols[i].type === '**kern') names[cols[i].staff ?? cols[i].col] = m[1];
@@ -130,6 +133,9 @@ export function readKern(text, listName = '') {
       if (c.type !== '**kern') return;
       const staff = c.staff ?? c.col;
       let end = T, lastD = null;
+      // in a slur, and not its first note: joined to the note before
+      const count = (x) => tok.split(x).length - 1, slurred = (c.slurs ?? 0) > 0;
+      c.slurs = Math.max(0, (c.slurs ?? 0) - count(')')) + count('(');
       for (const sub of tok.split(' ')) {
         if (!sub || sub === '.') continue;
         let d = duration(sub);
@@ -159,7 +165,7 @@ export function readKern(text, listName = '') {
         let arts = '';
         if (sub.includes("'") || sub.includes('`')) arts += '^';
         if (sub.includes('^')) arts += '!';
-        const nt = { on: T, dur: d, midi, name, arts, grace: pendGrace.get(i) ?? [], trill: sub.includes('t') ? 1 : sub.includes('T') ? 2 : 0 };
+        const nt = { on: T, dur: d, midi, name, arts, grace: pendGrace.get(i) ?? [], trill: sub.includes('t') ? 1 : sub.includes('T') ? 2 : 0, slurred };
         pendGrace.delete(i);
         (notes[staff] ??= []).push(nt);
         if (sub.includes('[')) openTies.set(key, nt);
@@ -173,7 +179,7 @@ export function readKern(text, listName = '') {
   let pickup = 0;
   const first = bars.filter((t) => t > 0);
   if (first.length && barLen && first[0] < barLen) pickup = first[0];
-  return { notes, dyn, barLen, pickup, bars, end: T, order: ex.order, tempo, keys, names, pedal };
+  return { notes, dyn, barLen, pickup, bars, end: T, order: ex.order, tempo, keys, names, pedal, meters };
 }
 
 /**
@@ -190,14 +196,21 @@ export function importKern(text, opt = {}) {
   const starts = [0, ...k.bars.filter((t) => t > 0 && t < k.end)];
   const uniq = [...new Set(starts)].sort((a, b) => a - b);
   const measures = uniq.map((off, n) => ({
-    number: n + 1, suffix: '', offset: off, length: (uniq[n + 1] ?? k.end) - off,
+    number: n + 1, suffix: '', offset: off, length: (uniq[n + 1] ?? k.end) - off, meter: k.meters.findLast((m) => m.off <= off)?.meter,
     forward: false, backward: false, times: null, endings: [],
   })).filter((m) => m.length > 0);
   const metros = [{ off: 0, number: opt.tempo ?? k.tempo ?? 100, referent: 1 }];
-  const dyns = k.dyn.flatMap(([t, mark]) => {
-    const m = /(ppp|pp|p|mp|mf|fff|ff|f)/.exec(mark);
-    return m && LEVELS.has(m[1]) ? [{ off: t, value: m[1] }] : [];
-  });
+  // levels, accents (z is a sforzando) and hairpins: < opens a crescendo and [ ends it, > and ] a diminuendo
+  const dyns = [], wedges = [], open = {};
+  for (const [off, mark] of k.dyn) {
+    const value = mark.replace(/[^a-z]/g, '').replace(/^z$/, 'sfz');
+    if (LEVELS.has(value) || /^([sr]?fz?|sf?f?p+|fp|sffz)$/.test(value)) dyns.push({ off, value });
+    for (const [cls, from, to] of [['Crescendo', '<', '['], ['Diminuendo', '>', ']']]) {
+      if (mark.includes(to) && open[cls] != null && off > open[cls]) wedges.push({ cls, from: open[cls], to: off });
+      if (mark.includes(to)) delete open[cls];
+      if (mark.includes(from)) open[cls] = off;
+    }
+  }
   // staves from the top down: Humdrum numbers them from the top (*staff1 the right hand)
   const staves = Object.keys(k.notes).sort((a, b) => +a - +b);
   let seq = 0;
@@ -206,7 +219,7 @@ export function importKern(text, opt = {}) {
     // a chord: the notes of one staff that start and end together, with the same marks
     const groups = new Map();
     for (const nt of k.notes[st]) {
-      const key = `${nt.on}:${nt.dur}:${nt.arts}:${nt.trill}`;
+      const key = `${nt.on}:${nt.dur}:${nt.arts}:${nt.trill}:${nt.slurred}`;
       const g = groups.get(key) ?? groups.set(key, { ...nt, pitches: [], names: [], grace: [] }).get(key);
       if (!g.pitches.includes(nt.midi)) {
         g.pitches.push(nt.midi);
@@ -223,11 +236,12 @@ export function importKern(text, opt = {}) {
         off: g.on, dur: g.dur, grace: false, rest: false, voice: '1', pitches: order.map((i) => g.pitches[i]), names: order.map((i) => g.names[i]),
         unpitched: false, tie: null, arts: [...(g.arts.includes('^') ? ['Staccato'] : []), ...(g.arts.includes('!') ? ['Accent'] : [])],
         exprs: g.trill ? [{ k: 'Trill', by: g.trill }] : [], lyric: null, seq: seq++, // t a semitone, T a whole tone
+        ...(g.slurred ? { slurred: true } : {}),
       });
     }
     return {
       id: `P${si + 1}`, name: k.names[st] ?? opt.instrument ?? 'Piano', instName: null, instSound: null, program: null,
-      measures, notes, dyns, words: [], wedges: [], metros: si === 0 ? metros : [],
+      measures, notes, dyns, words: [], wedges, metros: si === 0 ? metros : [],
       keys: k.keys.map(([off, fifths]) => ({ off, fifths })),
     };
   });

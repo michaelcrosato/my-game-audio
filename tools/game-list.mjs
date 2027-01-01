@@ -7,10 +7,11 @@ import { choices, loops, replaced, scenes } from '../catalogue/choices.mjs';
 import { LOOPS } from '../library/loops.mjs';
 import { prepareScore, editions } from './score-export.mjs';
 import { readLibrary, sha256 } from './library.mjs';
+import { measuredLoops } from './loops.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (file) => readFileSync(resolve(root, file), 'utf8').replaceAll('\r\n', '\n');
-export const engineText = () => read('dist/my-game-audio.js').replace(/<\/script/gi, '<\\/script').replaceAll('<!--', '\\x3C!--');
+export const engineText = () => read('dist/my-game-audio.game.js').replace(/<\/script/gi, '<\\/script').replaceAll('<!--', '\\x3C!--');
 // Hash the UTF-8 JSON corresponding to the parsed data, with no formatting.
 // Never sort keys. Part order changes the render. Escape < only for transport.
 export const scoreJSON = (song) => JSON.stringify(song);
@@ -27,6 +28,9 @@ export function trustedList() {
   }
   return list;
 }
+
+/** Every ID of the game list: the loops, then the pieces and editions that nothing replaced. */
+export const trustedIds = (works = [...readLibrary(resolve(root, 'library')).pieces, ...editions].map((p) => p.id)) => [...loops, ...works.filter((id) => !replaced[id] && !loops.includes(id))];
 
 export function selection(list, id) {
   const track = list.tracks.find((t) => t.id === id);
@@ -48,14 +52,17 @@ function opening(song, arrangement) {
 }
 
 /** What a game can turn: named layers, one intensity, and an ending the music has of its own. */
-const controlsOf = (song) => ({
+// How a game may steer it: `adds` is how much louder full intensity is than none (LU, as measured), `endingSeconds` how long the
+// ending's bars last
+const controlsOf = (song, id, measured) => ({
   layers: Object.keys(layersOf(song)), intensity: song.tiers?.length ? 'tiers' : song.intensity?.length ? 'layers' : null,
-  ending: !!song.stingers?.end,
+  ...(measured[id]?.adds != null ? { adds: measured[id].adds } : {}),
+  ending: !!song.stingers?.end, ...(song.stingers?.end ? { endingSeconds: Math.round(arrange({ ...song, form: song.stingers.end }).duration) } : {}),
 });
 
 export async function generate(onScore) {
   const pieces = readLibrary(resolve(root, 'library')).pieces, works = [...pieces, ...editions].map((p) => p.id);
-  const ids = [...loops, ...works.filter((id) => !replaced[id] && !loops.includes(id))];
+  const ids = trustedIds(works);
   if (new Set([...works, ...LOOPS.map((l) => l.id)]).size !== works.length + LOOPS.length || new Set(ids).size !== ids.length) throw Error('Duplicate score ID');
   for (const [old, now] of Object.entries(replaced)) if (!works.includes(old) || !ids.includes(now)) throw Error(`Check what replaced ${old}`);
   const suggestions = new Map();
@@ -64,7 +71,7 @@ export async function generate(onScore) {
     if (!ids.includes(id) || suggestions.has(id) || keys.some((key) => !Object.hasOwn(scenes, key))) throw Error(`Check suggestion for ${id}`);
     suggestions.set(id, { scenes: keys, energy, feel, caution });
   }
-  const tracks = [];
+  const tracks = [], { loops: measured } = measuredLoops();
   for (const id of ids) {
     if (!/^[a-z0-9-]+$/.test(id)) throw Error(`Check the ID ${id}`);
     const { song, loop } = await prepareScore(id), { credit } = song, piece = pieces.find((p) => p.id === credit.id);
@@ -75,7 +82,7 @@ export async function generate(onScore) {
     const body = loop ? arrange({ ...song, form: cues.main.body }).duration : a.duration;
     const track = {
       id, title: song.title, credit, mode: loop ? 'loop' : 'once', seconds: Number(body.toFixed(3)), entry: 'start',
-      ...controlsOf(song), scoring: piece?.scoring ?? null, opening: opening(song, a),
+      ...controlsOf(song, id, measured), scoring: piece?.scoring ?? null, opening: opening(song, a),
       suggestion: suggestions.get(id) ?? { scenes: [], energy: pending, feel: pending, caution: pending },
       preparation: loop ? 'prepare during loading and check ready, otherwise keep effects only' : 'stream once on gesture, never wait to start play',
       bytes: Buffer.byteLength(scoreJSON(song)), sha256: scoreHash(song),
@@ -96,7 +103,7 @@ export async function generate(onScore) {
 const duration = (seconds) => `${Math.floor(Math.round(seconds) / 60)}:${String(Math.round(seconds) % 60).padStart(2, '0')}`;
 const md = (s) => s.replaceAll('|', '\\|');
 const code = (s) => '`' + s + '`';
-const marks = (t) => [t.intensity && 'I', t.ending && 'E'].filter(Boolean).join(' ');
+const marks = (t) => [t.intensity && (t.adds == null ? 'I' : `I +${Math.max(0, Math.round(t.adds))}`), t.ending && `E ${t.endingSeconds} s`].filter(Boolean).join(', ');
 export function chooser(list) {
   const looping = list.tracks.filter((t) => t.mode === 'loop'), whole = list.tracks.length - looping.length;
   const lines = [
@@ -114,8 +121,9 @@ export function chooser(list) {
     "player.music(gameScores['holst-jupiter'], { loop: false });       // a complete piece, once",
     '```',
     '',
-    '**I**: `intensity` brings in more of the orchestra (or a fuller statement of the tune). Loops without it ignore the setting.',
-    '**E**: `finish()` plays the piece\'s own last bars. The others fade.',
+    '**I +4**: `intensity` brings in more of the orchestra (or a fuller statement of the tune), 4 LU louder at 1 than at 0. At +0 it',
+    'adds an instrument you will hardly hear. Loops without it ignore the setting.',
+    '**E 12 s**: `finish()` plays the piece\'s own last bars, which take 12 seconds. The others fade.',
     '`night-run` and `pit-lane` have a layer to fade instead: `player.layer(\'push\', 0.8)`, `player.layer(\'groove\', 0.3)`.',
     '',
     'Checkout → `node tools/arrange.mjs --inline open-road fireworks` writes `out/arrangements/music.html` to paste. Use your IDs.',

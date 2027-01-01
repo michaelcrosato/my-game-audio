@@ -13,12 +13,12 @@ import { createHash } from 'node:crypto';
 const sha = (r) => createHash('sha256').update(Buffer.from(r.L.buffer)).update(Buffer.from(r.R.buffer)).digest('hex');
 // seconds a one-shot of each category may last (ambient beds are loops: their length is their `loop`); spells,
 // shots, thunder and jingles with a room ring longer
-const LENGTH = { sports: [0.1, 5], interface: [0.05, 1.5], movement: [0.1, 1.6], combat: [0.2, 5], magic: [0.3, 4], pickups: [0.2, 2], doors: [0.3, 4], world: [0.1, 7], creatures: [0.1, 5], machines: [0.1, 4], jingles: [0.3, 4] };
+const LENGTH = { sports: [0.1, 5], interface: [0.05, 1.5], movement: [0.1, 1.6], combat: [0.2, 5], magic: [0.3, 4], pickups: [0.2, 2], doors: [0.3, 4], world: [0.1, 7], creatures: [0.1, 5], machines: [0.1, 4], vehicles: [0.3, 5], jingles: [0.3, 4] };
 const CATS = SOUND_CATEGORIES;
 
 test('the library has at least 200 sounds, each in a category, each with its own description', () => {
   assert.ok(Object.keys(SOUNDS).length >= 200, `${Object.keys(SOUNDS).length} sounds`);
-  assert.deepEqual(CATS, ['interface', 'movement', 'combat', 'magic', 'pickups', 'doors', 'world', 'creatures', 'machines', 'sports', 'jingles', 'ambient']);
+  assert.deepEqual(CATS, ['interface', 'movement', 'combat', 'magic', 'pickups', 'doors', 'world', 'creatures', 'machines', 'vehicles', 'sports', 'jingles', 'ambient']);
   for (const c of CATS) assert.ok(soundNames(c).length >= 6, `${c}: ${soundNames(c).length} sounds`);
   const descs = new Set();
   for (const [n, s] of Object.entries(SOUNDS)) {
@@ -120,7 +120,7 @@ test('layers: delays, gains and pans place each layer; unknown types are errors'
   assert.ok(rms(r.R, 0.2, 0.26) > 100 * rms(r.L, 0.2, 0.26), 'the second layer is right, 0.2 s later');
   assert.ok(rms(r.L, 0.08, 0.19) + rms(r.R, 0.08, 0.19) < 1e-3, 'silence between them');
   assert.throws(() => renderSfx({ layers: [{ type: 'kazoo' }] }), /unknown layer type "kazoo"/);
-  assert.deepEqual(SFX_TYPES, ['tone', 'noise', 'modal', 'boom', 'step', 'whoosh', 'crackle', 'drip', 'creak', 'scatter']);
+  assert.deepEqual(SFX_TYPES, ['tone', 'noise', 'modal', 'boom', 'step', 'whoosh', 'crackle', 'drip', 'creak', 'scatter', 'engine']);
 });
 
 test('the loudness measure: a full-scale 1 kHz sine reads about -3 dB, 10 dB quieter reads 10 dB lower', () => {
@@ -205,10 +205,39 @@ test('room gives a one-shot a tail that dies away; without one, a click is over 
 
 test('in a loop, a layer with an `at` is an event that plays once; the rest run the whole loop', () => {
   const r = renderSfx({ loop: 2, level: -26, layers: [{ type: 'noise', color: 'pink', lp: [300, 300] }, { type: 'tone', wave: 'sine', freq: 3000, a: 0.002, d: 0.1, at: 1 }] });
-  // X = 0.5 s of the bed folds into the start, so the event at 1 s sounds at 0.5 s of the loop
   const band = (a, b) => crossings(r.L, a, b);
-  assert.ok(band(0.51, 0.56) > 4000, `the event: ${band(0.51, 0.56).toFixed(0)} crossings/s`);
+  assert.ok(band(1.01, 1.06) > 4000, `the event: ${band(1.01, 1.06).toFixed(0)} crossings/s`);
   assert.ok(band(1.2, 1.6) < 2000, `the bed alone later: ${band(1.2, 1.6).toFixed(0)} crossings/s`);
+});
+
+test('a loop comes round: a tone as loud at its seam as elsewhere, a tick at 0 as loud as one later, an end that sounds on', () => {
+  const rms = (x, a, b) => { let e = 0; const n = x.length; for (let i = Math.round(a * SR); i < Math.round(b * SR); i++) e += x[((i % n) + n) % n] ** 2; return 10 * Math.log10(e / ((b - a) * SR)); };
+  for (const [freq, loop, trem] of [[60, 4], [90.25, 2], [441.3, 1, [3.3, 0.5]]]) {
+    const { L } = renderSfx({ loop, level: -20, layers: [{ type: 'tone', wave: 'saw', freq, ...(trem ? { trem } : {}) }] });
+    const all = Array.from({ length: 16 }, (_, k) => rms(L, (k * loop) / 16 - 0.1 * loop, (k * loop) / 16 + (trem ? 0.9 : 0.1) * loop));
+    assert.ok(Math.max(...all) - Math.min(...all) < 0.25, `${freq} Hz over ${loop} s: ${all.map((x) => x.toFixed(1)).join(' ')}`);
+  }
+  const clock = renderSfx({ loop: 2, level: -20, layers: [{ type: 'modal', material: 'wood', freq: 900, at: 0 }, { type: 'modal', material: 'wood', freq: 900, at: 1 }, { type: 'modal', material: 'wood', freq: 900, at: 1.99 }] }).L;
+  const peak = (a, b) => Math.max(...clock.subarray(Math.round(a * SR), Math.round(b * SR)).map(Math.abs));
+  assert.ok(Math.abs(20 * Math.log10(peak(0.012, 0.05) / peak(1, 1.05))) < 3);
+  assert.ok(peak(1.99, 2) > 0.2 * peak(1, 1.05) && peak(0, 0.01) > 0, 'a strike just before the end rings into the start');
+  const drops = renderSfx({ loop: 4, level: -20, layers: [{ type: 'scatter', material: 'glass', count: 24, freq: [2000, 4000] }] }).L;
+  assert.ok([0, 1, 2, 3].every((k) => drops.subarray(k * SR, (k + 1) * SR).some((x) => Math.abs(x) > 0.02)), 'strikes all through the loop');
+});
+
+test('a name or a field no layer has is an error that says what there is; hardness is heard in high strikes', () => {
+  const one = (l) => () => renderSfx({ layers: [l] });
+  assert.throws(one({ type: 'modal', material: 'rock' }), /no material "rock" \(there are wood, metal/);
+  assert.throws(one({ type: 'step', surface: 'ice' }), /no surface "ice"/);
+  assert.throws(one({ type: 'tone', wave: 'sin' }), /no wave "sin"/);
+  assert.throws(one({ type: 'noise', color: 'blue' }), /no color "blue"/);
+  assert.throws(one({ type: 'tone', frequency: 880 }), /a tone layer has no "frequency" \(it has type, at, .*freq/);
+  const same = (a, b) => assert.equal(sha(renderSfx({ layers: [a] })), sha(renderSfx({ layers: [b] })));
+  same({ type: 'noise', lp: 800 }, { type: 'noise', lp: [800, 800] });
+  same({ type: 'tone', lp: 800 }, { type: 'tone', lp: { f: 800 } });
+  // two equal modes, the second two octaves over the first: a harder strike brings it forward
+  const over = (hardness) => { const { L } = renderSfx({ layers: [{ type: 'modal', modes: [[1, 1, 1], [4, 1, 1]], freq: 1500, hardness }] }, { seed: 2 }); let hi = 0, all = 0; for (let i = 600; i < 3000; i++) { hi += (L[i] - L[i - 1]) ** 2; all += L[i] ** 2; } return 10 * Math.log10(hi / all); };
+  assert.ok(over(1) - over(0) > 3, `${(over(1) - over(0)).toFixed(1)} dB brighter`);
 });
 
 test('the footstep surfaces since 0.17.0 render, each its own', () => {
@@ -226,4 +255,18 @@ test('a sound the library does not have: the names games use lead to its own, an
   for (const n of ['boom', 'shoot', 'powerup', 'cancel', 'secret', 'clap']) for (const k of nearestSounds(n)) assert.ok(SOUNDS[k], `${n} -> ${k}`);
   const player = createPlayer({ workers: 0 });
   assert.throws(() => player.sfx('confirm'), /no sound "confirm": did you mean ui_confirm\?/);
+});
+
+test('an engine: its firing is its pitch, its loop comes round as if it had always run, and it follows a curve', () => {
+  const at = (x, f, from = 0, n = x.length) => { let c = 0, s = 0; for (let i = from; i < from + n; i++) { c += x[i] * Math.cos((2 * Math.PI * f * i) / SR); s += x[i] * Math.sin((2 * Math.PI * f * i) / SR); } return Math.hypot(c, s) / n; };
+  const even = { rpm: 1500, cyl: 4, uneven: 0, rough: 0, load: 0 }, { L } = renderSfx({ loop: 2, layers: [{ type: 'engine', ...even }] });
+  // four cylinders, each once in two turns: 50 bangs a second, and nothing between its harmonics
+  assert.ok(at(L, 50) > 30 * at(L, 37.5) && at(L, 100) > 30 * at(L, 62.5), `${at(L, 50)}, ${at(L, 37.5)}`);
+  const growl = renderSfx({ loop: 2, layers: [{ type: 'engine', ...even, uneven: 0.8 }] }).L;
+  assert.ok(at(growl, 37.5) > 5 * at(L, 37.5), 'unlike cylinders are heard once a cycle');
+  // round the corner it is the same wave going on
+  const step = (x, i) => Math.abs(x[(i + 1) % x.length] - x[i]), usual = L.reduce((a, _, i) => Math.max(a, step(L, i)), 0);
+  assert.ok(step(L, L.length - 1) <= usual * 1.01);
+  const rev = renderSfx({ layers: [{ type: 'engine', ...even, rpm: [[0, 1200], [1, 1200], [1.5, 3600], [3, 3600]], a: 0.01, s: 2.5, d: 0.1 }] }).L, half = Math.round(0.5 * SR);
+  assert.ok(at(rev, 40, half, half) > 5 * at(rev, 120, half, half) / 3 && at(rev, 120, 4 * half, half) > 5 * at(rev, 40, 4 * half, half), 'from 40 bangs a second to 120');
 });

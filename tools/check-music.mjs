@@ -8,6 +8,8 @@ import { parse } from 'parse5';
 import { sha256 } from './library.mjs';
 import { scoreHash, selection, trustedList } from './game-list.mjs';
 import { binding, commonFiles, heading, licence, separator, scoreBlock } from './music-pack.mjs';
+import { SOUNDS, nearestSounds } from '../engine/sounds.mjs';
+import { VOICES } from '../engine/voice.mjs';
 
 const read = (file) => readFileSync(file, 'utf8').replace(/\r\n?/g, '\n');
 const plain = (s) => s.replace(/\s+/g, ' ').trim();
@@ -15,20 +17,26 @@ const cells = (s) => s.slice(1, -1).split('|').map((x) => x.trim());
 const decimal = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
 const fail = (reason) => { throw Error(reason); };
 
-// Only a warning elsewhere in the brief. Free text is not a policy engine.
-function conflict(s) {
-  // "Write the high score" and "create a music toggle" are gameplay tasks.
-  const directive = /\b(?:compose|arrange|write|create|generate|adapt|remix|transcribe|retime|re-?orchestrate|invent|make)\b/i;
-  const material = /\b(?:songs?|songbooks?|music(?:al)?|melod(?:y|ies)|jingles?|tunes?|stingers?|soundtracks?|arrangements?|variations?|abc|themes?)\b/i;
-  return s.split(/[.!?\n]/).some((clause) => {
+// Only a warning elsewhere in the brief. Free text is not a policy engine: "make sure the music stops" and "create a neon
+// theme for the menus" are a game's own business. What it looks for is a verb that makes something and, before the
+// sentence turns to anything else, music as what is made.
+const MADE = String.raw`(?:song(?:s|books?)?|music|melod(?:y|ies)|jingles?|(?<![-\w])tunes?(?!-)|stingers?|soundtracks?|chiptunes?|fanfares?|(?:musical|music|boss|battle|title|victory|main) (?:theme|score|arrangement|variation)s?)`;
+const TURNS = String.raw`(?:with|for|over|under|so|that|in|of|to|from|is|are|about|and|or|as|at|on|by|when|while|where|sure|each|every|no)`;
+const MAKING = [
+  new RegExp(String.raw`\b(?:compose|write|create|generate|invent|arrange|transcribe|remix|re-?orchestrate|retime|improvise|adapt)\b(?:\s+(?!${TURNS}\b)[\w'-]+){0,4}?\s+${MADE}\b`, 'i'),
+  new RegExp(String.raw`\b(?:make|add|put|play)\b(?:\s+(?:a|an|some|your|our|its|own|new|original|custom)\b)(?:\s+(?!${TURNS}\b)[\w'-]+){0,4}?\s+${MADE}\b`, 'i'),
+  /\b(?:compose|re-?orchestrate)\b(?:\s+\w+){0,3}\s+(?:themes?|scores?|arrangements?|variations?)\b/i,
+  /\b(?:your|our|its|my) own (?:\w+ ){0,2}(?:music|songs?|tunes?|melod(?:y|ies)|jingles?|fanfares?|soundtracks?)\b/i,
+  /\b(?:new|custom)\s+(?:score|music|tune|arrangement|melody|soundtrack|jingle|composition)\b/i,
+  /\boriginal\s+(?:music|tune|song|arrangement|melody|soundtrack|jingle|composition|theme)\b/i, // (the original score is the list's)
+  /\b(?:web audio|oscillators?|tone\.js|abcjs)\b.*\b(?:music|melod(?:y|ies)|chiptunes?|soundtrack|tunes?)\b/i,
+];
+const ALTERING = /\b(?:speed(?:ing)? up|slow(?:ing)? down|transpose|shorten|trim|re-?pitch|faster|slower|(?:change|raise|lower) (?:the|its) (?:tempo|key|pitch))\b/i;
+function conflict(s, ids = []) {
+  return s.split(/[.!?\n;]/).some((clause) => {
     if (/\b(?:never|avoid|do not|must not|don't|no)\b/i.test(clause)) return false;
-    if (/\b(?:new|custom)\s+(?:score|music|tune|arrangement|melody|soundtrack|jingle)\b/i.test(clause)) return true;
-    if (/\boriginal (?:composition|soundtrack|theme|arrangement)\b/i.test(clause)) return true;
-    const text = clause.replace(/\bmusic[ -](?:toggle|slider|volume|button|setting|control|mute|menu)\b/gi, '');
-    const verb = directive.exec(text);
-    if (!verb) return false;
-    const object = text.slice(verb.index + verb[0].length, verb.index + verb[0].length + 65);
-    return material.test(object) || (/^compose$/i.test(verb[0]) && /\bscore\b/i.test(object));
+    const text = clause.replace(/\bmusic[ -](?:toggle|slider|volume|button|setting|control|mute|menu)s?\b/gi, '');
+    return MAKING.some((re) => re.test(text)) || (ALTERING.test(text) && ids.some((id) => text.includes(id)));
   });
 }
 
@@ -66,7 +74,8 @@ export function checkPlan(text, list = trustedList()) {
   const sections = parts.filter((s) => /^## Music\s*$/m.test(s));
   if (sections.length !== 1) fail('Copy exactly one ## Music section from pack/HANDOFF.md before build.');
   const section = sections[0];
-  const review = parts.some((p) => p !== section && conflict(p)) ? ['Possible conflicting music instruction elsewhere. Review the prose before building.'] : [];
+  const listed = list.tracks.map((t) => t.id);
+  const review = parts.some((p) => p !== section && conflict(p, listed)) ? ['Possible conflicting music instruction elsewhere. Review the prose before building.'] : [];
   const lines = section.split('\n').map((s) => s.trim()).filter(Boolean);
   const i = lines.findIndex((s) => s.startsWith('|') || s.startsWith('MUSIC GAP:'));
   if (i < 0 || plain(lines.slice(0, i).join(' ')) !== plain(binding(list))) {
@@ -155,7 +164,7 @@ export function checkHTML(html, plan, list = trustedList()) {
   const errors = [];
   const doc = parse(html, { onParseError: (e) => { if (e.code === 'duplicate-attribute') errors.push(e); } });
   if (errors.length) fail(`Duplicate HTML attribute at line ${errors[0].startLine}. Remove ambiguous attributes.`);
-  const pending = [doc], found = new Set(), ids = new Set();
+  const pending = [doc], found = new Set(), ids = new Set(), code = [];
   let engine = false, notice = false;
   while (pending.length) {
     const node = pending.pop();
@@ -192,6 +201,8 @@ export function checkHTML(html, plan, list = trustedList()) {
       fail('Duplicate or unpackaged engine. Include engine.html.txt exactly once.');
     } else if ('src' in attrs) {
       fail('External script. Supply a single offline HTML page.');
+    } else if (!attrs.type || /^(module|(text|application)\/javascript)$/i.test(attrs.type)) {
+      code.push(data);
     } else if (attrs.type === 'application/json') {
       let other;
       try { other = JSON.parse(data); } catch { /* unrelated data */ }
@@ -201,12 +212,42 @@ export function checkHTML(html, plan, list = trustedList()) {
   if (!engine) fail('Missing pinned engine. Paste engine.html.txt exactly once.');
   if (!notice) fail('Missing licence notice. Paste the complete engine.html.txt block.');
   for (const id of plan.ids) if (!found.has(id)) fail(`Missing planned score ${id}. Paste scores/${id}.html.txt.`);
+  const { sounds, speakers } = namesAsked(code.join('\n'));
+  for (const name of sounds) if (!Object.hasOwn(SOUNDS, name)) fail(`No sound "${name}". Near it: ${nearestSounds(name).slice(0, 4).join(', ')}.`);
+  for (const name of speakers) if (!Object.hasOwn(VOICES, name)) fail(`No character "${name}". They are ${Object.keys(VOICES).join(', ')}.`);
 }
 
-export async function check({ source, pack, games = [], play = false }, list = trustedList()) {
+/**
+ * The sounds and speakers a game's code asks its player for by name: sfx() throws on one that nobody has, and say() rejects, out of
+ * the checker's hearing. A game may have functions of its own with those names, so only calls on what createPlayer() gave count, by
+ * its name or taken out of it (`const { sfx } = player`).
+ */
+export function namesAsked(source) {
+  const text = String.raw`'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|\x60(?:[^\x60\\]|\\.)*\x60`;
+  const js = source.replace(new RegExp(String.raw`(${text})|//[^\n]*|/\*[\s\S]*?\*/`, 'g'), (_, string) => string ?? ' '); // (without comments)
+  const named = (re) => [...js.matchAll(new RegExp(re, 'g'))].map((m) => m.slice(1));
+  // (gameAudio = MyGameAudio.createPlayer(...), this.audio ??= on ? createPlayer(...) : null, { audio: createPlayer() }, and a
+  // second name for any of them)
+  const players = new Set(named(String.raw`([\w$]+)\s*(?:(?:\?\?|\|\|)?=|:)(?![=>])[^=;{}]{0,120}?\bcreatePlayer\s*\(`).flat());
+  for (let size = -1; size !== players.size;) {
+    size = players.size;
+    for (const [alias, of] of named(String.raw`([\w$]+)\s*=\s*(?:[\w$]+\.)*([\w$]+)\s*[;,\n]`)) if (players.has(of)) players.add(alias);
+  }
+  const some = [...players].map((x) => x.replaceAll('$', '\\$')).join('|') || '(?!)';
+  const loose = named(String.raw`\{([^{}]*)\}\s*=\s*(?:[\w$]+\.)*(?:${some})\b`).flat().flatMap((x) => x.split(',').map((y) => y.trim()));
+  const call = (method) => String.raw`(?:(?<![\w$])(?:${some})\??\.${method}${loose.includes(method) ? String.raw`|(?<![\w$.])${method}` : ''})\s*\(\s*`, name = String.raw`(['"\x60])([\w-]+)`;
+  const literal = (re) => new Set(named(`${re}${name}\\1`).map((m) => m[1]));
+  const own = literal(call('define')), unknown = named(`${call('define')}([^'"\x60\\s])`).length > 0; // (names it makes up as it goes)
+  return {
+    sounds: unknown ? [] : [...literal(call('sfx'))].filter((x) => !own.has(x)),
+    speakers: [...literal(`${call('say')}(?:${text}|[\\w.$]+)\\s*,\\s*`)],
+  };
+}
+
+export async function check({ source, pack, games = [], play = false, timeout }, list = trustedList()) {
   checkPack(pack, list);
   const plan = checkPlan(source, list);
-  if (plan.review.length) return { status: 'review', review: plan.review };
+  if (!plan.ids.length && plan.review.length) return { status: 'review', review: plan.review }; // a gap: there is no page to check
   if (play && !games.length) fail('Supply --game FILE for the controlled playback check.');
   const pages = games.map((file) => {
     const html = read(file);
@@ -217,11 +258,11 @@ export async function check({ source, pack, games = [], play = false }, list = t
   for (const { file, html } of pages) {
     if (play) {
       const { observe } = await import('./music-playback.mjs');
-      try { evidence.push({ file, ...await observe(html, plan, list) }); }
+      try { evidence.push({ file, ...await observe(html, plan, list, timeout ? { timeout: timeout * 1000 } : {}) }); }
       catch (error) { fail(`${file}: ${error.message}`); }
     }
   }
-  const review = evidence.flatMap((page) => page.review ?? []);
+  const review = [...plan.review, ...evidence.flatMap((page) => page.review ?? [])];
   return { status: review.length ? 'review' : play ? 'played' : pages.length ? 'static only' : 'plan checked',
     revision: list.revision, ids: plan.ids, pages: games, evidence, review };
 }
@@ -229,12 +270,12 @@ export async function check({ source, pack, games = [], play = false }, list = t
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   try {
     const { positionals, values } = parseArgs({ allowPositionals: true, options: {
-      pack: { type: 'string' }, game: { type: 'string' }, translated: { type: 'string' }, play: { type: 'boolean' },
+      pack: { type: 'string' }, game: { type: 'string' }, translated: { type: 'string' }, play: { type: 'boolean' }, timeout: { type: 'string' },
     } });
-    if (positionals.length !== 1 || !values.pack || (values.translated && !values.game)) {
-      fail('Usage: node tools/check-music.mjs PLAN.md --pack DIR [--game game.html [--translated translated.html] [--play]]');
+    if (positionals.length !== 1 || !values.pack || (values.translated && !values.game) || (values.timeout && !(Number(values.timeout) > 0))) {
+      fail('Usage: node tools/check-music.mjs PLAN.md --pack DIR [--game game.html [--translated translated.html] [--play [--timeout SECONDS]]]');
     }
-    const result = await check({ source: read(positionals[0]), pack: values.pack, games: [values.game, values.translated].filter(Boolean), play: values.play });
+    const result = await check({ source: read(positionals[0]), pack: values.pack, games: [values.game, values.translated].filter(Boolean), play: values.play, timeout: Number(values.timeout) || undefined });
     console.log(JSON.stringify(result, null, 2));
     if (result.status === 'review') process.exitCode = 2;
   } catch (err) {

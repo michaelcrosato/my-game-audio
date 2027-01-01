@@ -33,3 +33,24 @@ test('the script build sets the global MyGameAudio', async () => {
   assert.equal(typeof ctx.MyGameAudio.createPlayer, 'function');
   assert.equal(ctx.MyGameAudio.VERSION, engine.VERSION);
 });
+
+test('the build for games plays the same samples, reads no score files and is a third smaller', async () => {
+  const { readFileSync } = await import('node:fs');
+  const vm = await import('node:vm');
+  const text = readFileSync(root + 'dist/my-game-audio.game.js', 'utf8'), whole = readFileSync(root + 'dist/my-game-audio.js', 'utf8');
+  assert.ok(text.length < 0.72 * whole.length, `${text.length} of ${whole.length}`);
+  assert.doesNotMatch(text, /score-partwise/);
+  const posted = [], ctx = vm.createContext({ self: { postMessage: (m) => posted.push(m) } });
+  vm.runInContext(text, ctx);
+  const game = ctx.MyGameAudio;
+  assert.deepEqual(Object.keys(game).filter((k) => !(k in engine)), [], 'nothing that the whole engine does not have');
+  assert.equal(game.VERSION, engine.VERSION);
+  assert.equal(typeof game.createPlayer, 'function');
+  const song = excerpt(await loadSong('chiptune')), a = game.renderSong(song), b = renderSong(song);
+  assert.equal(sha256(a.L, a.R), sha256(b.L, b.R));
+  // its worker says so when it is asked to read one
+  game.startWorker(ctx.self);
+  await ctx.self.onmessage({ data: { id: 1, type: 'import', bytes: 'X:1\nK:C\nC4|', opts: {} } });
+  for (let i = 0; i < 50 && !posted.length; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.match(posted[0]?.message ?? '', /made for games, plays finished songs; dist\/my-game-audio\.js reads score files too/);
+});

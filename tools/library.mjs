@@ -20,8 +20,10 @@ import { availableParallelism } from 'node:os';
 import { arrange, critic, discord } from '../engine/score.mjs';
 import { importScore } from '../engine/importers.mjs';
 import { VERSION } from '../engine/version.mjs';
+import { keepGains } from './gains.mjs';
 import { createPool } from './workers.mjs';
 import { voicesOf } from './ears.mjs';
+import { proofread, proofText } from './proof.mjs';
 import { measureSong, audiobox } from './takes.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -117,6 +119,8 @@ async function check(ids) {
         for (const v of voices) console.log(`     ${v}`);
         for (const w of [...warns.slice(0, 12), ...(imported?.report.moved ?? [])]) console.log(`     warning: ${w}`);
         for (const n of notes.slice(0, 12)) console.log(`     note: ${n}`);
+        if (p.corrected) console.log(`     corrected: ${p.corrected}`);
+        for (const f of proofread(arr).slice(0, 24)) console.log(`     doubling: ${proofText(f)}`);
       }
     } catch (e) {
       bad++;
@@ -147,6 +151,7 @@ async function render(ids, { workers = availableParallelism(), score = true, mis
           key: c.key, pass: c.pass, problems: c.problems, warnings: c.warnings, importWarnings: m.importWarnings.length,
           criticNotes: m.criticNotes.length, audiobox: c.audiobox ?? null, voices: r.voices,
         };
+        keepGains(id, song, { once: r.gain });
         if (r.boxError) console.log(`  Audiobox: not scored (${r.boxError})`);
       }
       updatePiece(id, (x) => (x.measured = measured));

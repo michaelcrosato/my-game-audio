@@ -26,6 +26,7 @@ import { importScore } from '../engine/importers.mjs';
 import { pageData } from '../tools/compare.mjs';
 import { editions, prepareScore } from '../tools/score-export.mjs';
 import { readLibrary, loadPiece } from '../tools/library.mjs';
+import { stop } from '../tools/cli.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -237,7 +238,8 @@ export function serve(port, html, { songs = null } = {}) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const args = process.argv.slice(2), at = args.indexOf('--serve');
+  const args = process.argv.slice(2), at = args.indexOf('--serve'), odd = args.find((a) => a.startsWith('--') && !['--serve', '--publish', '--site'].includes(a));
+  if (odd) stop(`no option ${odd}`, 'usage: npm run page [-- OUT.html | --serve [PORT] | --publish | --site [DIR]]');
   if (at >= 0) {
     const port = Number(args[at + 1]) || 8080;
     await serve(port, await build());

@@ -3,6 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { gainsOf } from '../tools/gains.mjs';
+import { trustedIds } from '../tools/game-list.mjs';
+import { prepareScore } from '../tools/score-export.mjs';
 import { excerpt, loopOf, familyLayers, findLoops, findLadders, arrange, importABC, importScore, renderCue, cueForm, cuesOf, createPlayer, SR } from '../engine/index.mjs';
 
 const quiet = { log: () => {} };
@@ -184,7 +187,7 @@ test('intensity: the score\'s layers join one after another, and leave again', a
   p.intensity(-3);
   assert.deepEqual([p.layers().winds, p.layers().brass, p.intensity()], [0, 0, 0]);
   assert.throws(() => p.intensity('loud'), /'calm', 'tense' or 'full'/);
-  assert.throws(() => player(t).intensity(1), /no music is playing/);
+  assert.equal(player(t).intensity(1), 1, 'with no music a game\'s loop may go on asking');
 });
 
 test('intensity: tiers are the same music in the same place, and a trembling value does not switch back and forth', async (t) => {
@@ -219,4 +222,15 @@ test('finish: the score\'s own ending from the next phrase, or a fade where it h
   await q.music(plain);
   assert.equal((await q.finish()).duration, 2);
   assert.equal(await player(t).finish(), null);
+});
+
+test('a score goes out with the loudness gain of each of its cues, as measured', async () => {
+  const { gains } = JSON.parse(readFileSync(new URL('../library/gains.json', import.meta.url), 'utf8'));
+  for (const [id, { of, ...found }] of Object.entries(gains)) for (const dB of Object.values(found)) assert.ok(Number.isFinite(dB) && Math.abs(dB) < 40, `${id}: ${dB} dB`);
+  const loops = trustedIds().filter((id) => gains[id]?.main != null);
+  for (const id of loops.filter((_, i) => i % 20 === 0)) {
+    const { song } = await prepareScore(id);
+    assert.deepEqual(Object.keys(song.norm ?? {}).sort(), ['engine', 'of', ...Object.keys(cuesOf(song))].sort(), `${id}: a gain for every cue`);
+    assert.deepEqual(song.norm, gainsOf(id, song));
+  }
 });

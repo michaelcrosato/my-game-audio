@@ -228,20 +228,17 @@ export function duck(L, R, times, { depth = 0.6, attack = 0.004, release = 0.22 
   }
 }
 
-/** Lookahead brickwall limiter: min-filter the required gain, then box-smooth it, then delay the audio to match. */
+/**
+ * Lookahead brickwall limiter: min-filter the required gain, then box-smooth it. The audio stays in time: the gain is read
+ * ahead, and the last few milliseconds keep the last one.
+ */
 export function limit(L, R, opts = {}) {
-  const { gain: out, delay: W } = limiter(L, R, opts, true);
-  if (!out) {
-    L.copyWithin(W, 0).fill(0, 0, W);
-    R.copyWithin(W, 0).fill(0, 0, W);
-    return;
-  }
+  const { gain, delay: W } = limiter(L, R, opts, true), n = L.length;
   // Very short lookahead: wait for all peak measurements before changing the input.
-  for (let i = L.length - 1; i >= 0; i--) {
-    const src = i - W;
-    const gl = out[i];
-    L[i] = src >= 0 ? L[src] * gl : 0;
-    R[i] = src >= 0 ? R[src] * gl : 0;
+  if (gain) for (let i = 0; i < n; i++) {
+    const g = gain[Math.min(n - 1, i + W)];
+    L[i] *= g;
+    R[i] *= g;
   }
 }
 
@@ -294,7 +291,7 @@ function limiter(L, R, { ceiling = -1.5, lookahead = 0.005, release = 0.08 }, ap
   const history = new Float64Array(span).fill(1);
   const rk = exp(-1 / (release * SR));
   let head = 0, count = 0, slot = 0;
-  let g = 1, acc = 0, active = false;
+  let g = 1, acc = 0, active = false, value = 1;
   for (let i = 0; i < n; i++) {
     const p = Math.max(tp(L, i), tp(R, i));
     if (!active) {
@@ -322,12 +319,16 @@ function limiter(L, R, { ceiling = -1.5, lookahead = 0.005, release = 0.08 }, ap
     if (i > W) acc -= history[slot];
     history[slot] = g;
     if (++slot === span) slot = 0;
-    const value = acc / Math.min(i + 1, span);
+    value = acc / Math.min(i + 1, span);
     if (gain) gain[i] = value;
     else if (i >= W) {
       L[i - W] *= value;
       R[i - W] *= value;
     }
+  }
+  if (!gain) for (let i = Math.max(0, n - W); i < n; i++) {
+    L[i] *= value;
+    R[i] *= value;
   }
   return { gain, delay: W };
 }
@@ -458,7 +459,8 @@ const MID_PITCH = { soprano: 523, alto: 392, tenor: 262, bass: 175 };
 const REF_POWER = new Map();
 
 export function formant(buf, voice = 'soprano', vowel = 'a', f0 = 0, tiltHz = 12000) {
-  if (!FORMANTS[voice]?.[vowel]) throw new Error(`formant: no vowel "${vowel}" for ${voice}`);
+  if (!FORMANTS[voice]) throw new Error(`formant: no voice "${voice}" (there are ${Object.keys(FORMANTS).join(', ')})`);
+  if (!FORMANTS[voice][vowel]) throw new Error(`formant: no vowel "${vowel}" (there are ${Object.keys(FORMANTS[voice]).join(', ')})`);
   let norm = 1;
   if (f0) {
     const mid = MID_PITCH[voice] ?? 300;

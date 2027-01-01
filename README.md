@@ -6,12 +6,12 @@ audio files, no dependencies. The same score gives the same sound, sample for sa
 
 | You want | Start here |
 | --- | --- |
-| **Finished music for a game** | [Choose by scene](catalogue/README.md): 141 loops, some with an ending of their own, and whole pieces. Then [the game guide](docs/GAMES.md) |
+| **Finished music for a game** | [Choose by scene](catalogue/README.md): 143 loops, some with an ending of their own, and whole pieces. Then [the game guide](docs/GAMES.md) |
 | **To write music** | [AI_GUIDE.md](docs/AI_GUIDE.md): sheet music in, music out, checked without ears |
-| **Sound effects or voices** | [Effects](docs/GAMES.md#5-sound-effects) (232 of them) and [voices](docs/GAMES.md#6-voices), in gibberish or in words |
+| **Sound effects or voices** | [Effects](docs/GAMES.md#5-sound-effects) (250 of them) and [voices](docs/GAMES.md#6-voices), in gibberish or in words |
 | **To change the engine** | [CLAUDE.md](CLAUDE.md), then [HANDOFF.md](docs/HANDOFF.md) and [API.md](docs/API.md) |
 
-[Download the v0.31.0 pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.31.0/my-game-audio-0.31.0-pack.zip) to build a game offline.
+[Download the v0.32.0 pack](https://github.com/michaelcrosato/my-game-audio/releases/download/v0.32.0/my-game-audio-0.32.0-pack.zip) to build a game offline.
 
 ## In a game
 
@@ -105,7 +105,7 @@ node tools/convert.mjs songs/chiptune.mjs out/chiptune.mid
 ```
 
 MuseScore, Sibelius, Finale and Dorico export MusicXML. The importer matches each part to an instrument by its sound ID,
-its name in English, Italian, German or French, or its MIDI program. It writes transposing instruments at sounding pitch,
+its name in English, Italian, German, French, Spanish or Portuguese, or its MIDI program. It writes transposing instruments at sounding pitch,
 repeats and jumps out in the order they are played, and tempo marks and fermatas into the tempo. It keeps dynamics,
 hairpins, articulations, ornaments, tremolos, pizzicato, mutes, pedal marks and sung syllables. Octaves and instruments
 that a file gets wrong are repaired where the instrument proves it, and reported. [API.md](docs/API.md) lists all of it.
@@ -135,7 +135,7 @@ what listeners said, is in [HANDOFF.md](docs/HANDOFF.md).
 npm ci                                  # dev tools only (esbuild, parse5, Playwright)
 npm test                                # the test suite, about 3 minutes on four cores
 npm run check                           # a quick health check of every song
-npm run build                           # dist/my-game-audio.js and .mjs: the engine and player in one file
+npm run build                           # dist/: the engine and player in one file, and a smaller one for games
 npm run ears -- quest.abc --strict      # check a score and how it sounds
 npm run loops                           # the loop library: list, find, render, measure
 npm run library                         # the public-domain scores: check, render, score, page
@@ -149,8 +149,8 @@ npm run benchmark                       # browser costs against v0.28.0
 node tools/render.mjs rollcall --stems  # any song or score to out/, with each part on its own
 ```
 
-The classic script has a soft budget of 200 KiB gzipped (159 KiB now). The [benchmark guide](benchmarks/README.md) covers
-older devices, and [RENDERING.md](benchmarks/RENDERING.md) render times. Scores render in workers and stream: music starts
+The whole engine is 204 KiB gzipped (its soft budget is 200). Games embed a build of 138 KiB, which reads no score files. The
+[benchmark guide](benchmarks/README.md) covers older devices, and [RENDERING.md](benchmarks/RENDERING.md) render times. Scores render in workers and stream: music starts
 after the first few seconds are ready, and a loop is kept in the browser's cache for the next visit.
 
 ## Layout
@@ -163,7 +163,7 @@ after the first few seconds are ready, and a loop is kept in the browser's cache
 | `engine/musicxml.mjs`, `abc.mjs`, `midi.mjs`, `kern.mjs` | The importers |
 | `engine/player.mjs`, `worker.mjs` | The browser player and its render workers |
 | `engine/sfx.mjs`, `sounds.mjs` | Sound effects as data |
-| `dist/` | The engine and player in one file, built by `npm run build` |
+| `dist/` | The engine and player in one file, built by `npm run build`: `my-game-audio.js`, the same as a module (`.mjs`), and `my-game-audio.game.js` for games, without the importers |
 | `catalogue/`, `library/`, `arrangements/` | The game list; its loops and scores; the in-house editions |
 | `songs/`, `takes/` | Songs written here, and kept versions of pieces |
 | `web/` | The studio: Listen, Sounds, Write, Tune and Compare in one page |

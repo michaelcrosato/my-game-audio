@@ -1,4 +1,5 @@
-// metal.mjs: cymbals, tam-tams and jingles. A plate has too many modes to tell apart, so what is kept is how it behaves
+// metal.mjs: cymbals, tam-tams and jingles, and the bells, blocks and drums struck beside them. A plate has too many modes
+// to tell apart, so what is kept is how it behaves
 // band by band, as measured on recorded instruments: how loud a band gets, how late it peaks and how fast it dies.
 // Below `hiss` Hz each mode is a sine of its own, spread evenly over the octaves; above, they lie so close that they are
 // noise. A softer blow brings less of the top, and later: the energy climbs from the low modes to the high ones, and a
@@ -73,25 +74,64 @@ function ring(p, under, r, n) {
   return low;
 }
 
-// A blow is one of three, at a loudness to the nearest 2 dB, and is kept: an instrument struck a hundred times is made
-// a few times. Oldest out past 32 MB
+// An instrument struck a hundred times is made a few times. Oldest out past 32 MB
 const BLOWS = new Map();
-let kept = 0;
-/** One blow on a plate: `v` is how hard (0 to 1), `r` the note's own random numbers, `n` how many samples. */
+let bytes = 0;
+/** What `make(r)` returns for this `key`, kept for the next blow like it, so it is not to be changed. */
+export function keep(key, make) {
+  let y = BLOWS.get(key);
+  if (!y) {
+    y = Float32Array.from(make(rng(hash(key))));
+    BLOWS.set(key, y);
+    bytes += y.byteLength;
+    while (bytes > 32e6 && BLOWS.size > 1) {
+      const [first, old] = BLOWS.entries().next().value;
+      BLOWS.delete(first);
+      bytes -= old.byteLength;
+    }
+  }
+  return y;
+}
+
+/**
+ * One blow on a plate: `v` is how hard (0 to 1), `r` the note's own random numbers, `n` how many samples. It is one of
+ * three, at a loudness to the nearest 2 dB, and kept.
+ */
 export function plate(p, v, r, n) {
   const under = clamp(-20 * Math.LOG10E * naturalLog(Math.max(v, 0.01) / FF), 0, 24);
   if (p.swell) return ring(p, under, r, n);
-  const step = Math.round(under / 2), key = `${JSON.stringify(p)}:${step}:${Math.floor(r() * 3)}:${n}`;
-  let y = BLOWS.get(key);
-  if (!y) {
-    y = Float32Array.from(ring(p, step * 2, rng(hash(key)), n));
-    BLOWS.set(key, y);
-    kept += y.byteLength;
-    while (kept > 32e6 && BLOWS.size > 1) {
-      const [first, old] = BLOWS.entries().next().value;
-      BLOWS.delete(first);
-      kept -= old.byteLength;
+  const step = Math.round(under / 2);
+  return keep(`${JSON.stringify(p)}:${step}:${Math.floor(r() * 3)}:${n}`, (own) => ring(p, step * 2, own, n));
+}
+
+/** One blow on a triangle, a drum or a block: decaying sines [Hz, amp, T60 s] and the noise of the stick. One of four, kept. */
+export function bell(p, r, n) {
+  return p.swell ? chime(p, r, n) : keep(`${JSON.stringify(p)}:${Math.floor(r() * 4)}:${n}`, (own) => chime(p, own, n));
+}
+function chime(p, r, n) {
+  const y = new Float64Array(n), swell = p.swell ?? 0;
+  for (const [f, a, t60] of p.partials) {
+    if (f > SR * 0.45) continue;
+    const w = (TAU * f * (1 + (r() - 0.5) * 0.004)) / SR, fade = pow(10, -3 / (t60 * SR));
+    const sign = r() < 0.5 ? -1 : 1; // each starts from rest, one way or the other
+    // a partial that dies before the others is left alone once it is over 100 dB down
+    const from = Math.round(swell * SR), end = Math.min(n, from + Math.round(1.8 * t60 * SR));
+    const a1 = 2 * cos(w);
+    let y1 = 0, y2 = -sign * a * sin(w), g = 1;
+    for (let i = 0; i < end; i++) {
+      const x = a1 * y1 - y2;
+      y2 = y1;
+      y1 = x;
+      if (i < from) y[i] += x * (i / from) * (i / from);
+      else {
+        y[i] += x * g;
+        g *= fade;
+      }
     }
   }
-  return Float64Array.from(y);
+  if (p.noise) {
+    const lp = new OnePole(p.noiseLP ?? 6000), fade = exp(-1 / ((p.nd ?? 0.006) * SR));
+    for (let i = 0, g = p.noise, m = Math.min(n, Math.round(0.03 * SR)); i < m; i++, g *= fade) y[i] += lp.lp(r() * 2 - 1) * g;
+  }
+  return y;
 }
