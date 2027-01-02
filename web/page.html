@@ -18,18 +18,19 @@
    COLOUR AND TYPE  graphite deck, white desk, nine family hues, vermilion for play; Instrument Sans, JetBrains Mono for score lines
    LAYOUT  wordmark and tabs, the deck full width, then one view in a 1240px column; phones stack, a slim bar keeps Stop in reach */
 :root{color-scheme:light dark;
-  --bg:light-dark(#ffffff,#0e1014);--ink:light-dark(#15171c,#eceef3);--soft:light-dark(#5a616d,#a3aab7);
-  --line:light-dark(#e2e4e9,#272b34);--card:light-dark(#f5f6f8,#161920);--field:light-dark(#ffffff,#0e1014);
-  --hot:light-dark(#d93d24,#ff6a4f);--hot-ink:light-dark(#b8321c,#ff8b74);--sel:light-dark(#1d4ed8,#93b4ff);
+  --bg:#ffffff;--ink:#15171c;--soft:#5a616d;--line:#e2e4e9;--card:#f5f6f8;--field:#ffffff;--hot:#d93d24;--hot-ink:#b8321c;--sel:#1d4ed8;
   --deck:#15171d;--deck2:#1c1f27;--deck-ink:#eceef3;--deck-soft:#8f97a6;--deck-line:#2b303b;
   --strings:#ff7a66;--woodwinds:#f4c443;--brass:#ff9d42;--percussion:#a7afbd;--keyboards:#58c3f2;--voices:#d28ef2;--band:#3fd4b6;--synth:#8f9cff;--chip:#bde85c;
   --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* (the dark colours stand here twice: light-dark() needs Chromium 123, and the TVs sold in 2025 have 120) */
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1014;--ink:#eceef3;--soft:#a3aab7;--line:#272b34;--card:#161920;--field:#0e1014;--hot:#ff6a4f;--hot-ink:#ff8b74;--sel:#93b4ff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e1014;--ink:#eceef3;--soft:#a3aab7;--line:#272b34;--card:#161920;--field:#0e1014;--hot:#ff6a4f;--hot-ink:#ff8b74;--sel:#93b4ff}
+:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0}
 html{scroll-padding-top:16px}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:hidden;overflow-x:clip}
 a{color:var(--sel)}
 h1,h2,h3{line-height:1.08;letter-spacing:-.015em;text-wrap:balance;margin:0}
 h1{font-size:clamp(22px,2.6vw,28px);font-weight:700}
@@ -72,28 +73,30 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 details>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 
 /* the deck: what is playing, its notes rolling past the playhead */
-.deck{background:var(--deck);color:var(--deck-ink);border-block:1px solid var(--deck-line)}
+.deck{background:var(--deck);color:var(--deck-ink);border:solid var(--deck-line);border-width:1px 0}
 .deck-in{max-width:1240px;margin:0 auto;padding:14px max(4vw,16px);display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) auto;gap:16px;align-items:center}
 .deck .what{font-weight:600;font-size:17px;line-height:1.25}
 .deck .where{font-size:14px;color:var(--deck-soft);font-variant-numeric:tabular-nums}
 .deck .legend{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-size:12px;color:var(--deck-soft)}
 .deck .legend span{display:inline-flex;align-items:center;gap:5px}
 .roll{position:relative;height:150px;border-radius:10px;background:var(--deck2);overflow:hidden}
-.roll canvas{position:absolute;inset:0;width:100%;height:100%}
-.roll .idle{position:absolute;inset:0;display:grid;place-items:center;color:var(--deck-soft);font-size:15px;text-align:center;padding:0 16px}
+.roll canvas{position:absolute;top:0;left:0;width:100%;height:100%}
+.roll .idle{position:absolute;top:0;left:0;width:100%;height:100%;display:grid;place-items:center;color:var(--deck-soft);font-size:15px;text-align:center;padding:0 16px}
 .deck .ctl{display:grid;gap:8px;justify-items:stretch;min-width:9em}
+.deck .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .deck button{background:transparent;color:var(--deck-ink);border-color:var(--deck-line)}
 .deck button.primary{background:var(--hot);border-color:var(--hot);color:#fff}
 .deck label{font-size:13px;color:var(--deck-soft);display:grid;gap:2px}
 .beat{display:inline-flex;gap:5px;vertical-align:middle;margin-left:6px}
 .beat i{width:9px;height:9px;border-radius:50%;border:1px solid var(--deck-soft)}
 .beat i.on{background:var(--hot);border-color:var(--hot)}
-.mini{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--deck);color:var(--deck-ink);border-top:1px solid var(--deck-line);padding:8px max(4vw,16px);display:flex;gap:12px;align-items:center}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--deck);color:var(--deck-ink)}
+.mini{border-top:1px solid var(--deck-line);padding:8px max(4vw,16px);display:flex;gap:12px;align-items:center}
 .mini .t{flex:1;font-size:14px;line-height:1.3;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .mini button{background:transparent;color:var(--deck-ink);border-color:var(--deck-line)}
-html.mini-on{scroll-padding-bottom:calc(var(--mini,64px) + 12px)}html.mini-on body{padding-bottom:var(--mini,64px)}
+html.foot-on{scroll-padding-bottom:calc(var(--foot,64px) + 12px)}html.foot-on body{padding-bottom:var(--foot,64px)}
 
-main.wrap{padding-block:28px 96px}
+main.wrap{padding-top:28px;padding-bottom:96px}
 .intro{margin-bottom:6px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
 .card h4{font-size:19px;margin:0;line-height:1.2}
@@ -202,10 +205,46 @@ main.wrap{padding-block:28px 96px}
 tr.mine td{font-weight:600;color:var(--hot-ink)}
 .progress-t tr.now td:first-child{font-weight:700}
 
+/* a controller or a remote in hand (web/pad.js): the ring, what the buttons do, a list, and a keyboard on the screen */
+html.is-pad :focus{outline:3px solid var(--sel);outline-offset:2px;box-shadow:0 0 0 6px var(--bg)}
+html.is-pad .deck :focus,html.is-pad .over :focus{outline-color:#93b4ff;box-shadow:none}
+html.is-pad .it:focus-within,html.is-pad .grp:focus-within,html.is-pad .crow:focus-within{background:var(--field)}
+html.is-pad .it:focus-within{border-color:var(--sel)}
+html.is-pad .held{outline-width:5px!important;outline-style:double!important}
+.is-tv .files{display:none}
+.is-tv .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:6px;margin:2px -6px 8px}
+.is-tv .filters>*{flex:none}.is-tv .filters input{flex:0 0 230px}
+.hints{border-top:1px solid var(--deck-line);padding:7px max(4vw,16px);display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;line-height:1.4}
+.is-tv .hints,.is-tv .mini{padding-bottom:max(2.5vh,8px)}
+.hints span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.hints b{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;padding:0 .4em;border-radius:1em;border:1px solid #444b59;background:#23272f;font-size:13px;line-height:1}
+.hints [data-b=press]{color:#8fb8ff}.hints [data-b=back]{color:#ff8e98}.hints [data-b=pause]{color:#f28fd2}.hints [data-b=tune]{color:#5fd6a8}
+.hints .xbox[data-b=press]{color:#7ed957}.hints .xbox[data-b=pause]{color:#6fb2ff}.hints .xbox[data-b=tune]{color:#ffd24d}
+.under{outline:2px solid var(--sel);outline-offset:2px}.under~.chip{display:none}
+.over{position:fixed;z-index:6;background:var(--deck);color:var(--deck-ink);border:1px solid #3a4150;box-shadow:0 14px 44px rgba(0,0,0,.5)}
+.over button{background:var(--deck2);color:var(--deck-ink);border-color:var(--deck-line)}
+.over button:focus{background:#2c3a5e}
+.pick{top:4vh;bottom:calc(var(--foot,0px) + 2vh);left:50%;width:min(30em,92vw);transform:translateX(-50%);border-radius:14px;overflow-y:auto;padding:10px;display:grid;gap:4px;align-content:start}
+.pick button{width:100%;justify-content:flex-start;text-align:left;border-radius:10px;padding:0 14px;font-weight:500}
+.pick button[aria-current=true]{font-weight:700;border-color:var(--hot)}
+.pick h4,.keys h4{margin:6px 6px 2px;font-size:14px;color:var(--deck-soft);font-weight:600}
+.keys{left:0;right:0;bottom:var(--foot,0px);border-width:1px 0 0;padding:8px max(4vw,16px) 6px}
+html.is-writing .mini{display:none}
+html.is-writing textarea.under{min-height:0;height:22vh!important}
+.keys h4{margin:0 0 4px;display:flex;justify-content:space-between;gap:12px}
+.keys .line{font:16px/1.4 var(--mono);background:var(--deck2);border:1px solid var(--deck-line);border-radius:8px;padding:5px 10px;min-height:34px;margin-bottom:8px;white-space:pre;overflow:hidden}
+.keys .line div{min-height:1.4em}
+.keys .line i{display:inline-block;width:2px;height:1.15em;margin:0 -1px;vertical-align:text-bottom;background:var(--hot)}
+.keys .row{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;max-width:860px;margin:0 auto 5px}
+.keys .row button{min-height:38px;border-radius:8px;padding:0 4px;font-size:17px}
+.keys .row .wide{font-size:14px}
+@media(max-height:640px){.keys .row button{min-height:33px}}
+.keys button[aria-pressed=true]{background:var(--deck-ink);color:var(--deck)}
+@media(min-width:701px) and (max-width:1200px){.grp{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto}.grp .ms{grid-area:1/3}.grp label+label{grid-column:2/-1}}
 @media(max-width:900px){.write,.tune{grid-template-columns:minmax(0,1fr)}.deck-in{grid-template-columns:minmax(0,1fr) auto}.deck .roll{grid-column:1/-1;grid-row:2}}
 @media(max-width:700px){.crow,.axis{grid-template-columns:44px minmax(0,1fr) 3.6em 3.6em}.crow .track,.axis{display:none}.blind .crow{grid-template-columns:40px minmax(0,1fr) auto;gap:8px;padding:8px}
   .grp{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grp .nm{grid-column:1/-1}.grp .ms{align-self:end}}
-@media(max-width:600px){.top{padding-block:10px}nav.tabs{margin-left:0;width:100%}nav.tabs a{padding:0 12px}.roll{height:112px}.lib .it{grid-template-columns:44px minmax(0,1fr) auto}.lib .it>:nth-child(-n+2){grid-row:1/3}.lib .it>.n{align-self:end}.lib .it>.small{grid-column:3;align-self:start;justify-self:end}.lib .it>.do{grid-column:1/-1}table{font-size:13px}th,td{padding:6px 4px}.deck .legend{display:none}}
+@media(max-width:600px){.top{padding-top:10px;padding-bottom:10px}nav.tabs{margin-left:0;width:100%}nav.tabs a{padding:0 12px}.roll{height:112px}.lib .it{grid-template-columns:44px minmax(0,1fr) auto}.lib .it>:nth-child(-n+2){grid-row:1/3}.lib .it>.n{align-self:end}.lib .it>.small{grid-column:3;align-self:start;justify-self:end}.lib .it>.do{grid-column:1/-1}table{font-size:13px}th,td{padding:6px 4px}.deck .legend{display:none}}
 @media(prefers-reduced-motion:no-preference){.track .pt{transition:left .4s ease}}
 </style>
 </head>
@@ -213,7 +252,7 @@ tr.mine td{font-weight:600;color:var(--hot-ink)}
 <header class="top">
   <h1>my-game-audio studio</h1>
   <span class="ver" id="version"></span>
-  <nav class="tabs" aria-label="Studio">
+  <nav class="tabs" aria-label="Studio" data-pad-group>
     <a href="#listen" data-view="listen">Listen</a>
     <a href="#sounds" data-view="sounds">Sounds</a>
     <a href="#write" data-view="write">Write</a>
@@ -231,7 +270,7 @@ tr.mine td{font-weight:600;color:var(--hot-ink)}
     </div>
     <div class="roll" id="roll"><canvas id="roll-c" aria-label="The notes of the music playing, as a piano roll"></canvas><div class="idle" id="roll-idle">The notes of whatever plays scroll here, coloured by instrument family.</div></div>
     <div class="ctl">
-      <button type="button" class="primary" id="stop-all" disabled>Stop</button>
+      <div class="two"><button type="button" id="pause-all" disabled>Pause</button><button type="button" class="primary" id="stop-all" disabled>Stop</button></div>
       <label>Music volume<input type="range" id="music-vol" min="0" max="1" step="0.01" aria-label="Music volume"></label>
       <span class="where"><span id="cache"></span><span class="beat" id="beat" aria-hidden="true"></span></span>
     </div>
@@ -246,16 +285,16 @@ tr.mine td{font-weight:600;color:var(--hot-ink)}
     </div>
     <h3>Loops for games</h3>
     <p class="note" id="loops-note"></p>
-    <div class="filters" id="loop-filters"><input type="search" id="loop-q" placeholder="Search loops: sea, march, Brahms…" aria-label="Search the loops"></div>
+    <div class="filters" id="loop-filters" data-pad-group><input type="search" id="loop-q" placeholder="Search loops: sea, march, Brahms…" aria-label="Search the loops"></div>
     <p class="note" id="loop-scene"></p>
-    <div class="lib" id="loops"></div>
+    <div class="lib" id="loops" data-pad-start></div>
     <h3>Game music written here</h3>
     <div class="cards" id="songs"></div>
     <h3>Concert pieces, imported from their scores</h3>
     <div class="cards" id="concert"></div>
     <h3 id="library-h">The library</h3>
     <p class="note" id="library-note"></p>
-    <div class="filters" id="lib-filters"><input type="search" id="lib-q" placeholder="Search title, composer or instrument" aria-label="Search the library"></div>
+    <div class="filters" id="lib-filters" data-pad-group><input type="search" id="lib-q" placeholder="Search title, composer or instrument" aria-label="Search the library"></div>
     <div class="lib" id="library"></div>
   </section>
 
@@ -264,8 +303,8 @@ tr.mine td{font-weight:600;color:var(--hot-ink)}
       <h2 id="sounds-h">Sounds</h2>
       <p class="lede" id="board-note"></p>
     </div>
-    <div class="filters" id="sfx-filters"><input type="search" id="sfx-q" placeholder="Search sounds: coin, door, rain…" aria-label="Search the sound effects"></div>
-    <div class="sfx" id="board"></div>
+    <div class="filters" id="sfx-filters" data-pad-group><input type="search" id="sfx-q" placeholder="Search sounds: coin, door, rain…" aria-label="Search the sound effects"></div>
+    <div class="sfx" id="board" data-pad-start></div>
     <h3>Voices</h3>
     <p class="note">Fourteen characters say a line in words, or in gibberish: a blip a syllable on its vowel, a pitch contour from the punctuation and the emotion. The music ducks while they talk.</p>
     <div class="card" style="max-width:780px">
@@ -291,12 +330,12 @@ tr.mine td{font-weight:600;color:var(--hot-ink)}
       <div class="card" id="drop">
         <div class="row">
           <label class="f" style="flex:1 1 220px">Start from<select id="example"></select></label>
-          <label class="f" style="flex:1 1 220px">Or open a file<input type="file" id="score-file" accept=".abc,.mxl,.musicxml,.xml,.mid,.midi,.krn,.mjs,.js,.txt" aria-label="Open a score: ABC, MusicXML, MIDI, Humdrum or a song file"></label>
+          <label class="f files" style="flex:1 1 220px">Or open a file<input type="file" id="score-file" accept=".abc,.mxl,.musicxml,.xml,.mid,.midi,.krn,.mjs,.js,.txt" aria-label="Open a score: ABC, MusicXML, MIDI, Humdrum or a song file"></label>
         </div>
         <textarea id="src" spellcheck="false" autocomplete="off" aria-label="Sheet music"></textarea>
         <div class="row">
           <span class="pill" id="fmt">ABC</span>
-          <button type="button" class="primary" id="w-play">Play</button>
+          <button type="button" class="primary" id="w-play" data-pad-start>Play</button>
           <button type="button" id="w-tune" disabled>Tune it</button>
           <button type="button" id="w-copy" disabled>Copy as a song file</button>
           <button type="button" id="w-midi" disabled hidden>Save as MIDI</button>
@@ -329,11 +368,11 @@ tr.mine td{font-weight:600;color:var(--hot-ink)}
       <p class="lede" id="t-sub">Open any song, then change its tempo, key, instruments and mix, and hear each change as it plays. The score below is what the sheet music became; change it and use it too.</p>
     </div>
     <div class="row" style="margin-bottom:14px">
-      <label class="f" style="flex:1 1 280px;max-width:460px">Song<select id="t-pick"></select></label>
+      <label class="f" style="flex:1 1 280px;max-width:460px">Song<select id="t-pick" data-pad-start></select></label>
     </div>
     <div class="tune" id="t-main" hidden>
       <div class="card" id="t-global">
-        <div class="row"><button type="button" class="primary" id="t-play">Play</button><button type="button" id="t-reset">Reset</button></div>
+        <div class="row"><button type="button" class="primary" id="t-play" data-pad-start>Play</button><button type="button" id="t-reset">Reset</button></div>
         <label class="f">Start at<select id="t-from"></select></label>
         <div class="knob"><span>Tempo</span><input type="range" id="t-tempo" min="50" max="150" step="5" aria-label="Tempo"><output id="t-tempo-o"></output></div>
         <div class="knob"><span>Key, in semitones</span><input type="range" id="t-tr" min="-12" max="12" step="1" aria-label="Transpose"><output id="t-tr-o"></output></div>
@@ -405,7 +444,10 @@ tr.mine td{font-weight:600;color:var(--hot-ink)}
   </section>
 </main>
 
-<div class="mini" id="mini" hidden><span class="t" id="mini-t"></span><button type="button" class="small" id="mini-stop">Stop</button></div>
+<div class="foot" id="foot">
+  <div class="mini" id="mini" hidden><span class="t" id="mini-t"></span><button type="button" class="small" id="mini-stop" data-pad-skip>Stop</button></div>
+  <div class="hints" id="hints" hidden></div>
+</div>
 
 <script>/*DIST*/</script>
 <script type="application/json" id="data">/*DATA*/</script>

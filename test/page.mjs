@@ -17,6 +17,7 @@ const timer = (every) => (fn, ms = 0, ...args) => {
 globalThis.setTimeout = timer(false);
 globalThis.setInterval = timer(true);
 globalThis.clearTimeout = globalThis.clearInterval = (id) => world.timers.delete(id);
+performance.now = () => world.ms;
 
 /** An AudioContext that plays by that clock. */
 export class Context {

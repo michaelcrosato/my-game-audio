@@ -17,7 +17,8 @@ const engine = (file) => fileURLToPath(new URL(`../engine/${file}`, import.meta.
 const bundle = async (entry, plugins = []) => (await build({
   entryPoints: [engine(entry)], plugins,
   bundle: true, format: 'iife', globalName: '__mga', write: false, minify: true, legalComments: 'none',
-  target: ['es2022'], platform: 'browser', logLevel: 'error',
+  // Chromium 85 is the browser of Samsung's TVs of 2022. It has the two that esbuild would rewrite for it, at 7 KB, over rare cases
+  target: ['es2022', 'chrome85'], supported: { 'optional-chain': true, 'regexp-unicode-property-escapes': true }, platform: 'browser', logLevel: 'error',
   define: { 'import.meta.url': '"about:blank"' },
 })).outputFiles[0].text.trim();
 const noImporters = { name: 'no-importers', setup: (b) => b.onResolve({ filter: /\/importers\.mjs$/ }, () => ({ path: engine('no-importers.mjs') })) };

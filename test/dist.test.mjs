@@ -54,3 +54,36 @@ test('the build for games plays the same samples, reads no score files and is a 
   for (let i = 0; i < 50 && !posted.length; i++) await new Promise((r) => setTimeout(r, 10));
   assert.match(posted[0]?.message ?? '', /made for games, plays finished songs; dist\/my-game-audio\.js reads score files too/);
 });
+
+// What came to browsers after Chromium 85, the one in Samsung's TVs of 2022: a page there has only what engine/fill.mjs brings
+const NEWER = `
+  const proto = (x) => Object.getPrototypeOf(x), typed = proto(Int8Array).prototype;
+  for (const [on, names] of [
+    [Array.prototype, 'at findLast findLastIndex toSorted toReversed toSpliced with'], [typed, 'at findLast findLastIndex toSorted toReversed with'],
+    [String.prototype, 'at isWellFormed toWellFormed'], [Object, 'hasOwn groupBy'], [Map, 'groupBy'], [Promise, 'withResolvers try'], [Array, 'fromAsync'],
+    [Set.prototype, 'union intersection difference symmetricDifference isSubsetOf isSupersetOf isDisjointFrom'],
+    [proto(proto([].values())), 'map filter take drop flatMap reduce toArray forEach some every find'],
+  ]) for (const name of names.split(' ')) delete on[name];
+  delete globalThis.Iterator;`;
+test('both builds play, speak and read scores in the browser of a TV from 2022', async () => {
+  const { readFileSync } = await import('node:fs');
+  const vm = await import('node:vm');
+  const song = excerpt(await loadSong('chiptune')), want = renderSong(song);
+  for (const file of ['my-game-audio.js', 'my-game-audio.game.js']) {
+    const ctx = vm.createContext({ TextDecoder, TextEncoder });
+    vm.runInContext(NEWER, ctx);
+    assert.equal(vm.runInContext('typeof [].at + typeof Object.hasOwn + typeof [].values().map', ctx), 'undefinedundefinedundefined');
+    vm.runInContext(readFileSync(`${root}dist/${file}`, 'utf8'), ctx);
+    const A = ctx.MyGameAudio, got = A.renderSong(song);
+    assert.equal(sha256(got.L, got.R), sha256(want.L, want.R));
+    for (const name of ['coin', 'thunder', 'car_pass']) if (A.SOUNDS[name]) assert.ok(A.renderSfx(A.SOUNDS[name], { seed: 1 }).L.length > 0);
+    assert.ok(A.speak('Well met, traveller! It is 12:30.', 'merchant').L.length > 0);
+    if (!A.importScore) continue;
+    for (const score of ['test/scores/features.musicxml', 'test/scores/kern_study.krn', 'library/scores/schumann-traumerei.mid']) {
+      const read = await A.importScore(new Uint8Array(readFileSync(root + score)), { fileName: score });
+      assert.deepEqual(Array.from(A.arrange(read.song).errors), [], score);
+      assert.ok(A.critic(read.song).warnings);
+    }
+    assert.ok((await A.importScore('X:1\nT:A\nM:4/4\nL:1/4\nQ:1/4=120\nK:C\nV:1 name="Flute"\n!p!c (e g) Tc |]')).song.parts);
+  }
+});

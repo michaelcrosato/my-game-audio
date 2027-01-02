@@ -48,6 +48,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run page:test
+      - run: npm run pad:test
       # The host Chrome package supplies a sandbox permitted by Ubuntu's
       # security profile. Keep the playback probe sandboxed on CI too.
       - run: npm run music:test

@@ -4,6 +4,46 @@ All notable changes to my-game-audio. Versions follow [semantic versioning](http
 alters the rendered samples of existing songs bumps the version, says so here, and rewrites `test/golden.json`
 (`npm run golden -- --write`).
 
+## 0.32.1 (2027-01-01)
+
+The studio works from the sofa, with a PS5's controller or a TV's remote alone, and a game's sound starts for whoever holds one.
+No song, sound effect or voice sounds different. Nobody has tried it with a real DualSense or on a real TV yet: it was checked
+with a made-up controller, a remote's keys, and the browsers that TVs of 2022 to 2025 have.
+
+### The studio, with a controller or a remote
+
+- **A controller** (a DualSense, or any pad the browser knows) does all that a mouse can, but for two things: opening a file, which
+  needs the computer's own window, and following a link to another site, from where no button leads back. The D-pad or the left stick
+  goes to the nearest control, Cross presses it, Circle closes, then goes to where the view begins, then to the view before. Square
+  pauses, Triangle tunes the song in focus, L1 and R1 change the view, L2 and R2 turn a page, the right stick scrolls, Create
+  searches. The buttons are drawn along the foot of the page, as PlayStation's shapes or Xbox's letters.
+- **A TV's remote** does the same with its arrows, OK and Back, and with the keys for play, pause, stop, rewind, fast forward and
+  channels where it has them (Samsung's, LG's and Fire TV's numbers for them).
+- Cross or OK takes hold of a slider, and left and right move it. A list opens as one that a controller can work, and a field opens
+  a keyboard on the screen, with the signs that ABC is written in, so a tune can be searched for or written from the sofa.
+- From the start of every view, directions alone reach every control and come back from it: up to 596 of them, on the screens
+  of a TV, a desktop and a phone.
+- In 52in1 the studio keeps to its rules for a game's page: PS, and Create held with Options, open 52in1's bar and do
+  nothing here, and a remote's Back leaves the studio only once there is nothing left to close or go back to.
+- **Pause**, for everyone: a button beside Stop. And the button that plays a loop, a song or a piece stops it while it plays.
+
+### On a TV, and on other slow devices
+
+- **The studio and the engine run in the browsers of TVs from 2022 on** (Chromium 85). The studio did not start on those of 2022,
+  and had lost its colours on all up to 2025.
+- **An orchestra keeps up on a slow chip.** Where a stream's first two seconds take longer than two and a half to make, it begins
+  again with three players to a section, which renders two to four times as fast, until the exact loop takes over with all of them.
+  `createPlayer({ stream: 'light' })` begins so, as the studio does on a TV. With one processor core for the whole browser, *Open
+  road* was silent for 12% of its first fourteen seconds and the *Brandenburg engine* for 13%. As on a TV, neither is now.
+- In Tune, the level of each part has its slider again on a screen 701 to 1200 pixels wide. It had shrunk to a dot.
+
+### Games
+
+- **The sound wakes by itself** at the player's first tap, key or controller button. The guide's example called `unlock()`
+  at a tap alone, and a game made after it stayed silent for a player with a controller or a remote. Calling it still does no harm.
+  (Safari counts no controller's button: there it is the first tap or key.)
+- `dist/` brings the few standard methods that a TV's browser lacks, and a test runs it without them.
+
 ## 0.32.0 (2027-01-01)
 
 A score is played as it is written, music starts sooner, and a game has engines. Eight agents used and read the tools as

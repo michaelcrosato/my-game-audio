@@ -18,6 +18,12 @@ const h = (tag, attrs = {}, ...kids) => {
   return e;
 };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// Two that a TV's browser may lack (Samsung's of 2022 is Chromium 85; the engine's file brings the ones that it needs)
+Element.prototype.replaceChildren ??= function (...kids) {
+  this.textContent = '';
+  this.append(...kids);
+};
+const copyOf = (x) => (window.structuredClone ? structuredClone(x) : JSON.parse(JSON.stringify(x)));
 // conveniences kept on this device only (a remembered view, the last text written): the page works without them
 const store = {
   get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
@@ -32,13 +38,17 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const fold = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const ICON = {
   play: '<svg viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg>',
+  stop: '<svg viewBox="0 0 16 16"><path d="M2.5 2.5h11v11h-11z"/></svg>',
   pause: '<svg viewBox="0 0 16 16"><path d="M3 1.5h3.5v13H3zM9.5 1.5H13v13H9.5z"/></svg>',
 };
 const SONGS = DATA.songs;
 const titleOf = (song) => (song.by && song.group !== 'game' ? `${song.title}, ${song.by}` : song.title ?? 'Untitled');
 $('#version').textContent = `engine ${A.VERSION}`;
 
-const player = A.createPlayer();
+// A TV has a remote and no keyboard (?tv, for a browser that does not say that it is one's). Its chip is a cheap phone's: an
+// orchestra begins with fewer players there, until its loop is ready
+const tv = isTv(navigator.userAgent, matchMedia('(any-pointer: none)').matches) || /[?&]tv\b/.test(location.search);
+const player = A.createPlayer({ stream: tv ? 'light' : true });
 // the music volume is the page's slider (a page for listening: full, where a game starts at 10%). A host that hands
 // its pages the player's volumes, as 52in1 does in window.AIHubSettings (music, and effects for every other sound,
 // voices included), scales them as its games do, and again when they change.
@@ -65,12 +75,21 @@ function show(view) {
   $$('nav.tabs a').forEach((a) => (a.dataset.view === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   store.set('mga-studio:view', view);
   demo.view = view;
+  demo.shown?.();
 }
+const steps = { add: true }; // (a remote's Back leaves the page from any view: web/pad.js)
 const go = (view) => {
-  if (location.hash !== `#${view}`) location.hash = view;
-  else show(view);
+  if (location.hash === `#${view}`) return show(view);
+  if (steps.add) return void (location.hash = view);
+  history.replaceState(history.state, '', `#${view}`);
+  show(view);
 };
-addEventListener('hashchange', () => show(location.hash.slice(1)));
+for (const a of $$('nav.tabs a')) a.addEventListener('click', (e) => {
+  if (steps.add) return;
+  e.preventDefault();
+  go(a.dataset.view);
+});
+addEventListener('hashchange', () => location.hash !== `#${demo.view}` && show(location.hash.slice(1)));
 
 // --- instrument families: the roll's colours and the Tune view's dots ------------------------------------------------
 const FAMILIES = { strings: 'Strings', woodwinds: 'Woodwinds', brass: 'Brass', percussion: 'Percussion', keyboards: 'Keys', voices: 'Voices', band: 'Band', synth: 'Synth', chip: 'Chip' };
@@ -242,18 +261,13 @@ player.onBeat((p) => {
   if (demo.log.length > 400) demo.log.splice(0, 200);
   beatDots.forEach((d, i) => d.classList.toggle('on', i === p.beat));
 });
-function stopAll() {
-  player.stop({ fade: 0.4 }); // a start still pending is cancelled too
+function stopMusic() {
+  player.stop({ fade: paused ? 0 : 0.4 }); // a start still pending is cancelled too
   clearTimeout(tuneT2);
-  for (const [name, bed] of Object.entries(beds)) if (bed) {
-    bed.stop(0.1);
-    delete beds[name];
-    document.getElementById('sfx-' + name).setAttribute('aria-pressed', 'false');
-  }
-  speechRequest++;
-  demo.speaking?.stop();
-  demo.speaking = null;
+  tuneT2 = 0;
+  tune.late = false;
   stopClip();
+  if (paused) pause(false);
   now.starting = null;
   playToken++;
   now.kind = null;
@@ -264,8 +278,46 @@ function stopAll() {
   refresh();
   kick();
 }
+function stopAll() {
+  for (const [name, bed] of Object.entries(beds)) if (bed) {
+    bed.stop(0.1);
+    delete beds[name];
+    document.getElementById('sfx-' + name).setAttribute('aria-pressed', 'false');
+  }
+  speechRequest++;
+  demo.speaking?.stop();
+  demo.speaking = null;
+  stopMusic();
+}
 $('#stop-all').addEventListener('click', stopAll);
 $('#mini-stop').addEventListener('click', stopAll);
+// Everything stands still, the clock too, and goes on from there. What was on its way waits as well: a song still being fetched, or a
+// change made in Tune (`tune.late`), which is heard once the music goes on
+let paused = false;
+function pause(on = !paused) {
+  if (on === paused || (on && $('#pause-all').disabled)) return;
+  paused = on;
+  if (now.kind === 'clip' && clip.button) on ? clipAudio.pause() : clipAudio.play().catch(stopClip);
+  player.pause(on);
+  if (on && tuneT2) {
+    clearTimeout(tuneT2);
+    tuneT2 = 0;
+    tune.late = true;
+  } else if (!on && tune.late) {
+    tune.late = false;
+    if (now.tune) playTune(true);
+  }
+}
+$('#pause-all').addEventListener('click', () => pause());
+// a press that plays something: the page may sound, and a pause is over
+const wake = () => {
+  if (paused) {
+    stopClip();
+    tune.late = false;
+    pause(false);
+  }
+  return player.unlock();
+};
 const vol = $('#music-vol');
 vol.value = ownMusic;
 vol.addEventListener('input', () => {
@@ -275,13 +327,14 @@ vol.addEventListener('input', () => {
 });
 // the slim bar at the bottom keeps Stop in reach once the deck has scrolled away
 let deckSeen = true;
-// the bar that stands in for the deck sits over the page's foot: the page keeps clear of it (html.mini-on), and what
-// scrolls into view stops above it
-const miniRO = new ResizeObserver(() => {
-  const px = $('#mini').offsetHeight;
-  if (px) document.documentElement.style.setProperty('--mini', `${px}px`);
+// what is fixed at the page's foot (the bar that stands in for the deck, and a controller's buttons): the page keeps clear
+// of it (html.foot-on), and what scrolls into view stops above it
+const footRO = new ResizeObserver(() => {
+  const px = $('#foot').offsetHeight;
+  document.documentElement.style.setProperty('--foot', `${px}px`);
+  document.documentElement.classList.toggle('foot-on', px > 0);
 });
-miniRO.observe($('#mini'));
+footRO.observe($('#foot'));
 new IntersectionObserver((es) => { deckSeen = es[0].isIntersecting; }).observe($('#deck'));
 setInterval(() => {
   const p = player.pos;
@@ -289,20 +342,23 @@ setInterval(() => {
     Object.assign(now, { kind: null, tune: false, ended: true });
     demo.playing = null;
   }
-  const music = now.kind === 'music' && p.playing, clipOn = now.kind === 'clip' && !clipAudio.paused;
+  const music = now.kind === 'music' && p.playing, clipOn = now.kind === 'clip' && (paused ? !!clip.button : !clipAudio.paused);
   let where = 'Press play on anything below.';
   if (now.starting) where = 'Starting…';
   else if (music) where = now.loop ? `cue ${p.cue} · bar ${p.bar + 1} · beat ${p.beat + 1}${p.inIntro ? ' · intro' : ''}` : `${clock(p.time)}${now.length ? ` of ${clock(now.length)}` : ''} · bar ${p.bar + 1}`;
   else if (clipOn) where = `${clock(clipAudio.currentTime)} of ${clock(clipAudio.duration)} · recorded clip`;
   else if (now.ended) where = 'Played to the end.';
   else if (now.kind) where = 'Stopped.';
+  if (paused) where = `Paused · ${where}`;
   $('#pos').textContent = where;
-  $('#stop-all').disabled = !music && !clipOn && !now.starting && !demo.speaking && !Object.values(beds).some(Boolean);
+  const sounds = music || clipOn || !!demo.speaking || Object.values(beds).some(Boolean);
+  $('#stop-all').disabled = !sounds && !now.starting;
+  $('#pause-all').disabled = !sounds && !paused;
+  $('#pause-all').textContent = paused ? 'Resume' : 'Pause';
   const s = player.stats;
   $('#cache').textContent = s.renders || s.cacheHits ? `${plural(s.renders, 'render')}, ${s.cacheHits} from cache ` : '';
   const mini = $('#mini');
   mini.hidden = deckSeen || !(music || clipOn);
-  document.documentElement.classList.toggle('mini-on', !mini.hidden);
   if (!mini.hidden) $('#mini-t').textContent = `${now.title} · ${where}`;
   if (music && now.loop && p.cue && p.cue !== now.cue) {
     now.cue = p.cue;
@@ -348,22 +404,34 @@ async function playOnce(song, info = {}) {
 }
 
 // --- Listen: loops, game songs, concert pieces, the library -----------------------------------------------------------
-const cards = {}, loopRows = [];
+const cards = {}, loopRows = [], libRows = [];
+// a row's button: it plays, and while that plays it stops
+function mark(r, on) {
+  if (on === r.on) return;
+  r.on = on;
+  r.row.classList.toggle('on', on);
+  r.button.classList.toggle('on', on);
+  r.button.innerHTML = on ? ICON.stop : ICON.play;
+  r.button.setAttribute('aria-label', `${on ? 'Stop' : 'Play'} ${r.it.title}`);
+}
 function refresh() {
   for (const r of loopRows) {
     const on = !!r.song && player.cur?.song === r.song;
-    r.row.classList.toggle('on', on);
+    mark(r, on);
     r.controls.hidden = !on || !!player.cur.ending || !r.controls.childElementCount;
   }
+  for (const r of libRows) mark(r, demo.playing === `lib:${r.it.id}`);
   for (const [name, c] of Object.entries(cards)) {
     const cur = player.cur && player.cur.song === SONGS[name] ? player.cur : null;
     c.card.classList.toggle('on', !!cur);
+    c.play.textContent = cur ? 'Stop' : 'Play';
     c.status.textContent = cur ? (cur.streaming ? 'Playing while it renders' : cur.once ? 'Playing' : `Looping cue ${cur.cue}, rendered in ${((cur.d.stats?.renderMs ?? 0) / 1000).toFixed(1)} s`) : c.idle;
     for (const [cue, b] of Object.entries(c.cueButtons)) b.setAttribute('aria-pressed', String(!!cur && cur.cue === cue));
   }
 }
 demo.play = async (name, o = {}) => {
   const t0 = performance.now();
+  await wake();
   const inst = await playLoop(SONGS[name], o, { name, title: titleOf(SONGS[name]) });
   demo.startMs = performance.now() - t0;
   refresh();
@@ -374,23 +442,25 @@ function songCard(name, song) {
   const status = h('p', { class: 'status', id: `status-${name}` });
   const card = h('article', { class: 'card', id: `card-${name}` },
     h('h4', { text: song.title }), h('div', { class: 'meta', text: (song.group === 'game' ? [song.style?.split(':')[0], song.key, song.bpm && `${song.bpm} BPM`] : [song.by, song.key]).filter(Boolean).join(' · ') }));
-  const cueButtons = {};
+  const cueButtons = {}, playing = () => player.cur?.song === song;
   const row = h('div', { class: 'row' });
+  const play = (start) => h('button', { type: 'button', class: 'primary', id: `play-${name}`, onclick: () => (playing() ? stopMusic() : start()) }, 'Play');
   if (song.group === 'game') {
-    row.append(h('button', { type: 'button', class: 'primary', id: `play-${name}`, onclick: () => demo.play(name) }, 'Play'));
+    row.append(play(() => demo.play(name)));
     if (cues.length > 1) for (const cue of cues) {
       cueButtons[cue] = h('button', { type: 'button', class: 'small', id: `cue-${name}-${cue}`, 'aria-pressed': 'false', onclick: async () => {
+        await wake();
         if (player.cur?.song !== song) await demo.play(name, { cue });
         else await player.cue(cue, { at: 'bar' });
         refresh();
       } }, cue);
       row.append(cueButtons[cue]);
     }
-    for (const st of Object.keys(song.stingers ?? {})) row.append(h('button', { type: 'button', class: 'small', id: `sting-${name}-${st}`, title: 'A stinger: a short tune over the music, on the beat', onclick: () => player.cur?.song === song && player.sting(st, { at: 'beat' }) }, `+ ${st}`));
+    for (const st of Object.keys(song.stingers ?? {})) row.append(h('button', { type: 'button', class: 'small', id: `sting-${name}-${st}`, title: 'A stinger: a short tune over the music, on the beat', onclick: () => player.cur?.song === song && wake() && player.sting(st, { at: 'beat' }) }, `+ ${st}`));
   } else {
-    row.append(h('button', { type: 'button', class: 'primary', id: `play-${name}`, onclick: () => playOnce(song, { name, title: titleOf(song) }) }, 'Play'));
+    row.append(play(() => wake() && playOnce(song, { name, title: titleOf(song) })));
   }
-  row.append(h('button', { type: 'button', class: 'small', id: `tune-${name}`, onclick: () => openTune(song, { title: titleOf(song), origin: `song:${name}` }) }, 'Tune it'));
+  row.append(h('button', { type: 'button', class: 'small tune-it', id: `tune-${name}`, onclick: () => openTune(song, { title: titleOf(song), origin: `song:${name}` }) }, 'Tune it'));
   card.append(row);
   if (layers.length) {
     const box = h('div', { class: 'layers' });
@@ -399,7 +469,7 @@ function songCard(name, song) {
   }
   const idle = song.group === 'game' ? `${plural(cues.length, 'cue')}${layers.length ? `, ${plural(layers.length, 'layer')}` : ''}${Object.keys(song.stingers ?? {}).length ? `, ${plural(Object.keys(song.stingers).length, 'stinger')}` : ''}` : `${plural(Object.keys(song.parts).length, 'part')}, plays once`;
   card.append(status, h('p', { class: 'note', text: song.note ?? '' }));
-  cards[name] = { card, status, cueButtons, idle };
+  cards[name] = { card, status, cueButtons, idle, play: $('button', row) };
   return card;
 }
 for (const [name, song] of Object.entries(SONGS)) $(song.group === 'game' ? '#songs' : '#concert').append(songCard(name, song));
@@ -420,16 +490,30 @@ async function loopSong(it, say) {
   }
   return it.music;
 }
+// Tune, asked for with a song that is still to be fetched: twice is once, and whoever went on to something else meanwhile stays there.
+// Whoever went ahead to Tune gets it there, until something is changed in the song that lies there
+const wish = { of: null, view: '' };
+function wished(of) {
+  if (wish.of === of) return false;
+  Object.assign(wish, { of, view: demo.view });
+  return true;
+}
+function still(of) {
+  if (wish.of !== of) return false;
+  wish.of = null;
+  return (demo.view === wish.view || demo.view === 'tune') && !demo.pad.layers.length;
+}
 async function loopOpen(r, what) {
   const { it, st } = r, say = (t) => { st.textContent = t ? `${r.about} · ${t}` : r.about; };
+  if (what === 'tune' && !wished(it)) return;
   const token = what === 'play' ? starting(it.title) : null;
   try {
-    await player.unlock();
+    if (what === 'play') await wake();
     r.song = await loopSong(it, say);
     if (token != null && token !== playToken) return say('');
     if (what === 'tune') {
       say('');
-      return openTune(r.song, { title: it.title, origin: `loop:${it.id}` });
+      return still(it) && openTune(r.song, { title: it.title, origin: `loop:${it.id}` });
     }
     say('Starting…');
     await playLoop(r.song, it.intensity ? { intensity: +r.intensity.value } : {}, { title: it.title, name: `loop:${it.id}` });
@@ -437,13 +521,14 @@ async function loopOpen(r, what) {
     refresh();
   } catch (e) {
     startFailed(token);
+    still(it);
     say(`could not play: ${e.message}. Open the published page, or run npm run page -- --serve.`);
   }
 }
 for (const it of DATA.loops) {
   const r = { it, song: null, about: [it.by, it.scoring].filter(Boolean).join(' · '), text: fold(`${it.title} ${it.by} ${it.scoring} ${it.feel} ${it.care} ${it.id}`) };
   const slider = (label, value, oninput) => h('input', { type: 'range', min: 0, max: 1, step: 0.01, value, 'aria-label': `${label}, ${it.title}`, oninput: (e) => oninput(+e.target.value) });
-  const button = h('button', { type: 'button', class: 'play', id: `loop-${it.id}`, 'aria-label': `Play ${it.title}`, onclick: () => loopOpen(r, 'play') });
+  const button = r.button = h('button', { type: 'button', class: 'play', id: `loop-${it.id}`, 'aria-label': `Play ${it.title}`, onclick: () => (r.on ? stopMusic() : loopOpen(r, 'play')) });
   button.innerHTML = ICON.play;
   r.st = h('div', { class: 's', text: r.about });
   r.intensity = it.intensity ? slider('Intensity', 1, (x) => player.intensity(x)) : null;
@@ -453,7 +538,7 @@ for (const it of DATA.loops) {
   r.row = h('div', { class: 'it', 'data-loop': it.id }, button,
     h('div', {}, h('div', { class: 't', text: it.title }), r.st, h('div', { class: 'f' }, it.feel, '. ', h('span', { text: it.care }))),
     h('div', { class: 'n' }, clock(it.seconds), h('br'), it.energy),
-    h('button', { type: 'button', class: 'small', onclick: () => loopOpen(r, 'tune') }, 'Tune'), r.controls);
+    h('button', { type: 'button', class: 'small tune-it', onclick: () => loopOpen(r, 'tune') }, 'Tune'), r.controls);
   loopRows.push(r);
 }
 const loopFilters = $('#loop-filters');
@@ -477,17 +562,18 @@ $('#library-note').textContent = `${LIB.length} famous public-domain pieces, kep
 let libGroup = 'all';
 const libFilters = $('#lib-filters');
 for (const [k, w] of [['all', 'All'], ...Object.entries(GROUPS)]) libFilters.append(h('button', { type: 'button', class: 'chip', 'data-group': k, 'aria-pressed': String(k === 'all'), onclick: () => { libGroup = k; $$('[data-group]', libFilters).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.group === k))); filterLib(); } }, w));
-const libRows = LIB.map((it) => {
+libRows.push(...LIB.map((it) => {
   const btn = h('button', { type: 'button', class: 'play', id: `lib-${it.id}`, 'aria-label': `Play ${it.title}` });
   btn.innerHTML = ICON.play;
   const st = h('div', { class: 's', text: `${it.composer}${it.year ? `, ${it.year}` : ''} · ${it.scoring}` });
   const row = h('div', { class: 'it', 'data-id': it.id },
     btn, h('div', {}, h('div', { class: 't', text: it.title, title: it.source || undefined }), st),
     h('div', { class: 'n' }, it.seconds ? clock(it.seconds) : '', h('br'), h('span', { class: 'ce', text: it.CE ? `enjoy ${it.CE.toFixed(2)}` : '' })),
-    h('button', { type: 'button', class: 'small', onclick: () => libOpen(it, row, st, 'tune') }, 'Tune'));
-  btn.addEventListener('click', () => libOpen(it, row, st, 'play'));
-  return { it, row, text: fold(`${it.title} ${it.composer} ${it.scoring} ${it.year}`) };
-});
+    h('button', { type: 'button', class: 'small tune-it', onclick: () => libOpen(it, row, st, 'tune') }, 'Tune'));
+  const r = { it, row, button: btn, text: fold(`${it.title} ${it.composer} ${it.scoring} ${it.year}`) };
+  btn.addEventListener('click', () => (r.on ? stopMusic() : libOpen(it, row, st, 'play')));
+  return r;
+}));
 $('#library').append(...libRows.map((r) => r.row));
 function filterLib() {
   const q = fold($('#lib-q').value.trim());
@@ -522,9 +608,10 @@ async function libSong(it, say) {
 async function libOpen(it, row, st, what) {
   const base = `${it.composer}${it.year ? `, ${it.year}` : ''} · ${it.scoring}`;
   const say = (t) => { st.textContent = `${base} · ${t}`; };
+  if (what === 'tune' && !wished(it)) return;
   const token = what === 'play' ? starting(it.title) : null;
   try {
-    await player.unlock();
+    if (what === 'play') await wake();
     const { song, report } = await libSong(it, say);
     if (token != null && token !== playToken) {
       st.textContent = base;
@@ -532,14 +619,15 @@ async function libOpen(it, row, st, what) {
     }
     if (what === 'tune') {
       st.textContent = base;
-      return openTune(song, { title: it.title, origin: `lib:${it.id}`, report });
+      return still(it) && openTune(song, { title: it.title, origin: `lib:${it.id}`, report });
     }
     say('Starting…');
     await playOnce(song, { title: it.title, name: `lib:${it.id}` });
-    for (const r of libRows) r.row.classList.toggle('on', r.row === row);
+    refresh();
     st.textContent = base;
   } catch (e) {
     startFailed(token);
+    still(it);
     say(`could not play: ${e.message}. Open the published page, or run npm run page -- --serve.`);
   }
 }
@@ -559,16 +647,15 @@ for (const cat of A.SOUND_CATEGORIES) {
     const s = SOUNDS[n], loop = !!s.loop;
     const b = h('button', { type: 'button', id: `sfx-${n}`, 'aria-pressed': loop ? 'false' : undefined, title: n, onclick: async (e) => {
       const el = e.currentTarget;
-      await player.unlock();
-      if (!loop) return player.sfx(n);
       if (beds[n]) {
         beds[n].stop(0.8);
         beds[n] = null;
-        el.setAttribute('aria-pressed', 'false');
-      } else {
-        beds[n] = player.sfx(n, { fade: 0.8 });
-        el.setAttribute('aria-pressed', 'true');
+        return el.setAttribute('aria-pressed', 'false');
       }
+      await wake();
+      if (!loop) return player.sfx(n);
+      beds[n] = player.sfx(n, { fade: 0.8 });
+      el.setAttribute('aria-pressed', 'true');
     } }, n.replace(/^(ui|amb)_/, '').replace(/_/g, ' '), h('small', { text: s.desc ?? '' }));
     sfxButtons.push({ b, cat, text: fold(`${n} ${s.desc ?? ''} ${cat}`).replace(/_/g, ' ') });
     $('#board').append(b);
@@ -586,7 +673,7 @@ let speechRequest = 0;
 demo.say = async (text, voice, emotion, speaks = '') => {
   const request = ++speechRequest;
   demo.speaking?.stop();
-  await player.unlock();
+  await wake();
   $('#speaker').textContent = voice;
   $('#dialog-text').textContent = '';
   const v = await player.say(text, voice, { emotion, ...(speaks ? { words: speaks === 'words' } : {}), onSyllable: (s) => {
@@ -853,10 +940,16 @@ function showReport(r, ms) {
   const kids = [h('h4', { text: song.title || 'Untitled' }), h('p', { class: 'note', text: head })];
   if (cues.length > 1 || stingers.length) {
     const row = h('div', { class: 'row' });
-    for (const c of cues) row.append(h('button', { type: 'button', class: 'small', 'data-cue': c, onclick: async () => { if (player.cur?.song === song) { await player.cue(c, { at: 'bar' }); } else await playLoop(song, { cue: c }, { title: song.title }); } }, `Cue: ${c}`));
-    for (const st of stingers) row.append(h('button', { type: 'button', class: 'small', onclick: () =>
-      player.cur?.song === song && !player.cur.once ? player.sting(st, { at: 'beat' })
-        : playOnce({ ...song, form: song.stingers[st] }, { title: st }) }, `Stinger: ${st}`));
+    for (const c of cues) row.append(h('button', { type: 'button', class: 'small', 'data-cue': c, onclick: async () => {
+      await wake();
+      if (player.cur?.song === song) await player.cue(c, { at: 'bar' });
+      else await playLoop(song, { cue: c }, { title: song.title });
+    } }, `Cue: ${c}`));
+    for (const st of stingers) row.append(h('button', { type: 'button', class: 'small', onclick: async () => {
+      await wake();
+      if (player.cur?.song === song && !player.cur.once) player.sting(st, { at: 'beat' });
+      else await playOnce({ ...song, form: song.stingers[st] }, { title: st });
+    } }, `Stinger: ${st}`));
     kids.push(row);
   }
   const hasCue = parts.some((p) => p.cue);
@@ -881,7 +974,7 @@ function showReport(r, ms) {
 // read a score (bytes or text) in a worker, or a song text here, and play it: once, or its cues as game music
 demo.playScore = async (input, name = write.name) => {
   const request = resetResult(), token = starting(name);
-  await player.unlock();
+  await wake();
   const t0 = performance.now();
   scoreStatus(`Reading ${name}…`);
   demo.score = null;
@@ -988,7 +1081,7 @@ async function copyText(text, statusEl) {
 }
 
 // --- Tune: one song, changed as it plays -------------------------------------------------------------------------------
-const tune = { base: null, info: null, groups: [], s: null, live: false, playFrom: 0 };
+const tune = { base: null, info: null, groups: [], s: null, live: false, playFrom: 0, late: false };
 const r2 = (x) => Math.round(x * 100) / 100;
 const NOTE = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -1037,7 +1130,7 @@ const instrumentType = (ins) => {
 };
 const isRoom = (bus) => bus?.type === 'reverb' || bus?.type === 'hall';
 function tunedSong() {
-  const b = tune.base, s = tune.s, song = structuredClone(b);
+  const b = tune.base, s = tune.s, song = copyOf(b);
   const f = s.tempo / 100;
   if (f !== 1) {
     song.bpm = r2(song.bpm * f);
@@ -1116,6 +1209,8 @@ $('#t-pick').addEventListener('change', async (e) => {
 });
 function openTune(song, info) {
   clearTimeout(tuneT2);
+  tuneT2 = 0;
+  tune.late = false;
   tune.base = song;
   tune.info = info;
   tune.groups = groupsOf(song, info.report);
@@ -1172,6 +1267,8 @@ function paintParts() {
     if (!show) delete s[name];
     $(`#t-${name}`).value = s[name] ?? '';
   }
+  const at = box.contains(document.activeElement) && document.activeElement, row = at && at.closest('.grp');
+  const back = row && [row.dataset.group, $$('select,input,button', row).indexOf(at)];
   box.replaceChildren(...tune.groups.map((grp) => {
     const gs = s.groups[grp.id] ?? {}, lane = grp.lanes[0], drum = unpitched(b, lane), fam = PRESET[gs.preset]?.family ?? familyOf(b, lane);
     const cur = presetName(instOf(b, lane)), pan = gs.pan ?? b.parts[lane].pan ?? 0;
@@ -1197,6 +1294,7 @@ function paintParts() {
       h('div', { class: 'ms' }, toggle('mute', 'Mute'), toggle('solo', 'Solo')));
     return row;
   }));
+  if (back) $$('select,input,button', $$('.grp', box).find((r) => r.dataset.group === back[0]))[back[1]]?.focus({ preventScroll: true });
 }
 function setGroup(id, change, repaint = true) {
   const gs = { ...(tune.s.groups[id] ?? {}), ...change };
@@ -1257,6 +1355,7 @@ function changesOf() {
 }
 let tuneT1 = 0, tuneT2 = 0;
 function tuneChanged({ replay = true } = {}) {
+  wish.of = null;
   const ch = changesOf();
   $('#t-changes').replaceChildren(...(ch.length ? ch.map((c) => h('li', { text: c })) : [h('li', { text: 'Nothing yet: it plays as written.' })]));
   clearTimeout(tuneT1);
@@ -1281,8 +1380,12 @@ function tuneChanged({ replay = true } = {}) {
   }, 250);
   if (replay && tune.live && now.tune && player.pos.playing) {
     clearTimeout(tuneT2);
+    if (paused) return void (tune.late = true);
     $('#t-status').textContent = 'Changing…';
-    tuneT2 = setTimeout(() => playTune(true), 450);
+    tuneT2 = setTimeout(() => {
+      tuneT2 = 0;
+      playTune(true);
+    }, 450);
   }
 }
 // the section the music is in now, as an index of the whole form
@@ -1297,6 +1400,7 @@ function sectionNow() {
 }
 async function playTune(resume = false) {
   const from = resume ? sectionNow() : Number($('#t-from').value) || 0;
+  if (!resume) await wake();
   let song;
   try {
     song = tunedSong();

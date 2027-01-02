@@ -18,6 +18,7 @@ const when = (iso) => {
   if (Number.isNaN(d.getTime())) return 'earlier';
   return !day && d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
 };
+const AWAY = 'target="_blank" rel="noopener"'; // (another site opens beside the studio; a controller, which could not come back, passes it by)
 const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v10H3V11zM7 11l4-8c1.7 0 3 1.3 3 3v3h5.4c1.3 0 2.2 1.1 2 2.4l-1.4 7.4c-.2 1-1 1.7-2 1.7H7"/></svg>';
 const DOWN = UP.replace('<path', '<path transform="rotate(180 12 12)"');
 const FADE = 3; // every clip fades out over its last 3 s (tools/compare.mjs, excerpt)
@@ -65,9 +66,9 @@ else {
       <li>Had enough? <strong>I'm done</strong> ends it where it is: the clips still standing tie for first.</li>
       <li><strong>Why</strong>, if you like: the words that made up your mind. Real and Game-like are different things to like; say which.</li>
       <li>Play each clip for 20 to 30 seconds. With Switch at the same moment on, the next clip goes on from the same bar. Keep the same headphones and volume throughout: a phone speaker drops the low notes.</li></ul></details>`;
-  $('#pieces').innerHTML = pieces.map((p) => {
+  $('#pieces').innerHTML = pieces.map((p, n) => {
     const list = [...ranked(p), ...p.items.filter((i) => !i.audiobox)], rec = p.recording;
-    const src = `<a href="${esc(p.source.musescore ?? p.source.url)}">${esc(p.source.corpus)} (CC0)</a>`;
+    const src = `<a href="${esc(p.source.musescore ?? p.source.url)}" ${AWAY}>${esc(p.source.corpus)} (CC0)</a>`;
     return `<section class="piece" id="cmp-${esc(p.id)}" data-piece="${esc(p.id)}">
       <h3 style="margin-top:0">${esc(p.title)}</h3><div class="meta">${esc(p.composer)}, ${esc(p.year)}; ${esc(p.scoring)}. Score: ${src}.</div>
       <div class="row" style="margin-bottom:12px"><button type="button" class="koB primary">Blind test: thumbs up or down</button>
@@ -78,8 +79,8 @@ else {
         <p class="note resumed" hidden></p>
         <div class="round"><span class="rl"></span><span class="steps"></span><span class="note cnt"></span></div></div>
       <div class="axis open-only"><span></span><span></span><div class="ticks">${[3, 4, 5, 6, 7, 8, 9].map((t) => `<span style="left:${at(t)}">${t}</span>`).join('')}</div><span>CE</span><span>PQ</span></div>
-      <div class="rows">${list.map((i) => crow(p, i)).join('')}
-      ${rec?.audiobox ? `<div class="crow rec"><span></span><div><div class="name">People playing it</div><div class="sub"><a href="${esc(rec.url)}">${esc(rec.performer)}</a>, ${esc(rec.licence)}; measured, not included</div></div>
+      <div class="rows"${n ? '' : ' data-pad-start'}>${list.map((i) => crow(p, i)).join('')}
+      ${rec?.audiobox ? `<div class="crow rec"><span></span><div><div class="name">People playing it</div><div class="sub"><a href="${esc(rec.url)}" ${AWAY}>${esc(rec.performer)}</a>, ${esc(rec.licence)}; measured, not included</div></div>
       <div class="track"><div class="rule"></div><div class="ref" style="left:${at(rec.audiobox.CE)}"></div></div><div class="num">${f2(rec.audiobox.CE)}<small>enjoy</small></div><div class="num">${f2(rec.audiobox.PQ)}<small>quality</small></div></div>` : ''}</div>
       <div class="ko" style="margin-top:12px"><p class="note hint" role="status"></p>
         <div class="row"><button type="button" class="next primary">Next round</button><button type="button" class="done">I'm done</button><button type="button" class="restart">Start over</button><button type="button" class="leave">Leave the test</button></div>
@@ -114,13 +115,15 @@ else {
   });
   function playClip(b) {
     const sec = b.closest('section.piece'), row = b.closest('.crow');
+    if (clip.button === b && paused) return pause(false); // it goes on
     if (clip.button === b && !clipAudio.paused) return stopClip();
     // another clip of the same piece goes on from the same moment; once one has ended, or is fading, the next starts over
     const t = clipAudio.readyState ? clipAudio.currentTime : seekTo;
     const goOn = clip.button && clip.button !== b && sec.querySelector('.sync')?.checked && clip.button.closest('section.piece') === sec && !clipAudio.ended && !(clipAudio.duration - t < FADE);
-    if (player.pos.playing) player.stop({ fade: 0.2 });
+    if (player.pos.playing) player.stop({ fade: paused ? 0 : 0.2 });
     const was = clip.button;
     stopClip();
+    pause(false); // (whatever is played next ends a pause)
     if (was !== b) {
       seekTo = goOn ? t : 0;
       clipAudio.src = b.dataset.file;
@@ -261,6 +264,8 @@ else {
     save(sec.dataset.piece);
     paint(sec);
   }
+  // on with the first clip of a round: the button that began it is off now, and the one beside it ends the test
+  const toFirst = (sec) => sec.querySelector('.crow:not(.gone) .play')?.focus({ preventScroll: true });
   function nextRound(sec) {
     const t = ko[sec.dataset.piece], r = last(t), ups = r.order.filter((id) => r.marks[id] === 'up');
     if (!ups.length || ups.length === r.order.length) return;
@@ -270,6 +275,7 @@ else {
     save(sec.dataset.piece);
     order(sec, last(t).order);
     paint(sec);
+    toFirst(sec);
     sec.querySelector('.round').scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
   // how far each clip got: the rounds it was kept in. The one left standing is the pick; with I'm done, the clips
@@ -429,6 +435,7 @@ else {
     delete ko[sec.dataset.piece];
     save(sec.dataset.piece);
     startKo(sec, true);
+    toFirst(sec);
     sec.querySelector('.round').scrollIntoView({ block: 'start' });
   }
 

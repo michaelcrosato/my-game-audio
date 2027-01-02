@@ -1,6 +1,6 @@
 # Handoff: what is true today
 
-Version 0.32.0. For whoever works here next: what exists, how good it measures, what is weak, and what waits for whom.
+Version 0.32.1. For whoever works here next: what exists, how good it measures, what is weak, and what waits for whom.
 What was decided and measured on the way is in [HISTORY.md](HISTORY.md) (milestones M0 to M24) and the
 [changelog](../CHANGELOG.md). The current plan is [PLAN.md](PLAN.md).
 
@@ -16,9 +16,10 @@ What was decided and measured on the way is in [HISTORY.md](HISTORY.md) (milesto
 | Voices | Fourteen characters, in gibberish or saying the words | a speech recogniser, below |
 | Importers | ABC, MusicXML, MIDI, Humdrum, all in JavaScript | tests, and 211 library scores |
 | Player | Workers, streaming while it prepares, a cache, intensity, endings, pause | `npm run music:test`, `npm run page:test` |
+| The studio | Listen, Sounds, Write, Tune and Compare in one page, by mouse, touch, controller or a TV's remote | `npm run page:test`, `npm run pad:test` |
 | Checks | The critic (a voice out of step or in the wrong key, and more), the proofreader (single wrong notes), the ears | tests, and the mistakes they found in the library |
 
-The engine is one file of 204 KiB gzipped with no dependencies. Games embed a smaller build of 138 KiB without the importers
+The engine is one file of 205 KiB gzipped with no dependencies. Games embed a smaller build of 139 KiB without the importers
 (`engine/game.mjs`). The pronunciations of 1,945 English words are 13 KiB of both.
 
 Independent reviews went over both versions, each with an agent that had not written the code. Three found about sixty faults
@@ -62,6 +63,42 @@ middle of three):
 On a second visit a loop is ready from the browser's storage in about 0.2 s. Nothing holds the page for more than 93 ms while a loop
 arrives and is stored (four loops).
 
+**On a slow device** an orchestra renders more slowly than it plays. A third of the loops (48) were timed on one core of that machine:
+the heaviest make 2.5 seconds of music a second, the middle one 7, a piano 30. A TV's core is slower by five to seven times, by its
+age (an estimate: none was measured). So where the first two seconds take longer than two and a half, the stream begins again with three
+players to a section (`fewer()`), and the next ones begin so. With one core for the whole browser, from the press to the first note,
+and how much of the next fourteen seconds was silent:
+
+| Loop | 0.32.0 | 0.32.1, found out | 0.32.1, told (`stream: 'light'`) |
+| --- | --- | --- | --- |
+| `brandenburg-engine` | 4.3 s, 13% | 7.1 s, none | 3.6 s, none |
+| `open-road` | 6.0 s, 12% | 8.5 s, 6% | 5.3 s, none |
+| `jupiter-hymn` | not measured | 8.5 s, 1% | 4.8 s, none |
+| `gallop` | not measured | 9.5 s, 1% | 6.6 s, 3% |
+| `pit-lane`, `night-run` (piano, no sections) | 1.9 s and 2.6 s, none | | 1.8 s and 2.4 s, none |
+
+## The studio from the sofa
+
+A controller and a remote work the page through its own controls (`web/pad.js`, whose first lines say which button does what, and the
+plain functions in `web/steer.mjs`). They move as on 52in1's own pages (its README: *With a controller*, *On a TV*), where the
+studio is a tool in a frame. What to keep to when a view changes:
+
+- Any `button`, `a`, `input`, `select`, `textarea` or `summary` that shows can be reached, with no work. `npm run pad:test` walks every view
+  at three sizes and names a control that directions cannot reach or leave. A link to another site opens beside the studio
+  (`target="_blank"`) and is passed by, as nothing on a controller would bring the studio back.
+- `data-pad-start` marks where a view begins, `data-pad-group` a row that is entered as one stop, `data-pad-skip` a control that has
+  another way (the small bar's Stop: Square, or the row's own button).
+- A list (`.lib`, `.rows`) is entered on a row's first button, and a row of buttons (`.row`) counts as one stop from above and below.
+  A press of Triangle finds the `.tune-it` in the focus's row or card.
+- Where a press takes its own button away, say where the focus goes next (`toFirst()` in `web/compare.js`). Otherwise it goes to the play
+  button of the same row, or to the nearest control, and a second press counts for nothing there for 0.6 s.
+- What starts music from a press calls `wake()`, which ends a pause. What goes on later (a fetch, a change in Tune) calls
+  `player.unlock()`, and a pause holds.
+- PS, and Create held with Options, belong to the page around this one. So does a remote's Back, once there is nothing to close: it
+  arrives as a step back in the history, where one step of the studio's own waits for it.
+- TVs keep the browser they were sold with. The page and `dist/` have to run in Chromium 85: no `light-dark()`, `inset` or
+  `structuredClone` without a way round. It was tried in builds of 85, 94, 108 and 120 from the Chromium project's archive.
+
 ## Weak spots
 
 - **Orchestra**: a section still sounds too tidy next to a real one, whose partials stand 10 to 12 dB clear of what lies
@@ -83,12 +120,14 @@ arrives and is stored (four loops).
 - [ ] The comparison with other renderers, last measured on 0.27.1.
 - [ ] Notes in the studio's Tune view: it changes parts, tempo, key and mix, not single notes.
 - [ ] The pianist's treatment (`voices: true`, a tune over its accompaniment) for the library's other piano pieces.
-- [ ] Current results from a phone, and from a computer or phone of 2019 or 2020 (`npm run benchmark -- --device`).
+- [ ] Current results from a phone, a TV, and a computer or phone of 2019 or 2020 (`npm run benchmark -- --device`).
 
 ## Waiting for a person
 
 - **A listen**: the loops ([the studio](https://52in1.com/g/my-game-audio) has all of them by scene), and in a game at game volume, the orchestra against 0.30.1, the announcer in a noisy moment, a car at
   idle and at speed. Say so in `library/loops.mjs` when a loop has been heard, and drop what does not hold up.
+- **The sofa**: the studio with a real DualSense and on a real TV. Both were made up here (a controller's state, a remote's keys).
+  Worth a look: that the first Cross starts the sound, that Back leaves only from the start, and whether an orchestra keeps up.
 - **The player's own soundtrack**, asked for on 7 December 2026: the research and a plan are in `docs/SOUNDTRACK.md` on the
   branch `claude/dazzling-lamport-bvy0dc`. It needs a yes or a no, and a rewrite, since games choose finished music now.
 - A second listener's blind round on the Moonlight. The page it links to has to be published again.

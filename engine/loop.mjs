@@ -400,6 +400,15 @@ export function guessNorm(song, { cue = 'main', form = null, entry = false, firs
   if (M.comp) compress(L, R, M.comp);
   return gain(L, R, gated(power.subarray(from, from + W)));
 }
+/**
+ * The song with at most N players to a section, or the song itself where none has more: it renders two to four times as fast, about
+ * as loud (within 1 dB). What a stream plays on a slow device until the exact loop is there.
+ */
+export function fewer(song, n) {
+  const sizes = Object.entries(song.instruments ?? {}).map(([key, ins]) => [key, ins, ins?.players ?? PRESETS.instruments[ins?.preset ?? ins]?.spec?.players ?? 1]);
+  if (!sizes.some(([, , size]) => size > n)) return song;
+  return { ...song, instruments: Object.fromEntries(sizes.map(([key, ins, size]) => [key, size > n ? { ...(typeof ins === 'string' ? { preset: ins } : ins), players: n } : ins])) };
+}
 /** guessNorm as a number, whatever it takes: the opening is rendered if it has to be. */
 export function estimateNorm(song, { cue = 'main', form = null } = {}) {
   const guess = guessNorm(song, { cue, form, first: 0 });

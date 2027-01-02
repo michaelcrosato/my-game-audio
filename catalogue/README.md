@@ -24,7 +24,7 @@ Hear them all, by scene, in the studio: <https://52in1.com/g/my-game-audio>, or 
 Every loop passed its measurements: loudness, clicks, the seam. No person has listened to the ones new in 0.31.0 yet, so
 play your choice to the person you work for.
 
-Revision `72a7446e3a98a5860a6a7babec7ab5dd9fdddb8b466bf5709ec354a2f4ebbda7` · [JSON, full credits, controls and SHA-256](index.json)
+Revision `e3667f374eafb3edfd1ed20b1e95fc86a651c8b0faf7cc25cc1df8ca69327e5d` · [JSON, full credits, controls and SHA-256](index.json)
 
 ## Title and menus
 
